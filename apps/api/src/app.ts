@@ -2,8 +2,18 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { Config } from "@monolith/config";
-import { createCaptureSchema, type Session } from "@monolith/contracts";
+import {
+  createCaptureSchema,
+  correctionSchema,
+  type Session,
+} from "@monolith/contracts";
 import { CaptureRepository, ConflictError } from "@monolith/db";
+import {
+  LifecycleRepository,
+  DeletedCaptureError,
+  CorrectionConflictError,
+} from "@monolith/db/lifecycle";
+import { ExportRepository, ExportLimitError } from "@monolith/db/export";
 import { authenticate } from "./auth";
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
 export function createApp(
@@ -11,6 +21,8 @@ export function createApp(
   config: Config,
   allowWrite: (owner: string) => Promise<boolean> = async () => true,
 ) {
+  const lifecycle = new LifecycleRepository(repository.pool);
+  const exporter = new ExportRepository(repository.pool);
   const app = new Hono<{ Variables: { user: Session } }>();
   const error = (code: string, message: string) => ({
     error: { code, message },
@@ -36,6 +48,17 @@ export function createApp(
         error("forbidden", "This request did not come from Monolith."),
         403,
       );
+    if (
+      (!["GET", "HEAD"].includes(c.req.method) ||
+        c.req.path === "/api/export") &&
+      !(await allowWrite(user.id))
+    ) {
+      c.header("Retry-After", "60");
+      return c.json(
+        error("rate_limited", "Please wait a minute before trying again."),
+        429,
+      );
+    }
     await next();
   });
   app.use(
@@ -52,18 +75,102 @@ export function createApp(
         ),
     }),
   );
-  app.get("/api/session", (c) => c.json(c.get("user")));
-  app.post("/api/captures", async (c) => {
-    if (!(await allowWrite(c.get("user").id))) {
-      c.header("Retry-After", "60");
+  app.use(
+    "/api/captures/*",
+    bodyLimit({
+      maxSize: 32768,
+      onError: (c) =>
+        c.json(
+          error("too_large", "Keep interpretations under 10,000 characters."),
+          413,
+        ),
+    }),
+  );
+  app.get("/api/submissions/:key", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("key")).success)
+      return c.json(
+        error("invalid_input", "Invalid submission identifier."),
+        400,
+      );
+    return c.json({
+      deleted: await lifecycle.submissionDeleted(
+        c.get("user").id,
+        c.req.param("key"),
+      ),
+    });
+  });
+  app.get("/api/export", async (c) => {
+    const output = await exporter.snapshot(c.get("user").id);
+    c.header("Content-Type", "application/json; charset=utf-8");
+    c.header(
+      "Content-Disposition",
+      'attachment; filename="monolith-memories-v1.json"',
+    );
+    return c.body(output);
+  });
+  app.delete("/api/captures/:id", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Capture not found."), 404);
+    const receipt = await lifecycle.delete(c.get("user").id, c.req.param("id"));
+    return receipt
+      ? c.json(receipt)
+      : c.json(error("not_found", "Capture not found."), 404);
+  });
+  app.get("/api/captures/:id/corrections", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Capture not found."), 404);
+    let before: number | undefined;
+    if (c.req.query("before") !== undefined) {
+      const parsed = z.coerce
+        .number()
+        .int()
+        .positive()
+        .max(2147483647)
+        .safeParse(c.req.query("before"));
+      if (!parsed.success)
+        return c.json(error("invalid_input", "Invalid history cursor."), 400);
+      before = parsed.data;
+    }
+    const history = await lifecycle.history(
+      c.get("user").id,
+      c.req.param("id"),
+      before,
+    );
+    return history
+      ? c.json(history)
+      : c.json(error("not_found", "Capture not found."), 404);
+  });
+  app.post("/api/captures/:id/corrections", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Capture not found."), 404);
+    if (!c.req.header("Content-Type")?.startsWith("application/json"))
+      return c.json(error("invalid_input", "Send a JSON interpretation."), 400);
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      return c.json(error("invalid_input", "Invalid interpretation."), 400);
+    }
+    const parsed = correctionSchema.safeParse(raw);
+    if (!parsed.success)
       return c.json(
         error(
-          "rate_limited",
-          "A few too many thoughts at once. Your text is still here; retry in a minute.",
+          "invalid_input",
+          "Use an interpretation up to 10,000 characters and a valid version.",
         ),
-        429,
+        400,
       );
-    }
+    const correction = await lifecycle.correct(
+      c.get("user").id,
+      c.req.param("id"),
+      parsed.data,
+    );
+    return correction
+      ? c.json({ correction }, 201)
+      : c.json(error("not_found", "Capture not found."), 404);
+  });
+  app.get("/api/session", (c) => c.json(c.get("user")));
+  app.post("/api/captures", async (c) => {
     if (!c.req.header("Content-Type")?.startsWith("application/json"))
       return c.json(error("invalid_input", "Send a JSON text capture."), 400);
     let raw: unknown;
@@ -126,6 +233,30 @@ export function createApp(
       : c.json(error("not_found", "Capture not found."), 404);
   });
   app.onError((err, c) => {
+    if (err instanceof DeletedCaptureError)
+      return c.json(
+        error(
+          "capture_deleted",
+          "This thought was deleted. Its original submission cannot be saved again.",
+        ),
+        410,
+      );
+    if (err instanceof CorrectionConflictError)
+      return c.json(
+        error(
+          "correction_conflict",
+          "The interpretation changed in another session. Review the latest version before saving.",
+        ),
+        409,
+      );
+    if (err instanceof ExportLimitError)
+      return c.json(
+        error(
+          "export_limit",
+          "Export exceeds the current size or time limit. No file was created. Contact your operator for a secure export.",
+        ),
+        413,
+      );
     if (err instanceof ConflictError)
       return c.json(
         error(
@@ -138,7 +269,9 @@ export function createApp(
     return c.json(
       error(
         "storage_unavailable",
-        "Could not reach your memory. Your text is safe here; please retry.",
+        c.req.method === "POST" && c.req.path === "/api/captures"
+          ? "Could not reach your memory. Your text is safe here; please retry."
+          : "Could not complete this request. Please retry.",
       ),
       503,
     );

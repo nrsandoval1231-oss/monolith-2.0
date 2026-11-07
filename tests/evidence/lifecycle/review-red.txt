@@ -1,0 +1,114 @@
+
+Running 3 tests using 1 worker
+
+(node:39137) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/lifecycle.spec.ts:263:3 › deletion invalidates a delayed list read (6.3s)
+(node:39297) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [desktop] › tests/browser/lifecycle.spec.ts:263:3 › deletion invalidates a delayed detail read (6.2s)
+(node:39482) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [desktop] › tests/browser/lifecycle.spec.ts:328:1 › unsaved interpretations ask before reload and hash navigation (753ms)
+
+
+  1) [desktop] › tests/browser/lifecycle.spec.ts:263:3 › deletion invalidates a delayed list read ──
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('Synthetic delayed list 1794074628119', { exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('Synthetic delayed list 1794074628119', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Synthetic delayed list 1794074628119', { exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      322 |         ),
+      323 |     );
+    > 324 |     await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+          |                                                         ^
+      325 |     await other.close();
+      326 |   });
+      327 |
+        at /workspace/monolith-2.0/tests/browser/lifecycle.spec.ts:324:57
+
+    Error Context: test-results/lifecycle-deletion-invalidates-a-delayed-list-read-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/lifecycle-deletion-invalidates-a-delayed-list-read-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/lifecycle-deletion-invalidates-a-delayed-list-read-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/lifecycle.spec.ts:263:3 › deletion invalidates a delayed detail read
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByText('Synthetic delayed detail 1794074634975', { exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByText('Synthetic delayed detail 1794074634975', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Synthetic delayed detail 1794074634975', { exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      322 |         ),
+      323 |     );
+    > 324 |     await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+          |                                                         ^
+      325 |     await other.close();
+      326 |   });
+      327 |
+        at /workspace/monolith-2.0/tests/browser/lifecycle.spec.ts:324:57
+
+    Error Context: test-results/lifecycle-deletion-invalidates-a-delayed-detail-read-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/lifecycle-deletion-invalidates-a-delayed-detail-read-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/lifecycle-deletion-invalidates-a-delayed-detail-read-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › tests/browser/lifecycle.spec.ts:328:1 › unsaved interpretations ask before reload and hash navigation
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected value: "beforeunload"
+    Received array: []
+
+      355 |   });
+      356 |   await page.reload().catch(() => undefined);
+    > 357 |   expect(dialogs).toContain("beforeunload");
+          |                   ^
+      358 |   await expect(note).toHaveValue(
+      359 |     "This unsaved interpretation must not vanish.",
+      360 |   );
+        at /workspace/monolith-2.0/tests/browser/lifecycle.spec.ts:357:19
+
+    Error Context: test-results/lifecycle-unsaved-interpre-4002b--reload-and-hash-navigation-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/lifecycle-unsaved-interpre-4002b--reload-and-hash-navigation-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/lifecycle-unsaved-interpre-4002b--reload-and-hash-navigation-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [desktop] › tests/browser/lifecycle.spec.ts:263:3 › deletion invalidates a delayed list read ───
+    [desktop] › tests/browser/lifecycle.spec.ts:263:3 › deletion invalidates a delayed detail read ─
+    [desktop] › tests/browser/lifecycle.spec.ts:328:1 › unsaved interpretations ask before reload and hash navigation

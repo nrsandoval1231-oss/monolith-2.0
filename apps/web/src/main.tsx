@@ -1,6 +1,13 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Capture, CaptureList, Session } from "@monolith/contracts";
+import type {
+  Capture,
+  CaptureList,
+  Session,
+  DeletionReceipt,
+  MemoryExportDocument,
+} from "@monolith/contracts";
+import { MemoryControls } from "./MemoryControls";
 import { api, ApiError } from "./api";
 import {
   clearDraft,
@@ -118,7 +125,27 @@ function App() {
     retrieval: "basic-keyword",
     nextCursor: null,
   });
+  const [lifecycleBusy, setLifecycleBusy] = useState(false);
+  const [lifecycleDirty, setLifecycleDirty] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const onLifecycleState = useCallback((busy: boolean, dirty: boolean) => {
+    navigation.current.busy = busy;
+    navigation.current.dirty = dirty;
+    setLifecycleBusy(busy);
+    setLifecycleDirty(dirty);
+  }, []);
   const [capture, setCapture] = useState<Capture | null>(null);
+  const navigation = useRef({
+    dirty: false,
+    busy: false,
+    captureId: null as string | null,
+  });
+  navigation.current = {
+    dirty: lifecycleDirty,
+    busy: lifecycleBusy,
+    captureId: view === "detail" ? (capture?.id ?? null) : null,
+  };
   const [readError, setReadError] = useState("");
   const [reading, setReading] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -128,8 +155,22 @@ function App() {
     setSessionError("");
     try {
       const s = await api<Session>("/api/session");
+      let recovered = loadDraft(s.id);
+      if (recovered.originalText) {
+        try {
+          const status = await api<{ deleted: boolean }>(
+            "/api/submissions/" + recovered.idempotencyKey,
+          );
+          if (status.deleted) {
+            clearDraft(s.id, recovered.idempotencyKey);
+            recovered = newDraft();
+          }
+        } catch {
+          /* Keep entered text during an outage; server tombstones still reject deleted keys. */
+        }
+      }
+      setDraft(recovered);
       setSession(s);
-      setDraft(loadDraft(s.id));
     } catch (e) {
       setSessionError((e as Error).message);
     } finally {
@@ -141,7 +182,14 @@ function App() {
   }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (draft.originalText && !storageOk) e.preventDefault();
+      if (
+        (draft.originalText && !storageOk) ||
+        navigation.current.dirty ||
+        navigation.current.busy
+      ) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
@@ -170,7 +218,33 @@ function App() {
     if (!session) return;
     const route = () => {
       const match = location.hash.match(/^#capture\/(.+)$/);
+      const active = navigation.current;
+      if (
+        active.captureId &&
+        active.captureId !== match?.[1] &&
+        (active.busy || active.dirty)
+      ) {
+        if (
+          active.busy ||
+          !window.confirm("Discard this unsaved interpretation?")
+        ) {
+          history.replaceState(
+            null,
+            "",
+            location.pathname +
+              location.search +
+              "#capture/" +
+              active.captureId,
+          );
+          return;
+        }
+      }
       if (match) void loadDetail(match[1]);
+      else {
+        ++readSequence.current;
+        setView(null);
+        setCapture(null);
+      }
     };
     route();
     window.addEventListener("hashchange", route);
@@ -201,6 +275,14 @@ function App() {
       setView(null);
       setNotice("Thought saved. It’s here when you need it.");
     } catch (e) {
+      if (e instanceof ApiError && e.status === 410) {
+        clearDraft(session.id, submitted.idempotencyKey);
+        setDraft(newDraft());
+        setSaveError("");
+        setView(null);
+        setNotice("This thought was deleted. Its old draft was cleared.");
+        return;
+      }
       setSaveError((e as Error).message);
       setSaveConflict(e instanceof ApiError && e.status === 409);
       // A definite validation rejection can be edited. Ambiguous responses retain
@@ -237,12 +319,119 @@ function App() {
     }
   }
   function close() {
-    if (saving) return;
+    if (saving || lifecycleBusy) return;
+    if (
+      lifecycleDirty &&
+      !window.confirm("Discard this unsaved interpretation?")
+    )
+      return;
     ++readSequence.current;
     setView(null);
     setReadError("");
     if (location.hash)
       history.replaceState(null, "", location.pathname + location.search);
+  }
+  function receiveDeletion(receipt: DeletionReceipt) {
+    if (!session) return;
+    clearDraft(session.id, receipt.submissionKey);
+    setDraft((current) =>
+      current.idempotencyKey === receipt.submissionKey ? newDraft() : current,
+    );
+    setList((previous) => ({
+      ...previous,
+      captures: previous.captures.filter((x) => x.id !== receipt.captureId),
+    }));
+    // Invalidate all reads begun before this deletion notification, including
+    // details not yet loaded and list snapshots that still contain the source.
+    ++readSequence.current;
+    setReading(false);
+    const selected = location.hash === "#capture/" + receipt.captureId;
+    setCapture((current) =>
+      current?.id === receipt.captureId ? null : current,
+    );
+    if (view === "detail" && selected) {
+      setView(null);
+      setLifecycleDirty(false);
+      setLifecycleBusy(false);
+      history.replaceState(null, "", location.pathname + location.search);
+    } else if (view === "list") void loadList(search);
+    else if (view === "detail" && reading && !capture) {
+      const match = location.hash.match(/^#capture\/(.+)$/);
+      if (match) void loadDetail(match[1]);
+    }
+    setNotice(
+      "Thought deleted from active storage." +
+        (receipt.objectCleanup === "pending"
+          ? " Object cleanup is still pending."
+          : ""),
+    );
+  }
+  function deleted(receipt: DeletionReceipt) {
+    receiveDeletion(receipt);
+    if (session) {
+      try {
+        const channel = new BroadcastChannel(
+          "monolith:lifecycle:" + session.id,
+        );
+        channel.postMessage(receipt);
+        channel.close();
+      } catch {
+        /* Other tabs reconcile when they retry. */
+      }
+    }
+  }
+  useEffect(() => {
+    if (!session) return;
+    let channel: BroadcastChannel;
+    try {
+      channel = new BroadcastChannel("monolith:lifecycle:" + session.id);
+      channel.onmessage = (e) => {
+        const receipt = e.data as DeletionReceipt;
+        if (
+          receipt?.activeDataDeleted === true &&
+          typeof receipt.captureId === "string" &&
+          typeof receipt.submissionKey === "string"
+        )
+          receiveDeletion(receipt);
+      };
+    } catch {
+      return;
+    }
+    return () => channel.close();
+  }, [session, capture?.id, view, search, reading]);
+  async function exportMemories() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const exported = await api<MemoryExportDocument>(
+        "/api/export",
+        undefined,
+        30000,
+      );
+      if (
+        exported.schemaVersion !== "monolith.memory-export.v1" ||
+        exported.complete !== true
+      )
+        throw new Error(
+          "Export was incomplete. No file was created; please retry.",
+        );
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(exported, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "monolith-memories-v1.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setExportError((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
   }
   function openCapture(id: string) {
     location.hash = "capture/" + id;
@@ -486,6 +675,18 @@ function App() {
               <p className="dialog-description">
                 {search ? `Matching “${search}”` : "Small things, safely kept."}
               </p>
+              <button
+                className="text-button"
+                disabled={exporting}
+                onClick={() => void exportMemories()}
+              >
+                {exporting ? "Preparing export…" : "Export my memories"}
+              </button>
+              {exportError && (
+                <p className="error" role="alert">
+                  {exportError}
+                </p>
+              )}
               <p className="basic-label">Basic text search</p>
               <p className="small-note">
                 Literal word matching, without AI answers or inferred
@@ -564,6 +765,12 @@ function App() {
                   <dd>Original stored · no AI interpretation</dd>
                 </div>
               </dl>
+              <MemoryControls
+                key={capture.id}
+                captureId={capture.id}
+                onDeleted={deleted}
+                onState={onLifecycleState}
+              />
             </>
           )}
           {reading && (view === "list" || view === "detail") && (

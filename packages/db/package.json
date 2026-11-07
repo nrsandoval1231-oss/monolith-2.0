@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/captures.ts",
-    "./migrate": "./src/migrate.ts"
+    "./migrate": "./src/migrate.ts",
+    "./lifecycle": "./src/lifecycle.ts",
+    "./export": "./src/export.ts"
   },
   "dependencies": {
     "pg": "^8.16.0",

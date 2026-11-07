@@ -6,11 +6,21 @@ does not require a Cloudflare account.
 
 Before any production use, an operator must:
 
-1. Provision PostgreSQL with pgvector, TLS and encryption at rest. Run the
-   migrations with an administrative role; use a separate least-privilege API
-   role (SELECT/INSERT on users/captures/audit_events, no schema permissions and
-   no UPDATE/DELETE grants). Grant only future processing permissions when those
-   capabilities are implemented. Configure backups and a tested recovery path.
+1. Provision PostgreSQL with pgvector, TLS and encryption at rest. Run migrations
+   with an administrative role; keep runtime credentials private to the API.
+   Use a separate role with USAGE on the public schema only — no CREATE or other
+   schema permissions — and these exact table grants:
+   SELECT on users, captures, audit_events, corrections, capture_tombstones,
+   object_deletion_tasks, artifacts, processing_jobs and memories; INSERT on
+   users, captures, audit_events, corrections, capture_tombstones and
+   object_deletion_tasks; DELETE on captures; UPDATE **only the state column**
+   on captures. PostgreSQL requires an UPDATE column privilege for SELECT FOR
+   UPDATE row locks; original columns receive no UPDATE grant. Export needs
+   SELECT even on presently empty scaffold tables. The restricted-role test
+   verifies this lifecycle without superuser permissions. No API role receives
+   UPDATE on originals/corrections/audits or DELETE on tombstones/audits. Grant
+   future processing permissions only when those capabilities are implemented.
+   Configure backups and a tested recovery/deletion-reconciliation path.
 2. Create a Hyperdrive configuration with **query caching disabled** and bind it
    as `HYPERDRIVE` in `apps/api/wrangler.jsonc` using its real configuration ID.
    Query caching must be off for read-after-write durability and private reads.
@@ -36,5 +46,6 @@ Before any production use, an operator must:
 The Worker pins production Access mode regardless of environment variables.
 Build with `npm run build`; its Worker command uses `--dry-run` and never deploys.
 Deployment requires explicit user approval. R2, Queues and processing workers are
-not provisioned. Before a real-data pilot, complete deletion/export and choose
-and verify object/backup retention rather than imply those controls exist.
+not provisioned. Before a real-data pilot, verify deletion/export on the live origin and choose and verify backup retention
+and deletion reconciliation before restoring backups. See docs/DATA_LIFECYCLE.md.
+R2 object cleanup still requires a verified consumer before enabling uploads.

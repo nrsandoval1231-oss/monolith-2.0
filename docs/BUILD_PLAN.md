@@ -45,3 +45,45 @@ package audit, and live local database restart/reconnect. Receipts and independe
 review findings/disposition live in `tests/evidence/`. Both material review
 findings were fixed with observed failing then passing browser regressions.
 No production service was provisioned; no merge or deploy was performed.
+
+## PR #3: ownership, lifecycle and trust
+
+Base verified: PR #2 merged at f5cebd0. Canonical PRD remains authoritative.
+No new runtime dependency/service is needed: existing PostgreSQL transactions,
+Hono, React and test harness cover this milestone. This section records the
+implementation choices rather than introducing a parallel product specification.
+
+- [x] Add migration 003: content-free deletion tombstones and retained audit
+  metadata; append-only user corrections; transactional future-object cleanup
+  intents. Existing derivative foreign keys cascade on capture deletion.
+- [x] Implement owner-scoped lifecycle repository/API. Serialize creation and
+  deletion by submission key; 410 on attempts to reuse deleted keys. DELETE is
+  200 with a receipt for an owned original or tombstone; 404 for unknown/foreign
+  IDs. Corrections append with optimistic version checks and retry keys; never
+  mutate originals. History is paginated and inspectable.
+- [x] Implement JSON schema v1 export using one repeatable-read transaction,
+  cursor batches and explicit byte/row/time limits. Fail before sending a file
+  if limits/storage fail; never present a partial export as complete. Include
+  all active originals, correction versions and available derived metadata.
+- [x] Integrate restrained detail controls, confirmation, correction history,
+  export and local-draft cleanup. Keep text from failed corrections in memory;
+  on deletion invalidate saved views and matching pending draft keys in open tabs.
+- [x] Document active data, browser storage, future objects/derivatives, audit,
+  exported files and operator-owned backup expiration. Do not invent a retention
+  period or imply that backup/R2 cleanup exists.
+- [x] Run migrations twice, regression and new tests, desktop/mobile browsers,
+  typecheck/build, formatting and dependency/security checks. Retain receipts and
+  independent review; fix material findings, open PR, never merge or deploy.
+
+Review focus: delete/create and delete/correction races; partial export or mixed
+snapshots; cross-owner metadata leaks; browser copies resurrecting deleted keys;
+truthful active-data versus backup/object deletion status. All receive targeted
+regression tests. Production backup retention remains an explicit operator gate.
+
+
+PR #3 verification: 33 real-DB/API tests, 28 desktop/mobile browser checks,
+migrations/rerun, typecheck, web/Worker dry-run builds, formatting, dependency
+security audit and PostgreSQL restart/reconnect. Independent review found two
+material UI lifecycle gaps; both have observed RED→GREEN regressions. Retained
+receipts: `tests/evidence/lifecycle/`. Runtime grants were additionally verified
+with a temporary restricted role. No production deployment or merge performed.

@@ -65,3 +65,69 @@ export interface ProcessingJob {
   attempts: number;
   errorCode: string | null;
 }
+
+export const correctionSchema = z.strictObject({
+  text: z.string().max(10000),
+  expectedVersion: z.number().int().min(0).max(2147483646),
+  idempotencyKey: z.uuid(),
+});
+export type CorrectionInput = z.infer<typeof correctionSchema>;
+export interface Correction {
+  id: string;
+  captureId: string;
+  version: number;
+  text: string;
+  createdAt: string;
+  author: "user";
+}
+export interface CorrectionHistory {
+  corrections: Correction[];
+  nextVersion: number | null;
+}
+export interface DeletionReceipt {
+  captureId: string;
+  submissionKey: string;
+  deletedAt: string;
+  activeDataDeleted: true;
+  objectCleanup: "pending" | "not_applicable";
+  backups: "operator_retention";
+}
+
+/** JSON v1 uses SQL field names deliberately; see docs/DATA_LIFECYCLE.md. */
+export interface MemoryExportDocument {
+  schemaVersion: "monolith.memory-export.v1";
+  exportedAt: string;
+  complete: true;
+  capabilities: {
+    semanticRecall: false;
+    relationships: false;
+    embeddings: false;
+  };
+  captures: Array<{
+    id: string;
+    type: "text" | "image" | "audio";
+    original_text: string | null;
+    original_ref: string | null;
+    captured_at: string;
+    created_at: string;
+    source: string;
+    state: string;
+  }>;
+  corrections: Array<{
+    id: string;
+    capture_id: string;
+    version: number;
+    text: string;
+    base_version: number;
+    created_at: string;
+    author: "user";
+  }>;
+  memories: Array<Record<string, unknown>>;
+  artifacts: Array<Record<string, unknown>>;
+  processingJobs: Array<Record<string, unknown>>;
+  auditEvents: Array<Record<string, unknown>>;
+  deletions: Array<Record<string, unknown>>;
+  objectDeletionTasks: Array<Record<string, unknown>>;
+  relationships: never[];
+  embeddings: never[];
+}

@@ -663,3 +663,74 @@ textarea::placeholder {
     scroll-behavior: auto !important;
   }
 }
+.memory-controls {
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  padding-top: 5px;
+}
+.interpretation-input {
+  font-size: 15px;
+  min-height: 110px;
+  margin: 12px 0;
+  max-height: 30svh;
+  background: rgba(240, 248, 230, 0.025);
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+}
+.lifecycle-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.memory-controls h3 {
+  font-size: 16px;
+  font-weight: 400;
+  margin: 20px 0 10px;
+}
+.correction-history ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.correction-history li {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+}
+.correction-history time {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin: 7px 0;
+}
+.correction-history li p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.delete-section {
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  padding-top: 16px;
+}
+.delete-button {
+  color: #d1aaa1;
+  padding-left: 0;
+}
+.delete-confirmation > p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.danger-button {
+  background: #bf9b90;
+  color: #241c19;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 12px 16px;
+  font-size: 12px;
+}
+.delete-confirmation {
+  padding-bottom: 8px;
+}

@@ -47,7 +47,7 @@ in the development database; never point the browser harness at personal data.
 Use `npm run db:down` to stop the database while retaining its volume.
 
 Retained results, screenshots and independent review are indexed in
-[tests/evidence/README.md](tests/evidence/README.md). No GitHub Actions or deployed
+[tests/evidence/lifecycle/README.md](tests/evidence/lifecycle/README.md). No GitHub Actions or deployed
 resources are required by these commands. The Worker build is a dry run only.
 
 ## Working scope
@@ -56,12 +56,14 @@ resources are required by these commands. The Worker build is a dry run only.
 - Transactional, owner-scoped idempotency; conflicting payloads return 409.
 - Owner-scoped list/detail and paginated basic keyword search.
 - Mobile/desktop capture UI, local draft recovery and safe ambiguous-save retry.
+- Versioned user interpretations with inspectable history and immutable originals.
+- Confirmed individual deletion, derivative cascades, safe retries and content-free audit.
+- Consistent owner-scoped JSON export with documented size/time budgets.
 - PostgreSQL migrations including pgvector and initial artifact, processing and
   interpretation contracts, with owner-preserving foreign keys.
 
 **Scaffolded:** image/audio uploads, R2 integration, queue execution, extraction,
-embeddings, semantic recall, AI answers, relationships, corrections, deletion,
-and export. See/Speak explain their unavailable state. No processing jobs or
+embeddings, semantic recall, AI answers, and generated relationships. See/Speak explain their unavailable state. No processing jobs or
 interpretations are invented. Stored text remains `stored`, never `processed`.
 Production authentication and managed infrastructure require operator setup and
 live verification; no production sign-in or deployment has been exercised.
@@ -85,9 +87,9 @@ and its metadata-only audit event commit together. Private text stays in
 PostgreSQL; this slice sends nothing to an AI provider. Apply infrastructure TLS,
 encryption at rest and least-privilege database credentials before real use.
 
-There is **no in-app deletion or backup cleanup yet**. Do not start a real-data
-pilot until deletion/export and an operator-selected backup retention policy
-are implemented and verified. Foreign keys cascade derivatives when sources
-are eventually deleted, but that is only a database contract, not an implemented
-forget workflow or a guarantee about backups/R2. No numerical retention period
-has been invented.
+Individual deletion, versioned interpretations and JSON export are implemented.
+[Data lifecycle policy and export format](docs/DATA_LIFECYCLE.md) describe active
+storage, browser copies, audit metadata, future R2 cleanup, export limits and
+backups. **Backup retention is unset:** an operator must choose and verify it,
+including safe restore/deletion reconciliation, before real-data deployment.
+Active-data deletion does not imply backup or physical-media erasure.
