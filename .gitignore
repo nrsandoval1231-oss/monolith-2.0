@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+*.log
+.pytest_cache/
+__pycache__/
+.venv/
+.wrangler/
+.tmp/
+private/
+uploads/
