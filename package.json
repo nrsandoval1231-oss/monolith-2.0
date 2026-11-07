@@ -1,0 +1,40 @@
+{
+  "name": "monolith",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @monolith/api\" \"npm run dev -w @monolith/web\"",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:migrate": "node --env-file=.env --import tsx packages/db/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "build": "npm run build -w @monolith/web && npm run build -w @monolith/api",
+    "verify": "npm run typecheck && npm test && npm run build",
+    "format": "prettier --write '**/*.{ts,tsx,css,json,jsonc,yml,html}'",
+    "format:check": "prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'",
+    "test:restart": "tsx tests/restart.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "concurrently": "^9.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "prettier": "^3.6.2"
+  },
+  "packageManager": "npm@11.9.0"
+}

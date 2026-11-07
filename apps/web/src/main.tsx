@@ -1,0 +1,598 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import type { Capture, CaptureList, Session } from "@monolith/contracts";
+import { api, ApiError } from "./api";
+import {
+  clearDraft,
+  editDraft,
+  loadDraft,
+  newDraft,
+  storeDraft,
+  type Draft,
+} from "./draft";
+import "@monolith/ui/tokens.css";
+import "./style.css";
+
+type IconName = "see" | "speak" | "write" | "arrow" | "close" | "archive";
+function Icon({ name }: { name: IconName }) {
+  const paths: Record<IconName, React.ReactNode> = {
+    see: (
+      <>
+        <rect x="4" y="4" width="24" height="24" rx="6" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="m5 24 8-8 5 5 4-4 5 6" />
+      </>
+    ),
+    speak: (
+      <>
+        <rect x="12" y="3" width="8" height="17" rx="4" />
+        <path d="M7 15v2a9 9 0 0 0 18 0v-2M16 26v4m-5 0h10" />
+      </>
+    ),
+    write: (
+      <>
+        <path d="m7 22-1 5 5-1L26 11l-4-4L7 22Z" />
+        <path d="m19 10 4 4M7 6h8M6 13h5M15 27h11" />
+      </>
+    ),
+    arrow: <path d="M7 16h18m-7-7 7 7-7 7" />,
+    close: <path d="m9 9 14 14M23 9 9 23" />,
+    archive: (
+      <>
+        <rect x="6" y="8" width="20" height="20" rx="3" />
+        <path d="M10 4h12M12 14h8" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.35"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+function Modal({
+  title,
+  children,
+  close,
+}: {
+  title: string;
+  children: React.ReactNode;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="modal-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="dialog-content">
+        <div className="dialog-header">
+          <h2 id="modal-title">{title}</h2>
+          <button className="icon-button" aria-label="Close" onClick={close}>
+            <Icon name="close" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionError, setSessionError] = useState("");
+  const [loadingSession, setLoadingSession] = useState(true);
+  const [draft, setDraft] = useState<Draft>(newDraft);
+  const [storageOk, setStorageOk] = useState(true);
+  const [view, setView] = useState<
+    "write" | "see" | "speak" | "list" | "detail" | null
+  >(null);
+  const [saveError, setSaveError] = useState("");
+  const [saveConflict, setSaveConflict] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [question, setQuestion] = useState("");
+  const [search, setSearch] = useState("");
+  const [list, setList] = useState<CaptureList>({
+    captures: [],
+    retrieval: "basic-keyword",
+    nextCursor: null,
+  });
+  const [capture, setCapture] = useState<Capture | null>(null);
+  const [readError, setReadError] = useState("");
+  const [reading, setReading] = useState(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const readSequence = useRef(0);
+  async function signIn() {
+    setLoadingSession(true);
+    setSessionError("");
+    try {
+      const s = await api<Session>("/api/session");
+      setSession(s);
+      setDraft(loadDraft(s.id));
+    } catch (e) {
+      setSessionError((e as Error).message);
+    } finally {
+      setLoadingSession(false);
+    }
+  }
+  useEffect(() => {
+    void signIn();
+  }, []);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (draft.originalText && !storageOk) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [draft.originalText, storageOk]);
+  useEffect(() => {
+    if (view === "write") textarea.current?.focus();
+  }, [view]);
+  async function loadDetail(id: string) {
+    const seq = ++readSequence.current;
+    setView("detail");
+    setReading(true);
+    setReadError("");
+    setCapture(null);
+    try {
+      const result = await api<{ capture: Capture }>(
+        "/api/captures/" + encodeURIComponent(id),
+      );
+      if (seq === readSequence.current) setCapture(result.capture);
+    } catch (e) {
+      if (seq === readSequence.current) setReadError((e as Error).message);
+    } finally {
+      if (seq === readSequence.current) setReading(false);
+    }
+  }
+  useEffect(() => {
+    if (!session) return;
+    const route = () => {
+      const match = location.hash.match(/^#capture\/(.+)$/);
+      if (match) void loadDetail(match[1]);
+    };
+    route();
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
+  }, [session]);
+  function updateDraft(next: Draft) {
+    setDraft(next);
+    if (session) setStorageOk(storeDraft(session.id, next));
+  }
+  async function save() {
+    if (!session || saving || !draft.originalText.trim()) return;
+    setSaving(true);
+    setSaveError("");
+    setSaveConflict(false);
+    const submitted = { ...draft, pending: true };
+    updateDraft(submitted);
+    try {
+      await api<{ capture: Capture }>("/api/captures", {
+        method: "POST",
+        body: JSON.stringify({
+          originalText: submitted.originalText,
+          capturedAt: submitted.capturedAt,
+          idempotencyKey: submitted.idempotencyKey,
+        }),
+      });
+      clearDraft(session.id, submitted.idempotencyKey);
+      setDraft(newDraft());
+      setView(null);
+      setNotice("Thought saved. It’s here when you need it.");
+    } catch (e) {
+      setSaveError((e as Error).message);
+      setSaveConflict(e instanceof ApiError && e.status === 409);
+      // A definite validation rejection can be edited. Ambiguous responses retain
+      // the frozen payload and key until a retry confirms its committed state.
+      if (e instanceof ApiError && [400, 413].includes(e.status))
+        updateDraft({ ...submitted, pending: false });
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function loadList(q: string, more = false) {
+    const seq = ++readSequence.current;
+    setView("list");
+    setReading(true);
+    setReadError("");
+    setSearch(q);
+    if (!more)
+      setList({ captures: [], retrieval: "basic-keyword", nextCursor: null });
+    const params = new URLSearchParams({ q });
+    if (more && list.nextCursor) params.set("cursor", list.nextCursor);
+    try {
+      const result = await api<CaptureList>("/api/captures?" + params);
+      if (seq === readSequence.current)
+        setList((previous) => ({
+          ...result,
+          captures: more
+            ? [...previous.captures, ...result.captures]
+            : result.captures,
+        }));
+    } catch (e) {
+      if (seq === readSequence.current) setReadError((e as Error).message);
+    } finally {
+      if (seq === readSequence.current) setReading(false);
+    }
+  }
+  function close() {
+    if (saving) return;
+    ++readSequence.current;
+    setView(null);
+    setReadError("");
+    if (location.hash)
+      history.replaceState(null, "", location.pathname + location.search);
+  }
+  function openCapture(id: string) {
+    location.hash = "capture/" + id;
+  }
+  const date = (value: string) =>
+    new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(value));
+  return (
+    <div className="shell">
+      <header>
+        <a className="wordmark" href="/" aria-label="Monolith home">
+          <span className="monolith-mark" />
+          MONOLITH<span className="edition"> / 01</span>
+        </a>
+        <div className="header-actions">
+          {session?.mode === "development" && (
+            <span className="dev-label">Local development</span>
+          )}
+          <button
+            className="saved-button"
+            disabled={!session}
+            onClick={() => void loadList("")}
+          >
+            <Icon name="archive" />
+            <span>Saved thoughts</span>
+          </button>
+        </div>
+      </header>
+      <main>
+        <section className="home" aria-labelledby="home-title">
+          <div className="intro">
+            <p className="eyebrow">A PLACE FOR WHAT STAYS WITH YOU</p>
+            <h1 id="home-title">
+              Nothing lost.
+              <br />
+              <span>Everything, yours.</span>
+            </h1>
+            <p className="subheading">
+              A thought. A moment. A little more of you.
+            </p>
+          </div>
+          {loadingSession ? (
+            <p className="session-message" role="status">
+              Opening your memory…
+            </p>
+          ) : !session ? (
+            <div className="session-message">
+              <p role="alert">{sessionError}</p>
+              <a href="/cdn-cgi/access/login">Sign in</a>
+              <button className="text-button" onClick={() => void signIn()}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="capture-actions" aria-label="Capture a moment">
+                {(["see", "speak", "write"] as const).map((action) => (
+                  <button
+                    key={action}
+                    aria-label={action[0].toUpperCase() + action.slice(1)}
+                    onClick={() => {
+                      setNotice("");
+                      setView(action);
+                    }}
+                    className={"capture-action " + action}
+                  >
+                    <span className="capture-symbol">
+                      <Icon name={action} />
+                    </span>
+                    <span>{action[0].toUpperCase() + action.slice(1)}</span>
+                    <span className="action-caption">
+                      {action === "see"
+                        ? "Keep a glimpse"
+                        : action === "speak"
+                          ? "Let it out"
+                          : "Leave a thought"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <form
+                className="question-field"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void loadList(question.trim());
+                }}
+              >
+                <input
+                  aria-label="Ask Monolith"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  maxLength={500}
+                  placeholder="What would you like to remember?"
+                />
+                <button
+                  aria-label="Search your captures"
+                  title="Search your captures"
+                >
+                  <Icon name="arrow" />
+                </button>
+              </form>
+              <p className="retrieval-hint">
+                Search your saved words. Intelligent recall is still to come.
+              </p>
+            </>
+          )}
+          <p role="status" aria-live="polite" className="save-notice">
+            {notice}
+          </p>
+        </section>
+      </main>
+      <footer>
+        <span>YOUR LIFE, IN YOUR KEEPING.</span>
+        <span className="privacy-note">
+          <i />
+          Private by design
+        </span>
+      </footer>
+      {view && (
+        <Modal
+          title={
+            view === "write"
+              ? "Leave a thought"
+              : view === "list"
+                ? search
+                  ? "Find a thought"
+                  : "Saved thoughts"
+                : view === "detail"
+                  ? "The original"
+                  : view === "see"
+                    ? "Keep a glimpse"
+                    : "Let it out"
+          }
+          close={close}
+        >
+          {view === "write" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save();
+              }}
+            >
+              <p className="dialog-description">
+                It doesn’t need to be finished. Just worth keeping.
+              </p>
+              <label className="sr-only" htmlFor="thought">
+                Your thought
+              </label>
+              <textarea
+                ref={textarea}
+                autoFocus
+                data-initial-focus
+                id="thought"
+                placeholder="What’s on your mind?"
+                value={draft.originalText}
+                readOnly={saving || draft.pending}
+                maxLength={10000}
+                onChange={(e) => updateDraft(editDraft(draft, e.target.value))}
+              />
+              {!storageOk && (
+                <p role="alert" className="error">
+                  Browser draft storage is unavailable. Keep this page open
+                  until saved.
+                </p>
+              )}
+              {saveError && (
+                <p className="error" role="alert">
+                  {saveError}
+                </p>
+              )}
+              {saveConflict && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    updateDraft({
+                      ...draft,
+                      idempotencyKey: crypto.randomUUID(),
+                      pending: false,
+                    });
+                    setSaveConflict(false);
+                    setSaveError("");
+                  }}
+                >
+                  Keep as a new thought
+                </button>
+              )}
+              {draft.pending && !saving && (
+                <p className="small-note">
+                  Retry to confirm this submission before editing. This prevents
+                  duplicate thoughts.
+                </p>
+              )}
+              <div className="composer-footer">
+                <span>
+                  {draft.originalText.length.toLocaleString()} / 10,000
+                  <span className="draft-note">
+                    {storageOk ? " · Draft kept on this device" : ""}
+                  </span>
+                </span>
+                <button
+                  className="primary-button"
+                  disabled={saving || !draft.originalText.trim()}
+                >
+                  {saving ? "Saving…" : "Save thought"}
+                  <Icon name="arrow" />
+                </button>
+              </div>
+              {saveError.includes("Sign in") && (
+                <a className="login-link" href="/cdn-cgi/access/login">
+                  Sign in again
+                </a>
+              )}
+            </form>
+          )}
+          {(view === "see" || view === "speak") && (
+            <div className="unavailable">
+              <Icon name={view} />
+              <p>
+                {view === "see"
+                  ? "Image capture is not available yet."
+                  : "Audio capture is not available yet."}
+              </p>
+              <p className="dialog-description">
+                For now, leave it in words. Your original text is saved exactly
+                as you write it.
+              </p>
+              <button
+                className="primary-button"
+                onClick={() => setView("write")}
+              >
+                Write a thought
+                <Icon name="arrow" />
+              </button>
+            </div>
+          )}
+          {view === "list" && (
+            <>
+              <p className="dialog-description">
+                {search ? `Matching “${search}”` : "Small things, safely kept."}
+              </p>
+              <p className="basic-label">Basic text search</p>
+              <p className="small-note">
+                Literal word matching, without AI answers or inferred
+                connections.
+              </p>
+              {list.captures.length > 0 && (
+                <ol className="capture-list">
+                  {list.captures.map((item) => (
+                    <li key={item.id}>
+                      <button onClick={() => openCapture(item.id)}>
+                        <span className="capture-preview">
+                          {item.originalText}
+                        </span>
+                        <time dateTime={item.capturedAt}>
+                          {date(item.capturedAt)}
+                        </time>
+                        <Icon name="arrow" />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {!reading && !readError && list.captures.length === 0 && (
+                <div className="empty-state">
+                  <p>
+                    {search
+                      ? "No matching thoughts."
+                      : "Your first thought belongs here."}
+                  </p>
+                  <span>
+                    {search
+                      ? "Try a word you remember using."
+                      : "Write something you’d like to return to."}
+                  </span>
+                </div>
+              )}
+              {list.nextCursor && !reading && (
+                <button
+                  className="text-button"
+                  onClick={() => void loadList(search, true)}
+                >
+                  Load more
+                </button>
+              )}
+            </>
+          )}
+          {view === "detail" && capture && (
+            <>
+              <p className="basic-label">TEXT CAPTURE · ORIGINAL SOURCE</p>
+              <div className="original-text" data-testid="original-text">
+                {capture.originalText}
+              </div>
+              <dl className="source-meta">
+                <div>
+                  <dt>Captured</dt>
+                  <dd>
+                    <time dateTime={capture.capturedAt}>
+                      {date(capture.capturedAt)}
+                    </time>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Saved</dt>
+                  <dd>
+                    <time dateTime={capture.createdAt}>
+                      {date(capture.createdAt)}
+                    </time>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Source</dt>
+                  <dd>Written in Monolith</dd>
+                </div>
+                <div>
+                  <dt>Processing</dt>
+                  <dd>Original stored · no AI interpretation</dd>
+                </div>
+              </dl>
+            </>
+          )}
+          {reading && (view === "list" || view === "detail") && (
+            <p role="status" className="small-note">
+              Opening your thoughts…
+            </p>
+          )}
+          {readError && (
+            <div className="error" role="alert">
+              {readError}
+              <button
+                className="text-button"
+                onClick={() =>
+                  view === "detail"
+                    ? void loadDetail(location.hash.slice(9))
+                    : void loadList(search)
+                }
+              >
+                Try again
+              </button>
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

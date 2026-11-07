@@ -1,0 +1,14 @@
+{
+  "name": "@monolith/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/captures.ts",
+    "./migrate": "./src/migrate.ts"
+  },
+  "dependencies": {
+    "pg": "^8.16.0",
+    "@monolith/contracts": "*"
+  }
+}

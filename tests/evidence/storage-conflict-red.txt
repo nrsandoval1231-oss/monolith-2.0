@@ -1,0 +1,77 @@
+
+Running 2 tests using 1 worker
+
+(node:16018) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (5.6s)
+(node:16162) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [desktop] › tests/browser/capture.spec.ts:178:1 › allows explicit recovery from a conflicting submission without losing text (30.1s)
+
+
+  1) [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('status')
+    Expected substring: "Thought saved"
+    Received string:    ""
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('status') with timeout 5000ms
+      - waiting for getByRole('status')
+        14 × locator resolved to <p role="status" aria-live="polite" class="save-notice"></p>
+           - unexpected value ""
+
+
+      173 |   await expect(page.getByRole('alert')).toContainText('Browser draft storage is unavailable');
+      174 |   await page.getByRole('button',{name:'Save thought',exact:true}).click();
+    > 175 |   await expect(page.getByRole('status')).toContainText('Thought saved');
+          |                                          ^
+      176 | });
+      177 |
+      178 | test('allows explicit recovery from a conflicting submission without losing text', async ({page}) => {
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:175:42
+
+    Error Context: test-results/capture-can-save-when-browser-draft-storage-is-denied-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-can-save-when-browser-draft-storage-is-denied-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-can-save-when-browser-draft-storage-is-denied-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/capture.spec.ts:178:1 › allows explicit recovery from a conflicting submission without losing text
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Keep as a new thought', exact: true })
+
+
+      183 |   await page.getByRole('button',{name:'Save thought',exact:true}).click();
+      184 |   await expect(page.getByRole('alert')).toContainText('A different thought');
+    > 185 |   await page.getByRole('button',{name:'Keep as a new thought',exact:true}).click();
+          |                                                                            ^
+      186 |   await expect(page.getByLabel('Your thought')).toHaveValue('A synthetic thought to recover.');
+      187 |   await expect(page.getByLabel('Your thought')).toBeEditable();
+      188 |   await page.unroute('**/api/captures');
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:185:76
+
+    Error Context: test-results/capture-allows-explicit-re-cc75a-mission-without-losing-text-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-allows-explicit-re-cc75a-mission-without-losing-text-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-allows-explicit-re-cc75a-mission-without-losing-text-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied
+    [desktop] › tests/browser/capture.spec.ts:178:1 › allows explicit recovery from a conflicting submission without losing text

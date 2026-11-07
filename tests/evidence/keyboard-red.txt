@@ -1,0 +1,93 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+[WebServer] (node:11765) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:11857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.5s)
+  ✘  2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (5.3s)
+(node:12056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.4s)
+  ✘  4 [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (5.3s)
+
+
+  1) [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByLabel('Your thought')
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByLabel('Your thought') with timeout 5000ms
+      - waiting for getByLabel('Your thought')
+        14 × locator resolved to <textarea id="thought" maxlength="10000" placeholder="What’s on your mind?"></textarea>
+           - unexpected value "inactive"
+
+
+      106 |   await page.keyboard.press("Enter");
+      107 |   const thought = page.getByLabel("Your thought");
+    > 108 |   await expect(thought).toBeFocused();
+          |                         ^
+      109 |   await thought.fill("An unsaved synthetic thought.");
+      110 |   await page.keyboard.press("Escape");
+      111 |   await expect(page.getByRole("dialog")).not.toBeVisible();
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:108:25
+
+    Error Context: test-results/capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByLabel('Your thought')
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByLabel('Your thought') with timeout 5000ms
+      - waiting for getByLabel('Your thought')
+        14 × locator resolved to <textarea id="thought" maxlength="10000" placeholder="What’s on your mind?"></textarea>
+           - unexpected value "inactive"
+
+
+      106 |   await page.keyboard.press("Enter");
+      107 |   const thought = page.getByLabel("Your thought");
+    > 108 |   await expect(thought).toBeFocused();
+          |                         ^
+      109 |   await thought.fill("An unsaved synthetic thought.");
+      110 |   await page.keyboard.press("Escape");
+      111 |   await expect(page.getByRole("dialog")).not.toBeVisible();
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:108:25
+
+    Error Context: test-results/capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport
+    [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport
+  2 passed (19.5s)

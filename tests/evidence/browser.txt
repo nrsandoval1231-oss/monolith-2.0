@@ -1,0 +1,27 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+
+Running 14 tests using 1 worker
+
+(node:20781) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.6s)
+  ✓   2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (519ms)
+  ✓   3 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (643ms)
+  ✓   4 [desktop] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (1.3s)
+  ✓   5 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (636ms)
+  ✓   6 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (763ms)
+  ✓   7 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (726ms)
+(node:21309) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.5s)
+  ✓   9 [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (746ms)
+  ✓  10 [mobile] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (606ms)
+  ✓  11 [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (1.1s)
+  ✓  12 [mobile] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (536ms)
+  ✓  13 [mobile] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (669ms)
+  ✓  14 [mobile] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (752ms)
+
+  14 passed (17.3s)

@@ -1,0 +1,75 @@
+
+Running 2 tests using 1 worker
+
+(node:14564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (671ms)
+(node:14652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [desktop] › tests/browser/capture.spec.ts:137:1 › saving one tab preserves another tab draft and both can save independently (5.9s)
+
+
+  1) [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "2026-11-07T14:00:00.000Z"
+    Received: "2026-11-07T08:00:00.000Z"
+
+      132 |   await page.getByRole('button',{name:'Save thought',exact:true}).click();
+      133 |   const saved = await (await response).json();
+    > 134 |   expect(saved.capture.capturedAt).toBe('2026-11-07T14:00:00.000Z');
+          |                                    ^
+      135 | });
+      136 |
+      137 | test('saving one tab preserves another tab draft and both can save independently', async ({page,context}) => {
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:134:36
+
+    Error Context: test-results/capture-timestamps-the-fir-363fd-on-rather-than-an-idle-page-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-timestamps-the-fir-363fd-on-rather-than-an-idle-page-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-timestamps-the-fir-363fd-on-rather-than-an-idle-page-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/capture.spec.ts:137:1 › saving one tab preserves another tab draft and both can save independently
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByLabel('Your thought')
+    Expected: "Synthetic thought B."
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Your thought') with timeout 5000ms
+      - waiting for getByLabel('Your thought')
+        14 × locator resolved to <textarea id="thought" maxlength="10000" placeholder="What’s on your mind?"></textarea>
+           - unexpected value ""
+
+
+      147 |   await second.reload();
+      148 |   await second.getByRole('button',{name:'Write',exact:true}).click();
+    > 149 |   await expect(second.getByLabel('Your thought')).toHaveValue('Synthetic thought B.');
+          |                                                   ^
+      150 |   await second.getByRole('button',{name:'Save thought',exact:true}).click();
+      151 |   await expect(second.getByRole('status')).toContainText('Thought saved');
+      152 |   await second.close();
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:149:51
+
+    Error Context: test-results/capture-saving-one-tab-pre-bc97c-both-can-save-independently-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-saving-one-tab-pre-bc97c-both-can-save-independently-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-saving-one-tab-pre-bc97c-both-can-save-independently-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page
+    [desktop] › tests/browser/capture.spec.ts:137:1 › saving one tab preserves another tab draft and both can save independently

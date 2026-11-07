@@ -1,0 +1,18 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: monolith
+      POSTGRES_PASSWORD: local-only-monolith
+      POSTGRES_DB: monolith
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - monolith_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monolith"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+volumes:
+  monolith_pg:
