@@ -393,12 +393,14 @@ test("recovering a failed initial interpretation load shows saved text without d
       idempotencyKey: crypto.randomUUID(),
     },
   });
-  let first = true;
+  // React StrictMode runs the mount effect twice in development, so both
+  // attempts must fail before the recovery alert appears.
+  let failures = 0;
   await page.route(
     "**/api/captures/" + capture.id + "/corrections",
     async (route) => {
-      if (route.request().method() === "GET" && first) {
-        first = false;
+      if (route.request().method() === "GET" && failures < 2) {
+        failures++;
         await route.abort("failed");
       } else await route.continue();
     },
