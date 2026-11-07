@@ -23,3 +23,16 @@ precision, preventing pagination gaps. User capture timestamps are preserved
 separately from server save time. Local Docker storage is for development only;
 production TLS, encryption at rest, backup retention and recovery are operator
 responsibilities and have not been provisioned or validated here.
+
+Migration 003 adds active `corrections`, `capture_tombstones` and cleanup-intent
+contracts in `object_deletion_tasks`. Audit metadata now survives source deletion.
+Corrections are immutable append-only rows; their history cascades on deletion.
+Tombstones retain no content/hash and reserve deleted submission keys. A shared
+advisory transaction lock serializes capture retries and deletion. Row locks and
+optimistic version checks serialize correction/deletion races.
+
+`LifecycleRepository` owns deletion/corrections; `ExportRepository` uses one
+repeatable-read read-only transaction, bounded cursor reads and a bounded complete
+JSON response. No export file or public URL is stored server-side. Future object
+cleanup tasks are not a running deletion service. See
+[retention, recovery and export contracts](../../docs/DATA_LIFECYCLE.md).

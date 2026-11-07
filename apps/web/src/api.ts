@@ -6,18 +6,26 @@ export class ApiError extends Error {
     super(message);
   }
 }
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs = 15000,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
       ...init,
       credentials: "same-origin",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { "Content-Type": "application/json", ...init?.headers },
     });
   } catch {
     throw new ApiError(
-      "Could not confirm the save. Your text is still here; please retry.",
+      path === "/api/export"
+        ? "Could not prepare your export. No file was created; please retry."
+        : init?.method === "DELETE"
+          ? "Could not confirm deletion. Please retry."
+          : "Could not confirm the save. Your text is still here; please retry.",
       0,
     );
   }

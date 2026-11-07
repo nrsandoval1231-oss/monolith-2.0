@@ -20,3 +20,25 @@ limiter allows 30 submission attempts per minute per subject per edge location;
 it is abuse protection, not a global quota. Local development omits that edge
 limiter. Infrastructure/JWT providers are not contacted during deterministic
 signed-JWT tests. Live Access authentication remains an operator verification.
+
+## Ownership and lifecycle
+
+- `DELETE /api/captures/:id`: 200 deletion receipt for an owned source or its
+  tombstone; 404 for missing/foreign IDs. The receipt distinguishes active-data
+  deletion, pending future object cleanup, and operator-managed backup retention.
+- `POST /api/captures/:id/corrections`: strict JSON
+  `{text, expectedVersion, idempotencyKey}`; appends a user-authored version.
+  `text` may be empty to clear the current note. Returns the same version on an
+  exact retry; stale/different payloads return 409. The original never changes.
+- `GET /api/captures/:id/corrections?before=`: newest 30 versions and
+  `nextVersion`; 404 for missing/foreign sources. Pass the returned version as
+  `before` to inspect older versions.
+- `GET /api/submissions/:key`: owner-scoped `{deleted:boolean}` for browser draft
+  reconciliation; foreign/unknown keys both report false. It never returns text.
+- `GET /api/export`: consistent snapshot attachment. See the documented
+  [v1 format and limits](../../docs/DATA_LIFECYCLE.md).
+
+Deleted capture submission keys return 410, even when retried with changed text.
+Mutations require exact Origin; JSON is required only for bodies, not DELETE.
+The native edge limiter now covers lifecycle mutations and export preparation.
+All responses remain `no-store`; errors never include SQL, tokens or raw text.

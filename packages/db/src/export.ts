@@ -1,0 +1,110 @@
+import type { Pool } from "pg";
+export class ExportLimitError extends Error {
+  name = "ExportLimitError";
+}
+interface Limits {
+  maxBytes?: number;
+  maxRows?: number;
+  batchSize?: number;
+}
+const sections = [
+  [
+    "captures",
+    "SELECT to_jsonb(t)-'owner_id'-'idempotency_key' AS data FROM captures t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "corrections",
+    "SELECT (to_jsonb(t)-'owner_id'-'idempotency_key') || jsonb_build_object('author','user') AS data FROM corrections t WHERE owner_id=$1 ORDER BY capture_id,version",
+  ],
+  [
+    "memories",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM memories t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "artifacts",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM artifacts t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "processingJobs",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM processing_jobs t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "auditEvents",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM audit_events t WHERE owner_id=$1 ORDER BY created_at,id",
+  ],
+  [
+    "deletions",
+    "SELECT to_jsonb(t)-'owner_id'-'idempotency_key' AS data FROM capture_tombstones t WHERE owner_id=$1 ORDER BY capture_id",
+  ],
+  [
+    "objectDeletionTasks",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM object_deletion_tasks t WHERE owner_id=$1 ORDER BY id",
+  ],
+] as const;
+export class ExportRepository {
+  constructor(private readonly pool: Pool) {}
+  async snapshot(owner: string, limits: Limits = {}): Promise<string> {
+    const maxBytes = limits.maxBytes ?? 8 * 1024 * 1024,
+      maxRows = limits.maxRows ?? 100000;
+    const batch = Math.max(1, Math.min(limits.batchSize ?? 100, 500));
+    const deadline = Date.now() + 20000;
+    const c = await this.pool.connect();
+    try {
+      await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      await c.query("SET LOCAL statement_timeout='5s'");
+      await c.query("SET LOCAL idle_in_transaction_session_timeout='10s'");
+      const {
+        rows: [{ at }],
+      } = await c.query("SELECT transaction_timestamp() AS at");
+      const pieces: string[] = [];
+      let bytes = 0,
+        rows = 0;
+      function append(value: string) {
+        bytes += Buffer.byteLength(value, "utf8");
+        if (bytes > maxBytes || Date.now() > deadline)
+          throw new ExportLimitError();
+        pieces.push(value);
+      }
+      append(
+        JSON.stringify({
+          schemaVersion: "monolith.memory-export.v1",
+          exportedAt: at.toISOString(),
+          capabilities: {
+            semanticRecall: false,
+            relationships: false,
+            embeddings: false,
+          },
+        }).slice(0, -1),
+      );
+      for (const [name, sql] of sections) {
+        append("," + JSON.stringify(name) + ":[");
+        let first = true;
+        await c.query("DECLARE monolith_export NO SCROLL CURSOR FOR " + sql, [
+          owner,
+        ]);
+        while (true) {
+          const result = await c.query(
+            `FETCH FORWARD ${batch} FROM monolith_export`,
+          );
+          if (!result.rowCount) break;
+          for (const row of result.rows) {
+            if (++rows > maxRows) throw new ExportLimitError();
+            append((first ? "" : ",") + JSON.stringify(row.data));
+            first = false;
+          }
+        }
+        await c.query("CLOSE monolith_export");
+        append("]");
+      }
+      append(',"relationships":[],"embeddings":[],"complete":true}');
+      const output = pieces.join("");
+      await c.query("COMMIT");
+      return output;
+    } catch (e) {
+      await c.query("ROLLBACK");
+      throw e;
+    } finally {
+      c.release();
+    }
+  }
+}

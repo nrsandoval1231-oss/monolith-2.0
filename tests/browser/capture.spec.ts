@@ -65,7 +65,7 @@ test("captures, survives failure/reload, and retrieves original in a fresh brows
   await expect(page.getByTestId("original-text")).toHaveText(text);
   const detailUrl = page.url();
   await page.screenshot({
-    path: `tests/evidence/${info.project.name}-detail.png`,
+    path: `tests/evidence/lifecycle/phase1-${info.project.name}-detail.png`,
     fullPage: true,
   });
   const fresh = await browser.newContext(info.project.use);
@@ -84,7 +84,7 @@ test("captures, survives failure/reload, and retrieves original in a fresh brows
   await returned.getByRole("button", { name: "Close", exact: true }).click();
   await returned.getByLabel("Ask Monolith").fill("");
   await returned.screenshot({
-    path: `tests/evidence/${info.project.name}-home.png`,
+    path: `tests/evidence/lifecycle/phase1-${info.project.name}-home.png`,
     fullPage: true,
   });
   expect(
@@ -117,7 +117,7 @@ test("keyboard capture keeps an unsaved draft and works at a narrow viewport", a
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "tests/evidence/narrow-composer.png",
+    path: "tests/evidence/lifecycle/phase1-narrow-composer.png",
     fullPage: true,
   });
 });

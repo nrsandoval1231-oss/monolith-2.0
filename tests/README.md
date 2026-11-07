@@ -18,3 +18,12 @@ implementation agents or CI services.
 See [evidence](evidence/README.md) for retained commands, screenshots and review.
 Tests do not exercise implemented deletion/AI functionality: neither exists in
 this slice. Mobile emulation is not a physical-device certification.
+
+PR #3 adds real-DB lifecycle tests for owned deletion, cascades and rollback,
+concurrent retry/non-resurrection, immutable version history, export completeness,
+tenant isolation, pagination and a blocked-cursor consistent-snapshot test.
+Browser checks cover the acceptance journey, discarded deletion confirmation,
+export download/failure, lost deletion/correction responses, draft cleanup and
+reconciliation, delayed stale reads, and unsaved interpretation navigation guards.
+Current receipts are in [lifecycle evidence](evidence/lifecycle/README.md); Phase 1
+receipts remain intact. Regression screenshots are written into the new folder.

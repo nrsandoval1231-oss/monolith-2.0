@@ -10,3 +10,14 @@ The text composer keeps an owner-scoped local draft. Failed or ambiguous writes
 preserve both text and submission key. Retries confirm an existing commit rather
 than duplicating it. Saved content is always retrieved from the API/database,
 never fabricated from a client cache. See/Speak are explicitly unavailable.
+
+Saved detail now includes a separate user interpretation, paginated correction
+history and an intentional deletion confirmation. Dirty interpretations warn on
+modal exit, hash navigation and browser unload where supported. The saved list
+offers a private JSON download. Invalid/failed exports do not start a download.
+
+Deletion invalidates in-flight saved reads and matching drafts across active
+same-owner tabs via content-free notifications. Recovered draft keys reconcile
+against server tombstones; old keys cannot recreate deleted content. Browser
+cleanup cannot erase offline devices, exported files or OS caches; the detailed
+policy explains these limits without implying remote erasure.

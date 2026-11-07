@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import type { Capture, CreateCapture } from "@monolith/contracts";
+import { DeletedCaptureError, lockSubmission } from "./lifecycle";
 export class ConflictError extends Error {}
 type CaptureRow = {
   id: string;
@@ -19,7 +20,7 @@ function fromRow(row: CaptureRow): Capture {
   };
 }
 export class CaptureRepository {
-  constructor(private readonly pool: Pool) {}
+  constructor(readonly pool: Pool) {}
   async create(
     owner: string,
     input: CreateCapture,
@@ -31,6 +32,16 @@ export class CaptureRepository {
         "INSERT INTO users(id) VALUES ($1) ON CONFLICT DO NOTHING",
         [owner],
       );
+      await lockSubmission(client, owner, input.idempotencyKey);
+      if (
+        (
+          await client.query(
+            "SELECT 1 FROM capture_tombstones WHERE owner_id=$1 AND idempotency_key=$2",
+            [owner, input.idempotencyKey],
+          )
+        ).rowCount
+      )
+        throw new DeletedCaptureError();
       const inserted = await client.query<CaptureRow>(
         `INSERT INTO captures(id,owner_id,type,original_text,captured_at,idempotency_key)
         VALUES ($1,$2,'text',$3,$4,$5) ON CONFLICT (owner_id,idempotency_key) DO NOTHING RETURNING *`,

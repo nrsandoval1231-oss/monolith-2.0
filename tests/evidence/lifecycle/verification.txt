@@ -1,0 +1,61 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/export.test.ts (3 tests) 610ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  424ms
+ ✓ tests/lifecycle.test.ts (7 tests) 423ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 394ms
+ ✓ tests/api.test.ts (9 tests) 288ms
+ ✓ tests/capture.test.ts (7 tests) 218ms
+ ✓ tests/least-privilege.test.ts (1 test) 139ms
+
+ Test Files  6 passed (6)
+      Tests  33 passed (33)
+   Start at  18:15:25
+   Duration  3.67s (transform 151ms, setup 0ms, collect 549ms, tests 2.07s, environment 1ms, prepare 308ms)
+
+
+> monolith@0.1.0 build
+> npm run build -w @monolith/web && npm run build -w @monolith/api
+
+
+> build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.58 kB │ gzip:  0.36 kB
+dist/assets/index-DrjNEpoL.css   10.17 kB │ gzip:  3.08 kB
+dist/assets/index-BOMPhYkk.js   242.76 kB │ gzip: 75.86 kB
+✓ built in 901ms
+
+> build
+> wrangler deploy --dry-run --outdir dist
+
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Total Upload: 1085.85 KiB / gzip: 190.67 KiB
+Your Worker has access to the following bindings:
+Binding                                    Resource
+env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit
+
+--dry-run: exiting now.
