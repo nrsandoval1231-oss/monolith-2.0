@@ -26,7 +26,7 @@ const sections = [
   ],
   [
     "processingJobs",
-    "SELECT to_jsonb(t)-'owner_id' AS data FROM processing_jobs t WHERE owner_id=$1 ORDER BY id",
+    "SELECT to_jsonb(t)-'owner_id'-'lease_token'-'request_key' AS data FROM processing_jobs t WHERE owner_id=$1 ORDER BY id",
   ],
   [
     "auditEvents",
@@ -39,6 +39,22 @@ const sections = [
   [
     "objectDeletionTasks",
     "SELECT to_jsonb(t)-'owner_id' AS data FROM object_deletion_tasks t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "relationships",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM memory_relationships t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "embeddings",
+    "SELECT (to_jsonb(t)-'owner_id'-'embedding') || jsonb_build_object('embedding',t.embedding::text::jsonb) AS data FROM memory_embeddings t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "memoryReviews",
+    "SELECT to_jsonb(t)-'owner_id'-'idempotency_key' AS data FROM memory_reviews t WHERE owner_id=$1 ORDER BY memory_id,version",
+  ],
+  [
+    "modelUsage",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM model_usage t WHERE owner_id=$1 ORDER BY created_at,id",
   ],
 ] as const;
 export class ExportRepository {
@@ -70,9 +86,9 @@ export class ExportRepository {
           schemaVersion: "monolith.memory-export.v1",
           exportedAt: at.toISOString(),
           capabilities: {
-            semanticRecall: false,
-            relationships: false,
-            embeddings: false,
+            semanticRecall: true,
+            relationships: true,
+            embeddings: true,
           },
         }).slice(0, -1),
       );
@@ -96,7 +112,7 @@ export class ExportRepository {
         await c.query("CLOSE monolith_export");
         append("]");
       }
-      append(',"relationships":[],"embeddings":[],"complete":true}');
+      append(',"complete":true}');
       const output = pieces.join("");
       await c.query("COMMIT");
       return output;

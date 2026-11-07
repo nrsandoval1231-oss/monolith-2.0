@@ -10,8 +10,14 @@ interface Props {
   captureId: string;
   onDeleted: (receipt: DeletionReceipt) => void;
   onState: (busy: boolean, dirty: boolean) => void;
+  onCorrected?: () => void;
 }
-export function MemoryControls({ captureId, onDeleted, onState }: Props) {
+export function MemoryControls({
+  captureId,
+  onDeleted,
+  onState,
+  onCorrected,
+}: Props) {
   const [versions, setVersions] = useState<Correction[]>([]),
     [nextVersion, setNextVersion] = useState<number | null>(null);
   const [text, setText] = useState(""),
@@ -75,6 +81,7 @@ export function MemoryControls({ captureId, onDeleted, onState }: Props) {
       setText(correction.text);
       setAttempt(null);
       setNotice("Interpretation saved.");
+      onCorrected?.();
     } catch (e) {
       setError((e as Error).message);
       if (

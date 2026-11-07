@@ -1,0 +1,23 @@
+
+> monolith@0.1.0 db:migrate
+> node --env-file=.env --import tsx packages/db/migrate.ts
+
+Database migrations applied.
+
+> monolith@0.1.0 db:migrate
+> node --env-file=.env --import tsx packages/db/migrate.ts
+
+Database migrations applied.
+
+> monolith@0.1.0 db:migrate
+> node --env-file=.env --import tsx packages/db/migrate.ts
+
+Database migrations applied.
+               name
+----------------------------------
+ 001_foundation.sql
+ 002_cursor_precision.sql
+ 003_memory_lifecycle.sql
+ 004_memory_intelligence.sql
+ 005_processing_request_order.sql
+(5 rows)

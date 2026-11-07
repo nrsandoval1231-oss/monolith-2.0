@@ -1,6 +1,11 @@
-# Worker
+# Owner-scoped PostgreSQL memory worker
 
-Reserved canonical boundary for asynchronous interpretation, linking and indexing.
-No runtime or queue consumer in this slice. Text captures remain `stored`; no job
-is scheduled and no interpretation is claimed. A future adapter implements
-`packages/memory/src/index.ts`, validates provenance and retries idempotently.
+Durable jobs remain in PostgreSQL, with leases, bounded attempts/concurrency and
+request ordering across processing versions. `npm run worker` polls the explicitly
+configured owner; `npm run worker:once` drains at most two jobs. No transaction is
+held over model calls. Restart/connection errors are safe; abandoned leases expire.
+
+The Cloudflare scheduled entry uses Hyperdrive and requires PROCESSOR_OWNER_ID.
+It pins production mode and rejects fixtures. Its build is dry-run only; no cron,
+Hyperdrive binding, secret or deployed resource is provisioned. No Redis/Queues
+service or separate vector store is introduced. See docs/MEMORY_INTELLIGENCE.md.

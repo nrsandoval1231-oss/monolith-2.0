@@ -1,7 +1,8 @@
 # Monolith 2.0
 
 A private, capture-first personal memory application. The first working slice
-keeps original text reliably; it does not generate memories or answers.
+keeps original text reliably and supports opt-in, source-grounded memory processing.
+Generated interpretations remain unreviewed until you review them.
 Canonical product direction lives in [docs/PRD.md](docs/PRD.md).
 
 ## Run locally
@@ -24,8 +25,14 @@ Production uses verified Cloudflare Access identity; see
 
 Write a thought, save it, close the browser, and return to **Saved thoughts**.
 Open a capture to inspect the exact original and both capture/save timestamps.
-Detail URLs are bookmarkable. The question field performs literal substring
-search; it does not interpret natural-language intent or synthesize answers.
+Detail URLs are bookmarkable. With default processing disabled, the question field performs literal substring
+search. With an explicitly configured model, it recalls source-backed memories,
+quotes evidence and states uncertainty instead of inventing missing answers.
+
+For the deterministic synthetic corpus, run `MEMORY_MODE=fixture npm run
+dev:intelligence`. This is a development fixture, not a general local AI model.
+See [memory operation](docs/MEMORY_INTELLIGENCE.md) and
+[fixture evaluation](docs/RETRIEVAL_EVALUATION.md). No model key is bundled.
 
 ## Verification
 
@@ -35,6 +42,9 @@ docker compose exec -T db createdb -U monolith monolith_test
 npm run verify
 npx playwright install chromium
 npm run test:browser
+npm run test:browser:intelligence
+npm run test:retrieval
+npm run test:intelligence:acceptance
 npm run format:check
 # Optional, with npm run dev running: briefly restarts the local DB.
 npm run test:restart
@@ -47,7 +57,7 @@ in the development database; never point the browser harness at personal data.
 Use `npm run db:down` to stop the database while retaining its volume.
 
 Retained results, screenshots and independent review are indexed in
-[tests/evidence/lifecycle/README.md](tests/evidence/lifecycle/README.md). No GitHub Actions or deployed
+[tests/evidence/intelligence/README.md](tests/evidence/intelligence/README.md). No GitHub Actions or deployed
 resources are required by these commands. The Worker build is a dry run only.
 
 ## Working scope
@@ -56,15 +66,21 @@ resources are required by these commands. The Worker build is a dry run only.
 - Transactional, owner-scoped idempotency; conflicting payloads return 409.
 - Owner-scoped list/detail and paginated basic keyword search.
 - Mobile/desktop capture UI, local draft recovery and safe ambiguous-save retry.
+- Opt-in durable PostgreSQL processing, source-validated candidates and embeddings.
+- Hybrid vector/full-text/entity recall with exact citations and missing-evidence handling.
+- Suggested relationships/conflicts and inspectable human interpretation reviews.
 - Versioned user interpretations with inspectable history and immutable originals.
 - Confirmed individual deletion, derivative cascades, safe retries and content-free audit.
 - Consistent owner-scoped JSON export with documented size/time budgets.
 - PostgreSQL migrations including pgvector and initial artifact, processing and
   interpretation contracts, with owner-preserving foreign keys.
 
-**Scaffolded:** image/audio uploads, R2 integration, queue execution, extraction,
-embeddings, semantic recall, AI answers, and generated relationships. See/Speak explain their unavailable state. No processing jobs or
-interpretations are invented. Stored text remains `stored`, never `processed`.
+**Not implemented:** image/audio capture, R2 integration/cleanup, connected ingestion,
+proactive behavior, graph visualization or unconstrained conversational synthesis.
+See/Speak remain unavailable. Model extraction and semantic quality are verified
+only with deterministic fixtures, not a live provider or a real personal-data pilot.
+Disabled mode performs no model calls. No automatic model interpretation is a
+verified user fact.
 Production authentication and managed infrastructure require operator setup and
 live verification; no production sign-in or deployment has been exercised.
 
@@ -84,7 +100,8 @@ submission, preventing accidental duplicate writes.
 Originals are never edited by API routes. The API returns no owner identifiers
 inside captures and does not log text, SQL errors or tokens. Capture creation
 and its metadata-only audit event commit together. Private text stays in
-PostgreSQL; this slice sends nothing to an AI provider. Apply infrastructure TLS,
+PostgreSQL; disabled/fixture modes send nothing to an AI provider. Explicit remote mode sends
+source material/questions only to your configured approved model endpoint. Apply infrastructure TLS,
 encryption at rest and least-privilege database credentials before real use.
 
 Individual deletion, versioned interpretations and JSON export are implemented.

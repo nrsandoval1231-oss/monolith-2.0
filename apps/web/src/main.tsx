@@ -6,7 +6,11 @@ import type {
   Session,
   DeletionReceipt,
   MemoryExportDocument,
+  ModelMode,
+  RecallResponse,
 } from "@monolith/contracts";
+import { RecallPanel } from "./RecallPanel";
+import { SourceMemoryPanel } from "./SourceMemoryPanel";
 import { MemoryControls } from "./MemoryControls";
 import { api, ApiError } from "./api";
 import {
@@ -112,13 +116,16 @@ function App() {
   const [draft, setDraft] = useState<Draft>(newDraft);
   const [storageOk, setStorageOk] = useState(true);
   const [view, setView] = useState<
-    "write" | "see" | "speak" | "list" | "detail" | null
+    "write" | "see" | "speak" | "list" | "detail" | "recall" | null
   >(null);
   const [saveError, setSaveError] = useState("");
   const [saveConflict, setSaveConflict] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [question, setQuestion] = useState("");
+  const [modelMode, setModelMode] = useState<ModelMode>("disabled");
+  const [recallResult, setRecallResult] = useState<RecallResponse | null>(null);
+  const [intelligenceRevision, setIntelligenceRevision] = useState(0);
   const [search, setSearch] = useState("");
   const [list, setList] = useState<CaptureList>({
     captures: [],
@@ -168,6 +175,14 @@ function App() {
         } catch {
           /* Keep entered text during an outage; server tombstones still reject deleted keys. */
         }
+      }
+      try {
+        const status = await api<{ mode: ModelMode }>(
+          "/api/intelligence/status",
+        );
+        setModelMode(status.mode);
+      } catch {
+        setModelMode("disabled");
       }
       setDraft(recovered);
       setSession(s);
@@ -318,6 +333,25 @@ function App() {
       if (seq === readSequence.current) setReading(false);
     }
   }
+  async function loadRecall(q: string) {
+    const seq = ++readSequence.current;
+    setView("recall");
+    setReading(true);
+    setReadError("");
+    setRecallResult(null);
+    try {
+      const result = await api<RecallResponse>(
+        "/api/recall",
+        { method: "POST", body: JSON.stringify({ question: q }) },
+        30000,
+      );
+      if (seq === readSequence.current) setRecallResult(result);
+    } catch (e) {
+      if (seq === readSequence.current) setReadError((e as Error).message);
+    } finally {
+      if (seq === readSequence.current) setReading(false);
+    }
+  }
   function close() {
     if (saving || lifecycleBusy) return;
     if (
@@ -331,8 +365,34 @@ function App() {
     if (location.hash)
       history.replaceState(null, "", location.pathname + location.search);
   }
+  function sourceChanged(
+    captureId: string,
+    publish = false,
+    refreshLocal = true,
+  ) {
+    if (refreshLocal) setIntelligenceRevision((n) => n + 1);
+    if (view === "recall") {
+      ++readSequence.current;
+      setRecallResult(null);
+      setReading(false);
+      setReadError("");
+    }
+    if (publish && session) {
+      try {
+        const channel = new BroadcastChannel(
+          "monolith:lifecycle:" + session.id,
+        );
+        channel.postMessage({ type: "source_changed", captureId });
+        channel.close();
+      } catch {
+        /* Other clients refresh from the authoritative API. */
+      }
+    }
+  }
   function receiveDeletion(receipt: DeletionReceipt) {
     if (!session) return;
+    setIntelligenceRevision((n) => n + 1);
+    setRecallResult(null);
     clearDraft(session.id, receipt.submissionKey);
     setDraft((current) =>
       current.idempotencyKey === receipt.submissionKey ? newDraft() : current,
@@ -386,6 +446,13 @@ function App() {
     try {
       channel = new BroadcastChannel("monolith:lifecycle:" + session.id);
       channel.onmessage = (e) => {
+        if (
+          e.data?.type === "source_changed" &&
+          typeof e.data.captureId === "string"
+        ) {
+          sourceChanged(e.data.captureId);
+          return;
+        }
         const receipt = e.data as DeletionReceipt;
         if (
           receipt?.activeDataDeleted === true &&
@@ -518,7 +585,8 @@ function App() {
                 className="question-field"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void loadList(question.trim());
+                  if (modelMode === "disabled") void loadList(question.trim());
+                  else void loadRecall(question.trim());
                 }}
               >
                 <input
@@ -529,14 +597,26 @@ function App() {
                   placeholder="What would you like to remember?"
                 />
                 <button
-                  aria-label="Search your captures"
-                  title="Search your captures"
+                  aria-label={
+                    modelMode === "disabled"
+                      ? "Search your captures"
+                      : "Recall your memories"
+                  }
+                  title={
+                    modelMode === "disabled"
+                      ? "Search your captures"
+                      : "Recall your memories"
+                  }
                 >
                   <Icon name="arrow" />
                 </button>
               </form>
               <p className="retrieval-hint">
-                Search your saved words. Intelligent recall is still to come.
+                {modelMode === "fixture"
+                  ? "Deterministic fixture mode"
+                  : modelMode === "remote"
+                    ? "Recall with source evidence. Interpretations stay yours to review."
+                    : "Search your saved words. Memory processing is not configured."}
               </p>
             </>
           )}
@@ -561,14 +641,24 @@ function App() {
                 ? search
                   ? "Find a thought"
                   : "Saved thoughts"
-                : view === "detail"
-                  ? "The original"
-                  : view === "see"
-                    ? "Keep a glimpse"
-                    : "Let it out"
+                : view === "recall"
+                  ? "Remembered, with evidence"
+                  : view === "detail"
+                    ? "The original"
+                    : view === "see"
+                      ? "Keep a glimpse"
+                      : "Let it out"
           }
           close={close}
         >
+          {view === "recall" && recallResult && (
+            <RecallPanel result={recallResult} onOpen={openCapture} />
+          )}
+          {view === "recall" && !reading && !recallResult && !readError && (
+            <p className="small-note">
+              Your memories changed. Ask again for current evidence.
+            </p>
+          )}
           {view === "write" && (
             <form
               onSubmit={(e) => {
@@ -762,22 +852,35 @@ function App() {
                 </div>
                 <div>
                   <dt>Processing</dt>
-                  <dd>Original stored · no AI interpretation</dd>
+                  <dd>
+                    {modelMode === "disabled"
+                      ? "Original stored · processing disabled"
+                      : "Original retained · interpretations below"}
+                  </dd>
                 </div>
               </dl>
+              <SourceMemoryPanel
+                key={capture.id + ":" + intelligenceRevision}
+                captureId={capture.id}
+                onChanged={() => sourceChanged(capture.id, true, false)}
+                mode={modelMode}
+                revision={intelligenceRevision}
+              />
               <MemoryControls
                 key={capture.id}
                 captureId={capture.id}
                 onDeleted={deleted}
                 onState={onLifecycleState}
+                onCorrected={() => sourceChanged(capture.id, true)}
               />
             </>
           )}
-          {reading && (view === "list" || view === "detail") && (
-            <p role="status" className="small-note">
-              Opening your thoughts…
-            </p>
-          )}
+          {reading &&
+            (view === "list" || view === "detail" || view === "recall") && (
+              <p role="status" className="small-note">
+                Opening your thoughts…
+              </p>
+            )}
           {readError && (
             <div className="error" role="alert">
               {readError}
@@ -786,7 +889,9 @@ function App() {
                 onClick={() =>
                   view === "detail"
                     ? void loadDetail(location.hash.slice(9))
-                    : void loadList(search)
+                    : view === "recall"
+                      ? void loadRecall(question.trim())
+                      : void loadList(search)
                 }
               >
                 Try again

@@ -1,0 +1,111 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
+import type { Session } from "@monolith/contracts";
+import type { IntelligenceServices } from "./intelligence";
+const questionSchema = z.strictObject({
+  question: z.string().trim().min(1).max(500),
+});
+const requestSchema = z.strictObject({ idempotencyKey: z.uuid() });
+const reviewSchema = z.strictObject({
+  decision: z.enum(["accepted", "rejected", "active", "superseded"]),
+  expectedVersion: z.number().int().min(0).max(2147483646),
+  idempotencyKey: z.uuid(),
+});
+export function memoryRoutes(services: IntelligenceServices) {
+  const app = new Hono<{ Variables: { user: Session } }>();
+  const error = (code: string, message: string) => ({
+    error: { code, message },
+  });
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: 4096,
+      onError: (c) =>
+        c.json(error("too_large", "This memory request is too large."), 413),
+    }),
+  );
+  app.get("/intelligence/status", (c) =>
+    c.json({
+      mode: services.model?.mode ?? "disabled",
+      processingEnabled: Boolean(services.processing),
+      semanticRecall: Boolean(services.model),
+    }),
+  );
+  app.post("/recall", async (c) => {
+    let input;
+    try {
+      input = questionSchema.safeParse(await c.req.json());
+    } catch {
+      return c.json(
+        error("invalid_input", "Enter a question of up to 500 characters."),
+        400,
+      );
+    }
+    if (!input.success)
+      return c.json(
+        error("invalid_input", "Enter a question of up to 500 characters."),
+        400,
+      );
+    return c.json(
+      await services.recall.recall(c.get("user").id, input.data.question),
+    );
+  });
+  app.get("/captures/:id/intelligence", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Capture not found."), 404);
+    const detail = await services.recall.detail(
+      c.get("user").id,
+      c.req.param("id"),
+    );
+    return detail
+      ? c.json(detail)
+      : c.json(error("not_found", "Capture not found."), 404);
+  });
+  app.post("/captures/:id/reprocess", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Capture not found."), 404);
+    if (!services.processing)
+      return c.json(
+        error("intelligence_disabled", "Memory processing is not configured."),
+        409,
+      );
+    let input;
+    try {
+      input = requestSchema.safeParse(await c.req.json());
+    } catch {
+      return c.json(error("invalid_input", "Invalid processing request."), 400);
+    }
+    if (!input.success)
+      return c.json(error("invalid_input", "Invalid processing request."), 400);
+    const job = await services.processing.enqueue(
+      c.get("user").id,
+      c.req.param("id"),
+      input.data.idempotencyKey,
+    );
+    return job
+      ? c.json({ job }, 202)
+      : c.json(error("not_found", "Capture not found."), 404);
+  });
+  app.post("/memories/:id/review", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Interpretation not found."), 404);
+    let input;
+    try {
+      input = reviewSchema.safeParse(await c.req.json());
+    } catch {
+      return c.json(error("invalid_input", "Invalid review."), 400);
+    }
+    if (!input.success)
+      return c.json(error("invalid_input", "Invalid review."), 400);
+    const review = await services.recall.review(
+      c.get("user").id,
+      c.req.param("id"),
+      input.data,
+    );
+    return review
+      ? c.json({ review }, 201)
+      : c.json(error("not_found", "Interpretation not found."), 404);
+  });
+  return app;
+}

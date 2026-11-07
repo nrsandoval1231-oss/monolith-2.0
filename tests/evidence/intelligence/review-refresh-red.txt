@@ -1,0 +1,47 @@
+[WebServer] (node:236608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:236726) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/intelligence.spec.ts:138:1 › a saved correction refreshes current intelligence and invalidates open recall (17.0s)
+
+
+  1) [desktop] › tests/browser/intelligence.spec.ts:138:1 › a saved correction refreshes current intelligence and invalidates open recall
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByTestId('extracted-memory')
+    Expected substring: "We changed direction. Monolith should focus on personal memory and continuity instead."
+    Received string:    "decision · historicalWe originally planned Monolith as a productivity dashboard.Unreviewed · Owner statementSource evidenceWe originally planned Monolith as a productivity dashboard.Original capture source · characters 0–59Extracted 11/7/2026, 11:09:27 PM · fixture-v1Accept interpretationReject interpretationMark supersededMark current"
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toContainText" getByTestId('extracted-memory') with timeout 15000ms
+      - waiting for getByTestId('extracted-memory')
+        34 × locator resolved to <article class="extracted-memory" data-testid="extracted-memory">…</article>
+           - unexpected value "decision · historicalWe originally planned Monolith as a productivity dashboard.Unreviewed · Owner statementSource evidenceWe originally planned Monolith as a productivity dashboard.Original capture source · characters 0–59Extracted 11/7/2026, 11:09:27 PM · fixture-v1Accept interpretationReject interpretationMark supersededMark current"
+
+
+      145 |   await other.goto('/');await other.getByLabel('Ask Monolith').fill('What changed about Monolith?');await other.getByRole('button',{name:'Recall your memories',exact:true}).click();await expect(other.getByTestId('recall-answer')).toContainText(originals[0]);
+      146 |   await page.getByLabel('Your interpretation').fill(originals[1]);await page.getByRole('button',{name:'Save interpretation',exact:true}).click();await expect(page.getByText('Interpretation saved.',{exact:true})).toBeVisible();
+    > 147 |   await expect(page.getByTestId('extracted-memory')).toContainText(originals[1],{timeout:15000});
+          |                                                      ^
+      148 |   await expect(other.getByTestId('recall-answer')).toHaveCount(0);await expect(other.getByText('Your memories changed. Ask again for current evidence.',{exact:true})).toBeVisible();
+      149 |  }finally{await other.close();await page.request.delete('/api/captures/'+capture.id,{headers:{Origin:'http://localhost:5273'}});}
+      150 | });
+        at /workspace/monolith-2.0/tests/browser/intelligence.spec.ts:147:54
+
+    Error Context: test-results/intelligence-a-saved-corre-283ad-and-invalidates-open-recall-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/intelligence-a-saved-corre-283ad-and-invalidates-open-recall-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/intelligence-a-saved-corre-283ad-and-invalidates-open-recall-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/intelligence.spec.ts:138:1 › a saved correction refreshes current intelligence and invalidates open recall

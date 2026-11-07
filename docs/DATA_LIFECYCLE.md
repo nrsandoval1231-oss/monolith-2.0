@@ -15,17 +15,20 @@ into a new version. Inspect history from the original's detail view.
 
 Optimistic version checks prevent overwriting another session's interpretation.
 Retry keys make ambiguous correction requests safe to repeat. User notes are not
-model observations or evidence quotations. Future model interpretations remain in
-the separate `memories` table with model/prompt/source provenance. None are
-created by this milestone. Basic search currently matches original text only;
-user notes are included in exports/history, not semantic or keyword recall.
+model observations or evidence quotations. Generated interpretations live in the separate `memories` table with exact
+source spans/hashes, model/processing version and unreviewed status. PR #4 adds
+opt-in processing and source-grounded hybrid recall. A latest user correction
+invalidates older extraction revisions immediately; its new processing job is
+queued transactionally. Ordinary basic search still matches original text only.
+User-authored notes and AI interpretations remain separate and inspectable.
 
 ## Active PostgreSQL deletion
 
 DELETE is an owner-scoped transaction. It locks the original, reserves its
 submission key in a content-free tombstone, schedules any future object cleanup
 intents, deletes the source and cascades its corrections, artifacts, processing
-jobs and interpretation records, then inserts a metadata-only audit event. If
+jobs and interpretation records, embeddings, human reviews and both relationship
+endpoints, then inserts a metadata-only audit event. If
 any step fails, all steps roll back. Originals and histories are absent from
 subsequent detail/search/pages/exports whose snapshot starts after deletion.
 An already-running export may reflect its earlier snapshot.
@@ -80,11 +83,21 @@ until a future consumer verifies removal. That consumer must be idempotent,
 retry failures, remove completed task keys under an explicit operator policy,
 and be operational before uploads are enabled. No task consumer is implied here.
 
-New embeddings/relationships/derived tables must preserve composite owner FKs,
-reference their sources with deletion cascades, and be included in the export and
-deletion tests before enablement. External indexes require transactional cleanup
-intents and verified consumers. Recheck tombstones/source existence before any
-future asynchronous write. No embeddings or relationship engine is implemented.
+PR #4 embeddings and relationships use composite owner FKs and deletion cascades.
+Deleting either relationship endpoint removes the link. Reprocessing verifies
+source existence, latest correction, current lease and newest request generation
+before publication, so pending/running work cannot recreate deleted evidence.
+Retired generations remain history only while their sources exist. No recall or
+answer cache survives independently of the source. Browser recall is invalidated
+on matching deletion notifications; external/offline clients must refresh.
+
+Content-free model usage/reservations retain account-level operation, time, token
+and cost metadata, not source/prompt/response text, source hashes or capture IDs.
+They remain after source deletion to prevent quota reset and are exported to the
+owner. Account removal cascades this metadata. Remote processing is opt-in and
+requires an approved provider, retention/no-training terms and spend limits;
+no provider behavior is guaranteed by local code. Read MEMORY_INTELLIGENCE.md.
+Future external indexes still require verified transactional cleanup consumers.
 
 ## Backups and deployment gate
 
@@ -124,10 +137,17 @@ SQL names shown in migrations (timestamps carry timezone offsets):
 - `artifacts`, `processingJobs`: available metadata linked by capture UUID.
 - `auditEvents`, `deletions`, `objectDeletionTasks`: account-scoped lifecycle
   metadata, with no deleted text. Object task keys are private metadata.
-- `relationships`, `embeddings`: empty arrays with explicit false capability
-  flags because neither feature exists. No invented relationships or evidence.
+- `relationships`: suggested/conflicting/superseding links with owner-preserving
+  memory IDs, explicit type, rationale, confidence and review status. Their source
+  provenance is linked through exported memory IDs.
+- `embeddings`: numeric vectors, stable IDs, model/dimensions and memory references.
+- `memoryReviews`: all human interpretation-review versions and timestamps.
+- `modelUsage`: content-free reservation/actual-usage metadata. Failed/missing
+  actual usage remains unknown, never an invented zero charge.
 
-Owner IDs and internal submission keys are omitted. IDs are stable across
+Owner IDs, internal submission keys, processing request keys and lease tokens are
+omitted. Schema-v1 additions are additive; capability flags describe supported
+format/features rather than live-model availability or quality. IDs are stable across
 exports; array order is not an identity. Original captures and correction versions
 are never flattened or conflated. All arrays share **one repeatable-read MVCC
 snapshot**, including when new writes/deletions happen during export. Retrying
@@ -149,8 +169,8 @@ contents are sent to an AI provider, analytics service or third-party telemetry.
 
 ## Remaining production blockers
 
-Live Access/Hyperdrive/edge verification; correct least-privilege grants for the
-new tables; actual database TLS/encryption; operator-selected backup period and
+Live Access/Hyperdrive/edge/model verification; correct least-privilege grants for
+the new tables; actual database TLS/encryption; operator-selected backup period and
 restoration/deletion reconciliation; large-account export procedure; physical
 mobile/accessibility testing. Before future uploads, add verified R2 cleanup.
 No merge, deployment or production infrastructure change is authorized by this PR.

@@ -42,3 +42,19 @@ Deleted capture submission keys return 410, even when retried with changed text.
 Mutations require exact Origin; JSON is required only for bodies, not DELETE.
 The native edge limiter now covers lifecycle mutations and export preparation.
 All responses remain `no-store`; errors never include SQL, tokens or raw text.
+
+## Memory intelligence
+
+- `GET /api/intelligence/status`: disabled/fixture/remote mode and feature state;
+  no credentials or private provider config returned.
+- `POST /api/recall`: strict `{question}` up to 500 characters; eight structured
+  evidence results at most, cited extractive answer, suggestions/uncertainties.
+- `GET /api/captures/:id/intelligence`: owner-only processing/current/history,
+  relationships and human review history; a missing/foreign source returns 404.
+- `POST /api/captures/:id/reprocess`: `{idempotencyKey}`; owner-only durable 202 job.
+- `POST /api/memories/:id/review`: `{decision,expectedVersion,idempotencyKey}`;
+  accepted/rejected/active/superseded human override; optimistic conflict is 409.
+
+All new mutations/recall use existing identity, Origin, limits and privacy-safe
+errors. Jobs are transactionally enqueued only when processing is opted in.
+Model mode defaults disabled; the Worker forbids fixture mode in production.

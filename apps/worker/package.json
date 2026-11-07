@@ -1,0 +1,17 @@
+{
+  "name": "@monolith/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --import tsx src/cli.ts",
+    "build": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@monolith/db": "*",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
+  }
+}

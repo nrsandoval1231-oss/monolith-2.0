@@ -1,6 +1,7 @@
 import { Pool } from "pg";
 import { parseConfig } from "@monolith/config";
 import { CaptureRepository } from "@monolith/db";
+import { createIntelligence } from "./intelligence";
 import { createApp } from "./app";
 interface Env {
   CAPTURE_LIMITER: {
@@ -33,12 +34,22 @@ export default {
         "Database connection interrupted; reconnecting on next request.",
       );
     });
+    const modelEnv = Object.fromEntries(
+      Object.entries(env).filter(([, value]) => typeof value === "string"),
+    ) as Record<string, string>;
+    const intelligence = createIntelligence(pool, {
+      ...modelEnv,
+      NODE_ENV: "production",
+    });
     try {
       return await createApp(
-        new CaptureRepository(pool),
+        new CaptureRepository(pool, {
+          processingVersion: intelligence.model?.version,
+        }),
         config,
         async (owner) =>
           (await env.CAPTURE_LIMITER.limit({ key: owner })).success,
+        intelligence,
       ).fetch(request);
     } finally {
       ctx.waitUntil(pool.end());

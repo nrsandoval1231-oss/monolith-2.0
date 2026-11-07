@@ -27,3 +27,9 @@ export download/failure, lost deletion/correction responses, draft cleanup and
 reconciliation, delayed stale reads, and unsaved interpretation navigation guards.
 Current receipts are in [lifecycle evidence](evidence/lifecycle/README.md); Phase 1
 receipts remain intact. Regression screenshots are written into the new folder.
+
+PR #4 adds real PostgreSQL processing/retrieval/model-boundary tests, deterministic
+quality gates, source-deletion/reprocess races, actual HTTP acceptance plus restart,
+and separate desktop/mobile fixture browser checks. `npm run test:retrieval` reports
+fixture-only relevance and attribution separately. No live quality metric is claimed.
+Current receipts: [intelligence evidence](evidence/intelligence/README.md).

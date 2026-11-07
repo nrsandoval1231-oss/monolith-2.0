@@ -21,3 +21,10 @@ same-owner tabs via content-free notifications. Recovered draft keys reconcile
 against server tombstones; old keys cannot recreate deleted content. Browser
 cleanup cannot erase offline devices, exported files or OS caches; the detailed
 policy explains these limits without implying remote erasure.
+
+When processing is explicitly enabled, the existing question field opens a minimal
+recall sheet with exact evidence and uncertainty. Source detail adds expandable
+unreviewed extraction, connected evidence, processing/history and human reviews.
+No chat stream, sidebar, dashboard, graph visualization or configuration screen.
+Fixture mode is visibly labeled. Deletion invalidates pending recall responses and
+source-intelligence views; historical user correction drafts remain protected.

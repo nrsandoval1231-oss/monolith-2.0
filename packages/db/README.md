@@ -36,3 +36,18 @@ repeatable-read read-only transaction, bounded cursor reads and a bounded comple
 JSON response. No export file or public URL is stored server-side. Future object
 cleanup tasks are not a running deletion service. See
 [retention, recovery and export contracts](../../docs/DATA_LIFECYCLE.md).
+
+Migrations 004/005 add durable processing leases, global source request ordering,
+structured candidate metadata, pgvector embeddings, suggested relationships,
+append-only human reviews and content-free model-usage reservations. The processor
+rechecks current owner/source/correction/lease/generation before publishing.
+History is retired, not overwritten; all content derivatives cascade on deletion.
+Usage reservations survive source deletion, contain no source text and remain
+owner-scoped. Model budgets are reserved before provider calls outside transactions.
+
+Hybrid recall validates source hashes/spans independently of rank. Full-text,
+vector/model/dimension, entity, temporal and bounded confidence signals are used;
+no retrieved model interpretation is silently a verified user fact. No recall
+cache exists. Export includes the new owned tables under its original limits.
+Worker rollout, grants, pricing and live-provider limits are documented in
+`docs/MEMORY_INTELLIGENCE.md` and `infra/cloudflare/README.md`.

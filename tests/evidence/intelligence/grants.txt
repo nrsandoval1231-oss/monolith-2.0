@@ -1,0 +1,9 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/intelligence-grants.test.ts (1 test) 131ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  23:04:38
+   Duration  465ms (transform 115ms, setup 0ms, collect 158ms, tests 131ms, environment 0ms, prepare 54ms)

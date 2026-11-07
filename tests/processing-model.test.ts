@@ -1,0 +1,169 @@
+import { beforeAll, beforeEach, afterAll, test, expect, vi } from "vitest";
+import { testPool } from "./db";
+import { migrate } from "../packages/db/src/migrate";
+import { createOwnerModel } from "../packages/db/src/model";
+import { fixtureSources, fixtureModel } from "@monolith/memory";
+const pool = testPool();
+const env = {
+  MEMORY_MODE: "remote",
+  MODEL_API_KEY: "test-not-a-secret",
+  MODEL_BASE_URL: "https://model.invalid/v1",
+  EXTRACTION_MODEL: "test",
+  EMBEDDING_MODEL: "test",
+  EMBEDDING_DIMENSIONS: "32",
+  MODEL_TIMEOUT_MS: "1000",
+  MODEL_DAILY_TOKENS: "20000",
+  MODEL_DAILY_COST_MICROUSD: "100000",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
+};
+const source = {
+  captureId: crypto.randomUUID(),
+  capturedAt: new Date().toISOString(),
+  originalText: fixtureSources[0],
+  correction: null,
+};
+beforeAll(() => migrate(pool));
+beforeEach(async () => {
+  await pool.query("TRUNCATE users CASCADE");
+  await pool.query("INSERT INTO users(id) VALUES('alice'),('bob')");
+});
+afterAll(() => pool.end());
+test("disabled default and production fixture rejection", () => {
+  expect(createOwnerModel(pool, {})).toBeNull();
+  expect(() =>
+    createOwnerModel(pool, { MEMORY_MODE: "fixture", NODE_ENV: "production" }),
+  ).toThrow();
+  expect(() => createOwnerModel(pool, { MEMORY_MODE: "remote" })).toThrow();
+});
+test("persistent quotas isolate owners and reserve failures without personal payload", async () => {
+  const result = await fixtureModel().extract("alice", source);
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({ candidates: result.candidates }),
+            },
+          },
+        ],
+        usage: { prompt_tokens: 100, completion_tokens: 100 },
+      }),
+    ),
+  );
+  try {
+    const model = createOwnerModel(pool, env)!;
+    await model.extract("alice", source);
+    await expect(model.extract("alice", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    mock.mockResolvedValueOnce(
+      new Response("provider private error", { status: 500 }),
+    );
+    await expect(model.extract("bob", source)).rejects.toThrow(
+      "model_http_error",
+    );
+    await expect(model.extract("bob", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    const rows = (
+      await pool.query("SELECT * FROM model_usage ORDER BY owner_id")
+    ).rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[1].status).toBe("failed");
+    expect(JSON.stringify(rows)).not.toContain(source.originalText);
+    expect(mock).toHaveBeenCalledTimes(2);
+  } finally {
+    mock.mockRestore();
+  }
+});
+test("missing provider usage fails with unknown actual cost retained", async () => {
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: '{"candidates":[]}' } }],
+      }),
+    ),
+  );
+  try {
+    await expect(
+      createOwnerModel(pool, env)!.extract("alice", source),
+    ).rejects.toThrow("invalid_model_usage");
+    const row = (
+      await pool.query("SELECT * FROM model_usage WHERE owner_id='alice'")
+    ).rows[0];
+    expect(row.status).toBe("failed");
+    expect(row.cost_microusd).toBeNull();
+    expect(row.input_tokens).toBeNull();
+  } finally {
+    mock.mockRestore();
+  }
+});
+test("embedding response indices must cover source positions exactly", async () => {
+  const { createModel } = await import("../packages/memory/src/model");
+  const mock = vi.spyOn(globalThis, "fetch");
+  try {
+    for (const indices of [[0, 0], [1, 2], [0], ["0", 1]]) {
+      mock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: indices.map((index) => ({ index, embedding: [1, 0] })),
+            usage: { prompt_tokens: 2, total_tokens: 2 },
+          }),
+        ),
+      );
+      await expect(
+        createModel(env)!.embed("alice", ["one", "two"]),
+      ).rejects.toThrow("invalid_embedding_indices");
+    }
+    mock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: [
+            { index: 1, embedding: [0, 1] },
+            { index: 0, embedding: [1, 0] },
+          ],
+          usage: { prompt_tokens: 2, total_tokens: 2 },
+        }),
+      ),
+    );
+    expect(
+      (await createModel(env)!.embed("alice", ["one", "two"])).vectors,
+    ).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+  } finally {
+    mock.mockRestore();
+  }
+});
+test("model endpoint rejects malformed or credential-bearing URLs without exposing input", async () => {
+  const { configuration } = await import("../packages/memory/src/config");
+  const secret = "synthetic-private-uri-token";
+  for (const base of [
+    `invalid:${secret}:invalid`,
+    `https://[${secret}`,
+    `https://user:${secret}@model.invalid/v1`,
+    `https://model.invalid/v1?key=${secret}`,
+    `https://model.invalid/v1#${secret}`,
+  ]) {
+    let failure: unknown;
+    try {
+      configuration({ ...env, MODEL_BASE_URL: base });
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(Error);
+    expect(String(failure)).toBe("Error: Invalid model endpoint configuration");
+    expect(String(failure)).not.toContain(secret);
+    expect(JSON.stringify(failure)).not.toContain(secret);
+  }
+  expect(
+    configuration({
+      ...env,
+      MODEL_BASE_URL: "https://model.invalid/approved/v1",
+    })?.base,
+  ).toBe("https://model.invalid/approved/v1");
+});

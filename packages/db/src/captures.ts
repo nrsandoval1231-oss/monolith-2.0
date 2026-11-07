@@ -1,9 +1,11 @@
 import type { Pool } from "pg";
 import type { Capture, CreateCapture } from "@monolith/contracts";
+import { enqueueJob } from "./jobs";
 import { DeletedCaptureError, lockSubmission } from "./lifecycle";
 export class ConflictError extends Error {}
 type CaptureRow = {
   id: string;
+  state: Capture["state"];
   original_text: string;
   captured_at: Date;
   created_at: Date;
@@ -16,11 +18,14 @@ function fromRow(row: CaptureRow): Capture {
     capturedAt: row.captured_at.toISOString(),
     createdAt: row.created_at.toISOString(),
     source: "web",
-    state: "stored",
+    state: row.state,
   };
 }
 export class CaptureRepository {
-  constructor(readonly pool: Pool) {}
+  constructor(
+    readonly pool: Pool,
+    readonly options: { processingVersion?: string } = {},
+  ) {}
   async create(
     owner: string,
     input: CreateCapture,
@@ -71,6 +76,10 @@ export class CaptureRepository {
           "INSERT INTO audit_events(id,owner_id,capture_id,action) VALUES ($1,$2,$3,$4)",
           [crypto.randomUUID(), owner, row.id, "capture.created"],
         );
+      if (inserted.rowCount && this.options.processingVersion)
+        await enqueueJob(client, owner, row.id, this.options.processingVersion);
+      if (inserted.rowCount && this.options.processingVersion)
+        row.state = "queued";
       await client.query("COMMIT");
       return { capture: fromRow(row), created: Boolean(inserted.rowCount) };
     } catch (error) {

@@ -1,0 +1,9 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (11 tests) 1785ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  23:10:39
+   Duration  2.15s (transform 142ms, setup 0ms, collect 177ms, tests 1.79s, environment 0ms, prepare 65ms)

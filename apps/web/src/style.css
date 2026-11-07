@@ -734,3 +734,93 @@ textarea::placeholder {
 .delete-confirmation {
   padding-bottom: 8px;
 }
+.recall-answer {
+  font-size: 16px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 25px 0;
+}
+.recall-evidence {
+  list-style: none;
+  padding: 0;
+  margin: 25px 0;
+}
+.recall-evidence > li {
+  border-top: 1px solid var(--line);
+  padding: 8px 0 18px;
+}
+.recall-evidence blockquote,
+.source-intelligence blockquote {
+  margin: 16px 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--accent);
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.uncertainty-note {
+  background: rgba(211, 191, 155, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.uncertainty-note h3,
+.source-intelligence h3 {
+  font-size: 16px;
+  font-weight: 400;
+  margin: 6px 0 14px;
+}
+.uncertainty-note ul {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  padding-left: 18px;
+}
+.source-intelligence {
+  border-top: 1px solid var(--line);
+  margin-top: 25px;
+  padding-top: 22px;
+}
+.processing-label {
+  font-size: 11px;
+  color: var(--accent);
+  margin: 20px 0;
+}
+.extracted-memory {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.memory-quote {
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.review-actions .text-button {
+  font-size: 10px;
+  padding: 9px;
+}
+.source-intelligence summary,
+.intelligence-disclosure summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 12px 0;
+  min-height: 44px;
+}
+.connection {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.intelligence-disclosure {
+  margin: 12px 0;
+}

@@ -1,5 +1,5 @@
 import type { Capture, Memory, ProcessingJob } from "@monolith/contracts";
-/** Future adapter. No provider is configured and no extraction is claimed. */
+/** Legacy processing contract; configured OwnerModel adapters implement extraction. */
 export interface MemoryProcessor {
   readonly version: string;
   process(input: {
@@ -17,6 +17,16 @@ export const capabilities = {
   keywordRetrieval: true,
   imageCapture: false,
   audioCapture: false,
-  semanticRecall: false,
-  extraction: false,
+  semanticRecall: true,
+  extraction: true,
 } as const;
+export { createModel } from "./model";
+export { fixtureModel, fixtureSources, fixtureVector } from "./fixtures";
+export {
+  validateCandidates,
+  validateVectors,
+  sourceHash,
+  sourceText,
+} from "./validation";
+export { configuration } from "./config";
+export type { ModelEnv } from "./config";

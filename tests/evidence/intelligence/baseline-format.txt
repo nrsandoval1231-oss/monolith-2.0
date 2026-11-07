@@ -1,0 +1,7 @@
+
+> monolith@0.1.0 format:check
+> prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'
+
+Checking formatting...
+[warn] tests/browser/lifecycle.spec.ts
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.

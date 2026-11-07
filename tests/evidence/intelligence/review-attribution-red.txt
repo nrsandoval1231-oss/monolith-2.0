@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (11 tests | 1 failed) 1858ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 215ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 190ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 170ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 161ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates 186ms
+   ✓ bounds query embeddings and serializes competing review versions 164ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 175ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata 156ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical 168ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history 206ms
+   × never presents clipped third-party speech as the owners own preference 40ms
+     → expected 'Source: “I prefer tea.” [1]' to contain 'Uncertain attribution'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > never presents clipped third-party speech as the owners own preference
+AssertionError: expected 'Source: “I prefer tea.” [1]' to contain 'Uncertain attribution'
+
+Expected: "Uncertain attribution"
+Received: "Source: “I prefer tea.” [1]"
+
+ ❯ tests/retrieval-integration.test.ts:313:24
+    311|  const result=await new RecallRepository(pool,model).recall('quoted-ow…
+    312|  expect(result.evidence).toHaveLength(1);expect(result.evidence[0].att…
+    313|  expect(result.answer).toContain('Uncertain attribution');expect(resul…
+       |                        ^
+    314| });
+    315|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  23:09:21
+   Duration  2.21s (transform 141ms, setup 0ms, collect 184ms, tests 1.86s, environment 0ms, prepare 54ms)
