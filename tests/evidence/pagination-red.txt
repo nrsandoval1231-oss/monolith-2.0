@@ -1,0 +1,45 @@
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/api.test.ts (8 tests | 1 failed) 195ms
+   ✓ creates, lists, retrieves and replays a capture through HTTP 29ms
+   ✓ validates input and rejects unknown fields, empty text, oversized bodies and key conflicts 16ms
+   ✓ rejects cross-origin and missing-origin writes; reads are private and uncached 6ms
+   ✓ reports persistence outage without exposing SQL, content or credentials 9ms
+   ✓ fails closed for invalid production configuration 5ms
+   ✓ validates signed Access identity, expiry, issuer, audience and allowed subject 53ms
+   × paginates without losing captures created within the same millisecond 44ms
+     → expected [] to have a length of 5 but got +0
+   ✓ HTTP owner scope denies another user detail and search 11ms
+ ✓ tests/capture.test.ts (7 tests) 167ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/api.test.ts > paginates without losing captures created within the same millisecond
+AssertionError: expected [] to have a length of 5 but got +0
+
+- Expected
++ Received
+
+- 5
++ 0
+
+ ❯ tests/api.test.ts:78:27
+     76|   expect(first.nextCursor).toBeTruthy();
+     77|   const second = await (await app.request('/api/captures?cursor='+enco…
+     78|   expect(second.captures).toHaveLength(5);
+       |                           ^
+     79|   expect(new Set([...first.captures,...second.captures].map((x: {id:st…
+     80| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 14 passed (15)
+   Start at  17:26:33
+   Duration  949ms (transform 88ms, setup 0ms, collect 240ms, tests 362ms, environment 0ms, prepare 105ms)

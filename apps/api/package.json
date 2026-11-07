@@ -1,0 +1,22 @@
+{
+  "name": "@monolith/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/dev.ts",
+    "build": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.6",
+    "hono": "^4.10.0",
+    "jose": "^6.1.0",
+    "pg": "^8.16.0",
+    "zod": "^4.1.0",
+    "@monolith/config": "*",
+    "@monolith/contracts": "*",
+    "@monolith/db": "*"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
+  }
+}

@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+(node:17538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (5.9s)
+
+
+  1) [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByLabel('Your thought')
+    Expected: "Synthetic local recovery without tab storage."
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Your thought') with timeout 5000ms
+      - waiting for getByLabel('Your thought')
+        14 × locator resolved to <textarea id="thought" maxlength="10000" data-initial-focus="true" placeholder="What’s on your mind?"></textarea>
+           - unexpected value ""
+
+
+      228 |   await page.reload();
+      229 |   await page.getByRole('button',{name:'Write',exact:true}).click();
+    > 230 |   await expect(page.getByLabel('Your thought')).toHaveValue('Synthetic local recovery without tab storage.');
+          |                                                 ^
+      231 | });
+      232 |
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:230:49
+
+    Error Context: test-results/capture-recovers-failed-te-0524d-ion-storage-alone-is-denied-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/capture-recovers-failed-te-0524d-ion-storage-alone-is-denied-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/capture-recovers-failed-te-0524d-ion-storage-alone-is-denied-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied

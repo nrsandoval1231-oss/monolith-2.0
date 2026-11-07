@@ -1,0 +1,46 @@
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/api.test.ts (9 tests | 1 failed) 249ms
+   ✓ creates, lists, retrieves and replays a capture through HTTP 34ms
+   ✓ validates input and rejects unknown fields, empty text, oversized bodies and key conflicts 17ms
+   ✓ rejects cross-origin and missing-origin writes; reads are private and uncached 6ms
+   ✓ reports persistence outage without exposing SQL, content or credentials 14ms
+   ✓ fails closed for invalid production configuration 10ms
+   ✓ validates signed Access identity, expiry, issuer, audience and allowed subject 57ms
+   ✓ paginates without losing captures created within the same millisecond 51ms
+   ✓ HTTP owner scope denies another user detail and search 14ms
+   × rate-limited writes are rejected before persistence 21ms
+     → expected 201 to be 429 // Object.is equality
+ ✓ tests/capture.test.ts (7 tests) 179ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/api.test.ts > rate-limited writes are rejected before persistence
+AssertionError: expected 201 to be 429 // Object.is equality
+
+- Expected
++ Received
+
+- 429
++ 201
+
+ ❯ tests/api.test.ts:90:25
+     88|   const limited = createApp(new CaptureRepository(pool),parseConfig(co…
+     89|   const result = await limited.request('/api/captures', {method:'POST'…
+     90|   expect(result.status).toBe(429);
+       |                         ^
+     91|   expect(result.headers.get('Retry-After')).toBe('60');
+     92|   expect(await new CaptureRepository(pool).list('alice','')).toEqual([…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 15 passed (16)
+   Start at  17:27:59
+   Duration  1.08s (transform 84ms, setup 0ms, collect 259ms, tests 428ms, environment 1ms, prepare 126ms)

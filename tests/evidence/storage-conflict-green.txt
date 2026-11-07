@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+(node:16648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (697ms)
+  ✓  2 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (759ms)
+
+  2 passed (2.1s)

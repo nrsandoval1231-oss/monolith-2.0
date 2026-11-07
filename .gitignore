@@ -15,3 +15,6 @@ __pycache__/
 .tmp/
 private/
 uploads/
+
+test-results/
+playwright-report/

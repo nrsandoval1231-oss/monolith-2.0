@@ -1,0 +1,15 @@
+:root {
+  color-scheme: dark;
+  --bg: #101112;
+  --surface: #191b1c;
+  --text: #e8e7e2;
+  --muted: #969994;
+  --faint: #858b80;
+  --line: rgba(226, 231, 222, 0.12);
+  --accent: #c7cfbb;
+  --radius: 20px;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
