@@ -3,7 +3,7 @@ import { testPool } from "./db";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "@monolith/db";
 import { createApp } from "../apps/api/src/app";
-import { parseConfig } from "@monolith/config";
+import { parseConfig } from "../packages/config/src/env";
 const pool = testPool();
 const repo = new CaptureRepository(pool);
 const config = parseConfig({
