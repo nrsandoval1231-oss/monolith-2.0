@@ -368,3 +368,57 @@ test("unsaved interpretations ask before reload and hash navigation", async ({
     "This unsaved interpretation must not vanish.",
   );
 });
+
+test("recovering a failed initial interpretation load shows saved text without dirty state", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const { capture } = (
+    await (
+      await page.request.post("/api/captures", {
+        headers: { Origin: "http://localhost:5173" },
+        data: {
+          originalText: "Synthetic recovered interpretation source",
+          capturedAt: new Date().toISOString(),
+          idempotencyKey: crypto.randomUUID(),
+        },
+      })
+    ).json()
+  );
+  await page.request.post("/api/captures/" + capture.id + "/corrections", {
+    headers: { Origin: "http://localhost:5173" },
+    data: {
+      text: "A saved interpretation worth showing.",
+      expectedVersion: 0,
+      idempotencyKey: crypto.randomUUID(),
+    },
+  });
+  let first = true;
+  await page.route(
+    "**/api/captures/" + capture.id + "/corrections",
+    async (route) => {
+      if (route.request().method() === "GET" && first) {
+        first = false;
+        await route.abort("failed");
+      } else await route.continue();
+    },
+  );
+  const dialogs: string[] = [];
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.type());
+    await dialog.dismiss();
+  });
+  await page.goto("/#capture/" + capture.id);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Review latest version", exact: true })
+    .click();
+  const note = page.getByLabel("Your interpretation");
+  await expect(note).toHaveValue("A saved interpretation worth showing.");
+  // Recovered server text is not an unsaved edit and must not enable a clearing save.
+  await expect(
+    page.getByRole("button", { name: "Save interpretation", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  expect(dialogs).toEqual([]);
+});

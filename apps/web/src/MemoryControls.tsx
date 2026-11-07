@@ -93,10 +93,13 @@ export function MemoryControls({ captureId, onDeleted, onState }: Props) {
     setError("");
     try {
       const result = await api<CorrectionHistory>(path + "/corrections");
+      const latest = result.corrections[0];
       setVersions(result.corrections);
       setNextVersion(result.nextVersion);
-      setBaseVersion(result.corrections[0]?.version ?? 0);
-      setBaseline(result.corrections[0]?.text ?? "");
+      setBaseVersion(latest?.version ?? 0);
+      setBaseline(latest?.text ?? "");
+      // Initial load never populated the editor; a conflict keeps the user's text.
+      if (!ready) setText(latest?.text ?? "");
       setConflict(false);
       setReady(true);
     } catch (e) {

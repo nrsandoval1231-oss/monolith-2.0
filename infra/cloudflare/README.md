@@ -8,7 +8,8 @@ Before any production use, an operator must:
 
 1. Provision PostgreSQL with pgvector, TLS and encryption at rest. Run migrations
    with an administrative role; keep runtime credentials private to the API.
-   Use a separate role with no schema permissions and these exact table grants:
+   Use a separate role with USAGE on the public schema only — no CREATE or other
+   schema permissions — and these exact table grants:
    SELECT on users, captures, audit_events, corrections, capture_tombstones,
    object_deletion_tasks, artifacts, processing_jobs and memories; INSERT on
    users, captures, audit_events, corrections, capture_tombstones and

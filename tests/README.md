@@ -16,8 +16,8 @@ implementation agents or CI services.
   npm commands. No tests contact an AI provider or a production identity service.
 
 See [evidence](evidence/README.md) for retained commands, screenshots and review.
-Tests do not exercise implemented deletion/AI functionality: neither exists in
-this slice. Mobile emulation is not a physical-device certification.
+Lifecycle tests exercise implemented active-data deletion; no AI interpretation
+exists yet. Mobile emulation is not a physical-device certification.
 
 PR #3 adds real-DB lifecycle tests for owned deletion, cascades and rollback,
 concurrent retry/non-resurrection, immutable version history, export completeness,
