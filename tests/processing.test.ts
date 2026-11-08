@@ -357,3 +357,47 @@ test("replaced lease cannot overwrite successful recovery state", async () => {
   expect((await jobs.status("alice", c.id))?.[0].status).toBe("completed");
   expect((await jobs.status("alice", c.id))?.[0].attempts).toBe(2);
 });
+
+test.each([false, true])(
+  "late obsolete claim preserves newer ready capture (correction=%s)",
+  async (correction) => {
+    const c = await create();
+    const newer = new ProcessingRepository(pool, {
+      ...model,
+      version: "fixture-newest",
+    });
+    if (correction) {
+      await life.correct("alice", c.id, {
+        text: fixtureSources[1],
+        expectedVersion: 0,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    }
+    await newer.enqueue("alice", c.id);
+    await newer.runBatch("alice");
+    expect((await captures.get("alice", c.id))?.state).toBe("ready");
+    await jobs.runBatch("alice");
+    expect((await captures.get("alice", c.id))?.state).toBe("ready");
+    const stale = (await jobs.status("alice", c.id))?.filter(
+      (j) => j.processorVersion === model.version,
+    );
+    expect(stale?.every((j) => j.status === "failed" && j.attempts === 1)).toBe(
+      true,
+    );
+    expect(
+      stale?.some(
+        (j) =>
+          j.errorCode ===
+          (correction ? "source_revision_changed" : "generation_superseded"),
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await pool.query(
+          "SELECT count(*)::int n FROM processing_jobs WHERE owner_id='alice' AND status='failed' AND finished_at IS NULL",
+        )
+      ).rows[0].n,
+    ).toBe(0);
+    expect(await jobs.runBatch("alice")).toBe(0);
+  },
+);

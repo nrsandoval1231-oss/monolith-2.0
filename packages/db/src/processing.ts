@@ -105,9 +105,15 @@ export class ProcessingRepository {
           [owner, result.rows[0].id, crypto.randomUUID(), this.model.version],
         )
       ).rows[0];
+      // Serialize with capture corrections/new requests before checking eligibility.
+      // A late obsolete claim may finish its job, but must not disturb newer state.
       await c.query(
-        "UPDATE captures SET state='processing' WHERE owner_id=$1 AND id=$2",
+        "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
         [owner, row.capture_id],
+      );
+      await c.query(
+        "UPDATE captures SET state='processing' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4)",
+        [owner, row.capture_id, row.source_revision, row.generation],
       );
       await c.query("COMMIT");
       return row;
