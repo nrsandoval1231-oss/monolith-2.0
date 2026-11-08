@@ -19,6 +19,7 @@ import type {
 import { RememberPage } from "./RememberPage";
 const ExplorePage = lazy(() => import("./ExplorePage"));
 import { Brand } from "./Brand";
+import { LinkArrow } from "./LinkArrow";
 import { Atmosphere } from "./Atmosphere";
 import { RecallPanel } from "./RecallPanel";
 import { SourceMemoryPanel } from "./SourceMemoryPanel";
@@ -748,7 +749,7 @@ function App() {
                       className="text-button"
                       onClick={() => void loadList("")}
                     >
-                      View all <span aria-hidden="true">↗</span>
+                      View all <LinkArrow />
                     </button>
                   </div>
                   {recentError ? (

@@ -112,7 +112,12 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     await page
       .getByRole("button", { name: "Submit follow-up question", exact: true })
       .click();
-    const submittedContext = (await followupRequest).postDataJSON().question;
+    const followedRequest = await followupRequest;
+    const submittedContext = followedRequest.postDataJSON().question;
+    const followedResponse = await followedRequest.response();
+    const recallIds: string[] = (await followedResponse!.json()).evidence.map(
+      (item: { id: string }) => item.id,
+    );
     expect(submittedContext).toContain(
       "What did we decide Monolith should become, and why?",
     );
@@ -121,10 +126,12 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     await expect(
       page.locator('.remember-page [data-testid="recall-answer"]'),
     ).toContainText("capture-first");
-    await page
+    const inspectSource = page
       .locator(".remember-page")
-      .getByRole("button", { name: "Inspect source 1", exact: true })
-      .click();
+      .getByRole("button", { name: "Inspect source 1", exact: true });
+    if (!(await inspectSource.isVisible()))
+      await page.locator(".remember-context-panel summary").first().click();
+    await inspectSource.click();
     await expect(page.getByTestId("original-text")).toBeVisible();
     await page.screenshot({
       path: `${evidence}/${info.project.name}-memory-detail.png`,
@@ -132,7 +139,23 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     });
     await page.getByRole("button", { name: "Close", exact: true }).click();
     const exploreStart = performance.now();
-    await destination(page, "Explore");
+    const handoff = page.getByRole("button", {
+      name: /Explore these memories/,
+    });
+    if (!(await handoff.isVisible()))
+      await page.locator(".remember-context-panel summary").first().click();
+    const handoffResponse = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/graph?") &&
+        /(?:ids|focus)=/.test(response.url()) &&
+        response.status() === 200,
+    );
+    await handoff.click();
+    const focusedGraph = await (await handoffResponse).json();
+    for (const id of recallIds)
+      expect(
+        focusedGraph.nodes.map((node: { id: string }) => node.id),
+      ).toContain(id);
     await expect(
       page.getByRole("heading", { name: /The Living/ }),
     ).toBeVisible();
@@ -154,6 +177,14 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
           : null;
       });
     expect(metrics.webgl).not.toBeNull();
+    const fullWorld = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/graph" &&
+        !new URL(response.url()).search &&
+        response.status() === 200,
+    );
+    await page.getByRole("button", { name: "Recenter constellation" }).click();
+    await fullWorld;
     const projection = await (await page.request.get("/api/graph")).json();
     expect(projection.nodes.length).toBeGreaterThan(0);
     expect(projection.nodes.length).toBeLessThanOrEqual(120);
@@ -178,6 +209,7 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     await page.getByRole("button", { name: /Zoom in/i }).click();
     await page.getByRole("button", { name: /Zoom out/i }).click();
     await page.getByRole("button", { name: "Recenter constellation" }).click();
+    await expect(page.locator(".explore-page canvas")).toBeVisible();
     // Actual rAF responsiveness under the measured software-rendering environment.
     metrics.frames = await page.evaluate(
       () =>

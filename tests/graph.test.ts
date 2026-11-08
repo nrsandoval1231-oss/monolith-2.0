@@ -183,3 +183,75 @@ test("node projection and focused neighborhoods obey their explicit bounds", asy
   );
   expect((await graph.projection("alice"))!.edges).toEqual([]);
 });
+
+test("effective human rejection is filtered before the bounded projection", async () => {
+  await populate();
+  const original = (await graph.projection("alice"))!.nodes[0];
+  const columns = (
+    await pool.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='memories' AND is_generated='NEVER' ORDER BY ordinal_position",
+    )
+  ).rows.map((r) => r.column_name as string);
+  const fields = columns.map((column) => '"' + column + '"').join(",");
+  const values = columns
+    .map((column) =>
+      column === "id"
+        ? "('00000000-0000-4000-8000-'||lpad(g::text,12,'0'))::uuid"
+        : column === "candidate_key"
+          ? "gen_random_uuid()::text"
+          : `m."${column}"`,
+    )
+    .join(",");
+  await pool.query(
+    `INSERT INTO memories(${fields}) SELECT ${values} FROM memories m CROSS JOIN generate_series(1,121) g WHERE m.id=$1`,
+    [original.id],
+  );
+  await pool.query(`INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key)
+    SELECT gen_random_uuid(),'alice',id,1,'rejected',gen_random_uuid() FROM memories WHERE owner_id='alice' AND id::text LIKE '00000000-%'`);
+  const result = (await graph.projection("alice"))!;
+  expect(result.nodes.map((n) => n.id)).toContain(original.id);
+  expect(result.nodes).toHaveLength(2);
+  expect(result.bounds.truncated).toBe(false);
+});
+
+test("explicit evidence lists preserve disconnected sources and enforce owner and query bounds", async () => {
+  await populate();
+  const original = (await graph.projection("alice"))!;
+  const ids = original.nodes.map((n) => n.id);
+  await pool.query("DELETE FROM memory_relationships WHERE owner_id='alice'");
+  const response = await app.request("/api/graph?ids=" + ids.join(","));
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  expect(new Set(result.nodes.map((n: { id: string }) => n.id))).toEqual(
+    new Set(ids),
+  );
+  expect(result.edges).toEqual([]);
+  expect(JSON.stringify(result)).not.toContain("owner_id");
+  const foreignApp = createApp(
+    captures,
+    { ...config, DEV_USER_ID: "bob" },
+    undefined,
+    services,
+  );
+  expect(
+    (await foreignApp.request("/api/graph?ids=" + ids.join(","))).status,
+  ).toBe(404);
+  expect(
+    (
+      await app.request(
+        "/api/graph?ids=" + [ids[0], crypto.randomUUID()].join(","),
+      )
+    ).status,
+  ).toBe(404);
+  for (const value of [
+    "",
+    "bad",
+    ids[0] + "," + ids[0],
+    Array.from({ length: 21 }, () => crypto.randomUUID()).join(","),
+  ])
+    expect((await app.request("/api/graph?ids=" + value)).status).toBe(400);
+  expect(
+    (await app.request("/api/graph?ids=" + ids.join(",") + "&focus=" + ids[0]))
+      .status,
+  ).toBe(400);
+});

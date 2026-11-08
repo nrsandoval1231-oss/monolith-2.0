@@ -38,7 +38,11 @@ export class GraphRepository {
   ) {}
   async projection(
     owner: string,
-    options: { cluster?: MemoryKind | "captures"; focus?: string } = {},
+    options: {
+      cluster?: MemoryKind | "captures";
+      focus?: string;
+      ids?: string[];
+    } = {},
   ): Promise<GraphResponse | null> {
     const client = await this.pool.connect();
     const nodeLimit = 120,
@@ -49,24 +53,45 @@ export class GraphRepository {
       const load = async (extra: string, params: unknown[]) =>
         (
           await client.query(
-            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} ${extra} ORDER BY c.captured_at DESC,m.id LIMIT 121`,
+            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND COALESCE((SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1),m.review_state)<>'rejected' ${extra} ORDER BY c.captured_at DESC,m.id LIMIT 121`,
             [owner, ...params],
           )
         ).rows;
       let rows: any[] = [];
-      if (options.focus) {
-        const focusRows = await load("AND m.id=$2", [options.focus]);
-        const focus = focusRows[0] ? await evidence(focusRows[0]) : null;
-        if (!focus || focus.reviewState === "rejected") {
-          await client.query("COMMIT");
-          return null;
+      const requested = (
+        options.ids ?? (options.focus ? [options.focus] : [])
+      ).map((id) => id.toLowerCase());
+      if (requested.length) {
+        if (
+          requested.length > 20 ||
+          new Set(requested).size !== requested.length ||
+          (options.focus && options.ids)
+        )
+          throw new Error("invalid_graph_input");
+        const requestedRows = await load("AND m.id=ANY($2::uuid[])", [
+          requested,
+        ]);
+        const requestedById = new Map(
+          requestedRows.map((row) => [row.id, row]),
+        );
+        for (const id of requested) {
+          const item = requestedById.has(id)
+            ? await evidence(requestedById.get(id))
+            : null;
+          if (!item || item.reviewState === "rejected") {
+            await client.query("COMMIT");
+            return null;
+          }
         }
         rows = await load(
-          `AND (m.id=$2 OR m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=$2 AND status<>'rejected' UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=$2 AND status<>'rejected'))`,
-          [options.focus],
+          `AND (m.id=ANY($2::uuid[]) OR m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND status<>'rejected' UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[]) AND status<>'rejected'))`,
+          [requested],
         );
-        // Keep the requested source in the bounded neighborhood even when oldest.
-        rows = [focusRows[0], ...rows.filter((r) => r.id !== options.focus)];
+        // Preserve every explicit source, including disconnected or older evidence.
+        rows = [
+          ...requested.map((id) => requestedById.get(id)!),
+          ...rows.filter((row) => !requestedById.has(row.id)),
+        ];
       } else if (options.cluster !== "captures") {
         rows = await load(
           options.cluster ? "AND m.memory_type=$2" : "",
@@ -123,6 +148,7 @@ export class GraphRepository {
       if (
         !selected.length &&
         !options.focus &&
+        !options.ids &&
         (!options.cluster || options.cluster === "captures")
       ) {
         const originals = (

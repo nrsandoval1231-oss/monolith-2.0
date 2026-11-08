@@ -10,7 +10,12 @@ import {
 } from "react";
 import type { GraphResponse } from "@monolith/contracts";
 import "./explore.css";
-import { mergeProjection } from "./graph-layout";
+import { LinkArrow } from "./LinkArrow";
+import {
+  mergeProjection,
+  boundedFocusIds,
+  projectionMatches,
+} from "./graph-layout";
 const Scene = lazy(() => import("./ExploreScene"));
 class SceneBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
@@ -48,11 +53,11 @@ export default function ExplorePage({
     [recenter, setRecenter] = useState(0),
     [reduced, setReduced] = useState(false),
     [zoom, setZoom] = useState(0),
-    [localFocus, setLocalFocus] = useState("");
+    [localFocusIds, setLocalFocusIds] = useState<string[]>([]);
   const overviewRevision = useRef<number | null>(null);
-  const focus = localFocus;
+  const focusKey = localFocusIds.join(",");
   useEffect(() => {
-    setLocalFocus(focusIds[0] ?? "");
+    setLocalFocusIds(boundedFocusIds(focusIds));
   }, [focusIds.join(",")]);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -75,7 +80,8 @@ export default function ExplorePage({
     setSelected(null);
     setError("");
     const params = new URLSearchParams();
-    if (focus) params.set("focus", focus);
+    if (localFocusIds.length > 1) params.set("ids", focusKey);
+    else if (localFocusIds[0]) params.set("focus", localFocusIds[0]);
     fetch("/api/graph?" + params, {
       credentials: "same-origin",
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
@@ -104,7 +110,7 @@ export default function ExplorePage({
       current = false;
       controller.abort();
     };
-  }, [revision, focus, retry]);
+  }, [revision, focusKey, retry]);
   useEffect(() => {
     setExpansionError("");
     setExpanding(false);
@@ -146,17 +152,8 @@ export default function ExplorePage({
   const nodes = graph?.nodes ?? [],
     captures = graph?.captures ?? [];
   const matches = useMemo(
-    () =>
-      new Set(
-        nodes
-          .filter((n) =>
-            (n.evidence.text + " " + n.evidence.subject)
-              .toLowerCase()
-              .includes(query.toLowerCase()),
-          )
-          .map((n) => n.id),
-      ),
-    [nodes, query],
+    () => projectionMatches({ nodes, captures }, query),
+    [nodes, captures, query],
   );
   const node = nodes.find((n) => n.id === selected),
     capture = captures.find((c) => c.id === selected);
@@ -198,11 +195,7 @@ export default function ExplorePage({
           </button>
         ))}
       {captures
-        .filter(
-          (c) =>
-            !query ||
-            c.originalText.toLowerCase().includes(query.toLowerCase()),
-        )
+        .filter((c) => !query || matches.has(c.id))
         .map((c) => (
           <button
             key={c.id}
@@ -237,13 +230,7 @@ export default function ExplorePage({
           <span aria-hidden="true">⌕</span>
         </div>
         {query && graph && (
-          <small>
-            {matches.size +
-              captures.filter((c) =>
-                c.originalText.toLowerCase().includes(query.toLowerCase()),
-              ).length}{" "}
-            matches in this projection
-          </small>
+          <small>{matches.size} matches in this projection</small>
         )}
       </header>
       <div className="explore-universe">
@@ -291,7 +278,7 @@ export default function ExplorePage({
                 searchActive={!!query}
                 recenter={recenter}
                 zoom={zoom}
-                handoffIds={focusIds}
+                handoffIds={localFocusIds}
                 onContextLoss={() => setList(true)}
                 onSelect={(id) => setSelected(id || null)}
                 onCluster={selectCluster}
@@ -391,13 +378,7 @@ export default function ExplorePage({
                 accessible.
               </small>
             )}
-            {graph && (
-              <small>
-                Search and counts describe this view only. Up to{" "}
-                {graph.bounds.nodeLimit} memories and {graph.bounds.edgeLimit}{" "}
-                persisted connections.
-              </small>
-            )}
+            {graph && <small>Showing a recent view of your world.</small>}
           </>
         )}
         {related.length > 0 && (
@@ -416,7 +397,7 @@ export default function ExplorePage({
                       className="explore-source"
                       onClick={() => onOpen(v.captureId)}
                     >
-                      Open evidence ↗
+                      Open evidence <LinkArrow />
                     </button>
                   </blockquote>
                 ))}
@@ -426,11 +407,14 @@ export default function ExplorePage({
         )}
         {sourceId && (
           <button className="explore-source" onClick={() => onOpen(sourceId)}>
-            Open source memory ↗
+            Open source memory <LinkArrow />
           </button>
         )}
         <button className="explore-ask" onClick={ask}>
-          Ask Monolith <span>↗</span>
+          Ask Monolith{" "}
+          <span>
+            <LinkArrow />
+          </span>
         </button>
       </aside>
       <footer className="explore-tools">
@@ -450,7 +434,7 @@ export default function ExplorePage({
             onClick={() => {
               setSelected(null);
               setCluster(null);
-              setLocalFocus("");
+              setLocalFocusIds([]);
               setRecenter((r) => r + 1);
             }}
             aria-label="Recenter constellation"

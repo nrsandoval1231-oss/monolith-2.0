@@ -108,3 +108,28 @@ export function mergeProjection(
     },
   };
 }
+
+export function boundedFocusIds(ids: readonly string[]): string[] {
+  return [...new Set(ids)].slice(0, 20);
+}
+export function projectionMatches(
+  graph: Pick<
+    import("@monolith/contracts").GraphResponse,
+    "nodes" | "captures"
+  >,
+  query: string,
+): Set<string> {
+  const needle = query.trim().toLocaleLowerCase();
+  return new Set([
+    ...graph.nodes
+      .filter((n) =>
+        (n.evidence.text + " " + n.evidence.subject)
+          .toLocaleLowerCase()
+          .includes(needle),
+      )
+      .map((n) => n.id),
+    ...graph.captures
+      .filter((c) => c.originalText.toLocaleLowerCase().includes(needle))
+      .map((c) => c.id),
+  ]);
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ModelMode, RecallResponse } from "@monolith/contracts";
 import { api } from "./api";
 import { RecallPanel } from "./RecallPanel";
+import { LinkArrow } from "./LinkArrow";
 import "./remember.css";
 
 type Turn = {
@@ -165,6 +166,7 @@ export function RememberPage({
               <button
                 className="remember-source"
                 key={item.id}
+                aria-label={"Inspect source " + (index + 1)}
                 onClick={() => onOpen(item.captureId)}
               >
                 <span className="remember-eyebrow">
@@ -175,8 +177,20 @@ export function RememberPage({
                 </span>
                 <span>{item.quote}</span>
                 <span className="remember-muted">
+                  {item.reviewState === "accepted"
+                    ? "Reviewed by you"
+                    : "Extracted interpretation · unreviewed"}{" "}
+                  ·{" "}
+                  {item.attribution === "owner"
+                    ? "Owner statement"
+                    : item.attribution === "third_party"
+                      ? "Third-party statement"
+                      : "Uncertain attribution"}{" "}
+                  · {item.temporalState}
+                </span>
+                <span className="remember-muted">
                   {new Date(item.capturedAt).toLocaleDateString()} · Inspect
-                  source ↗
+                  source <LinkArrow />
                 </span>
               </button>
             ))
@@ -224,7 +238,7 @@ export function RememberPage({
             onExplore([...new Set(result.evidence.map((item) => item.id))])
           }
         >
-          Explore these memories ↗
+          Explore these memories <LinkArrow />
         </button>
       )}
     </>
@@ -276,7 +290,11 @@ export function RememberPage({
             )}
             {active && !pending && (
               <>
-                <RecallPanel result={active.result} onOpen={onOpen} />
+                <RecallPanel
+                  result={active.result}
+                  onOpen={onOpen}
+                  showEvidence={false}
+                />
                 {active.searchedQuestion !== active.question && (
                   <details className="remember-query">
                     <summary>Retrieval context used</summary>
@@ -363,7 +381,7 @@ export function RememberPage({
                   }}
                 >
                   {prompt}
-                  <span aria-hidden="true">↗</span>
+                  <LinkArrow />
                 </button>
               ))}
             </div>
@@ -383,7 +401,7 @@ export function RememberPage({
                 disabled={!!pending}
               >
                 {turn.question}
-                <span aria-hidden="true">↗</span>
+                <LinkArrow />
               </button>
             ))}
           </nav>

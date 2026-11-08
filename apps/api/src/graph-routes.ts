@@ -2,10 +2,26 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Session } from "@monolith/contracts";
 import { GraphRepository, graphKinds } from "@monolith/db/graph";
-const querySchema = z.strictObject({
-  cluster: z.enum([...graphKinds, "captures"]).optional(),
-  focus: z.uuid().optional(),
-});
+const querySchema = z
+  .strictObject({
+    cluster: z.enum([...graphKinds, "captures"]).optional(),
+    focus: z
+      .uuid()
+      .transform((value) => value.toLowerCase())
+      .optional(),
+    ids: z
+      .string()
+      .transform((value) => value.split(","))
+      .pipe(
+        z
+          .array(z.uuid().transform((value) => value.toLowerCase()))
+          .min(1)
+          .max(20)
+          .refine((ids) => new Set(ids).size === ids.length),
+      )
+      .optional(),
+  })
+  .refine((input) => !(input.focus && input.ids));
 export function graphRoutes(repository: GraphRepository) {
   const app = new Hono<{ Variables: { user: Session } }>();
   app.get("/graph", async (c) => {

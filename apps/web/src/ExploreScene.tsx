@@ -44,6 +44,20 @@ function World(p: SceneProps) {
   const [hovered, setHovered] = useState<string | null>(null);
   const lastZoom = useRef(p.zoom);
   const { camera, invalidate, size, gl } = useThree();
+  useEffect(() => {
+    const canvas = gl.domElement;
+    let mounted = true;
+    const lost = (event: Event) => {
+      if (!mounted || !canvas.isConnected) return;
+      event.preventDefault();
+      p.onContextLoss();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    return () => {
+      mounted = false;
+      canvas.removeEventListener("webglcontextlost", lost);
+    };
+  }, [gl, p.onContextLoss]);
   const htmlPortal = useMemo(
     () => ({ current: gl.domElement.parentElement! }),
     [gl],
@@ -227,33 +241,59 @@ function World(p: SceneProps) {
           </group>
         );
       })}
-      {p.graph.captures.map((c) => (
-        <group key={c.id} position={nodePosition(c.id, "captures")}>
-          <mesh
-            onClick={(e) => {
-              e.stopPropagation();
-              p.onSelect(c.id);
-            }}
-          >
-            <sphereGeometry args={[0.26, 12, 12]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-          </mesh>
-          <sprite scale={[0.5, 0.5, 1]}>
-            <spriteMaterial
-              map={glowTexture}
-              color={clusterColors.captures}
-              blending={AdditiveBlending}
-              transparent
-              opacity={0.9}
-              depthWrite={false}
-            />
-          </sprite>
-          <mesh>
-            <sphereGeometry args={[0.02, 10, 10]} />
-            <meshBasicMaterial color="#f0eef9" />
-          </mesh>
-        </group>
-      ))}
+      {p.graph.captures.map((c) => {
+        const active = c.id === p.selected || p.handoffIds.includes(c.id);
+        const dim =
+          (p.cluster && p.cluster !== "captures") ||
+          (p.searchActive && !p.matches.has(c.id));
+        return (
+          <group key={c.id} position={nodePosition(c.id, "captures")}>
+            <mesh
+              onClick={(e) => {
+                e.stopPropagation();
+                p.onSelect(c.id);
+              }}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                setHovered(c.id);
+                document.body.style.cursor = "pointer";
+              }}
+              onPointerOut={() => {
+                setHovered(null);
+                document.body.style.cursor = "";
+              }}
+            >
+              <sphereGeometry args={[0.26, 12, 12]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+            <sprite scale={active ? [0.8, 0.8, 1] : [0.5, 0.5, 1]}>
+              <spriteMaterial
+                map={glowTexture}
+                color={clusterColors.captures}
+                blending={AdditiveBlending}
+                transparent
+                opacity={dim ? 0.12 : 0.9}
+                depthWrite={false}
+              />
+            </sprite>
+            <mesh>
+              <sphereGeometry args={[active ? 0.035 : 0.02, 10, 10]} />
+              <meshBasicMaterial
+                color="#f0eef9"
+                transparent
+                opacity={dim ? 0.15 : 1}
+              />
+            </mesh>
+            {(active || hovered === c.id) && (
+              <Html portal={htmlPortal} center position={[0, 0.4, 0]}>
+                <span className="explore-node-label">
+                  {c.originalText.slice(0, 60)}
+                </span>
+              </Html>
+            )}
+          </group>
+        );
+      })}
       {p.graph.clusters.map((c) => (
         <Html
           portal={htmlPortal}
@@ -283,11 +323,6 @@ export default function ExploreScene(p: SceneProps) {
       dpr={[1, 1.5]}
       frameloop="demand"
       gl={{ antialias: true, alpha: true }}
-      onCreated={({ gl }) => {
-        gl.domElement.addEventListener("webglcontextlost", p.onContextLoss, {
-          once: true,
-        });
-      }}
       onPointerMissed={() => p.onSelect("")}
     >
       <World {...p} />

@@ -61,3 +61,29 @@ it("bounds progressive expansion and retains background without inventing edges"
   expect(overview.nodes[0]?.id).toBe("person0");
   expect(mergeProjection(overview, expansion, "project")).toEqual(merged);
 });
+
+import {
+  boundedFocusIds,
+  projectionMatches,
+} from "../apps/web/src/graph-layout";
+it("retains distinct recalled identities within the API handoff limit", () => {
+  const ids = Array.from({ length: 30 }, (_, i) => "id" + i);
+  expect(boundedFocusIds(["id0", ...ids])).toEqual(ids.slice(0, 20));
+  expect(boundedFocusIds([])).toEqual([]);
+});
+it("matches only actual source captures and memories in the projection", () => {
+  const nodes = [
+    { id: "memory", evidence: { text: "A garden plan", subject: "Orchard" } },
+  ] as GraphNode[];
+  const captures = [
+    { id: "original", originalText: "A personal GARDEN sketch" },
+  ] as GraphResponse["captures"];
+  expect([...projectionMatches({ nodes, captures }, "garden")]).toEqual([
+    "memory",
+    "original",
+  ]);
+  expect([...projectionMatches({ nodes, captures }, "sketch")]).toEqual([
+    "original",
+  ]);
+  expect([...projectionMatches({ nodes, captures }, "unrecorded")]).toEqual([]);
+});
