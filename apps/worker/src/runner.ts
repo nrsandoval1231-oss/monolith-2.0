@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { createOwnerModel } from "@monolith/db/model";
 import { ProcessingRepository } from "@monolith/db/processing";
+/** Run a bounded batch for an explicitly configured owner; development identity fallback is forbidden in production. */
 export async function runOwnerBatch(
   pool: Pool,
   env: Record<string, string | undefined>,

@@ -167,3 +167,74 @@ test("model endpoint rejects malformed or credential-bearing URLs without exposi
     })?.base,
   ).toBe("https://model.invalid/approved/v1");
 });
+test("integer settings require nonempty plain decimal safe integers", async () => {
+  const { integer, configuration } =
+    await import("../packages/memory/src/config");
+  for (const raw of [
+    undefined,
+    "",
+    " ",
+    "\t",
+    "0x10",
+    "1e3",
+    "+1",
+    "-1",
+    "1.0",
+    " 1",
+    "1 ",
+    "9007199254740992",
+    "NaN",
+    "Infinity",
+  ]) {
+    expect(() =>
+      integer({ VALUE: raw }, "VALUE", 0, Number.MAX_SAFE_INTEGER),
+    ).toThrow("Invalid model configuration: VALUE");
+  }
+  expect(integer({ VALUE: "0" }, "VALUE", 0, 100)).toBe(0);
+  expect(integer({ VALUE: "100" }, "VALUE", 0, 100)).toBe(100);
+  for (const raw of ["101", "0"])
+    expect(() => integer({ VALUE: raw }, "VALUE", 1, 100)).toThrow();
+  for (const key of [
+    "MODEL_INPUT_MICROUSD_PER_MILLION",
+    "MODEL_OUTPUT_MICROUSD_PER_MILLION",
+    "MODEL_EMBEDDING_MICROUSD_PER_MILLION",
+  ]) {
+    expect(() => configuration({ ...env, [key]: "" })).toThrow(
+      `Invalid model configuration: ${key}`,
+    );
+  }
+});
+test("embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds", async () => {
+  const { createModel } = await import("../packages/memory/src/model");
+  const vectors = Array.from({ length: 8 }, (_, index) => ({
+    index,
+    embedding: Array(4096).fill(0.0123456789),
+  }));
+  const payload = JSON.stringify({
+    data: vectors,
+    usage: { prompt_tokens: 100 },
+  });
+  expect(new TextEncoder().encode(payload).length).toBeGreaterThan(262144);
+  const mock = vi.spyOn(globalThis, "fetch");
+  try {
+    mock.mockResolvedValueOnce(new Response(payload));
+    const model = createModel({ ...env, EMBEDDING_DIMENSIONS: "4096" })!;
+    expect(
+      (await model.embed("alice", Array(8).fill("source"))).vectors,
+    ).toEqual(vectors.map((v) => v.embedding));
+    mock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ padding: "x".repeat(1200000) })),
+    );
+    await expect(model.embed("alice", Array(8).fill("source"))).rejects.toThrow(
+      "model_response_too_large",
+    );
+    mock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ padding: "x".repeat(270000) })),
+    );
+    await expect(model.extract("alice", source)).rejects.toThrow(
+      "model_response_too_large",
+    );
+  } finally {
+    mock.mockRestore();
+  }
+});

@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 export default defineConfig({
   ...base,
+  outputDir: "test-results/intelligence",
   testIgnore: [],
   testMatch: "**/intelligence.spec.ts",
   use: { ...base.use, baseURL: "http://localhost:5273" },

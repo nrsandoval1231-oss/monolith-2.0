@@ -117,7 +117,7 @@ it("meets the documented deterministic fixture relevance and attribution gates",
   expect(report.passed, JSON.stringify(report)).toBe(true);
 });
 
-it("bounds query embeddings and serializes competing review versions", async () => {
+it("degrades invalid query embeddings and serializes competing review versions", async () => {
   const { owner, model, captures } = await seedRetrieval(pool);
   const bad = {
     ...model,
@@ -133,9 +133,15 @@ it("bounds query embeddings and serializes competing review versions", async () 
       };
     },
   };
-  await expect(
-    new RecallRepository(pool, bad).recall(owner, "Monolith"),
-  ).rejects.toThrow("invalid_query_embedding");
+  const degraded = await new RecallRepository(pool, bad).recall(
+    owner,
+    "Monolith",
+  );
+  expect(degraded.evidence.length).toBeGreaterThan(0);
+  expect(degraded.uncertainties.join(" ")).toContain(
+    "Semantic matching was unavailable",
+  );
+  expect(degraded.evidence.every((m) => m.relevance.semantic === 0)).toBe(true);
   const repo = new RecallRepository(pool, model);
   const id = (await repo.detail(owner, captures[0]!.id))!.current[0]!.id;
   const attempts = await Promise.allSettled(
@@ -376,4 +382,107 @@ it("bounds recency even when the capture device clock is far in the future", asy
   );
   expect(result.evidence).toHaveLength(1);
   expect(result.evidence[0].relevance.recency).toBeLessThanOrEqual(0.05);
+});
+
+it("returns each displayed memory review version independently of the latest thirty reviews", async () => {
+  const { owner, model, captures } = await seedRetrieval(pool);
+  const { ProcessingRepository } =
+    await import("../packages/db/src/processing");
+  const repo = new RecallRepository(pool, model);
+  const captureId = captures[0]!.id;
+  const historicalId = (await repo.detail(owner, captureId))!.current[0]!.id;
+  const processor = new ProcessingRepository(pool, model);
+  await processor.enqueue(owner, captureId, crypto.randomUUID());
+  await processor.runBatch(owner);
+  const currentId = (await repo.detail(owner, captureId))!.current[0]!.id;
+  await repo.review(owner, currentId, {
+    decision: "accepted",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  for (let version = 0; version < 32; version++) {
+    await repo.review(owner, historicalId, {
+      decision: "active",
+      expectedVersion: version,
+      idempotencyKey: crypto.randomUUID(),
+    });
+  }
+  const detail = (await repo.detail(owner, captureId))!;
+  expect(detail.reviews).toHaveLength(30);
+  expect(detail.reviews.some((r) => r.memoryId === currentId)).toBe(false);
+  const memory = detail.current.find((m) => m.id === currentId)!;
+  expect(memory.reviewVersion).toBe(1);
+  expect(detail.history.find((m) => m.id === historicalId)!.reviewVersion).toBe(
+    32,
+  );
+  const result = await repo.review(owner, currentId, {
+    decision: "superseded",
+    expectedVersion: memory.reviewVersion,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(result!.version).toBe(2);
+  const historical = detail.history.find((m) => m.id === historicalId)!;
+  const afterThirty = await repo.review(owner, historicalId, {
+    decision: "superseded",
+    expectedVersion: historical.reviewVersion,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(afterThirty!.version).toBe(33);
+  expect((await repo.detail(owner, captureId))!.current[0].temporalState).toBe(
+    "superseded",
+  );
+});
+
+it.each([
+  "model_http_error",
+  "model_empty_response",
+  "model_response_too_large",
+  "invalid_embedding_indices",
+  "model_timeout",
+  "timeout-dom",
+])(
+  "preserves keyword/entity evidence and uncertainty when semantic recall fails: %s",
+  async (failure) => {
+    const { owner, model } = await seedRetrieval(pool);
+    const unavailable = {
+      ...model,
+      async embed(): ReturnType<typeof model.embed> {
+        if (failure === "timeout-dom")
+          throw new DOMException("timeout", "TimeoutError");
+        throw new Error(failure);
+      },
+    };
+    const result = await new RecallRepository(pool, unavailable).recall(
+      owner,
+      "Monolith",
+    );
+    expect(result.evidence.map((m) => m.quote)).toEqual(
+      expect.arrayContaining(fixtureSources.slice(0, 2)),
+    );
+    expect(result.evidence.every((m) => m.relevance.semantic === 0)).toBe(true);
+    expect(result.uncertainties).toContain(
+      "Semantic matching was unavailable; results use keyword and entity matching only.",
+    );
+    expect(
+      (
+        await new RecallRepository(pool, unavailable).recall(
+          "another-owner",
+          "Monolith",
+        )
+      ).evidence,
+    ).toEqual([]);
+  },
+);
+
+it("keeps intentional quota enforcement instead of silently bypassing it during degraded recall", async () => {
+  const { owner, model } = await seedRetrieval(pool);
+  const exhausted = {
+    ...model,
+    async embed(): ReturnType<typeof model.embed> {
+      throw new Error("model_quota_exceeded");
+    },
+  };
+  await expect(
+    new RecallRepository(pool, exhausted).recall(owner, "Monolith"),
+  ).rejects.toThrow("model_quota_exceeded");
 });

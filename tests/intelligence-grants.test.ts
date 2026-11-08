@@ -33,7 +33,7 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     );
     await admin.query(`GRANT UPDATE(state) ON captures TO ${role}`);
     await admin.query(
-      `GRANT UPDATE(status,attempts,lease_token,lease_expires_at,available_at,error_code,finished_at) ON processing_jobs TO ${role}`,
+      `GRANT UPDATE(processor_version,status,attempts,lease_token,lease_expires_at,available_at,error_code,finished_at) ON processing_jobs TO ${role}`,
     );
     await admin.query(
       `GRANT UPDATE(is_current,review_state) ON memories TO ${role}`,

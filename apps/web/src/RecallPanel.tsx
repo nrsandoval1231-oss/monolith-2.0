@@ -1,4 +1,5 @@
 import type { RecallResponse } from "@monolith/contracts";
+/** Render cited recall and uncertainty without upgrading model interpretations to confirmed personal facts. */
 export function RecallPanel({
   result,
   onOpen,

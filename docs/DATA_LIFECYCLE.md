@@ -140,7 +140,12 @@ SQL names shown in migrations (timestamps carry timezone offsets):
 - `relationships`: suggested/conflicting/superseding links with owner-preserving
   memory IDs, explicit type, rationale, confidence and review status. Their source
   provenance is linked through exported memory IDs.
-- `embeddings`: numeric vectors, stable IDs, model/dimensions and memory references.
+- `embeddings`: metadata only (`id`, `memory_id`, `model`, `dimensions`,
+  `created_at`); `capabilities.embeddings` is `"metadata"`. Regenerable full vector
+  values are deliberately excluded from the standard export so they do not consume
+  the unchanged 8 MiB portability budget. Original sources, exact supporting spans,
+  extraction versions and relationships remain exported; embeddings can be rebuilt
+  using the recorded model/dimensions (provider availability remains external).
 - `memoryReviews`: all human interpretation-review versions and timestamps.
 - `modelUsage`: content-free reservation/actual-usage metadata. Failed/missing
   actual usage remains unknown, never an invented zero charge.

@@ -101,7 +101,7 @@ export interface MemoryExportDocument {
   capabilities: {
     semanticRecall: boolean;
     relationships: boolean;
-    embeddings: boolean;
+    embeddings: "metadata";
   };
   captures: Array<{
     id: string;

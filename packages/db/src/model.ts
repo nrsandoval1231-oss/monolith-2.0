@@ -1,11 +1,36 @@
 import type { Pool } from "pg";
 import type { OwnerModel, ModelUsage } from "@monolith/contracts";
 import { createModel, configuration, type ModelEnv } from "@monolith/memory";
+/** Wrap the configured adapter with owner-scoped durable usage reservations and explicit version compatibility. */
 export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
   const model = createModel(env);
   const config = configuration(env);
-  if (!model || !config || config.mode === "fixture") return model;
+  if (!model || !config) return model;
+  // Versions are opaque identifiers. Compatibility is an explicit operator decision,
+  // not a lexical/numeric comparison which could let an old worker claim new work.
+  let compatibleVersions: unknown = [];
+  try {
+    if (env.PROCESSING_COMPATIBLE_VERSIONS !== undefined)
+      compatibleVersions = JSON.parse(env.PROCESSING_COMPATIBLE_VERSIONS);
+  } catch {
+    throw new Error("Invalid PROCESSING_COMPATIBLE_VERSIONS");
+  }
+  if (
+    !Array.isArray(compatibleVersions) ||
+    compatibleVersions.length > 32 ||
+    compatibleVersions.some(
+      (v) =>
+        typeof v !== "string" || !v.trim() || v !== v.trim() || v.length > 512,
+    )
+  )
+    throw new Error("Invalid PROCESSING_COMPATIBLE_VERSIONS");
+  const configured = {
+    ...model,
+    compatibleVersions: [...new Set(compatibleVersions)] as string[],
+  };
+  if (config.mode === "fixture") return configured;
   const remote = config;
+  /** Reserve worst-case usage before provider work; retain failed reservations and record actual usage separately. */
   async function reserved<T extends { usage: ModelUsage }>(
     owner: string,
     operation: string,
@@ -74,7 +99,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
     }
   }
   return {
-    ...model,
+    ...configured,
     extract: (owner, source) =>
       reserved(
         owner,

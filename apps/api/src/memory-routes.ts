@@ -12,6 +12,7 @@ const reviewSchema = z.strictObject({
   expectedVersion: z.number().int().min(0).max(2147483646),
   idempotencyKey: z.uuid(),
 });
+/** Bind bounded intelligence requests to the authenticated owner supplied by the parent API middleware. */
 export function memoryRoutes(services: IntelligenceServices) {
   const app = new Hono<{ Variables: { user: Session } }>();
   const error = (code: string, message: string) => ({

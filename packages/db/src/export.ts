@@ -46,7 +46,7 @@ const sections = [
   ],
   [
     "embeddings",
-    "SELECT (to_jsonb(t)-'owner_id'-'embedding') || jsonb_build_object('embedding',t.embedding::text::jsonb) AS data FROM memory_embeddings t WHERE owner_id=$1 ORDER BY id",
+    "SELECT to_jsonb(t)-'owner_id'-'embedding' AS data FROM memory_embeddings t WHERE owner_id=$1 ORDER BY id",
   ],
   [
     "memoryReviews",
@@ -59,6 +59,7 @@ const sections = [
 ] as const;
 export class ExportRepository {
   constructor(private readonly pool: Pool) {}
+  /** Build a complete owner snapshot under fixed byte, row, and time bounds; vectors remain regenerable metadata only. */
   async snapshot(owner: string, limits: Limits = {}): Promise<string> {
     const maxBytes = limits.maxBytes ?? 8 * 1024 * 1024,
       maxRows = limits.maxRows ?? 100000;
@@ -75,6 +76,7 @@ export class ExportRepository {
       const pieces: string[] = [];
       let bytes = 0,
         rows = 0;
+      /** Enforce byte and deadline limits before adding a serialized fragment, so partial exports are never returned. */
       function append(value: string) {
         bytes += Buffer.byteLength(value, "utf8");
         if (bytes > maxBytes || Date.now() > deadline)
@@ -88,7 +90,7 @@ export class ExportRepository {
           capabilities: {
             semanticRecall: true,
             relationships: true,
-            embeddings: true,
+            embeddings: "metadata",
           },
         }).slice(0, -1),
       );

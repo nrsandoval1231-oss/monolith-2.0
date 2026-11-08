@@ -18,6 +18,7 @@ interface Env {
 }
 /** Explicit owner boundary. Scheduling/bindings remain an operator configuration. */
 export default {
+  /** Open a short-lived production database pool for one owner-scoped scheduled batch and close it on every outcome. */
   async scheduled(_event: unknown, env: Env) {
     const pool = new Pool({
       connectionString: env.HYPERDRIVE.connectionString,

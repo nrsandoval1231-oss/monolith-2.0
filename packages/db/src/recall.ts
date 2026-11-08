@@ -16,7 +16,8 @@ export { MemoryReviewConflictError as ReviewConflictError };
 // The latest correction invalidates all older extraction generations immediately.
 export const eligibleSql = `m.is_current AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
 export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
-export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision`;
+export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
+/** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
 export async function evidence(row: any): Promise<MemoryEvidence | null> {
   const source =
     row.source_kind === "correction" ? row.correction_text : row.original_text;
@@ -57,6 +58,7 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
     kind: row.memory_type,
     confidence: Number(row.confidence),
     attribution: row.attribution,
+    reviewVersion: Number(row.review_version ?? 0),
     reviewState:
       row.content_decision === "accepted"
         ? "accepted"
@@ -81,6 +83,7 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
     relevance: { semantic: 0, keyword: 0, entity: 0, recency: 0 },
   };
 }
+/** Map persisted review history to its public contract without owner or retry-key metadata. */
 function reviewRow(r: any): MemoryReview {
   return {
     id: r.id,
@@ -95,6 +98,7 @@ export class RecallRepository {
     private readonly pool: Pool,
     private readonly model: OwnerModel | null,
   ) {}
+  /** Return only owner-scoped links whose two endpoints are among the already validated evidence set. */
   private async connections(
     client: Pool | PoolClient,
     owner: string,
@@ -121,6 +125,7 @@ export class RecallRepository {
       ),
     }));
   }
+  /** Rank source-valid memories using semantic, keyword, entity, and bounded recency signals; cite evidence and uncertainty. */
   async recall(
     owner: string,
     question: string,
@@ -151,17 +156,26 @@ export class RecallRepository {
       };
     const keywordQuery = (q.match(/[\p{L}\p{N}]+/gu) ?? []).join(" OR ");
     let vector: string | null = null;
+    let semanticUnavailable = false;
     if (this.model) {
-      const embedded = await this.model.embed(owner, [q]);
-      const v = embedded.vectors[0];
-      if (
-        !v ||
-        v.length !== this.model.dimensions ||
-        !v.every(Number.isFinite) ||
-        !v.some((x) => x !== 0)
-      )
-        throw new Error("invalid_query_embedding");
-      vector = JSON.stringify(v);
+      try {
+        const embedded = await this.model.embed(owner, [q]);
+        const v = embedded.vectors[0];
+        if (
+          !Array.isArray(v) ||
+          v.length !== this.model.dimensions ||
+          !v.every(Number.isFinite) ||
+          !v.some((x) => x !== 0)
+        )
+          throw new Error("invalid_query_embedding");
+        vector = JSON.stringify(v);
+      } catch (error) {
+        // Keep the explicit owner budget contract (HTTP 429). Provider failures
+        // must not turn usable keyword/entity evidence into a storage outage.
+        if (error instanceof Error && error.message === "model_quota_exceeded")
+          throw error;
+        semanticUnavailable = true;
+      }
     }
     const client = await this.pool.connect();
     try {
@@ -249,7 +263,11 @@ export class RecallRepository {
         relevant = relevant.filter((m) => m.kind === "decision");
       const selected = relevant.slice(0, limit);
       const relationships = await this.connections(client, owner, selected);
-      const uncertainties: string[] = [];
+      const uncertainties: string[] = semanticUnavailable
+        ? [
+            "Semantic matching was unavailable; results use keyword and entity matching only.",
+          ]
+        : [];
       if (specificity > 0 && selected.some((m) => m.entities.length === 0))
         uncertainties.push(
           "Some supporting sources do not explicitly name the requested entity; their project association is uncertain.",
@@ -333,6 +351,7 @@ export class RecallRepository {
       client.release();
     }
   }
+  /** Read current interpretations, bounded history, latest per-memory versions, and validated connections in one snapshot. */
   async detail(
     owner: string,
     captureId: string,
@@ -414,6 +433,7 @@ export class RecallRepository {
       client.release();
     }
   }
+  /** Append an owner-authored review using optimistic versions and replay-safe keys without rewriting source content. */
   async review(
     owner: string,
     memoryId: string,

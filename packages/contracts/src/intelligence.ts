@@ -56,6 +56,8 @@ export interface OwnerModel {
   readonly embeddingModel: string;
   readonly dimensions: number;
   readonly version: string;
+  /** Explicit compatible predecessor job versions; never inferred by string ordering. */
+  readonly compatibleVersions?: readonly string[];
   extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
   embed(owner: string, texts: string[]): Promise<EmbedResult>;
 }
@@ -72,6 +74,8 @@ export interface MemoryEvidence {
   kind: MemoryKind;
   confidence: number;
   attribution: "owner" | "third_party" | "uncertain";
+  /** Latest persisted review version, independent of bounded review history. */
+  reviewVersion: number;
   reviewState: "unreviewed" | "accepted" | "rejected" | "corrected";
   temporalState: "current" | "historical" | "uncertain" | "superseded";
   model: string;

@@ -39,11 +39,11 @@ export const evaluationCases = [
     relevant: [],
   },
 ] as const;
-export async function evaluateRetrieval(pool: Pool) {
+export async function evaluateRetrieval(pool: Pool, seed = seedRetrieval) {
   const owner = "evaluation-" + crypto.randomUUID();
-  const { model, captures } = await seedRetrieval(pool, owner);
-  const repo = new RecallRepository(pool, model);
   try {
+    const { model, captures } = await seed(pool, owner);
+    const repo = new RecallRepository(pool, model);
     const cases = [];
     for (const test of evaluationCases) {
       const response = await repo.recall(owner, test.question, 8);

@@ -8,6 +8,7 @@ export interface IntelligenceServices {
   processing: ProcessingRepository | null;
   recall: RecallRepository;
 }
+/** Assemble shared owner-scoped services while preserving disabled-mode inspection and retrieval. */
 export function createIntelligence(
   pool: Pool,
   env: Record<string, string | undefined>,

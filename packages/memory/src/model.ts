@@ -6,12 +6,14 @@ import type {
 } from "@monolith/contracts";
 import { configuration, type ModelEnv } from "./config";
 import { fixtureModel } from "./fixtures";
+/** Construct a disabled, deterministic, or HTTPS model adapter without performing provider calls. */
 export function createModel(env: ModelEnv): OwnerModel | null {
   const c = configuration(env);
   if (!c) return null;
   if (c.mode === "fixture") return fixtureModel();
   const remote = c;
-  const request = async (path: string, body: unknown) => {
+  /** Read a timed provider response under an operation-specific byte bound; never expose provider error bodies. */
+  const request = async (path: string, body: unknown, maxBytes = 262144) => {
     const response = await fetch(c.base + path, {
       method: "POST",
       headers: {
@@ -32,7 +34,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
         const { done, value } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > 262144) throw new Error("model_response_too_large");
+        if (size > maxBytes) throw new Error("model_response_too_large");
         chunks.push(value);
       }
     } finally {
@@ -46,6 +48,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     }
     return JSON.parse(new TextDecoder().decode(bytes));
   };
+  /** Require bounded provider usage before recording actual tokens and configured-price cost. */
   function usage(data: any, embedding = false): ModelUsage {
     const input = data.usage?.prompt_tokens,
       output = embedding ? 0 : data.usage?.completion_tokens;
@@ -74,6 +77,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     embeddingModel: c.embeddingModel,
     dimensions: c.dimensions,
     version: `extract-v1:${c.model}:${c.embeddingModel}:${c.dimensions}`,
+    /** Request bounded classifications from untrusted source text; provenance is validated before persistence. */
     async extract(_owner, source: ProcessingSource) {
       const data = await request("/chat/completions", {
         model: c.model,
@@ -95,12 +99,22 @@ export function createModel(env: ModelEnv): OwnerModel | null {
         usage: usage(data),
       };
     },
+    /** Fetch one bounded embedding batch and require a unique response position for every input. */
     async embed(_owner, texts) {
-      const data = await request("/embeddings", {
-        model: c.embeddingModel,
-        input: texts,
-        dimensions: c.dimensions,
-      });
+      if (texts.length < 1 || texts.length > 8)
+        throw new Error("invalid_embedding_batch");
+      // JSON doubles fit within 32 bytes including a comma. Keep a bounded
+      // allowance for provider metadata, independent of the extraction cap.
+      const maxBytes = 65536 + texts.length * c.dimensions * 32;
+      const data = await request(
+        "/embeddings",
+        {
+          model: c.embeddingModel,
+          input: texts,
+          dimensions: c.dimensions,
+        },
+        maxBytes,
+      );
       if (
         !Array.isArray(data.data) ||
         data.data.length !== texts.length ||

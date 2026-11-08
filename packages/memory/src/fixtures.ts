@@ -14,6 +14,7 @@ export const fixtureSources = [
   "We decided Cedar should use SQLite instead.",
   "My goal is to launch Cedar in June.",
 ] as const;
+/** Build repeatable synonym-normalized fixture vectors for regression tests, not live semantic quality. */
 export function fixtureVector(text: string, dimensions = 32) {
   const v = Array<number>(dimensions).fill(0);
   const normalized = text
@@ -62,6 +63,7 @@ const usage = {
   embeddingTokens: 0,
   costMicrousd: 0,
 };
+/** Provide extraction for the documented synthetic corpus only, failing closed for unfamiliar source text. */
 export function fixtureModel(): OwnerModel {
   return {
     mode: "fixture",
@@ -69,6 +71,7 @@ export function fixtureModel(): OwnerModel {
     embeddingModel: "deterministic-fixture-v1",
     dimensions: 32,
     version: "fixture-v1",
+    /** Classify an exact fixture source while retaining its original or correction span and historical context. */
     async extract(_owner, source: ProcessingSource) {
       const text = source.correction?.text || source.originalText;
       if (!fixtureSources.includes(text as (typeof fixtureSources)[number]))
@@ -120,6 +123,7 @@ export function fixtureModel(): OwnerModel {
       };
       return { candidates: [candidate], usage };
     },
+    /** Embed fixture text deterministically with zero external calls or provider charges. */
     async embed(_owner, texts) {
       return { vectors: texts.map((t) => fixtureVector(t)), usage };
     },

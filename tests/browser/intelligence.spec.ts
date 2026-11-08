@@ -205,3 +205,115 @@ test("a saved correction refreshes current intelligence and invalidates open rec
     });
   }
 });
+
+test("review conflicts refresh versions while network and quota retries keep their key", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const created = await page.request.post("/api/captures", {
+    headers: { Origin: "http://localhost:5273" },
+    data: {
+      originalText: originals[0],
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { capture } = await created.json();
+  try {
+    let memoryId = "";
+    await expect
+      .poll(
+        async () => {
+          const detail = await (
+            await page.request.get(`/api/captures/${capture.id}/intelligence`)
+          ).json();
+          memoryId = detail.current[0]?.id ?? "";
+          return memoryId;
+        },
+        { timeout: 30000 },
+      )
+      .not.toBe("");
+    await page.goto(`/#capture/${capture.id}`);
+    const panel = page.getByTestId("extracted-memory");
+    await expect(panel).toContainText("Unreviewed");
+    // Another request commits after this panel loaded version zero.
+    expect(
+      (
+        await page.request.post(`/api/memories/${memoryId}/review`, {
+          headers: { Origin: "http://localhost:5273" },
+          data: {
+            decision: "active",
+            expectedVersion: 0,
+            idempotencyKey: crypto.randomUUID(),
+          },
+        })
+      ).status(),
+    ).toBe(201);
+    await panel
+      .getByRole("button", { name: "Mark superseded", exact: true })
+      .click();
+    await expect(
+      page.getByRole("status").filter({ hasText: /review|changed/i }),
+    ).toBeVisible();
+    await expect
+      .poll(
+        async () =>
+          (
+            await (
+              await page.request.get(`/api/captures/${capture.id}/intelligence`)
+            ).json()
+          ).current[0].reviewVersion,
+      )
+      .toBe(1);
+    await panel
+      .getByRole("button", { name: "Mark superseded", exact: true })
+      .click();
+    await expect(panel).toContainText("superseded");
+    const bodies: Array<{ idempotencyKey: string; expectedVersion: number }> =
+      [];
+    let call = 0;
+    await page.route(`**/api/memories/${memoryId}/review`, async (route) => {
+      bodies.push(route.request().postDataJSON());
+      call++;
+      if (call === 1)
+        await route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { message: "Please retry later." } }),
+        });
+      else if (call === 2) {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
+        await route.abort("failed");
+      } else await route.continue();
+    });
+    await panel
+      .getByRole("button", { name: "Mark current", exact: true })
+      .click();
+    await expect(page.getByRole("alert")).toContainText("Please retry later.");
+    await panel
+      .getByRole("button", { name: "Mark current", exact: true })
+      .click();
+    await expect(page.getByRole("alert")).toContainText("Could not confirm");
+    await panel
+      .getByRole("button", { name: "Mark current", exact: true })
+      .click();
+    await expect(panel).toContainText("decision · current");
+    expect(bodies).toHaveLength(3);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[2]).toEqual(bodies[0]);
+    expect(
+      (
+        await (
+          await page.request.get(`/api/captures/${capture.id}/intelligence`)
+        ).json()
+      ).current[0].reviewVersion,
+    ).toBe(3);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+    await page.request.delete(`/api/captures/${capture.id}`, {
+      headers: { Origin: "http://localhost:5273" },
+    });
+  }
+});

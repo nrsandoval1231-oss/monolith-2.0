@@ -10,6 +10,7 @@ const kinds = [
   "event",
   "relationship",
 ];
+/** Resolve the cited immutable source or explicit user correction, rejecting absent correction provenance. */
 export function sourceText(
   source: ProcessingSource,
   kind: "capture" | "correction",
@@ -18,6 +19,7 @@ export function sourceText(
     throw new Error("invalid_provenance");
   return kind === "capture" ? source.originalText : source.correction!.text;
 }
+/** Inspect surrounding text so clipped quotes and AI-directed instructions retain their attribution context. */
 function surroundingContext(points: string[], start: number, end: number) {
   const before = points.slice(0, start).join("");
   const after = points.slice(end).join("");
@@ -36,6 +38,7 @@ function surroundingContext(points: string[], start: number, end: number) {
     );
   return { directInstruction, reported: openDouble || curlyOpen || reporting };
 }
+/** Validate codepoint spans and grounded fields, then exclude temporary, speculative, or instruction-like candidates. */
 export function validateCandidates(
   source: ProcessingSource,
   inputs: CandidateInput[],
@@ -93,6 +96,7 @@ export function validateCandidates(
         ),
     );
 }
+/** Require the exact batch shape and finite, bounded, nonzero vectors before database insertion. */
 export function validateVectors(
   vectors: number[][],
   count: number,
@@ -112,6 +116,7 @@ export function validateVectors(
     throw new Error("invalid_embedding");
   return vectors;
 }
+/** Hash exact UTF-8 source text so retrieval can reject changed or incorrectly attributed evidence. */
 export async function sourceHash(text: string) {
   return Array.from(
     new Uint8Array(

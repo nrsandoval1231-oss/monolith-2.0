@@ -179,3 +179,64 @@ test("new routes preserve owner isolation, request validation and origin admissi
     ).status,
   ).toBe(403);
 });
+
+test("standard export retains embedding metadata without regenerable vector payloads", async () => {
+  const captures = await populate();
+  const vector = JSON.stringify(Array(4096).fill(0.0123456789));
+  await pool.query(
+    "UPDATE memory_embeddings SET embedding=$1::vector,dimensions=4096 WHERE owner_id=$2",
+    [vector, "alice"],
+  );
+  const { ExportRepository } = await import("../packages/db/src/export");
+  const text = await new ExportRepository(pool).snapshot("alice", {
+    maxBytes: 20000,
+  });
+  const exported = JSON.parse(text);
+  expect(exported.capabilities.embeddings).toBe("metadata");
+  expect(exported.embeddings).toHaveLength(3);
+  for (const entry of exported.embeddings) {
+    expect(entry).toEqual(
+      expect.objectContaining({
+        id: expect.any(String),
+        memory_id: expect.any(String),
+        model: expect.any(String),
+        dimensions: 4096,
+        created_at: expect.any(String),
+      }),
+    );
+    expect(entry).not.toHaveProperty("embedding");
+    expect(entry).not.toHaveProperty("owner_id");
+  }
+  expect(exported.captures.map((c: { id: string }) => c.id).sort()).toEqual(
+    captures.map((c) => c.id).sort(),
+  );
+  expect(exported.memories).toHaveLength(3);
+  expect((await (await bob.request("/api/export")).json()).embeddings).toEqual(
+    [],
+  );
+});
+
+test("recall API degrades provider failures but preserves owner budget HTTP 429", async () => {
+  await populate();
+  const originalEmbed = services.model!.embed;
+  try {
+    services.model!.embed = async () => {
+      throw new Error("model_http_error");
+    };
+    const degraded = await post("/api/recall", { question });
+    expect(degraded.status).toBe(200);
+    const body = await degraded.json();
+    expect(body.evidence).toHaveLength(3);
+    expect(body.uncertainties.join(" ")).toContain(
+      "Semantic matching was unavailable",
+    );
+    services.model!.embed = async () => {
+      throw new Error("model_quota_exceeded");
+    };
+    const quota = await post("/api/recall", { question });
+    expect(quota.status).toBe(429);
+    expect((await quota.json()).error.code).toBe("model_budget");
+  } finally {
+    services.model!.embed = originalEmbed;
+  }
+});

@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
+  outputDir: "test-results/standard",
   testDir: "./tests/browser",
   testIgnore: "**/intelligence.spec.ts",
   fullyParallel: false,

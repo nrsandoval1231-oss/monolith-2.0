@@ -1,10 +1,13 @@
 export type ModelEnv = Record<string, string | undefined>;
+/** Parse an explicitly configured decimal integer; reject coercions that could disable budget limits. */
 export function integer(env: ModelEnv, key: string, min: number, max: number) {
-  const n = Number(env[key]);
-  if (!Number.isInteger(n) || n < min || n > max)
+  const raw = env[key];
+  const n = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(n) || n < min || n > max)
     throw new Error(`Invalid model configuration: ${key}`);
   return n;
 }
+/** Validate opt-in model settings and prohibit synthetic fixture processing in production. */
 export function configuration(env: ModelEnv) {
   if (!env.MEMORY_MODE || env.MEMORY_MODE === "disabled") return null;
   if (env.MEMORY_MODE === "fixture") {

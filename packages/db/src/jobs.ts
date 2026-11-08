@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+/** Atomically enqueue the latest source revision under a capture lock, preserving request-key replay and generation order. */
 export async function enqueueJob(
   client: PoolClient,
   owner: string,

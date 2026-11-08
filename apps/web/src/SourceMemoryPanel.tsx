@@ -5,7 +5,8 @@ import type {
   MemoryReview,
   ModelMode,
 } from "@monolith/contracts";
-import { api } from "./api";
+import { api, ApiError } from "./api";
+/** Inspect source-derived interpretations and human review history while retaining retry-safe actions. */
 export function SourceMemoryPanel({
   captureId,
   mode,
@@ -37,6 +38,7 @@ export function SourceMemoryPanel({
     let alive = true,
       timer: ReturnType<typeof setTimeout> | undefined,
       polls = 0;
+    /** Refresh bounded processing detail and poll unsettled work only while this view remains mounted. */
     async function load() {
       try {
         const result = await api<CaptureIntelligence>(
@@ -62,6 +64,7 @@ export function SourceMemoryPanel({
       if (timer) clearTimeout(timer);
     };
   }, [captureId, revision, refresh]);
+  /** Queue reprocessing with a stable retry key, rotating it only after acknowledged success. */
   async function process() {
     setBusy(true);
     setError("");
@@ -80,16 +83,14 @@ export function SourceMemoryPanel({
       setBusy(false);
     }
   }
+  /** Submit the memory’s current review version; refresh conflicts while retaining retry keys for ambiguous failures. */
   async function review(
     memory: MemoryEvidence,
     decision: MemoryReview["decision"],
   ) {
     setBusy(true);
     setError("");
-    const latest =
-      detail?.reviews
-        .filter((r) => r.memoryId === memory.id)
-        .reduce((v, r) => Math.max(v, r.version), 0) ?? 0;
+    const latest = memory.reviewVersion;
     const pending = reviewing.current[memory.id];
     const input =
       pending?.decision === decision
@@ -110,6 +111,11 @@ export function SourceMemoryPanel({
       setNotice("Your interpretation review was saved.");
       onChanged?.();
     } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        delete reviewing.current[memory.id];
+        setNotice(e.message);
+        setRefresh((n) => n + 1);
+      }
       setError((e as Error).message);
     } finally {
       setBusy(false);

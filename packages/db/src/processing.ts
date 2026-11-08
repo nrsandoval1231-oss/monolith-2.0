@@ -12,6 +12,7 @@ import {
 } from "@monolith/memory";
 import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
+/** Expose processing state without internal request keys or lease credentials. */
 const status = (r: any): ProcessingStatus => ({
   id: r.id,
   status: r.status,
@@ -26,6 +27,7 @@ export class ProcessingRepository {
     readonly pool: Pool,
     readonly model: OwnerModel,
   ) {}
+  /** Create or replay an owner-scoped processing request in a capture-locked transaction. */
   async enqueue(owner: string, id: string, key?: string) {
     const c = await this.pool.connect();
     try {
@@ -40,6 +42,7 @@ export class ProcessingRepository {
       c.release();
     }
   }
+  /** List processing attempts only after confirming that the owner still has the source capture. */
   async status(owner: string, id: string) {
     if (
       !(
@@ -57,6 +60,7 @@ export class ProcessingRepository {
       )
     ).rows.map(status);
   }
+  /** Drain at most two eligible jobs; claims enforce the owner concurrency bound across workers. */
   async runBatch(owner: string, limit = 2) {
     let processed = 0;
     for (let i = 0; i < Math.min(Math.max(limit, 0), 2); i++) {
@@ -67,6 +71,7 @@ export class ProcessingRepository {
     }
     return processed;
   }
+  /** Lease compatible eligible work with owner serialization and row locking; expired leases can recover safely. */
   private async claim(owner: string) {
     const c = await this.pool.connect();
     try {
@@ -87,8 +92,8 @@ export class ProcessingRepository {
         return null;
       }
       const result = await c.query(
-        "SELECT * FROM processing_jobs WHERE owner_id=$1 AND processor_version=$2 AND status IN ('pending','failed') AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
-        [owner, this.model.version],
+        "SELECT * FROM processing_jobs WHERE owner_id=$1 AND processor_version=ANY($2::text[]) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
+        [owner, [this.model.version, ...(this.model.compatibleVersions ?? [])]],
       );
       if (!result.rowCount) {
         await c.query("COMMIT");
@@ -96,8 +101,8 @@ export class ProcessingRepository {
       }
       const row = (
         await c.query(
-          "UPDATE processing_jobs SET status='running',attempts=attempts+1,error_code=NULL,lease_token=$3,lease_expires_at=now()+interval '90 seconds' WHERE owner_id=$1 AND id=$2 RETURNING *",
-          [owner, result.rows[0].id, crypto.randomUUID()],
+          "UPDATE processing_jobs SET processor_version=$4,status='running',attempts=attempts+1,error_code=NULL,lease_token=$3,lease_expires_at=now()+interval '90 seconds' WHERE owner_id=$1 AND id=$2 RETURNING *",
+          [owner, result.rows[0].id, crypto.randomUUID(), this.model.version],
         )
       ).rows[0];
       await c.query(
@@ -113,6 +118,7 @@ export class ProcessingRepository {
       c.release();
     }
   }
+  /** Extract outside transactions, then recheck source, lease, revision, and generation before publishing derivatives. */
   private async process(owner: string, job: any) {
     try {
       const result = await this.pool.query(
@@ -123,6 +129,13 @@ export class ProcessingRepository {
       const r = result.rows[0];
       if ((r.correction_version ?? 0) !== job.source_revision)
         throw new Error("source_revision_changed");
+      // Avoid paid calls for requests already invalidated before this lease began.
+      // The commit-time check below remains necessary for concurrent requests.
+      const newer = await this.pool.query(
+        "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4",
+        [owner, job.capture_id, job.source_revision, job.generation],
+      );
+      if (newer.rowCount) throw new Error("generation_superseded");
       const source: ProcessingSource = {
         captureId: r.id,
         capturedAt: r.captured_at.toISOString(),
@@ -250,6 +263,7 @@ export class ProcessingRepository {
         "invalid_provenance",
         "invalid_candidates",
         "invalid_embedding",
+        "source_or_lease_invalid",
         "source_revision_changed",
         "generation_superseded",
         "model_quota_exceeded",
@@ -261,16 +275,24 @@ export class ProcessingRepository {
         error instanceof Error && safe.includes(error.message)
           ? error.message
           : "processing_failed";
-      await this.pool.query(
-        "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,available_at=now()+interval '5 seconds',finished_at=CASE WHEN attempts>=3 THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
-        [owner, job.id, job.lease_token, code],
+      const terminal = [
+        "source_revision_changed",
+        "generation_superseded",
+        "source_or_lease_invalid",
+      ].includes(code);
+      const failed = await this.pool.query(
+        "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,available_at=now()+interval '5 seconds',finished_at=CASE WHEN attempts>=3 OR $5 THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
+        [owner, job.id, job.lease_token, code, terminal],
       );
+      // A replaced lease cannot mutate capture state after another runner publishes.
+      if (!failed.rowCount) return;
       await this.pool.query(
         "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
         [owner, job.capture_id, job.source_revision, job.generation],
       );
     }
   }
+  /** Bound adapter latency even for custom adapters; always release the local timeout handle. */
   private async bounded<T>(call: () => Promise<T>): Promise<T> {
     let timer: ReturnType<typeof setTimeout>;
     try {

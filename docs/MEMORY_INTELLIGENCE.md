@@ -70,6 +70,22 @@ Model failure never removes an original. New requests have owner-scoped retry
 keys; exact retries return their original job. Explicit reprocessing creates a
 new generation while preserving previous interpretations/reviews.
 
+Processor versions are opaque identifiers and are never compared lexically.
+A worker claims its current version by default. Before upgrading, explicitly set
+`PROCESSING_COMPATIBLE_VERSIONS='["the-exact-previous-version"]'` on the upgraded
+worker/API configuration after approving those predecessor inputs for the new
+adapter. The JSON array is limited to 32 nonempty version strings. Compatible
+pending/retry jobs are atomically adopted under the worker's actual version,
+without replacing their ID, generation, source revision or retry key. This also
+drains corrections queued with the predecessor version before any new reprocessing
+request. Old workers cannot claim new-version requests unless an operator wrongly
+explicitly lists those versions as compatible. Unlisted versions remain untouched;
+inspect the queue and approve predecessors rather than assuming string ordering.
+Stale source revisions, superseded generations and invalidated leases finish
+terminally with their real attempt count. Generation/source checks run before
+model calls and again under the publication transaction, so a race cannot revive
+stale evidence; invalidated jobs do not repeatedly consume quota.
+
 Before publishing, completion locks the original, rechecks latest correction,
 lease token/expiry and newest generation **across processing versions**. A stale
 or deleted source cannot publish. A new model version cannot be overwritten by
@@ -148,7 +164,10 @@ unknown/failed rather than falsely reporting zero. Reserved usage is deliberatel
 larger than actual usage and is not a billing receipt. Incorrect operator prices
 cannot constrain a provider's real bill; use provider-side spend limits too.
 
-Responses are capped at 256 KiB, extraction output at 2,048 tokens, and reported
+Extraction responses are capped at 256 KiB; embedding responses are bounded by
+65,536 + batch count × configured dimensions × 32 bytes (at most 1,114,112 bytes
+for eight 4,096-dimensional vectors). Embedding batches contain 1–8 inputs.
+Extraction output is capped at 2,048 tokens, and reported
 usage at 20,000 tokens. Vector count, dimensions, values and unique response
 indices are verified. Daily tokens accept 10,000–10,000,000; a ceiling below the
 minimum reservation cannot admit a call. Daily micro-USD accepts 1–100,000,000.
@@ -179,3 +198,22 @@ provisioned here. Backup retention/recovery reconciliation and live infrastructu
 verification remain blockers. Before wider rollout, evaluate a consenting live-model
 pilot for provenance, retrieval relevance, false memories, latency and actual cost;
 fixture metrics cannot substitute for that work.
+
+### Review repair contracts
+
+Current and historical evidence include `reviewVersion`, the latest per-memory
+review version independent of the bounded 30-entry capture review history. Review
+requests use that value. A 409 invalidates the pending review input and refreshes
+the source while keeping the conflict visible; network and 429 failures retain the
+same input and idempotency key because a previous request may have committed.
+
+If query embedding fails, recall continues with keyword/entity signals and an
+explicit semantic-unavailable uncertainty. Application `model_quota_exceeded`
+continues to return 429; API admission rate limits are unchanged. No missing
+semantic evidence is fabricated and no degraded quality is claimed equivalent.
+Integer model settings accept only decimal digit strings and safe in-range values;
+empty, whitespace, signs, hexadecimal, exponent and fractional forms fail closed.
+
+Standard export uses metadata-only embeddings (`capabilities.embeddings:
+"metadata"`); full vectors are regenerable and excluded. Source/provenance and
+relationships remain included, with unchanged 8 MiB / 100,000-record limits.
