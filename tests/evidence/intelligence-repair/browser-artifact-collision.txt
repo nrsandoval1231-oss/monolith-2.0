@@ -1,0 +1,88 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+[WebServer] (node:330877) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 30 tests using 1 worker
+
+(node:330995) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.8s)
+  ✓   2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (487ms)
+  ✓   3 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (596ms)
+  ✓   4 [desktop] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (1.4s)
+  ✓   5 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (659ms)
+  ✓   6 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (810ms)
+  ✓   7 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (669ms)
+  ✓   8 [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (2.6s)
+  ✓   9 [desktop] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (1.8s)
+  ✓  10 [desktop] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (648ms)
+  ✓  11 [desktop] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.1s)
+  ✓  12 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.1s)
+  ✓  13 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (1.0s)
+  ✓  14 [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.6s)
+  ✓  15 [desktop] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (670ms)
+(node:331626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.7s)
+  ✓  17 [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (797ms)
+  ✓  18 [mobile] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (626ms)
+  ✘  19 [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (30.0s)
+(node:332466) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [mobile] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (626ms)
+  ✓  21 [mobile] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (675ms)
+  ✓  22 [mobile] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (787ms)
+  ✓  23 [mobile] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (2.5s)
+  ✓  24 [mobile] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (1.7s)
+  ✓  25 [mobile] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (631ms)
+  ✓  26 [mobile] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.0s)
+  ✓  27 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (889ms)
+  ✓  28 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (863ms)
+  ✓  29 [mobile] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.6s)
+  ✓  30 [mobile] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (631ms)
+
+
+  1) [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently
+
+    Test timeout of 30000ms exceeded.
+
+    Error: apiRequestContext._wrapApiCall: ENOENT: no such file or directory, copyfile '/workspace/monolith-2.0/test-results/.playwright-artifacts-1/traces/a0260cabe6bbf638b217-0097e874708e00e0d570-recording9.network' -> '/workspace/monolith-2.0/test-results/.playwright-artifacts-1/traces/a0260cabe6bbf638b217-0097e874708e00e0d570-recording9-pwnetcopy-1.network'
+
+    Error: browserContext._wrapApiCall: ENOENT: no such file or directory, open '/workspace/monolith-2.0/test-results/.playwright-artifacts-1/traces/a0260cabe6bbf638b217-0097e874708e00e0d570-recording8.network'
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('button', { name: 'Save thought', exact: true })
+        - locator resolved to <button class="primary-button">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+        - waiting for element to be visible, enabled and stable
+        - element is not stable
+      - retrying click action
+        - waiting 100ms
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+      161 |   await second
+      162 |     .getByRole("button", { name: "Save thought", exact: true })
+    > 163 |     .click();
+          |      ^
+      164 |   await expect(second.getByRole("status")).toContainText("Thought saved");
+      165 |   await second.close();
+      166 | });
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:163:6
+
+    Error: ENOENT: no such file or directory, open '/workspace/monolith-2.0/test-results/.playwright-artifacts-1/6bf6652190ab32ef5872fd639b4374a5.zip'
+
+  1 failed
+    [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently
+  29 passed (1.1m)

@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (20 tests) 3559ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  316ms
+
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Start at  01:31:18
+   Duration  3.95s (transform 158ms, setup 0ms, collect 209ms, tests 3.56s, environment 0ms, prepare 56ms)

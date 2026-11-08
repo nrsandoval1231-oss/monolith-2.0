@@ -1,0 +1,54 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing-model.test.ts (7 tests | 2 failed) 129ms
+   ✓ disabled default and production fixture rejection 15ms
+   ✓ persistent quotas isolate owners and reserve failures without personal payload 27ms
+   ✓ missing provider usage fails with unknown actual cost retained 16ms
+   ✓ embedding response indices must cover source positions exactly 11ms
+   ✓ model endpoint rejects malformed or credential-bearing URLs without exposing input 11ms
+   × integer settings require nonempty plain decimal safe integers 15ms
+     → expected [Function] to throw an error
+   × embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds 14ms
+     → model_response_too_large
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing-model.test.ts > integer settings require nonempty plain decimal safe integers
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ tests/processing-model.test.ts:173:80
+    171|   const { integer, configuration } = await import("../packages/memory/…
+    172|   for (const raw of [undefined, "", " ", "\t", "0x10", "1e3", "+1", "-…
+    173|     expect(() => integer({ VALUE: raw }, "VALUE", 0, Number.MAX_SAFE_I…
+       |                                                                                ^
+    174|   }
+    175|   expect(integer({ VALUE: "0" }, "VALUE", 0, 100)).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/processing-model.test.ts > embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds
+Error: model_response_too_large
+ ❯ request packages/memory/src/model.ts:35:34
+     33|         if (done) break;
+     34|         size += value.length;
+     35|         if (size > 262144) throw new Error("model_response_too_large");
+       |                                  ^
+     36|         chunks.push(value);
+     37|       }
+ ❯ Object.embed packages/memory/src/model.ts:99:20
+ ❯ tests/processing-model.test.ts:191:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  01:30:16
+   Duration  420ms (transform 80ms, setup 0ms, collect 104ms, tests 129ms, environment 0ms, prepare 52ms)

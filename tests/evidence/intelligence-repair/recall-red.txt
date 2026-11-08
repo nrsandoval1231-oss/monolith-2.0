@@ -1,0 +1,156 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (20 tests | 8 failed) 3669ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 227ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 179ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 212ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 171ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates 205ms
+   × degrades invalid query embeddings and serializes competing review versions 144ms
+     → invalid_query_embedding
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 153ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata 193ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical 214ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history 223ms
+   ✓ never presents clipped third-party speech as the owners own preference 35ms
+   ✓ bounds recency even when the capture device clock is far in the future 32ms
+   × returns each displayed memory review version independently of the latest thirty reviews 267ms
+     → expected undefined to be 1 // Object.is equality
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error 186ms
+     → model_http_error
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response 224ms
+     → model_empty_response
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large 242ms
+     → model_response_too_large
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices 184ms
+     → invalid_embedding_indices
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout 184ms
+     → model_timeout
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom 171ms
+     → timeout
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall 192ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > degrades invalid query embeddings and serializes competing review versions
+Error: invalid_query_embedding
+ ❯ RecallRepository.recall packages/db/src/recall.ts:163:15
+    161|         !v.some((x) => x !== 0)
+    162|       )
+    163|         throw new Error("invalid_query_embedding");
+       |               ^
+    164|       vector = JSON.stringify(v);
+    165|     }
+ ❯ tests/retrieval-integration.test.ts:136:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > returns each displayed memory review version independently of the latest thirty reviews
+AssertionError: expected undefined to be 1 // Object.is equality
+
+- Expected:
+1
+
++ Received:
+undefined
+
+ ❯ tests/retrieval-integration.test.ts:401:41
+    399|   expect(detail.reviews.some((r) => r.memoryId === currentId)).toBe(fa…
+    400|   const memory = detail.current.find((m) => m.id === currentId)!;
+    401|   expect((memory as any).reviewVersion).toBe(1);
+       |                                         ^
+    402|   expect((detail.history.find((m) => m.id === historicalId) as any).re…
+    403|   const result = await repo.review(owner, currentId, { decision: "supe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error
+Error: model_http_error
+ ❯ Object.embed tests/retrieval-integration.test.ts:412:11
+    410|   const unavailable = { ...model, async embed(): ReturnType<typeof mod…
+    411|     if (failure === "timeout-dom") throw new DOMException("timeout", "…
+    412|     throw new Error(failure);
+       |           ^
+    413|   } };
+    414|   const result = await new RecallRepository(pool, unavailable).recall(…
+ ❯ RecallRepository.recall packages/db/src/recall.ts:155:41
+ ❯ tests/retrieval-integration.test.ts:414:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response
+Error: model_empty_response
+ ❯ Object.embed tests/retrieval-integration.test.ts:412:11
+    410|   const unavailable = { ...model, async embed(): ReturnType<typeof mod…
+    411|     if (failure === "timeout-dom") throw new DOMException("timeout", "…
+    412|     throw new Error(failure);
+       |           ^
+    413|   } };
+    414|   const result = await new RecallRepository(pool, unavailable).recall(…
+ ❯ RecallRepository.recall packages/db/src/recall.ts:155:41
+ ❯ tests/retrieval-integration.test.ts:414:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large
+Error: model_response_too_large
+ ❯ Object.embed tests/retrieval-integration.test.ts:412:11
+    410|   const unavailable = { ...model, async embed(): ReturnType<typeof mod…
+    411|     if (failure === "timeout-dom") throw new DOMException("timeout", "…
+    412|     throw new Error(failure);
+       |           ^
+    413|   } };
+    414|   const result = await new RecallRepository(pool, unavailable).recall(…
+ ❯ RecallRepository.recall packages/db/src/recall.ts:155:41
+ ❯ tests/retrieval-integration.test.ts:414:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices
+Error: invalid_embedding_indices
+ ❯ Object.embed tests/retrieval-integration.test.ts:412:11
+    410|   const unavailable = { ...model, async embed(): ReturnType<typeof mod…
+    411|     if (failure === "timeout-dom") throw new DOMException("timeout", "…
+    412|     throw new Error(failure);
+       |           ^
+    413|   } };
+    414|   const result = await new RecallRepository(pool, unavailable).recall(…
+ ❯ RecallRepository.recall packages/db/src/recall.ts:155:41
+ ❯ tests/retrieval-integration.test.ts:414:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout
+Error: model_timeout
+ ❯ Object.embed tests/retrieval-integration.test.ts:412:11
+    410|   const unavailable = { ...model, async embed(): ReturnType<typeof mod…
+    411|     if (failure === "timeout-dom") throw new DOMException("timeout", "…
+    412|     throw new Error(failure);
+       |           ^
+    413|   } };
+    414|   const result = await new RecallRepository(pool, unavailable).recall(…
+ ❯ RecallRepository.recall packages/db/src/recall.ts:155:41
+ ❯ tests/retrieval-integration.test.ts:414:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom
+TimeoutError: timeout
+ ❯ Object.embed tests/retrieval-integration.test.ts:411:42
+    409|   const { owner, model } = await seedRetrieval(pool);
+    410|   const unavailable = { ...model, async embed(): ReturnType<typeof mod…
+    411|     if (failure === "timeout-dom") throw new DOMException("timeout", "…
+       |                                          ^
+    412|     throw new Error(failure);
+    413|   } };
+ ❯ RecallRepository.recall packages/db/src/recall.ts:155:41
+ ❯ tests/retrieval-integration.test.ts:414:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 12 passed (20)
+   Start at  01:30:30
+   Duration  4.13s (transform 171ms, setup 0ms, collect 206ms, tests 3.67s, environment 0ms, prepare 90ms)

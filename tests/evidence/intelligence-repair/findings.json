@@ -1,0 +1,73 @@
+[
+  {
+    "threadId": "PRRT_kwDOVmaBb8607xur",
+    "commentId": 4504169014,
+    "path": "packages/memory/src/model.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb8607xuu",
+    "commentId": 4504169019,
+    "path": "packages/db/src/recall.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072cE",
+    "commentId": 4504199911,
+    "path": "apps/web/src/SourceMemoryPanel.tsx",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072cH",
+    "commentId": 4504199915,
+    "path": "packages/db/src/export.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072cN",
+    "commentId": 4504199922,
+    "path": "packages/db/src/processing.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072cR",
+    "commentId": 4504199927,
+    "path": "packages/db/src/processing.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072cV",
+    "commentId": 4504199932,
+    "path": "packages/db/src/recall.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072ca",
+    "commentId": 4504199937,
+    "path": "packages/db/src/recall.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed",
+    "duplicateOf": "PRRT_kwDOVmaBb8607xuu"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072cd",
+    "commentId": 4504199940,
+    "path": "packages/memory/src/config.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb86072ci",
+    "commentId": 4504199947,
+    "path": "tests/retrieval-evaluation.ts",
+    "reviewedHead": "ccccf64c27a35e9d46d35300e8b0213af5086dd1",
+    "status": "confirmed-fixed"
+  }
+]
