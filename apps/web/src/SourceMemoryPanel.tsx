@@ -68,6 +68,7 @@ export function SourceMemoryPanel({
   async function process() {
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await api("/api/captures/" + captureId + "/reprocess", {
         method: "POST",
@@ -90,6 +91,7 @@ export function SourceMemoryPanel({
   ) {
     setBusy(true);
     setError("");
+    setNotice("");
     const latest = memory.reviewVersion;
     const pending = reviewing.current[memory.id];
     const input =
@@ -115,6 +117,7 @@ export function SourceMemoryPanel({
         delete reviewing.current[memory.id];
         setNotice(e.message);
         setRefresh((n) => n + 1);
+        return;
       }
       setError((e as Error).message);
     } finally {

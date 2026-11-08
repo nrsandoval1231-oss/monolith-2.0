@@ -209,6 +209,17 @@ test("a saved correction refreshes current intelligence and invalidates open rec
 test("review conflicts refresh versions while network and quota retries keep their key", async ({
   page,
 }) => {
+  // Exercise local notices without a cross-tab self-notification remount masking
+  // stale state. The app already supports browsers where BroadcastChannel fails.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "BroadcastChannel", {
+      value: class {
+        constructor() {
+          throw new Error("Broadcast unavailable in this fixture");
+        }
+      },
+    });
+  });
   await page.goto("/");
   const created = await page.request.post("/api/captures", {
     headers: { Origin: "http://localhost:5273" },
@@ -220,6 +231,7 @@ test("review conflicts refresh versions while network and quota retries keep the
   });
   expect(created.status()).toBe(201);
   const { capture } = await created.json();
+  let releaseDetail = () => {};
   try {
     let memoryId = "";
     await expect
@@ -237,6 +249,23 @@ test("review conflicts refresh versions while network and quota retries keep the
     await page.goto(`/#capture/${capture.id}`);
     const panel = page.getByTestId("extracted-memory");
     await expect(panel).toContainText("Unreviewed");
+    const intelligence = page.locator(".source-intelligence");
+    const history = intelligence.getByText(/^Your review #/);
+    // Delay every refreshed detail response so a server-side version poll cannot
+    // accidentally stand in for evidence that React has rendered the new version.
+    const detailGate = new Promise<void>((resolve) => {
+      releaseDetail = resolve;
+    });
+    let detailRequests = 0;
+    await page.route(
+      `**/api/captures/${capture.id}/intelligence`,
+      async (route) => {
+        const response = await route.fetch();
+        if (++detailRequests === 1) await detailGate;
+        else await new Promise((resolve) => setTimeout(resolve, 600));
+        await route.fulfill({ response });
+      },
+    );
     // Another request commits after this panel loaded version zero.
     expect(
       (
@@ -256,20 +285,24 @@ test("review conflicts refresh versions while network and quota retries keep the
     await expect(
       page.getByRole("status").filter({ hasText: /review|changed/i }),
     ).toBeVisible();
-    await expect
-      .poll(
-        async () =>
-          (
-            await (
-              await page.request.get(`/api/captures/${capture.id}/intelligence`)
-            ).json()
-          ).current[0].reviewVersion,
-      )
-      .toBe(1);
+    // The refresh is still blocked: the conflict must be announced exactly once.
+    await expect(intelligence.getByRole("alert")).toHaveCount(0, {
+      timeout: 1000,
+    });
+    await expect(history).toHaveCount(0);
+    releaseDetail();
+    await expect(
+      history.filter({ hasText: "Your review #1: active" }),
+    ).toHaveCount(1);
     await panel
       .getByRole("button", { name: "Mark superseded", exact: true })
       .click();
-    await expect(panel).toContainText("superseded");
+    await expect(panel.locator(".basic-label")).toHaveText(
+      "decision · superseded",
+    );
+    await expect(
+      history.filter({ hasText: "Your review #2: superseded" }),
+    ).toHaveCount(1);
     const bodies: Array<{ idempotencyKey: string; expectedVersion: number }> =
       [];
     let call = 0;
@@ -292,15 +325,23 @@ test("review conflicts refresh versions while network and quota retries keep the
       .getByRole("button", { name: "Mark current", exact: true })
       .click();
     await expect(page.getByRole("alert")).toContainText("Please retry later.");
+    await expect(intelligence.getByRole("status")).toHaveCount(0);
     await panel
       .getByRole("button", { name: "Mark current", exact: true })
       .click();
     await expect(page.getByRole("alert")).toContainText("Could not confirm");
+    await expect(intelligence.getByRole("status")).toHaveCount(0);
     await panel
       .getByRole("button", { name: "Mark current", exact: true })
       .click();
-    await expect(panel).toContainText("decision · current");
+    await expect(panel.locator(".basic-label")).toHaveText(
+      "decision · current",
+    );
+    await expect(
+      history.filter({ hasText: "Your review #3: active" }),
+    ).toHaveCount(1);
     expect(bodies).toHaveLength(3);
+    expect(bodies[0].expectedVersion).toBe(2);
     expect(bodies[1]).toEqual(bodies[0]);
     expect(bodies[2]).toEqual(bodies[0]);
     expect(
@@ -310,7 +351,33 @@ test("review conflicts refresh versions while network and quota retries keep the
         ).json()
       ).current[0].reviewVersion,
     ).toBe(3);
+    const reprocessBodies: unknown[] = [];
+    await page.route(
+      `**/api/captures/${capture.id}/reprocess`,
+      async (route) => {
+        reprocessBodies.push(route.request().postDataJSON());
+        await route.fulfill({
+          status: 429,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: { message: "Processing budget reached." },
+          }),
+        });
+      },
+    );
+    for (let retry = 0; retry < 2; retry++) {
+      await intelligence
+        .getByRole("button", { name: "Process again", exact: true })
+        .click();
+      await expect(intelligence.getByRole("alert")).toHaveText(
+        "Processing budget reached.",
+      );
+      await expect(intelligence.getByRole("status")).toHaveCount(0);
+    }
+    expect(reprocessBodies).toHaveLength(2);
+    expect(reprocessBodies[1]).toEqual(reprocessBodies[0]);
   } finally {
+    releaseDetail();
     await page.unrouteAll({ behavior: "wait" });
     await page.request.delete(`/api/captures/${capture.id}`, {
       headers: { Origin: "http://localhost:5273" },

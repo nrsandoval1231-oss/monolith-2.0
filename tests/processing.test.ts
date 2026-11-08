@@ -401,3 +401,179 @@ test.each([false, true])(
     expect(await jobs.runBatch("alice")).toBe(0);
   },
 );
+
+test("final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls", async () => {
+  const c = await create();
+  const foreign = await create("bob");
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=3,lease_token=$1,lease_expires_at=now()-interval '1 second'",
+    [crypto.randomUUID()],
+  );
+  await pool.query("UPDATE captures SET state='processing'");
+  let calls = 0;
+  const counted = new ProcessingRepository(pool, {
+    ...model,
+    async extract(owner, source) {
+      calls++;
+      return model.extract(owner, source);
+    },
+  });
+  expect(await counted.runBatch("alice")).toBe(0);
+  const row = (
+    await pool.query(
+      "SELECT * FROM processing_jobs WHERE owner_id='alice' AND capture_id=$1",
+      [c.id],
+    )
+  ).rows[0];
+  expect(row).toMatchObject({
+    status: "failed",
+    attempts: 3,
+    error_code: "lease_expired",
+    lease_token: null,
+    lease_expires_at: null,
+  });
+  expect(row.finished_at).toBeInstanceOf(Date);
+  expect((await captures.get("alice", c.id))?.state).toBe("failed");
+  expect((await captures.get("bob", foreign.id))?.state).toBe("processing");
+  const before = JSON.stringify(row);
+  expect(await counted.runBatch("alice")).toBe(0);
+  expect(
+    JSON.stringify(
+      (
+        await pool.query(
+          "SELECT * FROM processing_jobs WHERE owner_id='alice' AND capture_id=$1",
+          [c.id],
+        )
+      ).rows[0],
+    ),
+  ).toBe(before);
+  expect(calls).toBe(0);
+});
+
+test("below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts", async () => {
+  const c = await create();
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=1,lease_token=$1,lease_expires_at=now()-interval '1 second',available_at=now()+interval '1 hour' WHERE owner_id='alice'",
+    [crypto.randomUUID()],
+  );
+  await pool.query(
+    "UPDATE captures SET state='processing' WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(0);
+  const row = (
+    await pool.query("SELECT * FROM processing_jobs WHERE owner_id='alice'")
+  ).rows[0];
+  expect(row).toMatchObject({
+    status: "failed",
+    attempts: 1,
+    finished_at: null,
+    lease_token: null,
+    lease_expires_at: null,
+  });
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now() WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(1);
+  expect((await jobs.status("alice", c.id))?.[0]).toMatchObject({
+    status: "completed",
+    attempts: 2,
+  });
+  expect((await captures.get("alice", c.id))?.state).toBe("ready");
+  expect(await jobs.runBatch("alice")).toBe(0);
+});
+
+test.each(["pending", "running", "completed", "corrected"])(
+  "obsolete expired final attempt preserves newer %s state",
+  async (state) => {
+    const c = await create();
+    const old = (await jobs.status("alice", c.id))![0];
+    await pool.query(
+      "UPDATE processing_jobs SET status='running',attempts=3,lease_token=$1,lease_expires_at=now()+interval '1 minute' WHERE owner_id='alice' AND id=$2",
+      [crypto.randomUUID(), old.id],
+    );
+    const newer = new ProcessingRepository(pool, {
+      ...model,
+      version: "newer-incompatible",
+    });
+    if (state === "corrected")
+      await life.correct("alice", c.id, {
+        text: fixtureSources[1],
+        expectedVersion: 0,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    const next = await newer.enqueue("alice", c.id);
+    if (state === "completed" || state === "corrected")
+      await newer.runBatch("alice");
+    else if (state === "running") {
+      await pool.query(
+        "UPDATE processing_jobs SET status='running',attempts=1,lease_token=$1,lease_expires_at=now()+interval '1 minute' WHERE owner_id='alice' AND id=$2",
+        [crypto.randomUUID(), next!.id],
+      );
+      await pool.query(
+        "UPDATE captures SET state='processing' WHERE owner_id='alice' AND id=$1",
+        [c.id],
+      );
+    }
+    // Expire only after newer work reached its intended state; a newer worker
+    // must not have recovered this old lease during its own claim above.
+    await pool.query(
+      "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE owner_id='alice' AND id=$1",
+      [old.id],
+    );
+    const before = (await captures.get("alice", c.id))!.state;
+    expect(await jobs.runBatch("alice")).toBe(state === "corrected" ? 1 : 0);
+    expect((await captures.get("alice", c.id))!.state).toBe(before);
+    const row = (
+      await pool.query(
+        "SELECT * FROM processing_jobs WHERE owner_id='alice' AND id=$1",
+        [old.id],
+      )
+    ).rows[0];
+    expect(row).toMatchObject({
+      status: "failed",
+      attempts: 3,
+      lease_token: null,
+      lease_expires_at: null,
+    });
+    expect(row.finished_at).toBeInstanceOf(Date);
+    expect(await jobs.runBatch("alice")).toBe(0);
+    expect((await captures.get("alice", c.id))!.state).toBe(before);
+  },
+);
+
+test("lease recovery skips a locked source and observes concurrently committed newer work", async () => {
+  const c = await create();
+  const old = (await jobs.status("alice", c.id))![0];
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=3,lease_token=$1,lease_expires_at=now()-interval '1 second' WHERE owner_id='alice' AND id=$2",
+    [crypto.randomUUID(), old.id],
+  );
+  await pool.query(
+    "UPDATE captures SET state='processing' WHERE owner_id='alice' AND id=$1",
+    [c.id],
+  );
+  const tx = await pool.connect();
+  try {
+    await tx.query("BEGIN");
+    const { enqueueJob } = await import("../packages/db/src/jobs");
+    await enqueueJob(tx, "alice", c.id, "newer-transaction-version");
+    expect(await jobs.runBatch("alice")).toBe(0);
+    expect((await jobs.status("alice", c.id))![0].status).toBe("running");
+    await tx.query("COMMIT");
+  } catch (error) {
+    await tx.query("ROLLBACK");
+    throw error;
+  } finally {
+    tx.release();
+  }
+  expect(await jobs.runBatch("alice")).toBe(0);
+  expect((await captures.get("alice", c.id))!.state).toBe("queued");
+  const expired = (
+    await pool.query(
+      "SELECT * FROM processing_jobs WHERE owner_id='alice' AND id=$1",
+      [old.id],
+    )
+  ).rows[0];
+  expect(expired.finished_at).toBeInstanceOf(Date);
+  expect(expired.attempts).toBe(3);
+});

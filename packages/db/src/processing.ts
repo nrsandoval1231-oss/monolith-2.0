@@ -79,10 +79,26 @@ export class ProcessingRepository {
       await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
         `claim:${owner}`,
       ]);
-      await c.query(
-        "UPDATE processing_jobs SET status='failed',error_code='lease_expired',lease_token=NULL WHERE owner_id=$1 AND status='running' AND lease_expires_at<now()",
+      // Lock sources before jobs, matching publication and correction lock order.
+      // Skip busy sources and retry recovery on the next tick rather than fencing
+      // against a snapshot taken before a concurrent source update committed.
+      const expiredSources = await c.query(
+        "SELECT c.id FROM captures c WHERE c.owner_id=$1 AND EXISTS(SELECT 1 FROM processing_jobs j WHERE j.owner_id=c.owner_id AND j.capture_id=c.id AND j.status='running' AND j.lease_expires_at<now()) ORDER BY c.id FOR UPDATE OF c SKIP LOCKED",
         [owner],
       );
+      for (const source of expiredSources.rows) {
+        const expired = await c.query(
+          "UPDATE processing_jobs SET status='failed',error_code='lease_expired',lease_token=NULL,lease_expires_at=NULL,finished_at=CASE WHEN attempts>=3 THEN now() ELSE NULL END WHERE owner_id=$1 AND capture_id=$2 AND status='running' AND lease_expires_at<now() RETURNING attempts,source_revision,generation",
+          [owner, source.id],
+        );
+        for (const job of expired.rows) {
+          if (job.attempts < 3) continue;
+          await c.query(
+            "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4)",
+            [owner, source.id, job.source_revision, job.generation],
+          );
+        }
+      }
       const count = await c.query(
         "SELECT count(*)::int n FROM processing_jobs WHERE owner_id=$1 AND status='running'",
         [owner],

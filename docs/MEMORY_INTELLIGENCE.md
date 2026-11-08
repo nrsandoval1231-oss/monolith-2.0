@@ -183,7 +183,8 @@ quota integrity; they retain no source, prompt, response, source hash or capture
 They are exported and account-owner scoped. Backup expiration is still unresolved
 and is not claimed by active-data deletion. Read `docs/DATA_LIFECYCLE.md`.
 
-JSON export v1 gains relationships, numeric embedding vectors/model metadata,
+JSON export v1 includes relationships and embedding metadata (stable ID, memory
+reference, model, dimensions and creation time), never full numeric vectors, plus
 model-review history and content-free usage rows, within the same consistent
 snapshot. Internal lease/request tokens are excluded. Schema changes are additive;
 capability flags describe supported format/features, not verified live-model
