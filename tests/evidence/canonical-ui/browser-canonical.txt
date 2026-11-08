@@ -1,0 +1,15 @@
+
+> monolith@0.1.0 test:browser:canonical
+> playwright test --config=playwright.canonical.config.ts
+
+
+Running 2 tests using 1 worker
+
+(node:18304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (32.6s)
+(node:19077) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (32.5s)
+
+  2 passed (1.2m)

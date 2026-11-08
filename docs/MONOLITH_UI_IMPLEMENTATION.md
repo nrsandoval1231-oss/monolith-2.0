@@ -17,7 +17,7 @@ Goal: implement the authorized Home, Remember and Explore experience around the 
 - Home/global builder owns main.tsx, style.css, shared UI tokens, Brand.tsx, Atmosphere.tsx. Keeps existing modal controller and lifecycle semantics; separate page state owns navigation.
 - Remember builder owns RememberPage.tsx and remember.css. Props: revision, mode, onOpen(captureId), onExplore(memoryIds), initialQuestion. Exact recall endpoint, session-only history, revision invalidation.
 - Explore builder owns ExplorePage.tsx, ExploreScene.tsx, graph-layout.ts, explore.css and layout tests. Props: revision, focusIds, onOpen(captureId), onAsk(question). R3F scene lazy loaded with list fallback.
-- Graph builder owns graph repository/routes/contracts and graph tests; mounts narrowly scoped route in app.ts. GraphResponse contains mode, clusters, nodes with validated evidence, persisted edges, original capture fallback and explicit bounds. Maximum 120 memory nodes / 200 edges / 30 originals. No model calls.
+- Graph builder owns graph repository/routes/contracts and graph tests; mounts narrowly scoped route in app.ts. GraphResponse contains mode, clusters, nodes with validated evidence, persisted edges, original capture fallback and explicit bounds. Maximum 120 memory nodes / 200 edges / 30 originals. A validated ids list preserves up to20 explicit recall sources and persisted neighbors, including disconnected evidence. Effective human rejections filter before the projection limit. No model calls.
 - Coordinator owns setup, dependencies, docs, integration verification and evidence. Independent reviewer owns review only and checks final integrated commit.
 
 ## Steps and gates
@@ -40,3 +40,17 @@ Existing modules cannot render a genuine 3D graph: Three.js, React Three Fiber a
 ## Verification / metrics
 
 Evidence lives in tests/evidence/canonical-ui. All receipts must distinguish baseline, actual PostgreSQL/API validation, deterministic fixture-only browser recall, mocked failure paths and external unverified behavior. Task/review outcomes and retries will be added after execution. Model usage/cost is not exposed by this harness; do not invent it. Started 2026-11-08 UTC. Acceptance remains pending.
+
+## Review repair ledger
+
+- Initial integrated code: f8b4a42fc8546fd0dd71043d4e443bde2890d642.
+- Independent Astra found five P2s: incomplete multi-source handoff; rejected sources starving the bounded projection; unhighlighted original captures; unsupported arrow glyphs; duplicated expanded Remember evidence. All repaired in c6ff5104571e44f6c6c412adbb4bb03a9ebd4c3f.
+- Final browser handoff testing exposed stale context-loss callbacks on deliberate Canvas teardown; listener lifetime cleanup repaired in the same commit. Actual context-loss fallback remains tested.
+- Final source commit and verification/visual/device/provider boundaries are indexed in tests/evidence/canonical-ui/README.md; final head and independent acceptance are recorded with the PR.
+- Production deployment/merge are not part of this execution. Brand source artwork remains an external fidelity gate.
+
+## Final local verification
+
+Runtime head: `49b6bf05d637119c8aead4ab965258b27b94becc`. `npm run verify`:102/102 tests and all builds. Browser acceptance:32 standard +4 canonical +6 intelligence checks, all passed. Astra independently passed11 targeted tests and accepted this exact runtime after all seven repairs; see retained independent-final.md. Mobile sheet repair and ordinary source handoff are retained in the final screenshot/tests. Final evidence-only head is recorded by the PR because a commit cannot contain its own SHA.
+
+Final timing JSON reports actual software-rendered performance and three-cycle heap samples; no physical-device, maximum-density or long-session leak certification. Execution metrics record measured checkout-to-evidence duration, review retry waves and unavailable model/cost telemetry. Overall design/production definition of done remains gated on approved artwork/reference binaries and documented external verification.
