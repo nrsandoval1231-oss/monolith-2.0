@@ -1,0 +1,98 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (20 tests) 1841ms
+ ✓ tests/retrieval-integration.test.ts (20 tests) 7252ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  547ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  506ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  544ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  310ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  447ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  516ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  451ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  315ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  544ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  356ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  492ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  343ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  385ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  366ms
+ ✓ tests/intelligence-api.test.ts (5 tests) 934ms
+ ✓ tests/lifecycle.test.ts (7 tests) 677ms
+   ✓ history pagination preserves every correction version  303ms
+ ✓ tests/processing-model.test.ts (7 tests) 270ms
+ ✓ tests/api.test.ts (9 tests) 366ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 472ms
+ ✓ tests/export.test.ts (3 tests) 744ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  464ms
+ ✓ tests/capture.test.ts (7 tests) 396ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 394ms
+   ✓ restricted runtime role processes, corrects, reviews, exports and deletes without original write grants  337ms
+ ✓ tests/processing-validation.test.ts (3 tests) 13ms
+ ✓ tests/least-privilege.test.ts (1 test) 164ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 67ms
+ ✓ tests/retrieval.test.ts (1 test) 5ms
+
+ Test Files  14 passed (14)
+      Tests  91 passed (91)
+   Start at  02:13:59
+   Duration  18.72s (transform 458ms, setup 0ms, collect 1.58s, tests 13.60s, environment 3ms, prepare 987ms)
+
+
+> monolith@0.1.0 build
+> npm run build -w @monolith/web && npm run build -w @monolith/api && npm run build -w @monolith/worker
+
+
+> build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.58 kB │ gzip:  0.36 kB
+dist/assets/index-DyXmyH3B.css   11.58 kB │ gzip:  3.35 kB
+dist/assets/index-rJD3S3mG.js   251.22 kB │ gzip: 77.97 kB
+✓ built in 1.17s
+
+> build
+> wrangler deploy --dry-run --outdir dist
+
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Total Upload: 1143.12 KiB / gzip: 204.86 KiB
+Your Worker has access to the following bindings:
+Binding                                    Resource
+env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit
+
+--dry-run: exiting now.
+
+> @monolith/worker@0.1.0 build
+> wrangler deploy --dry-run --outdir dist
+
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Total Upload: 233.70 KiB / gzip: 50.82 KiB
+No bindings found.
+--dry-run: exiting now.

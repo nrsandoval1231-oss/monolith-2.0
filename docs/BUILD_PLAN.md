@@ -87,3 +87,83 @@ security audit and PostgreSQL restart/reconnect. Independent review found two
 material UI lifecycle gaps; both have observed RED→GREEN regressions. Retained
 receipts: `tests/evidence/lifecycle/`. Runtime grants were additionally verified
 with a temporary restricted role. No production deployment or merge performed.
+
+## PR #4: memory intelligence
+
+Baseline: merged PR #3 fa142f3a verified. Clean npm ci, 33 DB/API tests, builds,
+30 browser tests and local PostgreSQL restart passed. Existing formatting failure:
+`tests/browser/lifecycle.spec.ts`. No model credentials are present; deterministic
+fixture mode is explicitly permitted by the user. Live behavior remains unverified.
+No added service or external dependency is needed; existing pg/pgvector, Zod,
+fetch, Hono and React cover the work. Local workspace dependencies may be linked.
+
+Coordinator owns API/UI/export/config integration and docs. Two bounded builders
+own processing and retrieval respectively; a fresh final reviewer owns no code.
+Shared TypeScript interface: packages/contracts/src/intelligence.ts.
+
+### SQL interface contract (builders coordinate before diverging)
+
+Migration 004 extends existing memories with `memory_type`, `source_kind`,
+`correction_id`, `subject`, `predicate`, `value`, `entities text[]`,
+`temporal_state` (current/historical/uncertain), `attribution`, `processing_version`,
+`source_revision`, `job_id`, `is_current`, `candidate_key`, generated `search_vector`.
+Existing `text` is normalized exact supporting quote (not unsupported model prose);
+span_start/end, source_sha256, confidence, model, prompt_version, review_state and
+created_at retain provenance. Add unique(owner_id,id) and relevant owner/source keys.
+
+`memory_embeddings`: id, owner_id, memory_id, embedding vector, model, dimensions,
+created_at; composite owner/memory FK cascades. `memory_relationships`: id, owner_id,
+from_memory_id, to_memory_id, type, rationale, confidence, status, created_at;
+both composite owner/memory FKs cascade; unique(owner_id,from_memory_id,to_memory_id,type).
+`memory_reviews`: id, owner_id, memory_id, version, decision, idempotency_key,
+created_at; append-only history, composite owner FK cascade, unique(memory_id,version)
+and unique(owner_id,idempotency_key). No AI output is a user review.
+
+Extend processing_jobs with source_revision, generation, lease_token,
+lease_expires_at, available_at, created_at, finished_at, request_key; new unique
+(capture_id,processor_version,source_revision,generation), unique(owner_id,id),
+unique(owner_id,request_key). Existing statuses remain pending/running/failed/completed.
+Owner-scoped persistent model usage/reservations enforce bounded attempts/tokens/
+cost; store no source text or responses. All new derived data cascades on source
+or correction deletion. Capture originals and existing user corrections stay immutable.
+
+### Implementation tasks
+
+- [x] A: migration, configurable disabled/fixture/remote model adapter, source-span
+  validation, atomic enqueue on opted-in captures and corrections, leased bounded
+  PostgreSQL job runner, retry/reprocess, durable usage budgets and safe errors.
+  Expose ProcessingRepository(pool,model): enqueue(owner,captureId,requestKey?),
+  runBatch(owner,limit?), status(owner,captureId). Expose createOwnerModel(pool,env)
+  in packages/db/src/model.ts, returning OwnerModel or null when disabled.
+- [x] B: reconcile(client,owner,captureId) transaction helper in db/src/reconcile.ts;
+  RecallRepository(pool,model): recall(owner,question,limit?), detail(owner,captureId),
+  review(owner,memoryId,input). Return shared contracts. Exact owner/source/revision
+  eligibility, hybrid vector/FTS/entity scoring, suggested relationships/conflicts,
+  inspectable user overrides, chronological evidence and extractive cited answers.
+  Build deterministic evaluation covering all user-specified classes with explicit
+  fixture-only thresholds; no invented live model scores.
+- [x] Coordinator: authenticated recall/detail/reprocess/review APIs, minimal recall
+  sheet and evidence inspection reusing source dialogs, new data in bounded export,
+  owner-scoped worker CLI and scheduled Cloudflare boundary, env examples, policy,
+  production operations and grants. No UI redesign or unrelated features.
+- [x] Integrated deterministic DB/API/evaluation tests, full prior regressions,
+  desktop/mobile recall evidence screenshots, real-API acceptance/delete/isolation/
+  restart proof, clean install/build/format/security/migrations, retained receipts,
+  independent final review and material fixes, then PR #4. Never merge or deploy.
+
+Recall is evidence-led, not unconstrained generation: model classifications are
+unreviewed interpretations, source quotes are validated, missing rationales must
+be stated. Reprocessing retires old generations rather than overwriting history.
+Current recall must match latest correction revision and current processing run.
+No cache of recall results. Deleting a source removes embeddings and both endpoints'
+relationships; pending/leased work must recheck source and lease before commit.
+Default processing is disabled; fixture mode is development-only and visibly
+labeled. Remote model use requires explicit configuration, credential, models,
+dimensions and pricing/budget/timeout bounds. Backup and export limits remain.
+
+Verification completed: 64 automated tests, 30 prior browser checks and 4 new
+desktop/mobile intelligence checks. All five migrations applied to a fresh test
+database. Real-HTTP acceptance includes deletion, owner isolation and PostgreSQL
+restart. Independent review raised two P2 findings; both have observed failing
+then passing regressions. Receipts: `tests/evidence/intelligence/README.md`.
+Live provider behavior remains unverified; no merge or deployment performed.

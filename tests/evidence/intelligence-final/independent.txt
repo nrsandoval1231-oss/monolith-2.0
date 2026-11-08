@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (20 tests) 1194ms
+ ✓ tests/intelligence-api.test.ts (5 tests) 484ms
+ ✓ tests/processing-model.test.ts (7 tests) 178ms
+
+ Test Files  3 passed (3)
+      Tests  32 passed (32)
+   Start at  02:14:39
+   Duration  2.81s (transform 188ms, setup 0ms, collect 444ms, tests 1.86s, environment 0ms, prepare 153ms)

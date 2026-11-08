@@ -3,8 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fixtures": "./src/fixtures.ts",
+    "./config": "./src/config.ts",
+    "./model": "./src/model.ts",
+    "./validation": "./src/validation.ts"
+  },
   "dependencies": {
-    "@monolith/contracts": "*"
+    "@monolith/contracts": "*",
+    "zod": "^4.1.0"
   }
 }

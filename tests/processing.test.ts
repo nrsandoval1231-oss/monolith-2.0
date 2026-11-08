@@ -1,0 +1,579 @@
+import { beforeAll, beforeEach, afterAll, test, expect } from "vitest";
+import { testPool } from "./db";
+import { migrate } from "../packages/db/src/migrate";
+import { CaptureRepository } from "@monolith/db";
+import { ProcessingRepository } from "../packages/db/src/processing";
+import { LifecycleRepository } from "../packages/db/src/lifecycle";
+import { fixtureModel, fixtureSources } from "@monolith/memory";
+import { createOwnerModel } from "../packages/db/src/model";
+const pool = testPool(),
+  model = fixtureModel(),
+  captures = new CaptureRepository(pool, { processingVersion: model.version }),
+  jobs = new ProcessingRepository(pool, model),
+  life = new LifecycleRepository(pool);
+const create = async (owner = "alice") =>
+  (
+    await captures.create(owner, {
+      originalText: fixtureSources[0],
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    })
+  ).capture;
+beforeAll(() => migrate(pool));
+beforeEach(() => pool.query("TRUNCATE users CASCADE"));
+afterAll(() => pool.end());
+test("atomic enqueue, isolated claims, idempotent reprocess and retained generations", async () => {
+  const c = await create();
+  expect(await jobs.status("bob", c.id)).toBeNull();
+  expect(await jobs.enqueue("bob", c.id)).toBeNull();
+  expect(await jobs.runBatch("bob")).toBe(0);
+  await jobs.runBatch("alice");
+  expect((await jobs.status("alice", c.id))?.[0].status).toBe("completed");
+  const key = crypto.randomUUID();
+  const a = await jobs.enqueue("alice", c.id, key);
+  expect(await jobs.enqueue("alice", c.id, key)).toEqual(a);
+  await jobs.runBatch("alice");
+  const rows = (
+    await pool.query(
+      "SELECT is_current,review_state FROM memories WHERE owner_id=$1",
+      ["alice"],
+    )
+  ).rows;
+  expect(rows).toHaveLength(2);
+  expect(rows.filter((r) => r.is_current)).toHaveLength(1);
+  expect(rows.every((r) => r.review_state === "unreviewed")).toBe(true);
+});
+test("deletion while extracting cannot resurrect source", async () => {
+  const c = await create();
+  let release!: () => void;
+  let started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (started = r));
+  const slow = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      started();
+      await gate;
+      return model.extract(owner, source);
+    },
+  };
+  const running = new ProcessingRepository(pool, slow).runBatch("alice");
+  await ready;
+  await life.delete("alice", c.id);
+  release();
+  await running;
+  expect((await pool.query("SELECT * FROM memories")).rowCount).toBe(0);
+  expect(await jobs.status("alice", c.id)).toBeNull();
+});
+test("correction race invalidates old lease and enqueues latest revision", async () => {
+  const c = await create();
+  let release!: () => void;
+  let started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (started = r));
+  const slow = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      started();
+      await gate;
+      return model.extract(owner, source);
+    },
+  };
+  const running = new ProcessingRepository(pool, slow).runBatch("alice", 1);
+  await ready;
+  await life.correct("alice", c.id, {
+    text: fixtureSources[1],
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  release();
+  await running;
+  expect((await pool.query("SELECT * FROM memories")).rowCount).toBe(0);
+  const stale = (await jobs.status("alice", c.id))?.find(
+    (j) => j.sourceRevision === 0,
+  );
+  expect(stale?.errorCode).toBe("source_revision_changed");
+  expect(stale?.attempts).toBe(1);
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now()-interval '1 day' WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(1);
+  expect(
+    (await jobs.status("alice", c.id))?.find((j) => j.id === stale?.id)
+      ?.attempts,
+  ).toBe(1);
+  expect(
+    (await pool.query("SELECT source_revision FROM memories")).rows[0]
+      .source_revision,
+  ).toBe(1);
+});
+test("malformed provenance fails safely and expired leases retry with attempt bound", async () => {
+  const c = await create();
+  const bad = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      const r = await model.extract(owner, source);
+      r.candidates[0].end = 9999;
+      return r;
+    },
+  };
+  await new ProcessingRepository(pool, bad).runBatch("alice");
+  expect((await jobs.status("alice", c.id))?.[0].errorCode).toBe(
+    "invalid_provenance",
+  );
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',lease_expires_at=now()-interval '1 second',available_at=now()-interval '1 second' WHERE owner_id='alice'",
+  );
+  await jobs.runBatch("alice");
+  expect((await jobs.status("alice", c.id))?.[0].attempts).toBe(2);
+  expect((await jobs.status("alice", c.id))?.[0].status).toBe("completed");
+});
+test("concurrent runners retain two global owner leases and never double-complete", async () => {
+  await create();
+  await create();
+  await create();
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let started = 0;
+  const slow = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      started++;
+      await gate;
+      return model.extract(owner, source);
+    },
+  };
+  const repos = Array.from(
+    { length: 4 },
+    () => new ProcessingRepository(pool, slow),
+  );
+  const pending = repos.map((r) => r.runBatch("alice", 1));
+  for (let i = 0; i < 50 && started < 2; i++)
+    await new Promise((r) => setTimeout(r, 10));
+  expect(
+    (
+      await pool.query(
+        "SELECT count(*)::int n FROM processing_jobs WHERE owner_id='alice' AND status='running'",
+      )
+    ).rows[0].n,
+  ).toBe(2);
+  release();
+  await Promise.all(pending);
+  await jobs.runBatch("alice");
+  expect((await pool.query("SELECT * FROM memories")).rowCount).toBe(3);
+});
+test("new processor version wins over blocked older lease and corrections follow desired version", async () => {
+  const c = await create();
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (started = r));
+  const old = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      started();
+      await gate;
+      return model.extract(owner, source);
+    },
+  };
+  const running = new ProcessingRepository(pool, old).runBatch("alice", 1);
+  await ready;
+  const newer = { ...model, version: "fixture-v2", model: "fixture-v2" };
+  const newerJobs = new ProcessingRepository(pool, newer);
+  const v2 = await newerJobs.enqueue("alice", c.id);
+  await newerJobs.runBatch("alice");
+  release();
+  await running;
+  expect(
+    (
+      await pool.query(
+        "SELECT processing_version FROM memories WHERE owner_id='alice' AND is_current",
+      )
+    ).rows.map((r) => r.processing_version),
+  ).toEqual(["fixture-v2"]);
+  expect((await captures.get("alice", c.id))?.state).toBe("ready");
+  expect(
+    (await jobs.status("alice", c.id))?.find(
+      (j) => j.processorVersion === model.version,
+    )?.errorCode,
+  ).toBe("generation_superseded");
+  expect(v2?.generation).toBe(2);
+  await life.correct("alice", c.id, {
+    text: fixtureSources[1],
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const revision = (await jobs.status("alice", c.id))?.filter(
+    (j) => j.sourceRevision === 1,
+  );
+  expect(revision?.map((j) => j.processorVersion)).toEqual(["fixture-v2"]);
+  expect(await newerJobs.enqueue("alice", c.id)).toEqual(revision?.[0]);
+});
+
+test("upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests", async () => {
+  const pending = await create();
+  const corrected = await create();
+  await jobs.runBatch("alice");
+  await life.correct("alice", corrected.id, {
+    text: fixtureSources[1],
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const pendingUpgrade = await create();
+  const newer = {
+    ...model,
+    version: "fixture-upgrade",
+    compatibleVersions: [model.version],
+  };
+  const upgradedJobs = new ProcessingRepository(pool, newer);
+  await upgradedJobs.runBatch("alice");
+  expect(
+    (await upgradedJobs.status("alice", corrected.id))?.find(
+      (j) => j.sourceRevision === 1,
+    )?.status,
+  ).toBe("completed");
+  expect(
+    (await upgradedJobs.status("alice", pendingUpgrade.id))?.[0]
+      .processorVersion,
+  ).toBe(newer.version);
+  const next = await upgradedJobs.enqueue(
+    "alice",
+    pending.id,
+    crypto.randomUUID(),
+  );
+  expect(await jobs.runBatch("alice")).toBe(0);
+  expect(
+    (await jobs.status("alice", pending.id))?.find((j) => j.id === next?.id)
+      ?.attempts,
+  ).toBe(0);
+});
+
+test("superseded jobs terminate before model calls and stale failures do not retry", async () => {
+  const c = await create();
+  await jobs.enqueue("alice", c.id, crypto.randomUUID());
+  let calls = 0;
+  const counting = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      calls++;
+      return model.extract(owner, source);
+    },
+  };
+  await new ProcessingRepository(pool, counting).runBatch("alice");
+  expect(calls).toBe(1);
+  const stale = (await jobs.status("alice", c.id))?.find(
+    (j) => j.generation === 1,
+  );
+  expect(stale?.errorCode).toBe("generation_superseded");
+  expect(stale?.attempts).toBe(1);
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now()-interval '1 day' WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(0);
+  expect(
+    (await jobs.status("alice", c.id))?.find((j) => j.id === stale?.id)
+      ?.attempts,
+  ).toBe(1);
+});
+
+test("compatible predecessor configuration requires a bounded explicit version list", () => {
+  const configured = createOwnerModel(pool, {
+    MEMORY_MODE: "fixture",
+    PROCESSING_COMPATIBLE_VERSIONS: '["approved-old", "approved-old"]',
+  });
+  expect(configured?.compatibleVersions).toEqual(["approved-old"]);
+  for (const value of [
+    "",
+    "old",
+    '"old"',
+    '[" "]',
+    '[" old"]',
+    "[123]",
+    JSON.stringify(Array(33).fill("old")),
+  ])
+    expect(() =>
+      createOwnerModel(pool, {
+        MEMORY_MODE: "fixture",
+        PROCESSING_COMPATIBLE_VERSIONS: value,
+      }),
+    ).toThrow("Invalid PROCESSING_COMPATIBLE_VERSIONS");
+});
+
+test("expired publication lease is terminal without falsifying attempts", async () => {
+  const c = await create();
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (started = r));
+  const slow = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      started();
+      await gate;
+      return model.extract(owner, source);
+    },
+  };
+  const running = new ProcessingRepository(pool, slow).runBatch("alice", 1);
+  await ready;
+  await pool.query(
+    "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE owner_id='alice'",
+  );
+  release();
+  await running;
+  const failed = (await jobs.status("alice", c.id))?.[0];
+  expect(failed?.errorCode).toBe("source_or_lease_invalid");
+  expect(failed?.attempts).toBe(1);
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now()-interval '1 day' WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(0);
+  expect(
+    (await pool.query("SELECT * FROM memories WHERE owner_id='alice'"))
+      .rowCount,
+  ).toBe(0);
+});
+
+test("replaced lease cannot overwrite successful recovery state", async () => {
+  const c = await create();
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    ready = new Promise<void>((r) => (started = r));
+  const slow = {
+    ...model,
+    async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
+      started();
+      await gate;
+      return model.extract(owner, source);
+    },
+  };
+  const running = new ProcessingRepository(pool, slow).runBatch("alice", 1);
+  await ready;
+  await pool.query(
+    "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE owner_id='alice'",
+  );
+  await jobs.runBatch("alice", 1);
+  expect((await captures.get("alice", c.id))?.state).toBe("ready");
+  release();
+  await running;
+  expect((await captures.get("alice", c.id))?.state).toBe("ready");
+  expect((await jobs.status("alice", c.id))?.[0].status).toBe("completed");
+  expect((await jobs.status("alice", c.id))?.[0].attempts).toBe(2);
+});
+
+test.each([false, true])(
+  "late obsolete claim preserves newer ready capture (correction=%s)",
+  async (correction) => {
+    const c = await create();
+    const newer = new ProcessingRepository(pool, {
+      ...model,
+      version: "fixture-newest",
+    });
+    if (correction) {
+      await life.correct("alice", c.id, {
+        text: fixtureSources[1],
+        expectedVersion: 0,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    }
+    await newer.enqueue("alice", c.id);
+    await newer.runBatch("alice");
+    expect((await captures.get("alice", c.id))?.state).toBe("ready");
+    await jobs.runBatch("alice");
+    expect((await captures.get("alice", c.id))?.state).toBe("ready");
+    const stale = (await jobs.status("alice", c.id))?.filter(
+      (j) => j.processorVersion === model.version,
+    );
+    expect(stale?.every((j) => j.status === "failed" && j.attempts === 1)).toBe(
+      true,
+    );
+    expect(
+      stale?.some(
+        (j) =>
+          j.errorCode ===
+          (correction ? "source_revision_changed" : "generation_superseded"),
+      ),
+    ).toBe(true);
+    expect(
+      (
+        await pool.query(
+          "SELECT count(*)::int n FROM processing_jobs WHERE owner_id='alice' AND status='failed' AND finished_at IS NULL",
+        )
+      ).rows[0].n,
+    ).toBe(0);
+    expect(await jobs.runBatch("alice")).toBe(0);
+  },
+);
+
+test("final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls", async () => {
+  const c = await create();
+  const foreign = await create("bob");
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=3,lease_token=$1,lease_expires_at=now()-interval '1 second'",
+    [crypto.randomUUID()],
+  );
+  await pool.query("UPDATE captures SET state='processing'");
+  let calls = 0;
+  const counted = new ProcessingRepository(pool, {
+    ...model,
+    async extract(owner, source) {
+      calls++;
+      return model.extract(owner, source);
+    },
+  });
+  expect(await counted.runBatch("alice")).toBe(0);
+  const row = (
+    await pool.query(
+      "SELECT * FROM processing_jobs WHERE owner_id='alice' AND capture_id=$1",
+      [c.id],
+    )
+  ).rows[0];
+  expect(row).toMatchObject({
+    status: "failed",
+    attempts: 3,
+    error_code: "lease_expired",
+    lease_token: null,
+    lease_expires_at: null,
+  });
+  expect(row.finished_at).toBeInstanceOf(Date);
+  expect((await captures.get("alice", c.id))?.state).toBe("failed");
+  expect((await captures.get("bob", foreign.id))?.state).toBe("processing");
+  const before = JSON.stringify(row);
+  expect(await counted.runBatch("alice")).toBe(0);
+  expect(
+    JSON.stringify(
+      (
+        await pool.query(
+          "SELECT * FROM processing_jobs WHERE owner_id='alice' AND capture_id=$1",
+          [c.id],
+        )
+      ).rows[0],
+    ),
+  ).toBe(before);
+  expect(calls).toBe(0);
+});
+
+test("below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts", async () => {
+  const c = await create();
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=1,lease_token=$1,lease_expires_at=now()-interval '1 second',available_at=now()+interval '1 hour' WHERE owner_id='alice'",
+    [crypto.randomUUID()],
+  );
+  await pool.query(
+    "UPDATE captures SET state='processing' WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(0);
+  const row = (
+    await pool.query("SELECT * FROM processing_jobs WHERE owner_id='alice'")
+  ).rows[0];
+  expect(row).toMatchObject({
+    status: "failed",
+    attempts: 1,
+    finished_at: null,
+    lease_token: null,
+    lease_expires_at: null,
+  });
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now() WHERE owner_id='alice'",
+  );
+  expect(await jobs.runBatch("alice")).toBe(1);
+  expect((await jobs.status("alice", c.id))?.[0]).toMatchObject({
+    status: "completed",
+    attempts: 2,
+  });
+  expect((await captures.get("alice", c.id))?.state).toBe("ready");
+  expect(await jobs.runBatch("alice")).toBe(0);
+});
+
+test.each(["pending", "running", "completed", "corrected"])(
+  "obsolete expired final attempt preserves newer %s state",
+  async (state) => {
+    const c = await create();
+    const old = (await jobs.status("alice", c.id))![0];
+    await pool.query(
+      "UPDATE processing_jobs SET status='running',attempts=3,lease_token=$1,lease_expires_at=now()+interval '1 minute' WHERE owner_id='alice' AND id=$2",
+      [crypto.randomUUID(), old.id],
+    );
+    const newer = new ProcessingRepository(pool, {
+      ...model,
+      version: "newer-incompatible",
+    });
+    if (state === "corrected")
+      await life.correct("alice", c.id, {
+        text: fixtureSources[1],
+        expectedVersion: 0,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    const next = await newer.enqueue("alice", c.id);
+    if (state === "completed" || state === "corrected")
+      await newer.runBatch("alice");
+    else if (state === "running") {
+      await pool.query(
+        "UPDATE processing_jobs SET status='running',attempts=1,lease_token=$1,lease_expires_at=now()+interval '1 minute' WHERE owner_id='alice' AND id=$2",
+        [crypto.randomUUID(), next!.id],
+      );
+      await pool.query(
+        "UPDATE captures SET state='processing' WHERE owner_id='alice' AND id=$1",
+        [c.id],
+      );
+    }
+    // Expire only after newer work reached its intended state; a newer worker
+    // must not have recovered this old lease during its own claim above.
+    await pool.query(
+      "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE owner_id='alice' AND id=$1",
+      [old.id],
+    );
+    const before = (await captures.get("alice", c.id))!.state;
+    expect(await jobs.runBatch("alice")).toBe(state === "corrected" ? 1 : 0);
+    expect((await captures.get("alice", c.id))!.state).toBe(before);
+    const row = (
+      await pool.query(
+        "SELECT * FROM processing_jobs WHERE owner_id='alice' AND id=$1",
+        [old.id],
+      )
+    ).rows[0];
+    expect(row).toMatchObject({
+      status: "failed",
+      attempts: 3,
+      lease_token: null,
+      lease_expires_at: null,
+    });
+    expect(row.finished_at).toBeInstanceOf(Date);
+    expect(await jobs.runBatch("alice")).toBe(0);
+    expect((await captures.get("alice", c.id))!.state).toBe(before);
+  },
+);
+
+test("lease recovery skips a locked source and observes concurrently committed newer work", async () => {
+  const c = await create();
+  const old = (await jobs.status("alice", c.id))![0];
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=3,lease_token=$1,lease_expires_at=now()-interval '1 second' WHERE owner_id='alice' AND id=$2",
+    [crypto.randomUUID(), old.id],
+  );
+  await pool.query(
+    "UPDATE captures SET state='processing' WHERE owner_id='alice' AND id=$1",
+    [c.id],
+  );
+  const tx = await pool.connect();
+  try {
+    await tx.query("BEGIN");
+    const { enqueueJob } = await import("../packages/db/src/jobs");
+    await enqueueJob(tx, "alice", c.id, "newer-transaction-version");
+    expect(await jobs.runBatch("alice")).toBe(0);
+    expect((await jobs.status("alice", c.id))![0].status).toBe("running");
+    await tx.query("COMMIT");
+  } catch (error) {
+    await tx.query("ROLLBACK");
+    throw error;
+  } finally {
+    tx.release();
+  }
+  expect(await jobs.runBatch("alice")).toBe(0);
+  expect((await captures.get("alice", c.id))!.state).toBe("queued");
+  const expired = (
+    await pool.query(
+      "SELECT * FROM processing_jobs WHERE owner_id='alice' AND id=$1",
+      [old.id],
+    )
+  ).rows[0];
+  expect(expired.finished_at).toBeInstanceOf(Date);
+  expect(expired.attempts).toBe(3);
+});

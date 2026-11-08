@@ -8,3 +8,5 @@
 - D007: One canonical PRD; no uncontrolled parallel specification documents.
 - D008: Build proof of grounded memory before proactive intelligence or SaaS expansion.
 Open choices are tracked in the PRD, not silently treated as settled.
+- D009: Durable memory work uses owner-scoped PostgreSQL jobs/leases, not a new queue service; defaults disable provider calls.
+- D010: The first recall answers are extractive and cited. Deterministic fixture measurements do not establish live-model quality; missing rationale is stated, not invented.

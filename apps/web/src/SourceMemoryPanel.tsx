@@ -1,0 +1,287 @@
+import { useEffect, useRef, useState } from "react";
+import type {
+  CaptureIntelligence,
+  MemoryEvidence,
+  MemoryReview,
+  ModelMode,
+} from "@monolith/contracts";
+import { api, ApiError } from "./api";
+/** Inspect source-derived interpretations and human review history while retaining retry-safe actions. */
+export function SourceMemoryPanel({
+  captureId,
+  mode,
+  revision,
+  onChanged,
+}: {
+  captureId: string;
+  mode: ModelMode;
+  revision: number;
+  onChanged?: () => void;
+}) {
+  const [detail, setDetail] = useState<CaptureIntelligence | null>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState("");
+  const requestKey = useRef(crypto.randomUUID());
+  const [refresh, setRefresh] = useState(0);
+  const reviewing = useRef<
+    Record<
+      string,
+      {
+        decision: MemoryReview["decision"];
+        expectedVersion: number;
+        idempotencyKey: string;
+      }
+    >
+  >({});
+  useEffect(() => {
+    let alive = true,
+      timer: ReturnType<typeof setTimeout> | undefined,
+      polls = 0;
+    /** Refresh bounded processing detail and poll unsettled work only while this view remains mounted. */
+    async function load() {
+      try {
+        const result = await api<CaptureIntelligence>(
+          "/api/captures/" + captureId + "/intelligence",
+        );
+        if (!alive) return;
+        setDetail(result);
+        setError("");
+        if (
+          result.jobs.some(
+            (j) => j.status === "pending" || j.status === "running",
+          ) &&
+          ++polls < 40
+        )
+          timer = setTimeout(() => void load(), 1500);
+      } catch (e) {
+        if (alive) setError((e as Error).message);
+      }
+    }
+    void load();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [captureId, revision, refresh]);
+  /** Queue reprocessing with a stable retry key, rotating it only after acknowledged success. */
+  async function process() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api("/api/captures/" + captureId + "/reprocess", {
+        method: "POST",
+        body: JSON.stringify({ idempotencyKey: requestKey.current }),
+      });
+      requestKey.current = crypto.randomUUID();
+      setNotice("Processing queued. Your original stays unchanged.");
+      onChanged?.();
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  /** Submit the memory’s current review version; refresh conflicts while retaining retry keys for ambiguous failures. */
+  async function review(
+    memory: MemoryEvidence,
+    decision: MemoryReview["decision"],
+  ) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const latest = memory.reviewVersion;
+    const pending = reviewing.current[memory.id];
+    const input =
+      pending?.decision === decision
+        ? pending
+        : {
+            decision,
+            expectedVersion: latest,
+            idempotencyKey: crypto.randomUUID(),
+          };
+    reviewing.current[memory.id] = input;
+    try {
+      await api("/api/memories/" + memory.id + "/review", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+      delete reviewing.current[memory.id];
+      setRefresh((n) => n + 1);
+      setNotice("Your interpretation review was saved.");
+      onChanged?.();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        delete reviewing.current[memory.id];
+        setNotice(e.message);
+        setRefresh((n) => n + 1);
+        return;
+      }
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!detail && mode === "disabled" && !error) return null;
+  if (
+    detail &&
+    mode === "disabled" &&
+    !detail.current.length &&
+    !detail.history.length &&
+    !error
+  )
+    return null;
+  const latestJob = detail?.jobs[0];
+  return (
+    <section className="source-intelligence" aria-label="Memory intelligence">
+      <h3>Extracted interpretations</h3>
+      <p className="small-note">
+        These are interpretations of your source, never automatically verified
+        facts.
+        {mode === "fixture" ? " This uses the deterministic test corpus." : ""}
+      </p>
+      {latestJob && (
+        <p className="processing-label">
+          {latestJob.status === "completed"
+            ? "Processing complete"
+            : latestJob.status === "failed"
+              ? "Processing needs attention"
+              : latestJob.status === "running"
+                ? "Understanding this thought…"
+                : "Waiting to process…"}
+        </p>
+      )}
+      {detail?.current.map((memory) => (
+        <article
+          className="extracted-memory"
+          data-testid="extracted-memory"
+          key={memory.id}
+        >
+          <p className="basic-label">
+            {memory.kind} · {memory.temporalState}
+          </p>
+          <p className="memory-quote">{memory.text}</p>
+          <p className="small-note">
+            {memory.reviewState === "accepted"
+              ? "Reviewed by you"
+              : memory.reviewState === "rejected"
+                ? "Rejected by you"
+                : "Unreviewed"}{" "}
+            ·{" "}
+            {memory.attribution === "owner"
+              ? "Owner statement"
+              : memory.attribution === "third_party"
+                ? "Third-party attribution"
+                : "Attribution uncertain"}
+          </p>
+          <details>
+            <summary>Source evidence</summary>
+            <blockquote>{memory.quote}</blockquote>
+            <p className="small-note">
+              {memory.sourceKind === "correction"
+                ? "User interpretation source"
+                : "Original capture source"}{" "}
+              · characters {memory.spanStart}–{memory.spanEnd}
+              <br />
+              Extracted {new Date(memory.extractedAt).toLocaleString()} ·{" "}
+              {memory.processingVersion}
+            </p>
+          </details>
+          <div className="review-actions">
+            <button
+              className="text-button"
+              disabled={busy || memory.reviewState === "accepted"}
+              onClick={() => void review(memory, "accepted")}
+            >
+              Accept interpretation
+            </button>
+            <button
+              className="text-button"
+              disabled={busy || memory.reviewState === "rejected"}
+              onClick={() => void review(memory, "rejected")}
+            >
+              Reject interpretation
+            </button>
+            <button
+              className="text-button"
+              disabled={busy}
+              onClick={() => void review(memory, "superseded")}
+            >
+              Mark superseded
+            </button>
+            <button
+              className="text-button"
+              disabled={busy}
+              onClick={() => void review(memory, "active")}
+            >
+              Mark current
+            </button>
+          </div>
+        </article>
+      ))}
+      {detail && detail.current.length === 0 && (
+        <p className="small-note">
+          No current durable interpretation is available. Your original is still
+          kept exactly.
+        </p>
+      )}
+      {detail && detail.relationships.length > 0 && (
+        <details className="intelligence-disclosure">
+          <summary>Connected memories</summary>
+          {detail.relationships.map((link) => (
+            <div className="connection" key={link.id}>
+              <p>{link.rationale}</p>
+              <p className="small-note">
+                {link.type.replaceAll("_", " ")} · Suggested, not user-confirmed
+              </p>
+              {link.evidence.map((source) => (
+                <blockquote key={source.memoryId}>{source.quote}</blockquote>
+              ))}
+            </div>
+          ))}
+        </details>
+      )}
+      {detail && (detail.history.length > 0 || detail.reviews.length > 0) && (
+        <details className="intelligence-disclosure">
+          <summary>Interpretation history</summary>
+          {detail.history.map((memory) => (
+            <div className="connection" key={memory.id}>
+              <p>{memory.text}</p>
+              <p className="small-note">
+                Previous extraction · {memory.processingVersion} ·{" "}
+                {new Date(memory.extractedAt).toLocaleString()}
+              </p>
+            </div>
+          ))}
+          {detail.reviews.map((review) => (
+            <p className="small-note" key={review.id}>
+              Your review #{review.version}: {review.decision} ·{" "}
+              {new Date(review.createdAt).toLocaleString()}
+            </p>
+          ))}
+        </details>
+      )}
+      {mode !== "disabled" && (
+        <button
+          className="text-button"
+          disabled={busy}
+          onClick={() => void process()}
+        >
+          {detail?.jobs.length ? "Process again" : "Process this thought"}
+        </button>
+      )}
+      {notice && (
+        <p role="status" className="small-note">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

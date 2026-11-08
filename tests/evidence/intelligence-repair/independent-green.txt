@@ -1,0 +1,17 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (20 tests) 4940ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  313ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  310ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  350ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  328ms
+ ✓ tests/processing.test.ts (13 tests) 1014ms
+ ✓ tests/intelligence-api.test.ts (5 tests) 772ms
+ ✓ tests/processing-model.test.ts (7 tests) 236ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 60ms
+
+ Test Files  5 passed (5)
+      Tests  46 passed (46)
+   Start at  01:38:07
+   Duration  8.61s (transform 271ms, setup 0ms, collect 644ms, tests 7.02s, environment 1ms, prepare 270ms)

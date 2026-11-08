@@ -1,0 +1,44 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing.test.ts (13 tests | 2 failed | 11 skipped) 171ms
+   ↓ atomic enqueue, isolated claims, idempotent reprocess and retained generations
+   ↓ deletion while extracting cannot resurrect source
+   ↓ correction race invalidates old lease and enqueues latest revision
+   ↓ malformed provenance fails safely and expired leases retry with attempt bound
+   ↓ concurrent runners retain two global owner leases and never double-complete
+   ↓ new processor version wins over blocked older lease and corrections follow desired version
+   ↓ upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests
+   ↓ superseded jobs terminate before model calls and stale failures do not retry
+   ↓ compatible predecessor configuration requires a bounded explicit version list
+   ↓ expired publication lease is terminal without falsifying attempts
+   ↓ replaced lease cannot overwrite successful recovery state
+   × late obsolete claim preserves newer ready capture (correction=false) 71ms
+     → expected 'processing' to be 'ready' // Object.is equality
+   × late obsolete claim preserves newer ready capture (correction=true) 75ms
+     → expected 'processing' to be 'ready' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=false)
+ FAIL  tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=true)
+AssertionError: expected 'processing' to be 'ready' // Object.is equality
+
+Expected: "ready"
+Received: "processing"
+
+ ❯ tests/processing.test.ts:380:56
+    378|     expect((await captures.get("alice", c.id))?.state).toBe("ready");
+    379|     await jobs.runBatch("alice");
+    380|     expect((await captures.get("alice", c.id))?.state).toBe("ready");
+       |                                                        ^
+    381|     const stale = (await jobs.status("alice", c.id))?.filter(
+    382|       (j) => j.processorVersion === model.version,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 11 skipped (13)
+   Start at  01:36:41
+   Duration  586ms (transform 145ms, setup 0ms, collect 221ms, tests 171ms, environment 0ms, prepare 57ms)

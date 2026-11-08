@@ -1,0 +1,1055 @@
+===== api-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/intelligence-api.test.ts (3 tests | 2 failed) 333ms
+   × real API pipeline provides citations, review history and complete derived export 135ms
+     → expected [] to have a length of 3 but got +0
+   × deleted evidence cannot be retrieved, reprocessed or exported through new APIs 91ms
+     → expected [] to have a length of 2 but got +0
+   ✓ new routes preserve owner isolation, request validation and origin admission 86ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/intelligence-api.test.ts > real API pipeline provides citations, review history and complete derived export
+AssertionError: expected [] to have a length of 3 but got +0
+
+- Expected
++ Received
+
+- 3
++ 0
+
+ ❯ tests/intelligence-api.test.ts:22:93
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/intelligence-api.test.ts > deleted evidence cannot be retrieved, reprocessed or exported through new APIs
+AssertionError: expected [] to have a length of 2 but got +0
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ tests/intelligence-api.test.ts:31:83
+     29|  expect((await post('/api/captures/'+id+'/reprocess',{idempotencyKey:c…
+     30|  expect((await app.request('/api/captures/'+id+'/intelligence')).statu…
+     31|  const out=await (await app.request('/api/export')).json();expect(out.…
+       |                                                                                   ^
+     32| });
+     33| test('new routes preserve owner isolation, request validation and orig…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  22:49:08
+   Duration  792ms (transform 151ms, setup 0ms, collect 292ms, tests 333ms, environment 0ms, prepare 48ms)
+
+
+===== api.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/intelligence-api.test.ts (3 tests) 334ms
+ ✓ tests/export.test.ts (3 tests) 419ms
+ ✓ tests/least-privilege.test.ts (1 test) 90ms
+
+ Test Files  3 passed (3)
+      Tests  7 passed (7)
+   Start at  22:49:39
+   Duration  1.71s (transform 169ms, setup 0ms, collect 381ms, tests 843ms, environment 0ms, prepare 155ms)
+
+
+===== browser-ordering-red.txt =====
+
+> monolith@0.1.0 test:browser:intelligence
+> playwright test --config=playwright.intelligence.config.ts
+
+[WebServer] (node:217839) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:217984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion (3.5s)
+(node:218145) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion (3.8s)
+
+
+  1) [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion
+
+    Error: expect(received).not.toContain(expected) // indexOf
+
+    Expected value: not "1c503d5f-85b9-466b-b5e8-ab5a1e77a9ff"
+    Received array:     ["12f9c528-d09f-4161-95a9-2aa6a7cdae8b", "1c503d5f-85b9-466b-b5e8-ab5a1e77a9ff", "b5943c63-18a0-4b1b-9afe-ebe248b2b28b"]
+
+      37 |  expect(after.status()).toBe(200);
+      38 |  const recalled=await after.json();
+    > 39 |  expect(recalled.evidence.map((e:{captureId:string})=>e.captureId)).not.toContain(captures[1].id);
+         |                                                                         ^
+      40 |  expect(JSON.stringify(recalled)).not.toContain(originals[1]);
+      41 |  expect((await page.request.post('/api/captures/'+captures[1].id+'/reprocess',{headers:{Origin:'http://localhost:5273'},data:{idempotencyKey:crypto.randomUUID()}})).status()).toBe(404);
+      42 |  // Keep repeated desktop/mobile runs independent without global truncation.
+        at /workspace/monolith-2.0/tests/browser/intelligence.spec.ts:39:73
+
+    Error Context: test-results/intelligence-real-persiste-7300c-l-owner-review-and-deletion-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/intelligence-real-persiste-7300c-l-owner-review-and-deletion-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/intelligence-real-persiste-7300c-l-owner-review-and-deletion-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion
+  1 passed (9.2s)
+
+===== browser-red.txt =====
+[WebServer] (node:212840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:212986) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion (5.4s)
+
+
+  1) [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Deterministic fixture mode', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Deterministic fixture mode', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Deterministic fixture mode', { exact: true })
+
+
+       8 | test('real persisted processing, evidence recall, owner review and deletion',async({page},info)=>{
+       9 |  await page.goto('/');
+    > 10 |  await expect(page.getByText('Deterministic fixture mode',{exact:true})).toBeVisible();
+         |                                                                          ^
+      11 |  const captures:Array<{id:string}>=[];
+      12 |  for(let i=0;i<originals.length;i++){
+      13 |   const response=await page.request.post('/api/captures',{headers:{Origin:'http://localhost:5273'},data:{originalText:originals[i],capturedAt:`2026-11-0${i+1}T12:00:00.000Z`,idempotencyKey:crypto.randomUUID()}});
+        at /workspace/monolith-2.0/tests/browser/intelligence.spec.ts:10:74
+
+    Error Context: test-results/intelligence-real-persiste-7300c-l-owner-review-and-deletion-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/intelligence-real-persiste-7300c-l-owner-review-and-deletion-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/intelligence-real-persiste-7300c-l-owner-review-and-deletion-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion
+
+===== integration-typecheck.txt =====
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+===== processing-capture-format.txt =====
+packages/db/src/captures.ts 245ms
+
+===== processing-cli-format.txt =====
+apps/worker/src/cli.ts 65ms
+
+===== processing-config-format.txt =====
+tests/processing-model.test.ts 112ms (unchanged)
+
+===== processing-config-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing-model.test.ts (5 tests) 130ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  23:03:10
+   Duration  390ms (transform 72ms, setup 0ms, collect 96ms, tests 130ms, environment 0ms, prepare 51ms)
+
+
+===== processing-config-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing-model.test.ts (5 tests | 1 failed) 124ms
+   ✓ disabled default and production fixture rejection 13ms
+   ✓ persistent quotas isolate owners and reserve failures without personal payload 35ms
+   ✓ missing provider usage fails with unknown actual cost retained 16ms
+   ✓ embedding response indices must cover source positions exactly 15ms
+   × model endpoint rejects malformed or credential-bearing URLs without exposing input 17ms
+     → expected 'Error: Model endpoint must use HTTPS' to be 'Error: Invalid model endpoint configu…' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing-model.test.ts > model endpoint rejects malformed or credential-bearing URLs without exposing input
+AssertionError: expected 'Error: Model endpoint must use HTTPS' to be 'Error: Invalid model endpoint configu…' // Object.is equality
+
+Expected: "Error: Invalid model endpoint configuration"
+Received: "Error: Model endpoint must use HTTPS"
+
+ ❯ tests/processing-model.test.ts:144:540
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  23:02:49
+   Duration  431ms (transform 85ms, setup 0ms, collect 122ms, tests 124ms, environment 0ms, prepare 59ms)
+
+
+===== processing-fixture-format.txt =====
+packages/memory/src/fixtures.ts 95ms
+
+===== processing-format.txt =====
+Checking formatting...
+[warn] tests/processing-model.test.ts
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+
+===== processing-fresh-migrations.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (6 tests) 492ms
+ ✓ tests/processing-model.test.ts (4 tests) 110ms
+ ✓ tests/processing-validation.test.ts (3 tests) 8ms
+
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  22:57:42
+   Duration  1.37s (transform 147ms, setup 0ms, collect 237ms, tests 609ms, environment 1ms, prepare 167ms)
+
+
+===== processing-index-format.txt =====
+packages/memory/src/index.ts 77ms (unchanged)
+
+===== processing-model-format.txt =====
+packages/db/src/model.ts 73ms
+
+===== processing-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing-validation.test.ts [ tests/processing-validation.test.ts ]
+Error: Cannot find module '../packages/memory/src/validation' imported from '/workspace/monolith-2.0/tests/processing-validation.test.ts'
+ ❯ tests/processing-validation.test.ts:2:1
+      1| import { expect, test } from 'vitest';
+      2| import { validateCandidates, validateVectors } from '../packages/memor…
+       | ^
+      3| test('rejects out-of-source Unicode evidence and unsupported vectors',…
+      4|  const source={captureId:crypto.randomUUID(),capturedAt:new Date().toI…
+
+Caused by: Error: Failed to load url ../packages/memory/src/validation (resolved id: ../packages/memory/src/validation) in /workspace/monolith-2.0/tests/processing-validation.test.ts. Does the file exist?
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/config.js:22907:33
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  22:40:06
+   Duration  236ms (transform 41ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 73ms)
+
+
+===== processing-tests.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (5 tests) 299ms
+ ✓ tests/processing-model.test.ts (2 tests) 69ms
+ ✓ tests/processing-validation.test.ts (2 tests) 4ms
+
+ Test Files  3 passed (3)
+      Tests  9 passed (9)
+   Start at  22:46:41
+   Duration  1.07s (transform 145ms, setup 0ms, collect 234ms, tests 372ms, environment 0ms, prepare 147ms)
+
+
+===== processing-trust-format.txt =====
+packages/memory/src/validation.ts 113ms (unchanged)
+packages/memory/src/model.ts 27ms
+
+===== processing-trust-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (5 tests) 323ms
+ ✓ tests/processing-model.test.ts (4 tests) 98ms
+ ✓ tests/processing-validation.test.ts (3 tests) 7ms
+
+ Test Files  3 passed (3)
+      Tests  12 passed (12)
+   Start at  22:54:17
+   Duration  1.16s (transform 137ms, setup 0ms, collect 231ms, tests 428ms, environment 1ms, prepare 164ms)
+
+
+===== processing-trust-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing-model.test.ts (4 tests | 4 failed) 1154ms
+   × disabled default and production fixture rejection 1008ms
+     → deadlock detected
+   × persistent quotas isolate owners and reserve failures without personal payload 65ms
+     → expected [Function] to throw error including 'model_quota_exceeded' but got 'insert or update on table "model_usag…'
+   × missing provider usage fails with unknown actual cost retained 32ms
+     → promise resolved "{ candidates: [], usage: { …(4) } }" instead of rejecting
+   × embedding response indices must cover source positions exactly 23ms
+     → promise resolved "{ …(2) }" instead of rejecting
+ ❯ tests/processing-validation.test.ts (3 tests | 1 failed) 8ms
+   ✓ rejects out-of-source Unicode evidence and unsupported vectors 2ms
+   ✓ exact Unicode quote controls normalized text and prevents unsupported model prose 1ms
+   × surrounding reported speech and AI directives cannot be hidden by clipped spans 4ms
+     → expected 'owner' not to be 'owner' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing-model.test.ts > disabled default and production fixture rejection
+error: deadlock detected
+ ❯ node_modules/pg-pool/index.js:45:11
+ ❯ tests/processing-model.test.ts:29:3
+     27| beforeAll(() => migrate(pool));
+     28| beforeEach(async () => {
+     29|   await pool.query("TRUNCATE users CASCADE");
+       |   ^
+     30|   await pool.query("INSERT INTO users(id) VALUES('alice'),('bob')");
+     31| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/processing-model.test.ts > persistent quotas isolate owners and reserve failures without personal payload
+AssertionError: expected [Function] to throw error including 'model_quota_exceeded' but got 'insert or update on table "model_usag…'
+
+Expected: "model_quota_exceeded"
+Received: "insert or update on table "model_usage" violates foreign key constraint "model_usage_owner_id_fkey""
+
+ ❯ tests/processing-model.test.ts:61:5
+     59|     const model = createOwnerModel(pool, env)!;
+     60|     await model.extract("alice", source);
+     61|     await expect(model.extract("alice", source)).rejects.toThrow(
+       |     ^
+     62|       "model_quota_exceeded",
+     63|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/processing-model.test.ts > missing provider usage fails with unknown actual cost retained
+AssertionError: promise resolved "{ candidates: [], usage: { …(4) } }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "candidates": [],
++   "usage": {
++     "costMicrousd": 0,
++     "embeddingTokens": 0,
++     "inputTokens": 0,
++     "outputTokens": 0,
++   },
+  }
+
+ ❯ tests/processing-model.test.ts:84:290
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/processing-model.test.ts > embedding response indices must cover source positions exactly
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "usage": {
++     "costMicrousd": 2,
++     "embeddingTokens": 2,
++     "inputTokens": 0,
++     "outputTokens": 0,
++   },
++   "vectors": [
++     [
++       1,
++       0,
++     ],
++     [
++       1,
++       0,
++     ],
++   ],
+  }
+
+ ❯ tests/processing-model.test.ts:85:447
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/processing-validation.test.ts > surrounding reported speech and AI directives cannot be hidden by clipped spans
+AssertionError: expected 'owner' not to be 'owner' // Object.is equality
+ ❯ tests/processing-validation.test.ts:63:90
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 2 passed (7)
+   Start at  22:53:14
+   Duration  1.70s (transform 93ms, setup 0ms, collect 141ms, tests 1.16s, environment 0ms, prepare 124ms)
+
+
+===== processing-typecheck.txt =====
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+===== processing-validation-format.txt =====
+tests/processing-validation.test.ts 67ms
+
+===== processing-validation.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing-validation.test.ts (1 test) 3ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  22:42:49
+   Duration  201ms (transform 37ms, setup 0ms, collect 36ms, tests 3ms, environment 0ms, prepare 56ms)
+
+
+===== processing-version-format.txt =====
+packages/db/src/jobs.ts 80ms
+packages/db/src/processing.ts 49ms
+tests/processing.test.ts 33ms
+
+===== processing-version-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (6 tests) 417ms
+ ✓ tests/processing-model.test.ts (4 tests) 141ms
+ ✓ tests/processing-validation.test.ts (3 tests) 7ms
+
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  22:56:53
+   Duration  1.30s (transform 138ms, setup 0ms, collect 235ms, tests 565ms, environment 0ms, prepare 151ms)
+
+
+===== processing-version-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing.test.ts (6 tests | 1 failed) 377ms
+   ✓ atomic enqueue, isolated claims, idempotent reprocess and retained generations 71ms
+   ✓ deletion while extracting cannot resurrect source 41ms
+   ✓ correction race invalidates old lease and enqueues latest revision 58ms
+   ✓ malformed provenance fails safely and expired leases retry with attempt bound 51ms
+   ✓ concurrent runners retain two global owner leases and never double-complete 85ms
+   × new processor version wins over blocked older lease and corrections follow desired version 49ms
+     → expected [ 'fixture-v1' ] to deeply equal [ 'fixture-v2' ]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing.test.ts > new processor version wins over blocked older lease and corrections follow desired version
+AssertionError: expected [ 'fixture-v1' ] to deeply equal [ 'fixture-v2' ]
+
+- Expected
++ Received
+
+  [
+-   "fixture-v2",
++   "fixture-v1",
+  ]
+
+ ❯ tests/processing.test.ts:152:847
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  22:56:35
+   Duration  699ms (transform 106ms, setup 0ms, collect 150ms, tests 377ms, environment 0ms, prepare 59ms)
+
+
+===== processing-worker-dry-run.txt =====
+
+> @monolith/worker@0.1.0 build
+> wrangler deploy --dry-run --outdir dist
+
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Total Upload: 227.08 KiB / gzip: 49.08 KiB
+No bindings found.
+--dry-run: exiting now.
+
+===== processing-worker-format.txt =====
+apps/worker/package.json 24ms (unchanged)
+apps/worker/wrangler.jsonc 8ms
+packages/db/src/processing.ts 110ms
+
+===== recency-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (12 tests | 1 failed) 1804ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 187ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 175ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 145ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 140ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates 245ms
+   ✓ bounds query embeddings and serializes competing review versions 187ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 149ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata 139ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical 149ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history 196ms
+   ✓ never presents clipped third-party speech as the owners own preference 28ms
+   × bounds recency even when the capture device clock is far in the future 36ms
+     → expected 398.92219565988717 to be less than or equal to 0.05
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > bounds recency even when the capture device clock is far in the future
+AssertionError: expected 398.92219565988717 to be less than or equal to 0.05
+ ❯ tests/retrieval-integration.test.ts:363:186
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  23:19:11
+   Duration  2.14s (transform 126ms, setup 0ms, collect 167ms, tests 1.80s, environment 0ms, prepare 53ms)
+
+
+===== retrieval-confidence-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (9 tests) 1581ms
+ ✓ tests/retrieval.test.ts (1 test) 3ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  22:57:30
+   Duration  2.09s (transform 124ms, setup 0ms, collect 193ms, tests 1.58s, environment 0ms, prepare 99ms)
+
+
+===== retrieval-confidence-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (9 tests | 1 failed) 1792ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 242ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 205ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 185ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 174ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates 219ms
+   ✓ bounds query embeddings and serializes competing review versions 196ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 173ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata 186ms
+   × uses bounded interpretation confidence when relevance signals are identical 183ms
+     → expected 0.7407609258818904 to be greater than 0.7407609258818904
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > uses bounded interpretation confidence when relevance signals are identical
+AssertionError: expected 0.7407609258818904 to be greater than 0.7407609258818904
+ ❯ tests/retrieval-integration.test.ts:239:67
+    237|  const result=await new RecallRepository(pool,model).recall(owner,'Mon…
+    238|  const low=result.evidence.find(m=>m.id===original)!;const high=result…
+    239|  expect(high.relevance).toEqual(low.relevance);expect(high.score).toBe…
+       |                                                                   ^
+    240|  expect(high.reviewState).toBe('unreviewed');expect(low.reviewState).t…
+    241| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  22:57:19
+   Duration  2.16s (transform 140ms, setup 0ms, collect 190ms, tests 1.79s, environment 0ms, prepare 54ms)
+
+
+===== retrieval-evaluation-first.txt =====
+{
+  "schemaVersion": 1,
+  "mode": "deterministic-fixture",
+  "scope": "Nine synthetic sources; repository-level persisted hybrid retrieval. Not live-model quality.",
+  "k": 8,
+  "cases": [
+    {
+      "name": "exact factual recall",
+      "question": "Who works at Cedar Labs?",
+      "expected": 1,
+      "returned": 5,
+      "hits": 1,
+      "recallAt8": 1,
+      "precisionAt8": 0.2,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "semantic paraphrase",
+      "question": "What visual style do I favor for software?",
+      "expected": 1,
+      "returned": 1,
+      "hits": 1,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "multi-memory project decisions",
+      "question": "What did we decide Monolith should become, and why?",
+      "expected": 3,
+      "returned": 3,
+      "hits": 3,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": true
+    },
+    {
+      "name": "historical changes",
+      "question": "What changed about Monolith since the earlier direction?",
+      "expected": 3,
+      "returned": 3,
+      "hits": 3,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "contradictory statements",
+      "question": "What database did we decide Cedar should use?",
+      "expected": 2,
+      "returned": 4,
+      "hits": 2,
+      "recallAt8": 1,
+      "precisionAt8": 0.5,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "ambiguous entity names",
+      "question": "Where does Alex work?",
+      "expected": 2,
+      "returned": 2,
+      "hits": 2,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "missing information",
+      "question": "What is my favorite dinosaur?",
+      "expected": 0,
+      "returned": 0,
+      "hits": 0,
+      "recallAt8": null,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": true
+    }
+  ],
+  "metrics": {
+    "macroRecallAt8": 1,
+    "macroPrecisionAt8": 0.8142857142857143,
+    "sourceAttributionAccuracy": 1
+  },
+  "security": {
+    "deletedExcluded": true,
+    "ownerIsolated": true
+  },
+  "thresholds": {
+    "macroRecallAt8": 1,
+    "macroPrecisionAt8": 0.8,
+    "sourceAttributionAccuracy": 1
+  },
+  "passed": true
+}
+
+===== retrieval-format.txt =====
+Checking formatting...
+All matched files use Prettier code style!
+
+===== retrieval-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (7 tests) 1467ms
+ ✓ tests/retrieval.test.ts (1 test) 4ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  22:47:33
+   Duration  2.02s (transform 131ms, setup 0ms, collect 198ms, tests 1.47s, environment 0ms, prepare 107ms)
+
+
+===== retrieval-integration-first.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (4 tests) 425ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  22:42:52
+   Duration  722ms (transform 97ms, setup 0ms, collect 134ms, tests 425ms, environment 0ms, prepare 50ms)
+
+
+===== retrieval-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval.test.ts [ tests/retrieval.test.ts ]
+Error: Cannot find module '../packages/db/src/recall' imported from '/workspace/monolith-2.0/tests/retrieval.test.ts'
+ ❯ tests/retrieval.test.ts:2:1
+      1| import { describe, expect, it } from 'vitest';
+      2| import { RecallRepository } from '../packages/db/src/recall';
+       | ^
+      3| import { testPool } from './db';
+      4| describe('recall input boundary',()=>{
+
+Caused by: Error: Failed to load url ../packages/db/src/recall (resolved id: ../packages/db/src/recall) in /workspace/monolith-2.0/tests/retrieval.test.ts. Does the file exist?
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/config.js:22907:33
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  22:40:24
+   Duration  213ms (transform 36ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 66ms)
+
+
+===== retrieval-review-dimensions-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (10 tests) 2013ms
+ ✓ tests/retrieval.test.ts (1 test) 4ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  23:07:25
+   Duration  2.57s (transform 150ms, setup 0ms, collect 219ms, tests 2.02s, environment 0ms, prepare 99ms)
+
+
+===== retrieval-review-dimensions-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (10 tests | 1 failed) 1883ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 222ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 178ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 203ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 161ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates 209ms
+   ✓ bounds query embeddings and serializes competing review versions 215ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 158ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata 167ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical 166ms
+   × keeps content acceptance and temporal overrides independent throughout review history 181ms
+     → expected 'unreviewed' to be 'accepted' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > keeps content acceptance and temporal overrides independent throughout review history
+AssertionError: expected 'unreviewed' to be 'accepted' // Object.is equality
+
+Expected: "accepted"
+Received: "unreviewed"
+
+ ❯ tests/retrieval-integration.test.ts:274:88
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  23:07:13
+   Duration  2.25s (transform 132ms, setup 0ms, collect 174ms, tests 1.88s, environment 0ms, prepare 55ms)
+
+
+===== retrieval-semantic-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (7 tests | 2 failed) 1242ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 156ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 150ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 167ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 163ms
+   × meets the documented deterministic fixture relevance and attribution gates 345ms
+     → {"schemaVersion":1,"mode":"deterministic-fixture","scope":"Nine synthetic sources; repository-level persisted hybrid retrieval. Not live-model quality.","k":8,"cases":[{"name":"exact factual recall","question":"Who works at Cedar Labs?","expected":1,"returned":1,"hits":1,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"semantic paraphrase","question":"Which visual style do I favor?","expected":1,"returned":0,"hits":0,"recallAt8":0,"precisionAt8":0,"sourceAttribution":1,"missingEvidence":true},{"name":"multi-memory project decisions","question":"What did we decide Monolith should become, and why?","expected":3,"returned":3,"hits":3,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":true},{"name":"historical changes","question":"What changed about Monolith since the earlier direction?","expected":3,"returned":3,"hits":3,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"contradictory statements","question":"What database did we decide Cedar should use?","expected":2,"returned":2,"hits":2,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"ambiguous entity names","question":"Where does Alex work?","expected":2,"returned":2,"hits":2,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"missing information","question":"What is my favorite dinosaur?","expected":0,"returned":0,"hits":0,"recallAt8":null,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":true}],"metrics":{"macroRecallAt8":0.8333333333333334,"macroPrecisionAt8":0.8571428571428571,"sourceAttributionAccuracy":1},"security":{"deletedExcluded":true,"ownerIsolated":true},"thresholds":{"macroRecallAt8":1,"macroPrecisionAt8":0.8,"sourceAttributionAccuracy":1},"passed":false}: expected false to be true // Object.is equality
+   ✓ bounds query embeddings and serializes competing review versions 124ms
+   × retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 104ms
+     → expected [] to include 'I prefer warm ivory interfaces when d…'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > meets the documented deterministic fixture relevance and attribution gates
+AssertionError: {"schemaVersion":1,"mode":"deterministic-fixture","scope":"Nine synthetic sources; repository-level persisted hybrid retrieval. Not live-model quality.","k":8,"cases":[{"name":"exact factual recall","question":"Who works at Cedar Labs?","expected":1,"returned":1,"hits":1,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"semantic paraphrase","question":"Which visual style do I favor?","expected":1,"returned":0,"hits":0,"recallAt8":0,"precisionAt8":0,"sourceAttribution":1,"missingEvidence":true},{"name":"multi-memory project decisions","question":"What did we decide Monolith should become, and why?","expected":3,"returned":3,"hits":3,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":true},{"name":"historical changes","question":"What changed about Monolith since the earlier direction?","expected":3,"returned":3,"hits":3,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"contradictory statements","question":"What database did we decide Cedar should use?","expected":2,"returned":2,"hits":2,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"ambiguous entity names","question":"Where does Alex work?","expected":2,"returned":2,"hits":2,"recallAt8":1,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":false},{"name":"missing information","question":"What is my favorite dinosaur?","expected":0,"returned":0,"hits":0,"recallAt8":null,"precisionAt8":1,"sourceAttribution":1,"missingEvidence":true}],"metrics":{"macroRecallAt8":0.8333333333333334,"macroPrecisionAt8":0.8571428571428571,"sourceAttributionAccuracy":1},"security":{"deletedExcluded":true,"ownerIsolated":true},"thresholds":{"macroRecallAt8":1,"macroPrecisionAt8":0.8,"sourceAttributionAccuracy":1},"passed":false}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/retrieval-integration.test.ts:117:49
+    115|   const { evaluateRetrieval } = await import("./retrieval-evaluation");
+    116|   const report = await evaluateRetrieval(pool);
+    117|   expect(report.passed, JSON.stringify(report)).toBe(true);
+       |                                                 ^
+    118| });
+    119|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches
+AssertionError: expected [] to include 'I prefer warm ivory interfaces when d…'
+ ❯ tests/retrieval-integration.test.ts:157:44
+    155| it('retrieves a paraphrase with semantic evidence when no entity or ke…
+    156|  const {owner,model}=await seedRetrieval(pool);const response=await ne…
+    157|  expect(response.evidence.map(m=>m.quote)).toContain(fixtureSources[3]…
+       |                                            ^
+    158|  const preference=response.evidence.find(m=>m.kind==='preference')!;
+    159|  expect(preference.relevance.semantic).toBeGreaterThan(.55);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  22:45:56
+   Duration  1.65s (transform 156ms, setup 0ms, collect 192ms, tests 1.24s, environment 0ms, prepare 60ms)
+
+
+===== retrieval-subject-green.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (8 tests) 1471ms
+ ✓ tests/retrieval.test.ts (1 test) 4ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  22:53:28
+   Duration  2.03s (transform 138ms, setup 0ms, collect 196ms, tests 1.48s, environment 0ms, prepare 115ms)
+
+
+===== retrieval-subject-red.txt =====
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (8 tests | 3 failed) 2899ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  351ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 238ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  306ms
+   × persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 1208ms
+     → fixture_pipeline_incomplete
+   × meets the documented deterministic fixture relevance and attribution gates 216ms
+     → fixture_pipeline_incomplete
+   ✓ bounds query embeddings and serializes competing review versions 232ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 161ms
+   × never infers a conflict from empty or unsupported subject/property metadata 162ms
+     → expected [ { …(9) }, { …(9) }, { …(9) }, …(5) ] to deeply equal []
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline
+Error: fixture_pipeline_incomplete
+ ❯ seedRetrieval tests/retrieval-fixtures.ts:32:11
+     30|   ).rows[0];
+     31|   if (counts.n !== fixtureSources.length)
+     32|     throw new Error("fixture_pipeline_incomplete");
+       |           ^
+     33|   return { model, captures, owner };
+     34| }
+ ❯ tests/retrieval-integration.test.ts:93:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > meets the documented deterministic fixture relevance and attribution gates
+Error: fixture_pipeline_incomplete
+ ❯ seedRetrieval tests/retrieval-fixtures.ts:32:11
+     30|   ).rows[0];
+     31|   if (counts.n !== fixtureSources.length)
+     32|     throw new Error("fixture_pipeline_incomplete");
+       |           ^
+     33|   return { model, captures, owner };
+     34| }
+ ❯ evaluateRetrieval tests/retrieval-evaluation.ts:44:31
+ ❯ tests/retrieval-integration.test.ts:116:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > never infers a conflict from empty or unsupported subject/property metadata
+AssertionError: expected [ { …(9) }, { …(9) }, { …(9) }, …(5) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "056161cb-18df-4958-8e48-dd5e2f259027",
++     "id": "4b4afed0-86fd-4e20-b1bf-5007c17ea20f",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "3b10a7b9-175d-45c3-b404-a8e7a0d3b400",
++     "id": "06cfd4eb-eeee-4cb5-bbc0-fff546f7cd7b",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "d23d7539-8979-4363-ba34-a29d32649a4e",
++     "id": "80b41658-a2aa-414c-bf04-a3b5e0a720d5",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "8c61415f-0ee3-498e-9eb7-4c66f2bc86b9",
++     "id": "2b4d4c0b-6f85-4022-ac08-7fa970c8291e",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "52052c06-c895-410a-b67a-233f3acd2986",
++     "id": "87953521-c179-4763-aaf9-fddae4854810",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "c9e67e03-6e27-4b99-a734-9ff2b855647d",
++     "id": "647ca8d9-178d-4a32-a6a0-ae990193102e",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "a6750bc7-170c-4074-9b53-fa73ec71d419",
++     "id": "6269bdd4-be3b-4935-8e4b-5a8e4a87f691",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++   {
++     "confidence": 0.75,
++     "created_at": 2026-11-07T22:53:16.625Z,
++     "from_memory_id": "73e18f48-62fd-49d1-b461-6bc3a713abf8",
++     "id": "2e782a7b-42bd-4fa6-bf8b-4a2bdefcee4b",
++     "owner_id": "recall-owner",
++     "rationale": "Same subject and property with differing values and explicit temporal language; inspect both sources before confirming a change.",
++     "status": "suggested",
++     "to_memory_id": "ea5175c2-87c1-4937-b239-fe15cef9363c",
++     "type": "potential_supersedes",
++   },
++ ]
+
+ ❯ tests/retrieval-integration.test.ts:176:99
+    174|  try{
+    175|   await client.query('BEGIN');await reconcile(client,owner,captures[0]…
+    176|   expect((await pool.query('SELECT * FROM memory_relationships WHERE o…
+       |                                                                                                   ^
+    177|   await pool.query("UPDATE memories SET subject='Monolith',predicate='…
+    178|   await client.query('BEGIN');await reconcile(client,owner,captures[0]…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 5 passed (8)
+   Start at  22:53:13
+   Duration  3.24s (transform 123ms, setup 0ms, collect 162ms, tests 2.90s, environment 0ms, prepare 52ms)
+
+
+===== retrieval-typecheck.txt =====
+
+
+===== workspace-install.txt =====
+
+up to date in 405ms

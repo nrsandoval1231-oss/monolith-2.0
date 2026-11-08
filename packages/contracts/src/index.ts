@@ -16,7 +16,7 @@ export interface Capture {
   capturedAt: string;
   createdAt: string;
   source: "web";
-  state: "stored";
+  state: "stored" | "queued" | "processing" | "failed" | "ready";
 }
 export interface Session {
   id: string;
@@ -99,9 +99,9 @@ export interface MemoryExportDocument {
   exportedAt: string;
   complete: true;
   capabilities: {
-    semanticRecall: false;
-    relationships: false;
-    embeddings: false;
+    semanticRecall: boolean;
+    relationships: boolean;
+    embeddings: "metadata";
   };
   captures: Array<{
     id: string;
@@ -128,6 +128,10 @@ export interface MemoryExportDocument {
   auditEvents: Array<Record<string, unknown>>;
   deletions: Array<Record<string, unknown>>;
   objectDeletionTasks: Array<Record<string, unknown>>;
-  relationships: never[];
-  embeddings: never[];
+  relationships: Array<Record<string, unknown>>;
+  embeddings: Array<Record<string, unknown>>;
+  memoryReviews: Array<Record<string, unknown>>;
+  modelUsage: Array<Record<string, unknown>>;
 }
+
+export type * from "./intelligence";

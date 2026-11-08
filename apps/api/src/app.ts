@@ -14,12 +14,16 @@ import {
   CorrectionConflictError,
 } from "@monolith/db/lifecycle";
 import { ExportRepository, ExportLimitError } from "@monolith/db/export";
+import { memoryRoutes } from "./memory-routes";
+import type { IntelligenceServices } from "./intelligence";
+import { RecallRepository } from "@monolith/db/recall";
 import { authenticate } from "./auth";
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
 export function createApp(
   repository: CaptureRepository,
   config: Config,
   allowWrite: (owner: string) => Promise<boolean> = async () => true,
+  intelligence?: IntelligenceServices,
 ) {
   const lifecycle = new LifecycleRepository(repository.pool);
   const exporter = new ExportRepository(repository.pool);
@@ -232,7 +236,62 @@ export function createApp(
       ? c.json({ capture })
       : c.json(error("not_found", "Capture not found."), 404);
   });
+  app.route(
+    "/api",
+    memoryRoutes(
+      intelligence ?? {
+        model: null,
+        processing: null,
+        recall: new RecallRepository(repository.pool, null),
+      },
+    ),
+  );
   app.onError((err, c) => {
+    const domain = err as Error & { code?: string };
+    if (domain.message === "request_key_conflict")
+      return c.json(
+        error(
+          "processing_conflict",
+          "This processing request belongs to another thought.",
+        ),
+        409,
+      );
+    if (domain.name === "MemoryReviewConflictError")
+      return c.json(
+        error(
+          "review_conflict",
+          "This interpretation changed. Reload it before reviewing again.",
+        ),
+        409,
+      );
+    if (
+      ["budget_exceeded", "model_quota_exceeded"].includes(
+        domain.code ?? domain.message,
+      )
+    )
+      return c.json(
+        error(
+          "model_budget",
+          "The model usage limit has been reached. Your saved memories are unchanged.",
+        ),
+        429,
+      );
+    if (
+      [
+        "model_timeout",
+        "provider_unavailable",
+        "invalid_model_response",
+        "invalid_embedding",
+        "invalid_provenance",
+      ].includes(domain.code ?? domain.message)
+    )
+      return c.json(
+        error(
+          "model_unavailable",
+          "Memory processing is temporarily unavailable. Your sources are unchanged; please retry.",
+        ),
+        503,
+      );
     if (err instanceof DeletedCaptureError)
       return c.json(
         error(

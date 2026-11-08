@@ -1,0 +1,9 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (11 tests) 716ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  01:32:27
+   Duration  1.13s (transform 160ms, setup 0ms, collect 220ms, tests 716ms, environment 0ms, prepare 70ms)

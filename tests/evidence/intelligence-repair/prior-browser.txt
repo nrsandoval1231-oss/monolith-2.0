@@ -1,0 +1,43 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+
+Running 30 tests using 1 worker
+
+(node:339617) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (4.2s)
+  ✓   2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (606ms)
+  ✓   3 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (742ms)
+  ✓   4 [desktop] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (1.6s)
+  ✓   5 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (654ms)
+  ✓   6 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (930ms)
+  ✓   7 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (902ms)
+  ✓   8 [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (3.0s)
+  ✓   9 [desktop] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (2.0s)
+  ✓  10 [desktop] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (663ms)
+  ✓  11 [desktop] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.3s)
+  ✓  12 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.5s)
+  ✓  13 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (1.4s)
+  ✓  14 [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.8s)
+  ✓  15 [desktop] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (806ms)
+(node:341199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.7s)
+  ✓  17 [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (848ms)
+  ✓  18 [mobile] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (655ms)
+  ✓  19 [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (1.3s)
+  ✓  20 [mobile] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (689ms)
+  ✓  21 [mobile] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (771ms)
+  ✓  22 [mobile] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (875ms)
+  ✓  23 [mobile] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (2.9s)
+  ✓  24 [mobile] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (1.8s)
+  ✓  25 [mobile] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (654ms)
+  ✓  26 [mobile] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.0s)
+  ✓  27 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.0s)
+  ✓  28 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (869ms)
+  ✓  29 [mobile] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.6s)
+  ✓  30 [mobile] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (651ms)
+
+  30 passed (43.2s)

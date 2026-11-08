@@ -1,0 +1,104 @@
+
+> monolith@0.1.0 test:retrieval
+> tsx tests/evaluate-retrieval.ts
+
+{
+  "schemaVersion": 1,
+  "mode": "deterministic-fixture",
+  "scope": "Nine synthetic sources; real durable processing pipeline and persisted hybrid retrieval. Not live-model quality.",
+  "k": 8,
+  "cases": [
+    {
+      "name": "exact factual recall",
+      "question": "Who works at Cedar Labs?",
+      "expected": 1,
+      "returned": 1,
+      "hits": 1,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "semantic paraphrase",
+      "question": "Which visual style do I favor?",
+      "expected": 1,
+      "returned": 1,
+      "hits": 1,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "multi-memory project decisions",
+      "question": "What did we decide Monolith should become, and why?",
+      "expected": 3,
+      "returned": 3,
+      "hits": 3,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": true
+    },
+    {
+      "name": "historical changes",
+      "question": "What changed about Monolith since the earlier direction?",
+      "expected": 2,
+      "returned": 2,
+      "hits": 2,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "contradictory statements",
+      "question": "What database did we decide Cedar should use?",
+      "expected": 2,
+      "returned": 3,
+      "hits": 2,
+      "recallAt8": 1,
+      "precisionAt8": 0.6666666666666666,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "ambiguous entity names",
+      "question": "Where does Alex work?",
+      "expected": 2,
+      "returned": 2,
+      "hits": 2,
+      "recallAt8": 1,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": false
+    },
+    {
+      "name": "missing information",
+      "question": "What is my favorite dinosaur?",
+      "expected": 0,
+      "returned": 0,
+      "hits": 0,
+      "recallAt8": null,
+      "precisionAt8": 1,
+      "sourceAttribution": 1,
+      "missingEvidence": true
+    }
+  ],
+  "metrics": {
+    "macroRecallAt8": 1,
+    "macroPrecisionAt8": 0.9523809523809524,
+    "sourceAttributionAccuracy": 1
+  },
+  "security": {
+    "deletedExcluded": true,
+    "ownerIsolated": true
+  },
+  "thresholds": {
+    "macroRecallAt8": 1,
+    "macroPrecisionAt8": 0.8,
+    "sourceAttributionAccuracy": 1
+  },
+  "passed": true
+}

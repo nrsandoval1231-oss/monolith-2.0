@@ -1,0 +1,48 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (20 tests) 3622ms
+ ❯ tests/processing.test.ts (13 tests | 2 failed) 740ms
+   ✓ atomic enqueue, isolated claims, idempotent reprocess and retained generations 80ms
+   ✓ deletion while extracting cannot resurrect source 40ms
+   ✓ correction race invalidates old lease and enqueues latest revision 55ms
+   ✓ malformed provenance fails safely and expired leases retry with attempt bound 46ms
+   ✓ concurrent runners retain two global owner leases and never double-complete 79ms
+   ✓ new processor version wins over blocked older lease and corrections follow desired version 53ms
+   ✓ upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 95ms
+   ✓ superseded jobs terminate before model calls and stale failures do not retry 59ms
+   ✓ compatible predecessor configuration requires a bounded explicit version list 20ms
+   ✓ expired publication lease is terminal without falsifying attempts 40ms
+   ✓ replaced lease cannot overwrite successful recovery state 43ms
+   × late obsolete claim preserves newer ready capture (correction=false) 55ms
+     → expected 'processing' to be 'ready' // Object.is equality
+   × late obsolete claim preserves newer ready capture (correction=true) 53ms
+     → expected 'processing' to be 'ready' // Object.is equality
+ ✓ tests/intelligence-api.test.ts (5 tests) 491ms
+ ✓ tests/processing-model.test.ts (7 tests) 167ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 34ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=false)
+ FAIL  tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=true)
+AssertionError: expected 'processing' to be 'ready' // Object.is equality
+
+Expected: "ready"
+Received: "processing"
+
+ ❯ tests/processing.test.ts:380:56
+    378|     expect((await captures.get("alice", c.id))?.state).toBe("ready");
+    379|     await jobs.runBatch("alice");
+    380|     expect((await captures.get("alice", c.id))?.state).toBe("ready");
+       |                                                        ^
+    381|     const stale = (await jobs.status("alice", c.id))?.filter(
+    382|       (j) => j.processorVersion === model.version,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 44 passed (46)
+   Start at  01:36:40
+   Duration  6.30s (transform 214ms, setup 0ms, collect 496ms, tests 5.05s, environment 1ms, prepare 230ms)

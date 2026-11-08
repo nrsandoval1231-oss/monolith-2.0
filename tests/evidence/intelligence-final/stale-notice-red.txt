@@ -1,0 +1,47 @@
+[WebServer] (node:365389) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:365513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/intelligence.spec.ts:209:1 › review conflicts refresh versions while network and quota retries keep their key (7.6s)
+
+
+  1) [desktop] › tests/browser/intelligence.spec.ts:209:1 › review conflicts refresh versions while network and quota retries keep their key
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.source-intelligence').getByRole('status')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('.source-intelligence').getByRole('status') with timeout 5000ms
+      - waiting for locator('.source-intelligence').getByRole('status')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      322 |       .click();
+      323 |     await expect(page.getByRole("alert")).toContainText("Please retry later.");
+    > 324 |     await expect(intelligence.getByRole("status")).toHaveCount(0);
+          |                                                    ^
+      325 |     await panel
+      326 |       .getByRole("button", { name: "Mark current", exact: true })
+      327 |       .click();
+        at /workspace/monolith-2.0/tests/browser/intelligence.spec.ts:324:52
+
+    Error Context: test-results/intelligence/intelligence-review-confli-d685e-uota-retries-keep-their-key-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/intelligence/intelligence-review-confli-d685e-uota-retries-keep-their-key-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/intelligence/intelligence-review-confli-d685e-uota-retries-keep-their-key-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/intelligence.spec.ts:209:1 › review conflicts refresh versions while network and quota retries keep their key

@@ -1,0 +1,58 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing.test.ts (9 tests | 2 failed | 7 skipped) 194ms
+   ↓ atomic enqueue, isolated claims, idempotent reprocess and retained generations
+   ↓ deletion while extracting cannot resurrect source
+   ↓ correction race invalidates old lease and enqueues latest revision
+   ↓ malformed provenance fails safely and expired leases retry with attempt bound
+   ↓ concurrent runners retain two global owner leases and never double-complete
+   ↓ new processor version wins over blocked older lease and corrections follow desired version
+   × upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 100ms
+     → expected 'pending' to be 'completed' // Object.is equality
+   × superseded jobs terminate before model calls and stale failures do not retry 69ms
+     → expected 2 to be 1 // Object.is equality
+   ↓ compatible predecessor configuration requires a bounded explicit version list
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing.test.ts > upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests
+AssertionError: expected 'pending' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "pending"
+
+ ❯ tests/processing.test.ts:233:5
+    231|       (j) => j.sourceRevision === 1,
+    232|     )?.status,
+    233|   ).toBe("completed");
+       |     ^
+    234|   expect(
+    235|     (await upgradedJobs.status("alice", pendingUpgrade.id))?.[0]
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/processing.test.ts > superseded jobs terminate before model calls and stale failures do not retry
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ tests/processing.test.ts:262:17
+    260|   };
+    261|   await new ProcessingRepository(pool, counting).runBatch("alice");
+    262|   expect(calls).toBe(1);
+       |                 ^
+    263|   const stale = (await jobs.status("alice", c.id))?.find(
+    264|     (j) => j.generation === 1,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 skipped (9)
+   Start at  01:31:31
+   Duration  571ms (transform 124ms, setup 0ms, collect 191ms, tests 194ms, environment 0ms, prepare 57ms)

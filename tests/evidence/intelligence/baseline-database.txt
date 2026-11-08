@@ -1,0 +1,12 @@
+
+> monolith@0.1.0 db:up
+> docker compose up -d --wait db
+
+ Container monolith-20-db-1  Running
+ Container monolith-20-db-1  Waiting
+ Container monolith-20-db-1  Healthy
+
+> monolith@0.1.0 db:migrate
+> node --env-file=.env --import tsx packages/db/migrate.ts
+
+Database migrations applied.

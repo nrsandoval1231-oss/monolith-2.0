@@ -49,3 +49,38 @@ Deployment requires explicit user approval. R2, Queues and processing workers ar
 not provisioned. Before a real-data pilot, verify deletion/export on the live origin and choose and verify backup retention
 and deletion reconciliation before restoring backups. See docs/DATA_LIFECYCLE.md.
 R2 object cleanup still requires a verified consumer before enabling uploads.
+
+
+## Memory processing rollout (not provisioned)
+
+Apply migrations 004/005 with workers stopped, then run matching API and worker
+code. Configure MEMORY_MODE=remote only after choosing and live-testing an
+approved model endpoint, explicit models/dimensions/prices/timeouts and owner
+budgets. Use secret MODEL_API_KEY, never a key in a URL. Fixture mode is rejected
+by both production entries. PROCESSOR_OWNER_ID must be the intended verified
+subject; a worker never scans other owners' queues.
+
+The scheduled worker needs its own Hyperdrive binding (query caching disabled),
+explicit scheduling frequency and runtime CPU/memory/connection limits. No cron or
+resource is automatically created. Validate provider latency and lease recovery
+under those limits before real data. A local CLI is the verified async runner;
+Cloudflare scheduled execution is bundled/dry-run only, not live-verified.
+
+For an initial combined private runtime role, extend the original table grants:
+SELECT on memory_embeddings, memory_relationships, memory_reviews and model_usage;
+INSERT on processing_jobs, memories, memory_embeddings, memory_relationships,
+memory_reviews and model_usage; DELETE on memory_relationships for reconciliation;
+UPDATE only is_current/review_state on memories; UPDATE only processor_version (approved upgrade adoption), status, attempts,
+lease_token, lease_expires_at, available_at, error_code and finished_at on jobs;
+UPDATE only status/input_tokens/output_tokens/embedding_tokens/cost_microusd on
+model_usage. Retain UPDATE(state) on captures and no original/correction/audit
+content update grants. Separate API/processor credentials can narrow this further.
+The restricted intelligence-role integration test exercises these grants. Runtime
+roles have no schema permissions and browsers never receive database credentials.
+
+Choose provider-side spend/no-training/retention controls as well as application
+reservations. App budgets use configured prices and are not a guarantee about a
+provider's invoice. Do not confuse fixture retrieval metrics with live quality.
+Backup retention remains unset; restoration/deletion reconciliation and the
+8 MiB/100,000-record export boundary remain production gates. See
+MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.

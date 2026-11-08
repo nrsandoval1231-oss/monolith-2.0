@@ -1,0 +1,62 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/intelligence-api.test.ts (4 tests | 1 failed) 447ms
+   ✓ real API pipeline provides citations, review history and complete derived export 135ms
+   ✓ deleted evidence cannot be retrieved, reprocessed or exported through new APIs 108ms
+   ✓ new routes preserve owner isolation, request validation and origin admission 95ms
+   × standard export retains embedding metadata without regenerable vector payloads 79ms
+     →
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/intelligence-api.test.ts > standard export retains embedding metadata without regenerable vector payloads
+{
+  stack: 'ExportLimitError: \n' +
+    '    at append (/workspace/monolith-2.0/packages/db/src/export.ts:81:17)\n' +
+    '    at ExportRepository.snapshot (/workspace/monolith-2.0/packages/db/src/export.ts:108:13)\n' +
+    '    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n' +
+    '    at /workspace/monolith-2.0/tests/intelligence-api.test.ts:188:16\n' +
+    '    at file:///workspace/monolith-2.0/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20',
+  name: 'ExportLimitError',
+  message: '',
+  constructor: 'Function<ExportLimitError>',
+  toString: 'Function<toString>',
+  stacks: [
+    {
+      method: 'append',
+      file: '/workspace/monolith-2.0/packages/db/src/export.ts',
+      line: 81,
+      column: 17
+    },
+    {
+      method: 'ExportRepository.snapshot',
+      file: '/workspace/monolith-2.0/packages/db/src/export.ts',
+      line: 108,
+      column: 13
+    },
+    {
+      method: '',
+      file: '/workspace/monolith-2.0/tests/intelligence-api.test.ts',
+      line: 188,
+      column: 16
+    }
+  ]
+}
+ ❯ append packages/db/src/export.ts:81:17
+     79|         bytes += Buffer.byteLength(value, "utf8");
+     80|         if (bytes > maxBytes || Date.now() > deadline)
+     81|           throw new ExportLimitError();
+       |                 ^
+     82|         pieces.push(value);
+     83|       }
+ ❯ ExportRepository.snapshot packages/db/src/export.ts:108:13
+ ❯ tests/intelligence-api.test.ts:188:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  01:30:12
+   Duration  1.03s (transform 189ms, setup 0ms, collect 369ms, tests 447ms, environment 0ms, prepare 74ms)

@@ -22,7 +22,7 @@ test("documented restricted runtime grants support the complete lifecycle withou
   try {
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role}`,
     );
     await admin.query(
       `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks TO ${role}`,

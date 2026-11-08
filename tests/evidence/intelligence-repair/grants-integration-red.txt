@@ -1,0 +1,53 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (20 tests) 4243ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  315ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  343ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  300ms
+ ✓ tests/processing.test.ts (9 tests) 1014ms
+ ✓ tests/lifecycle.test.ts (7 tests) 501ms
+ ✓ tests/api.test.ts (9 tests) 318ms
+ ✓ tests/intelligence-api.test.ts (4 tests) 518ms
+ ✓ tests/processing-model.test.ts (7 tests) 221ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 426ms
+ ✓ tests/export.test.ts (3 tests) 618ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  438ms
+ ✓ tests/capture.test.ts (7 tests) 230ms
+ ❯ tests/intelligence-grants.test.ts (1 test | 1 failed) 71ms
+   × restricted runtime role processes, corrects, reviews, exports and deletes without original write grants 47ms
+     → permission denied for table processing_jobs
+ ✓ tests/processing-validation.test.ts (3 tests) 6ms
+ ✓ tests/least-privilege.test.ts (1 test) 105ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 52ms
+ ✓ tests/retrieval.test.ts (1 test) 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+error: permission denied for table processing_jobs
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ ProcessingRepository.claim packages/db/src/processing.ts:98:9
+
+ ❯ ProcessingRepository.runBatch packages/db/src/processing.ts:63:19
+ ❯ tests/intelligence-grants.test.ts:59:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 13 passed (14)
+      Tests  1 failed | 78 passed (79)
+   Start at  01:31:51
+   Duration  12.05s (transform 274ms, setup 0ms, collect 1.14s, tests 8.33s, environment 2ms, prepare 774ms)

@@ -7,10 +7,16 @@
     ".": "./src/captures.ts",
     "./migrate": "./src/migrate.ts",
     "./lifecycle": "./src/lifecycle.ts",
-    "./export": "./src/export.ts"
+    "./export": "./src/export.ts",
+    "./processing": "./src/processing.ts",
+    "./model": "./src/model.ts",
+    "./jobs": "./src/jobs.ts",
+    "./recall": "./src/recall.ts",
+    "./reconcile": "./src/reconcile.ts"
   },
   "dependencies": {
     "pg": "^8.16.0",
-    "@monolith/contracts": "*"
+    "@monolith/contracts": "*",
+    "@monolith/memory": "*"
   }
 }

@@ -1,0 +1,33 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/evaluation-cleanup.test.ts (1 test | 1 failed) 40ms
+   × evaluation cleans its owner and partial captures if fixture setup fails 40ms
+     → expected 1 to be +0 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/evaluation-cleanup.test.ts > evaluation cleans its owner and partial captures if fixture setup fails
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/evaluation-cleanup.test.ts:17:82
+     15|   })).rejects.toThrow("fixture_pipeline_incomplete");
+     16|   expect(owner).not.toBe("");
+     17|   expect((await pool.query("SELECT 1 FROM users WHERE id=$1",[owner]))…
+       |                                                                                  ^
+     18|   expect((await pool.query("SELECT 1 FROM captures WHERE owner_id=$1",…
+     19|  } finally { if(owner) await pool.query("DELETE FROM users WHERE id=$1…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  01:30:39
+   Duration  388ms (transform 123ms, setup 0ms, collect 174ms, tests 40ms, environment 0ms, prepare 58ms)

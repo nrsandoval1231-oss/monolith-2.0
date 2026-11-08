@@ -1,10 +1,33 @@
-# Architecture — initial target
-Web: React + TypeScript + Vite; API: Hono + TypeScript; hosting: Cloudflare Pages/Workers; database: PostgreSQL with pgvector; private object storage: Cloudflare R2. Queue/background worker via Cloudflare Queues or equivalent, chosen during implementation. Python is optional for later specialized processing, not a required service. Keep provider adapters isolated.
+# Architecture — implemented foundation and intelligence boundary
 
-Flow: capture UI → authenticated API → transactional capture metadata + private artifact → queued processing → versioned memory interpretation → embedding/keyword indexes → source-grounded retrieval → answer with citations.
+Web: React + TypeScript + Vite. API: Hono + TypeScript, Cloudflare Worker bundle.
+Storage: PostgreSQL with pgvector. Canonical deployable boundaries remain
+apps/web, apps/api and apps/worker; shared packages remain contracts, db, memory,
+ui and config. No Redis, separate vector/graph database or queue service is used.
+Private R2 upload/cleanup remains future work, not a delivered artifact pipeline.
 
-Deployable boundaries: apps/web, apps/api, apps/worker. Packages: contracts, db, memory, ui, config. Start as a modular monorepo. Never introduce microservices solely to match folder structure.
+Flow: authenticated capture → transactional PostgreSQL job → leased extraction →
+source-validated candidates → owner-scoped reconciliation → embeddings → hybrid
+vector/full-text/entity retrieval → extractive answer with exact source citations.
+The worker runs as an owner-scoped local CLI or an explicitly configured Cloudflare
+scheduled handler. Provider calls occur outside DB transactions. Durable leases,
+attempt limits, source revisions and global request generations protect retries,
+corrections, deletion and processing-version upgrades. Defaults make no model calls.
 
-Security: owner_id checks at every storage/retrieval boundary, signed short-lived artifact URLs, secret management, request validation, rate limiting, data minimization, deletion propagation and audit events. Never log raw personal captures. Test tenant isolation from the beginning.
+Originals, user-authored corrections, generated interpretations and human reviews
+are distinct. AI candidates remain unreviewed; model suggestions never silently
+become verified user facts. Historical decisions, proposed conflicts/supersessions
+and user overrides are inspectable with provenance. No graph visualization or
+unconstrained chat/synthesis layer is introduced.
 
-All implementation is prospective until verified.
+Security: verified identity and owner predicates at runtime boundaries, strict
+requests, private responses, composite owner foreign keys, source/hash validation,
+state/cost bounds, privacy-safe errors, and cascade deletion for all derived data.
+The API retains capture-first UI, source detail, deletion and versioned JSON export.
+Model configuration is explicit; fixtures are development-only and clearly labeled.
+
+Operational contracts/limits: [MEMORY_INTELLIGENCE.md](MEMORY_INTELLIGENCE.md).
+Fixture-only evaluation: [RETRIEVAL_EVALUATION.md](RETRIEVAL_EVALUATION.md).
+Retention/export/privacy: [DATA_LIFECYCLE.md](DATA_LIFECYCLE.md).
+Production infrastructure, real provider quality/cost, backup retention and restore
+reconciliation are unverified operator responsibilities, not implied by local tests.

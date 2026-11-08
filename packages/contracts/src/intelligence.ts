@@ -1,0 +1,145 @@
+/** Shared PR #4 contracts. Source offsets are Unicode code points, [start,end). */
+export type MemoryKind =
+  | "fact"
+  | "preference"
+  | "person"
+  | "project"
+  | "decision"
+  | "goal"
+  | "commitment"
+  | "event"
+  | "relationship";
+export type ModelMode = "disabled" | "fixture" | "remote";
+export interface ProcessingSource {
+  captureId: string;
+  capturedAt: string;
+  originalText: string;
+  correction: null | {
+    id: string;
+    version: number;
+    text: string;
+    createdAt: string;
+  };
+}
+export interface CandidateInput {
+  kind: MemoryKind;
+  source: "capture" | "correction";
+  start: number;
+  end: number;
+  subject: string;
+  predicate: string;
+  value: string;
+  entities: string[];
+  temporal: "current" | "historical" | "uncertain";
+  attribution: "owner" | "third_party" | "uncertain";
+  confidence: number;
+  durable: boolean;
+}
+export interface ModelUsage {
+  inputTokens: number;
+  outputTokens: number;
+  embeddingTokens: number;
+  costMicrousd: number | null;
+}
+export interface ExtractResult {
+  candidates: CandidateInput[];
+  usage: ModelUsage;
+}
+export interface EmbedResult {
+  vectors: number[][];
+  usage: ModelUsage;
+}
+/** Calls require a verified owner. Implementations enforce persistent usage budgets. */
+export interface OwnerModel {
+  readonly mode: "fixture" | "remote";
+  readonly model: string;
+  readonly embeddingModel: string;
+  readonly dimensions: number;
+  readonly version: string;
+  /** Explicit compatible predecessor job versions; never inferred by string ordering. */
+  readonly compatibleVersions?: readonly string[];
+  extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
+  embed(owner: string, texts: string[]): Promise<EmbedResult>;
+}
+export interface MemoryEvidence {
+  id: string;
+  captureId: string;
+  sourceKind: "capture" | "correction";
+  correctionId: string | null;
+  quote: string;
+  spanStart: number;
+  spanEnd: number;
+  sourceSha256: string;
+  text: string;
+  kind: MemoryKind;
+  confidence: number;
+  attribution: "owner" | "third_party" | "uncertain";
+  /** Latest persisted review version, independent of bounded review history. */
+  reviewVersion: number;
+  reviewState: "unreviewed" | "accepted" | "rejected" | "corrected";
+  temporalState: "current" | "historical" | "uncertain" | "superseded";
+  model: string;
+  processingVersion: string;
+  extractedAt: string;
+  capturedAt: string;
+  entities: string[];
+  subject: string;
+  predicate: string;
+  value: string;
+  score: number;
+  relevance: {
+    semantic: number;
+    keyword: number;
+    entity: number;
+    recency: number;
+  };
+}
+export type ConnectionType =
+  "shared_project" | "related" | "potential_conflict" | "potential_supersedes";
+export interface MemoryConnection {
+  id: string;
+  fromMemoryId: string;
+  toMemoryId: string;
+  type: ConnectionType;
+  rationale: string;
+  confidence: number;
+  status: "suggested" | "accepted" | "rejected";
+  evidence: Array<{ memoryId: string; captureId: string; quote: string }>;
+}
+export interface RecallResponse {
+  mode: ModelMode;
+  answer: string;
+  evidence: MemoryEvidence[];
+  relationships: MemoryConnection[];
+  uncertainties: string[];
+  missingEvidence: boolean;
+}
+export interface MemoryReview {
+  id: string;
+  memoryId: string;
+  version: number;
+  decision: "accepted" | "rejected" | "active" | "superseded";
+  createdAt: string;
+}
+export interface ReviewInput {
+  decision: MemoryReview["decision"];
+  expectedVersion: number;
+  idempotencyKey: string;
+}
+export interface ProcessingStatus {
+  id: string;
+  status: "pending" | "running" | "failed" | "completed";
+  attempts: number;
+  processorVersion: string;
+  sourceRevision: number;
+  generation: number;
+  errorCode: string | null;
+}
+export interface CaptureIntelligence {
+  mode: ModelMode;
+  jobs: ProcessingStatus[];
+  current: MemoryEvidence[];
+  history: MemoryEvidence[];
+  relationships: MemoryConnection[];
+  reviews: MemoryReview[];
+}

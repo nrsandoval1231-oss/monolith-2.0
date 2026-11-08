@@ -26,7 +26,7 @@ const sections = [
   ],
   [
     "processingJobs",
-    "SELECT to_jsonb(t)-'owner_id' AS data FROM processing_jobs t WHERE owner_id=$1 ORDER BY id",
+    "SELECT to_jsonb(t)-'owner_id'-'lease_token'-'request_key' AS data FROM processing_jobs t WHERE owner_id=$1 ORDER BY id",
   ],
   [
     "auditEvents",
@@ -40,9 +40,26 @@ const sections = [
     "objectDeletionTasks",
     "SELECT to_jsonb(t)-'owner_id' AS data FROM object_deletion_tasks t WHERE owner_id=$1 ORDER BY id",
   ],
+  [
+    "relationships",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM memory_relationships t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "embeddings",
+    "SELECT to_jsonb(t)-'owner_id'-'embedding' AS data FROM memory_embeddings t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "memoryReviews",
+    "SELECT to_jsonb(t)-'owner_id'-'idempotency_key' AS data FROM memory_reviews t WHERE owner_id=$1 ORDER BY memory_id,version",
+  ],
+  [
+    "modelUsage",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM model_usage t WHERE owner_id=$1 ORDER BY created_at,id",
+  ],
 ] as const;
 export class ExportRepository {
   constructor(private readonly pool: Pool) {}
+  /** Build a complete owner snapshot under fixed byte, row, and time bounds; vectors remain regenerable metadata only. */
   async snapshot(owner: string, limits: Limits = {}): Promise<string> {
     const maxBytes = limits.maxBytes ?? 8 * 1024 * 1024,
       maxRows = limits.maxRows ?? 100000;
@@ -59,6 +76,7 @@ export class ExportRepository {
       const pieces: string[] = [];
       let bytes = 0,
         rows = 0;
+      /** Enforce byte and deadline limits before adding a serialized fragment, so partial exports are never returned. */
       function append(value: string) {
         bytes += Buffer.byteLength(value, "utf8");
         if (bytes > maxBytes || Date.now() > deadline)
@@ -70,9 +88,9 @@ export class ExportRepository {
           schemaVersion: "monolith.memory-export.v1",
           exportedAt: at.toISOString(),
           capabilities: {
-            semanticRecall: false,
-            relationships: false,
-            embeddings: false,
+            semanticRecall: true,
+            relationships: true,
+            embeddings: "metadata",
           },
         }).slice(0, -1),
       );
@@ -96,7 +114,7 @@ export class ExportRepository {
         await c.query("CLOSE monolith_export");
         append("]");
       }
-      append(',"relationships":[],"embeddings":[],"complete":true}');
+      append(',"complete":true}');
       const output = pieces.join("");
       await c.query("COMMIT");
       return output;

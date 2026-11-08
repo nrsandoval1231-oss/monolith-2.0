@@ -1,0 +1,506 @@
+import type { Pool, PoolClient } from "pg";
+import type {
+  OwnerModel,
+  MemoryEvidence,
+  MemoryConnection,
+  RecallResponse,
+  CaptureIntelligence,
+  MemoryReview,
+  ReviewInput,
+} from "@monolith/contracts";
+
+export class MemoryReviewConflictError extends Error {
+  name = "MemoryReviewConflictError";
+}
+export { MemoryReviewConflictError as ReviewConflictError };
+// The latest correction invalidates all older extraction generations immediately.
+export const eligibleSql = `m.is_current AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
+export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
+export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
+/** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
+export async function evidence(row: any): Promise<MemoryEvidence | null> {
+  const source =
+    row.source_kind === "correction" ? row.correction_text : row.original_text;
+  if (
+    typeof source !== "string" ||
+    (row.source_kind === "correction" &&
+      row.correction_version !== row.source_revision)
+  )
+    return null;
+  const points = Array.from(source);
+  const quote = points.slice(row.span_start, row.span_end).join("");
+  const hash = Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source)),
+    ),
+  )
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+  if (
+    row.span_start < 0 ||
+    row.span_end > points.length ||
+    row.span_end <= row.span_start ||
+    hash !== row.source_sha256 ||
+    quote.normalize("NFKC").replace(/\s+/g, " ").trim() !==
+      row.text.normalize("NFKC").replace(/\s+/g, " ").trim()
+  )
+    return null;
+  return {
+    id: row.id,
+    captureId: row.capture_id,
+    sourceKind: row.source_kind,
+    correctionId: row.correction_id,
+    quote,
+    spanStart: row.span_start,
+    spanEnd: row.span_end,
+    sourceSha256: hash,
+    text: row.text,
+    kind: row.memory_type,
+    confidence: Number(row.confidence),
+    attribution: row.attribution,
+    reviewVersion: Number(row.review_version ?? 0),
+    reviewState:
+      row.content_decision === "accepted"
+        ? "accepted"
+        : row.content_decision === "rejected"
+          ? "rejected"
+          : row.review_state,
+    temporalState:
+      row.temporal_decision === "superseded"
+        ? "superseded"
+        : row.temporal_decision === "active"
+          ? "current"
+          : row.temporal_state,
+    model: row.model,
+    processingVersion: row.processing_version,
+    extractedAt: new Date(row.created_at).toISOString(),
+    capturedAt: new Date(row.captured_at).toISOString(),
+    entities: row.entities,
+    subject: row.subject,
+    predicate: row.predicate,
+    value: row.value,
+    score: 0,
+    relevance: { semantic: 0, keyword: 0, entity: 0, recency: 0 },
+  };
+}
+/** Map persisted review history to its public contract without owner or retry-key metadata. */
+function reviewRow(r: any): MemoryReview {
+  return {
+    id: r.id,
+    memoryId: r.memory_id,
+    version: r.version,
+    decision: r.decision,
+    createdAt: new Date(r.created_at).toISOString(),
+  };
+}
+export class RecallRepository {
+  constructor(
+    private readonly pool: Pool,
+    private readonly model: OwnerModel | null,
+  ) {}
+  /** Return only owner-scoped links whose two endpoints are among the already validated evidence set. */
+  private async connections(
+    client: Pool | PoolClient,
+    owner: string,
+    memories: MemoryEvidence[],
+  ): Promise<MemoryConnection[]> {
+    if (!memories.length) return [];
+    const byId = new Map(memories.map((m) => [m.id, m]));
+    const rows = (
+      await client.query(
+        `SELECT * FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) ORDER BY created_at,id LIMIT 100`,
+        [owner, [...byId.keys()]],
+      )
+    ).rows;
+    return rows.map((r) => ({
+      id: r.id,
+      fromMemoryId: r.from_memory_id,
+      toMemoryId: r.to_memory_id,
+      type: r.type,
+      rationale: r.rationale,
+      confidence: Number(r.confidence),
+      status: r.status,
+      evidence: [byId.get(r.from_memory_id)!, byId.get(r.to_memory_id)!].map(
+        (m) => ({ memoryId: m.id, captureId: m.captureId, quote: m.quote }),
+      ),
+    }));
+  }
+  /** Rank source-valid memories using semantic, keyword, entity, and bounded recency signals; cite evidence and uncertainty. */
+  async recall(
+    owner: string,
+    question: string,
+    limit = 8,
+  ): Promise<RecallResponse> {
+    if (
+      !question.trim() ||
+      question.length > 2000 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 20
+    )
+      throw new Error("invalid_recall_input");
+    const q = question.trim();
+    const hasSources = await this.pool.query(
+      `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} LIMIT 1`,
+      [owner],
+    );
+    if (!hasSources.rowCount)
+      return {
+        mode: this.model?.mode ?? "disabled",
+        answer:
+          "I could not find supporting memory evidence for that question.",
+        evidence: [],
+        relationships: [],
+        uncertainties: [],
+        missingEvidence: true,
+      };
+    const keywordQuery = (q.match(/[\p{L}\p{N}]+/gu) ?? []).join(" OR ");
+    let vector: string | null = null;
+    let semanticUnavailable = false;
+    if (this.model) {
+      try {
+        const embedded = await this.model.embed(owner, [q]);
+        const v = embedded.vectors[0];
+        if (
+          !Array.isArray(v) ||
+          v.length !== this.model.dimensions ||
+          !v.every(Number.isFinite) ||
+          !v.some((x) => x !== 0)
+        )
+          throw new Error("invalid_query_embedding");
+        vector = JSON.stringify(v);
+      } catch (error) {
+        // Keep the explicit owner budget contract (HTTP 429). Provider failures
+        // must not turn usable keyword/entity evidence into a storage outage.
+        if (error instanceof Error && error.message === "model_quota_exceeded")
+          throw error;
+        semanticUnavailable = true;
+      }
+    }
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      // Match dimensions/model before cosine distance; owner filtering precedes evidence.
+      const rows = (
+        await client.query(
+          `SELECT ${sourceFields},ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
+   CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic
+   FROM memories m ${sourceJoin}
+   LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
+   WHERE m.owner_id=$1 AND ${eligibleSql} AND m.review_state<>'rejected'
+   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END) DESC,m.id LIMIT 200`,
+          [
+            owner,
+            keywordQuery,
+            vector,
+            this.model?.embeddingModel ?? "",
+            this.model?.dimensions ?? 0,
+          ],
+        )
+      ).rows;
+      const candidates: MemoryEvidence[] = [];
+      const words = new Set(q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+      for (const row of rows) {
+        const m = await evidence(row);
+        if (!m || m.reviewState === "rejected") continue;
+        const entity = m.entities.some((x) =>
+          x
+            .toLowerCase()
+            .split(/\s+/)
+            .every((w) => words.has(w)),
+        )
+          ? 1
+          : 0;
+        const keyword = Math.min(1, Number(row.keyword) * 5);
+        const semantic = Math.max(0, Number(row.semantic) || 0);
+        const recency =
+          /\b(latest|recent|now|current|changed|earlier|since)\b/i.test(q)
+            ? Math.min(
+                1,
+                Math.max(
+                  0,
+                  1 -
+                    (Date.now() - Date.parse(m.capturedAt)) / (365 * 86400000),
+                ),
+              ) * 0.05
+            : 0;
+        m.relevance = { semantic, keyword, entity, recency };
+        // Confidence is an uncalibrated interpretation signal, never verification.
+        const confidenceFactor =
+          0.8 + 0.2 * Math.max(0, Math.min(1, m.confidence));
+        m.score =
+          (0.55 * semantic + 0.25 * keyword + 0.2 * entity + recency) *
+          confidenceFactor;
+        if (keyword > 0 || entity > 0 || semantic >= 0.55) candidates.push(m);
+      }
+      candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+      // Prefer the most specific explicitly named entity over a shorter shared name.
+      const matchedEntityLength = (m: MemoryEvidence) =>
+        Math.max(
+          0,
+          ...m.entities
+            .filter((x) =>
+              x
+                .toLowerCase()
+                .split(/\s+/)
+                .every((w) => words.has(w)),
+            )
+            .map((x) => x.split(/\s+/).length),
+        );
+      const specificity = Math.max(0, ...candidates.map(matchedEntityLength));
+      let relevant =
+        specificity > 1
+          ? candidates.filter((m) => matchedEntityLength(m) >= specificity)
+          : specificity > 0
+            ? candidates.filter(
+                (m) => matchedEntityLength(m) > 0 || m.entities.length === 0,
+              )
+            : candidates;
+      if (
+        /\b(decide|decided|decision|decisions)\b/i.test(q) &&
+        relevant.some((m) => m.kind === "decision")
+      )
+        relevant = relevant.filter((m) => m.kind === "decision");
+      const selected = relevant.slice(0, limit);
+      const relationships = await this.connections(client, owner, selected);
+      const uncertainties: string[] = semanticUnavailable
+        ? [
+            "Semantic matching was unavailable; results use keyword and entity matching only.",
+          ]
+        : [];
+      if (specificity > 0 && selected.some((m) => m.entities.length === 0))
+        uncertainties.push(
+          "Some supporting sources do not explicitly name the requested entity; their project association is uncertain.",
+        );
+      const attributionUncertain = selected.some(
+        (m) => m.attribution !== "owner",
+      );
+      if (attributionUncertain)
+        uncertainties.push(
+          "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        );
+      const personalEvidenceMissing =
+        /\b(i|my|me|mine)\b/i.test(q) &&
+        selected.length > 0 &&
+        !selected.some((m) => m.attribution === "owner");
+      if (selected.some((m) => m.reviewState === "unreviewed"))
+        uncertainties.push(
+          "Extracted interpretations have not been confirmed by you.",
+        );
+      if (
+        relationships.some(
+          (r) =>
+            r.type === "potential_conflict" ||
+            r.type === "potential_supersedes",
+        )
+      )
+        uncertainties.push(
+          "Sources may conflict or describe a change; the relationship is a model suggestion, not a confirmed correction.",
+        );
+      const firstNames = new Map<string, Set<string>>();
+      for (const m of selected)
+        for (const entity of m.entities) {
+          const first = entity.toLowerCase().split(" ")[0]!;
+          if (words.has(first)) {
+            const set = firstNames.get(first) ?? new Set();
+            set.add(entity);
+            firstNames.set(first, set);
+          }
+        }
+      if ([...firstNames.values()].some((s) => s.size > 1))
+        uncertainties.push(
+          "The name may refer to different people or entities; inspect the sources.",
+        );
+      const ordered = [...selected].sort(
+        (a, b) =>
+          a.capturedAt.localeCompare(b.capturedAt) || a.id.localeCompare(b.id),
+      );
+      let answer = ordered.length
+        ? ordered
+            .map(
+              (m) =>
+                `${m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
+            )
+            .join("\n")
+        : "I could not find supporting memory evidence for that question.";
+      const rationaleMissing =
+        /\bwhy\b/i.test(q) &&
+        !selected.some((m) =>
+          /\b(because|so that|due to|in order to)\b/i.test(m.quote),
+        );
+      if (rationaleMissing)
+        answer +=
+          "\nThe available sources do not state why; I cannot supply a rationale.";
+      if (personalEvidenceMissing)
+        answer +=
+          "\nThese sources cannot establish that as your own personal information.";
+      await client.query("COMMIT");
+      return {
+        mode: this.model?.mode ?? "disabled",
+        answer,
+        evidence: selected,
+        relationships,
+        uncertainties,
+        missingEvidence:
+          !selected.length || rationaleMissing || personalEvidenceMissing,
+      };
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+  /** Read current interpretations, bounded history, latest per-memory versions, and validated connections in one snapshot. */
+  async detail(
+    owner: string,
+    captureId: string,
+  ): Promise<CaptureIntelligence | null> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      if (
+        !(
+          await client.query(
+            "SELECT 1 FROM captures WHERE owner_id=$1 AND id=$2",
+            [owner, captureId],
+          )
+        ).rowCount
+      ) {
+        await client.query("COMMIT");
+        return null;
+      }
+      const rows = (
+        await client.query(
+          `SELECT ${sourceFields},(${eligibleSql}) AS eligible FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND m.capture_id=$2 ORDER BY m.created_at DESC,m.id LIMIT 60`,
+          [owner, captureId],
+        )
+      ).rows;
+      const current: MemoryEvidence[] = [];
+      const history: MemoryEvidence[] = [];
+      for (const row of rows) {
+        const m = await evidence(row);
+        if (m) (row.eligible ? current : history).push(m);
+      }
+      const relatedRows = (
+        await client.query(
+          `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) LIMIT 60`,
+          [owner, current.map((m) => m.id)],
+        )
+      ).rows;
+      const related: MemoryEvidence[] = [];
+      for (const row of relatedRows) {
+        const m = await evidence(row);
+        if (m && m.reviewState !== "rejected") related.push(m);
+      }
+      const relationships = await this.connections(client, owner, [
+        ...current.filter((m) => m.reviewState !== "rejected"),
+        ...related,
+      ]);
+      const jobs = (
+        await client.query(
+          "SELECT * FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 ORDER BY created_at DESC LIMIT 30",
+          [owner, captureId],
+        )
+      ).rows.map((r) => ({
+        id: r.id,
+        status: r.status,
+        attempts: r.attempts,
+        processorVersion: r.processor_version,
+        sourceRevision: r.source_revision,
+        generation: r.generation,
+        errorCode: r.error_code,
+      }));
+      const reviews = (
+        await client.query(
+          "SELECT * FROM memory_reviews WHERE owner_id=$1 AND memory_id=ANY($2::uuid[]) ORDER BY created_at DESC LIMIT 30",
+          [owner, [...current, ...history].map((m) => m.id)],
+        )
+      ).rows.map(reviewRow);
+      await client.query("COMMIT");
+      return {
+        mode: this.model?.mode ?? "disabled",
+        jobs,
+        current: current.slice(0, 30),
+        history: history.slice(0, 30),
+        relationships,
+        reviews,
+      };
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+  /** Append an owner-authored review using optimistic versions and replay-safe keys without rewriting source content. */
+  async review(
+    owner: string,
+    memoryId: string,
+    input: ReviewInput,
+  ): Promise<MemoryReview | null> {
+    if (
+      !["accepted", "rejected", "active", "superseded"].includes(
+        input.decision,
+      ) ||
+      !Number.isInteger(input.expectedVersion) ||
+      input.expectedVersion < 0 ||
+      !/^[0-9a-f-]{36}$/i.test(input.idempotencyKey)
+    )
+      throw new Error("invalid_review_input");
+    const c = await this.pool.connect();
+    try {
+      await c.query("BEGIN");
+      const memory = (
+        await c.query(
+          "SELECT id FROM memories WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+          [owner, memoryId],
+        )
+      ).rows[0];
+      if (!memory) {
+        await c.query("COMMIT");
+        return null;
+      }
+      const replay = (
+        await c.query(
+          "SELECT * FROM memory_reviews WHERE owner_id=$1 AND idempotency_key=$2",
+          [owner, input.idempotencyKey],
+        )
+      ).rows[0];
+      if (replay) {
+        if (
+          replay.memory_id !== memoryId ||
+          replay.decision !== input.decision ||
+          replay.version !== input.expectedVersion + 1
+        )
+          throw new MemoryReviewConflictError();
+        await c.query("COMMIT");
+        return reviewRow(replay);
+      }
+      const version = Number(
+        (
+          await c.query(
+            "SELECT COALESCE(MAX(version),0) AS version FROM memory_reviews WHERE owner_id=$1 AND memory_id=$2",
+            [owner, memoryId],
+          )
+        ).rows[0].version,
+      );
+      if (version !== input.expectedVersion)
+        throw new MemoryReviewConflictError();
+      const row = (
+        await c.query(
+          "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5) RETURNING *",
+          [owner, memoryId, version + 1, input.decision, input.idempotencyKey],
+        )
+      ).rows[0];
+      await c.query("COMMIT");
+      return reviewRow(row);
+    } catch (e) {
+      await c.query("ROLLBACK");
+      if ((e as any).code === "23505") throw new MemoryReviewConflictError();
+      throw e;
+    } finally {
+      c.release();
+    }
+  }
+}
