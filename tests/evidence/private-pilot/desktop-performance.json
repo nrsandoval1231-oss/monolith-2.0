@@ -1,0 +1,23 @@
+{
+  "project": "desktop",
+  "fixtureOnly": true,
+  "browser": "headless Chromium, software WebGL, emulated mobile where applicable",
+  "recallRenderMs": 155,
+  "exploreRenderMs": 2093,
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "WebKit WebGL",
+    "lost": false
+  },
+  "projection": {
+    "nodes": 3,
+    "edges": 1
+  },
+  "frames": {
+    "samples": 89,
+    "medianMs": 16.700000000000728,
+    "p95Ms": 66.70000000000073,
+    "maxMs": 100.10000000000218
+  },
+  "cleanupFailures": []
+}

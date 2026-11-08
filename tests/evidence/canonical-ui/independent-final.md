@@ -1,3 +1,5 @@
+> Historical record clarification (2026-11-08): the final runtime 49b6bf05d637119c8aead4ab965258b27b94becc and evidence descendant c512206624dde4e5574850f52233951c0fd7d47b were both independently accepted in the original session. Earlier “pending” statements below describe interim review stages, not the final status. This record is preserved; the current pilot review is separate.
+
 # Independent review — Astra
 
 Reviewer role: read-only code reviewer; no product code authored or edited. Base c975bdefa1f907685338f4c7a63050909777c43a; initial integrated review f8b4a42fc8546fd0dd71043d4e443bde2890d642. Current status: ENGINEERING REVIEW ACCEPTED for final runtime49b6bf05d637119c8aead4ab965258b27b94becc; all seven material findings resolved. Exact visual/product acceptance remains gated. Evidence-only descendant SHA check pending. Historical findings below are retained with repair dispositions.

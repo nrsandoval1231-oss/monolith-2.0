@@ -58,7 +58,9 @@ in the development database; never point the browser harness at personal data.
 Use `npm run db:down` to stop the database while retaining its volume.
 
 Retained results, screenshots and independent review are indexed in
-[tests/evidence/intelligence/README.md](tests/evidence/intelligence/README.md). No GitHub Actions or deployed
+[tests/evidence/intelligence/README.md](tests/evidence/intelligence/README.md). Canonical UI receipts are also indexed in [canonical evidence](tests/evidence/canonical-ui/README.md);
+current private-pilot acceptance is in [pilot evidence](tests/evidence/private-pilot/README.md).
+No GitHub Actions or deployed
 resources are required by these commands. The Worker build is a dry run only.
 
 ## Working scope

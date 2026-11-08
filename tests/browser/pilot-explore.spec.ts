@@ -19,13 +19,27 @@ test("fixture handoff recovers after authenticated source deletion and remount",
   expect((await (await page.request.get("/api/session")).json()).id).toBe(
     "intelligence-fixture",
   );
+  const originals = [
+    "We changed direction. Monolith should focus on personal memory and continuity instead.",
+    "We decided to keep the interface simple and capture-first.",
+  ];
+  const previous = await page.request.get("/api/captures", { timeout: 5000 });
+  expect(previous.ok()).toBe(true);
+  // This verified development owner may retain these exact synthetic sources from prior runs.
+  for (const capture of (await previous.json()).captures.filter(
+    (capture: { originalText: string }) =>
+      originals.includes(capture.originalText),
+  )) {
+    const removed = await page.request.delete(`/api/captures/${capture.id}`, {
+      headers: { Origin: "http://localhost:5273" },
+      timeout: 5000,
+    });
+    expect(removed.ok()).toBe(true);
+  }
   const ids: string[] = [];
   try {
     // Synthetic persisted fixtures establish lifecycle behavior, not live answer quality.
-    for (const originalText of [
-      "We changed direction. Monolith should focus on personal memory and continuity instead.",
-      "We decided to keep the interface simple and capture-first.",
-    ]) {
+    for (const originalText of originals) {
       const response = await page.request.post("/api/captures", {
         headers: { Origin: "http://localhost:5273" },
         data: {
@@ -159,9 +173,13 @@ test("fixture handoff recovers after authenticated source deletion and remount",
     await expect(page.locator(".explore-page [role=alert]")).toHaveCount(0);
     await expect(page.locator(".explore-page")).not.toContainText(deletedText!);
   } finally {
-    for (const id of ids)
-      await page.request.delete(`/api/captures/${id}`, {
-        headers: { Origin: "http://localhost:5273" },
-      });
+    await Promise.allSettled(
+      ids.map((id) =>
+        page.request.delete(`/api/captures/${id}`, {
+          headers: { Origin: "http://localhost:5273" },
+          timeout: 5000,
+        }),
+      ),
+    );
   }
 });

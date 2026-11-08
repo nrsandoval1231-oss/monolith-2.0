@@ -1,0 +1,41 @@
+{
+  "baselineHead": "c512206624dde4e5574850f52233951c0fd7d47b",
+  "runtimeRepairCommit": "1fd18cd4c15b2272718c527629defcd21f578885",
+  "measuredAt": "2026-11-08T05:22:47.048585+00:00",
+  "taskCompletion": {
+    "reviewRepairs": "implemented, targeted RED/GREEN and complete browser verification retained",
+    "visual": "fresh comparison retained; exact approval blocked by missing source files and explicit material differences",
+    "realProvider": "blocked; five-source disabled-mode real HTTP acceptance completed without simulated AI success",
+    "physicalDevices": "blocked; headless Chromium/software WebGL only",
+    "productionReadiness": "concrete checklist and local production-bundle/header smoke complete; actual private infrastructure unverified"
+  },
+  "tests": {
+    "baselineAutomated": 102,
+    "baselineBrowser": 42,
+    "targetedAdditionalBrowser": 16,
+    "browserTotalPassed": 58,
+    "browserFailed": 0,
+    "independentPureChecksPassed": 8,
+    "controlledSyntheticSources": 5
+  },
+  "reviewRetryWaves": 2,
+  "verificationTrials": [
+    "home pre-fix regressions",
+    "related-source invalidation pre-fix regressions",
+    "Explore pre-fix404",
+    "interrupted browser sequencing trial",
+    "duplicate synthetic source collision; test setup repaired without weakening exclusion assertions"
+  ],
+  "harness": {
+    "routing": "deterministic; Orloom/Jev unavailable",
+    "parallelBuilders": 4,
+    "independentReviewer": "Astra",
+    "reviewerModel": "gpt-6-astra (explicit dispatch selection)",
+    "builderModels": "inherited session",
+    "tokenUsage": null,
+    "cost": null
+  },
+  "acceptance": "local engineering scope verified; full visual and real-use private-pilot approval not granted",
+  "merged": false,
+  "deployed": false
+}
