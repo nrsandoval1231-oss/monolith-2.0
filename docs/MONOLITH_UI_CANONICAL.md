@@ -1,0 +1,44 @@
+# Monolith 2.0 — canonical UI
+
+Authority: the user's Master UI Experience Implementation specification and three individually approved images supplied in the implementation conversation on 2026-11-08. Tagline: **YOUR WORLD. CONNECTED.**
+
+## Reference register
+
+- A — Home: locked desktop/mobile composition with metallic M, personal greeting, central capture field, Speak / Write / Capture / Add File, minimal recent text memories, silver ribbons; mobile voice emphasis.
+- B — Remember: locked node-free editorial question, elegant input, contextual prompts and conversations, restrained ribbons. Empty state does not permanently reserve a source panel; the reference's response panel applies when real evidence is present.
+- C — Explore: locked final organic neural constellation, left editorial introduction, central 3D universe, contextual glass panel, floating camera controls.
+- Six-screen composite: explicitly rejected. Existing regression screenshots are evidence of earlier behavior, never design authority.
+
+The three images are visible in the conversation but have no downloadable local asset references in the supplied workspace. A subsequent supplied brand-sheet image confirms the approved metallic M variations, lockups, palette and Sora/Inter typography. Its original binary and standalone metallic M / wordmark source artwork remain absent from the repository. Requested source location asynchronously; do not silently replace it with invented artwork. Text branding is an honest temporary boundary, **not approval of a substitute identity**. Full visual fidelity cannot pass until approved brand artwork and reference files are available for retained comparison. Store authorized supplied originals in `docs/design-reference/` and record hashes when available.
+
+## Tokens and component rules
+
+Obsidian #050607, Charcoal #121418, Graphite #1F2328, Slate #3A4048, Steel #8A8F98, Silver #E5E7EB. Restrained violet, teal, blue and amber distinguish Explore kinds. Sora headings and identity, Inter body/controls, self-hosted font packages. Editorial headline proportions use Sora without introducing a third typeface.
+
+Deep backgrounds, thin translucent borders, subtle glass, soft silver illumination, controlled shadows and generous whitespace. Ribbons are abstract atmosphere, never memory relationships. Motion yields to reduced-motion settings. Native controls retain visible focus and meaningful labels. Input survives errors; unsupported capture modes show an honest unavailable state.
+
+## Navigation and responsive behavior
+
+Home | Remember | Explore: centered desktop destinations, identity left, compact account/memory controls right. Mobile safe-area-aware bottom navigation and comfortable 44px controls. No permanent sidebar. Source detail is a transient dialog accessible from all three pages. Export and account controls stay secondary.
+
+## Page and interaction states
+
+**Home:** greeting without inventing the owner's name; central draft-backed capture; four understated capture actions; up to three real recent originals. Write opens multiline durable composer. Pending ambiguous writes retain immutable retry payload and key. Audio, image and files are unavailable until actual ingestion exists. No dashboard cards, scores or photography.
+
+**Remember:** calm node-free ready state with at most three clearly generic prompts unless grounded suggestions exist. Active question transitions to readable cited answer and follow-up input. Sources, timeline and related evidence are progressive/collapsible; no empty-state reserved panel. History is session-only, never advertised as durable. Existing recall API remains authoritative; context is explicit and bounded, never fabricated assistant memory. Revision changes invalidate source-bearing state. Explore handoff contains actual memory IDs.
+
+**Explore:** real React Three Fiber / Three.js scene with deterministic organic positions; fine connections only for persisted supported relationships. Color and proximity denote layout/grouping, not proof. Original captures without extraction remain originals with no invented semantic edges. Cluster counts describe the bounded projection, not unsupported global totals. Selection, focus, orbit, zoom, pan, recenter, search highlighting and accessible list are available. Focus stays within the same organic universe. Source detail shows original text before interpretations and review history. Suggestions remain labeled unconfirmed. Queries and GPU work are bounded; scene loads separately from capture.
+
+**Memory detail:** immutable source first, timestamp/provenance, progressively disclosed processing/interpretation history, user correction, deliberate deletion and export access. Preserve source-versus-inference distinction and existing optimistic concurrency/idempotent lifecycle controls.
+
+## Prohibited patterns
+
+No photos, permanent sidebar, generic AI dashboard, analytics-first Home, decorative nodes on Home/Remember, fabricated memories/edges/counts/answers, competing primary actions, exposed agent orchestration, unbounded graph queries, duplicate memory engine or database, automatic merge/deploy/publish, or unapproved design reinterpretation.
+
+## Visual acceptance
+
+Retain desktop/mobile Home, Remember ready/active, Explore universe/focused cluster, memory detail and mobile Explore screenshots. Compare layout, spacing, brand, typography, color, hierarchy and responsive interaction with the individual references. Functional tests alone cannot certify visual fidelity. Missing approved artwork/reference binaries is an explicit fidelity gate. Sparse real accounts must remain sparse even when the reference depicts a rich universe.
+
+## Integration decisions
+
+Reuse the established authenticated capture, recall, detail, review, correction, deletion and export contracts. Add only a read-only bounded graph projection over the existing PostgreSQL engine; no model invocation or new relationship inference. Preserve owner isolation, no-store responses, latest correction/source validation and deletion reconciliation. Retain the existing React/Vite and Cloudflare Worker boundaries. Provider quality, production auth/deployment, backup retention and physical-device performance remain separate external verification gates.

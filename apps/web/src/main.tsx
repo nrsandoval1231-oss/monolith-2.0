@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import type {
   Capture,
@@ -9,6 +16,10 @@ import type {
   ModelMode,
   RecallResponse,
 } from "@monolith/contracts";
+import { RememberPage } from "./RememberPage";
+const ExplorePage = lazy(() => import("./ExplorePage"));
+import { Brand } from "./Brand";
+import { Atmosphere } from "./Atmosphere";
 import { RecallPanel } from "./RecallPanel";
 import { SourceMemoryPanel } from "./SourceMemoryPanel";
 import { MemoryControls } from "./MemoryControls";
@@ -21,6 +32,12 @@ import {
   storeDraft,
   type Draft,
 } from "./draft";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/sora/400.css";
+import "@fontsource/sora/500.css";
+import "@fontsource/sora/600.css";
 import "@monolith/ui/tokens.css";
 import "./style.css";
 
@@ -110,13 +127,19 @@ function Modal({
   );
 }
 function App() {
+  const [focusIds, setFocusIds] = useState<string[]>([]);
+  const [initialQuestion, setInitialQuestion] = useState("");
+  const [page, setPage] = useState<"home" | "remember" | "explore">("home");
+  const [recent, setRecent] = useState<Capture[]>([]);
+  const [recentError, setRecentError] = useState("");
+  const [recentRevision, setRecentRevision] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [sessionError, setSessionError] = useState("");
   const [loadingSession, setLoadingSession] = useState(true);
   const [draft, setDraft] = useState<Draft>(newDraft);
   const [storageOk, setStorageOk] = useState(true);
   const [view, setView] = useState<
-    "write" | "see" | "speak" | "list" | "detail" | "recall" | null
+    "write" | "see" | "speak" | "file" | "list" | "detail" | "recall" | null
   >(null);
   const [saveError, setSaveError] = useState("");
   const [saveConflict, setSaveConflict] = useState(false);
@@ -288,6 +311,8 @@ function App() {
       clearDraft(session.id, submitted.idempotencyKey);
       setDraft(newDraft());
       setView(null);
+      setRecentRevision((n) => n + 1);
+      setIntelligenceRevision((n) => n + 1);
       setNotice("Thought saved. It’s here when you need it.");
     } catch (e) {
       if (e instanceof ApiError && e.status === 410) {
@@ -370,7 +395,7 @@ function App() {
     publish = false,
     refreshLocal = true,
   ) {
-    if (refreshLocal) setIntelligenceRevision((n) => n + 1);
+    setIntelligenceRevision((n) => n + 1);
     if (view === "recall") {
       ++readSequence.current;
       setRecallResult(null);
@@ -390,6 +415,10 @@ function App() {
     }
   }
   function receiveDeletion(receipt: DeletionReceipt) {
+    setRecent((current) =>
+      current.filter((item) => item.id !== receipt.captureId),
+    );
+    setRecentRevision((n) => n + 1);
     if (!session) return;
     setIntelligenceRevision((n) => n + 1);
     setRecallResult(null);
@@ -466,6 +495,33 @@ function App() {
     }
     return () => channel.close();
   }, [session, capture?.id, view, search, reading]);
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    void api<CaptureList>("/api/captures?q=")
+      .then((result) => {
+        if (active) {
+          setRecent(result.captures.slice(0, 3));
+          setRecentError("");
+        }
+      })
+      .catch(() => {
+        if (active) setRecentError("Recent memories could not be loaded.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [session, recentRevision]);
+  function navigate(next: "home" | "remember" | "explore") {
+    if (saving || lifecycleBusy) return;
+    if (
+      lifecycleDirty &&
+      !window.confirm("Discard this unsaved interpretation?")
+    )
+      return;
+    close();
+    setPage(next);
+  }
   async function exportMemories() {
     setExporting(true);
     setExportError("");
@@ -510,17 +566,37 @@ function App() {
     }).format(new Date(value));
   return (
     <div className="shell">
-      <header>
-        <a className="wordmark" href="/" aria-label="Monolith home">
-          <span className="monolith-mark" />
-          MONOLITH<span className="edition"> / 01</span>
+      <Atmosphere />
+      <header className="app-header" aria-hidden={!!view}>
+        <a
+          className="wordmark"
+          href="/"
+          aria-label="Monolith home"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate("home");
+          }}
+        >
+          <Brand />
         </a>
+        <nav className="desktop-nav" aria-label="Main navigation">
+          {(["home", "remember", "explore"] as const).map((item) => (
+            <button
+              key={item}
+              aria-current={page === item ? "page" : undefined}
+              onClick={() => navigate(item)}
+            >
+              {item[0].toUpperCase() + item.slice(1)}
+            </button>
+          ))}
+        </nav>
         <div className="header-actions">
           {session?.mode === "development" && (
             <span className="dev-label">Local development</span>
           )}
           <button
             className="saved-button"
+            aria-label="Saved thoughts"
             disabled={!session}
             onClick={() => void loadList("")}
           >
@@ -529,109 +605,254 @@ function App() {
           </button>
         </div>
       </header>
-      <main>
-        <section className="home" aria-labelledby="home-title">
-          <div className="intro">
-            <p className="eyebrow">A PLACE FOR WHAT STAYS WITH YOU</p>
-            <h1 id="home-title">
-              Nothing lost.
-              <br />
-              <span>Everything, yours.</span>
-            </h1>
-            <p className="subheading">
-              A thought. A moment. A little more of you.
-            </p>
-          </div>
-          {loadingSession ? (
-            <p className="session-message" role="status">
-              Opening your memory…
-            </p>
-          ) : !session ? (
-            <div className="session-message">
-              <p role="alert">{sessionError}</p>
-              <a href="/cdn-cgi/access/login">Sign in</a>
-              <button className="text-button" onClick={() => void signIn()}>
-                Try again
-              </button>
+      <main className={"app-main page-" + page} aria-hidden={!!view}>
+        {page === "home" && (
+          <section className="home" aria-labelledby="home-title">
+            <div className="hero-brand">
+              <Brand hero />
             </div>
-          ) : (
-            <>
-              <div className="capture-actions" aria-label="Capture a moment">
-                {(["see", "speak", "write"] as const).map((action) => (
-                  <button
-                    key={action}
-                    aria-label={action[0].toUpperCase() + action.slice(1)}
-                    onClick={() => {
-                      setNotice("");
-                      setView(action);
-                    }}
-                    className={"capture-action " + action}
-                  >
-                    <span className="capture-symbol">
-                      <Icon name={action} />
-                    </span>
-                    <span>{action[0].toUpperCase() + action.slice(1)}</span>
-                    <span className="action-caption">
-                      {action === "see"
-                        ? "Keep a glimpse"
-                        : action === "speak"
-                          ? "Let it out"
-                          : "Leave a thought"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <form
-                className="question-field"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (modelMode === "disabled") void loadList(question.trim());
-                  else void loadRecall(question.trim());
-                }}
-              >
-                <input
-                  aria-label="Ask Monolith"
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  maxLength={500}
-                  placeholder="What would you like to remember?"
-                />
-                <button
-                  aria-label={
-                    modelMode === "disabled"
-                      ? "Search your captures"
-                      : "Recall your memories"
-                  }
-                  title={
-                    modelMode === "disabled"
-                      ? "Search your captures"
-                      : "Recall your memories"
-                  }
-                >
-                  <Icon name="arrow" />
-                </button>
-              </form>
-              <p className="retrieval-hint">
-                {modelMode === "fixture"
-                  ? "Deterministic fixture mode"
-                  : modelMode === "remote"
-                    ? "Recall with source evidence. Interpretations stay yours to review."
-                    : "Search your saved words. Memory processing is not configured."}
+            <div className="intro">
+              <p className="greeting">
+                {new Date().getHours() < 12
+                  ? "Good morning."
+                  : new Date().getHours() < 18
+                    ? "Good afternoon."
+                    : "Good evening."}
               </p>
-            </>
-          )}
-          <p role="status" aria-live="polite" className="save-notice">
-            {notice}
-          </p>
-        </section>
+              <h1 id="home-title">WHAT’S ON YOUR MIND?</h1>
+            </div>
+            {loadingSession ? (
+              <p className="session-message" role="status">
+                Opening your memory…
+              </p>
+            ) : !session ? (
+              <div className="session-message">
+                <p role="alert">{sessionError}</p>
+                <a href="/cdn-cgi/access/login">Sign in</a>
+                <button className="text-button" onClick={() => void signIn()}>
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <>
+                <form
+                  className="home-composer"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void save();
+                  }}
+                >
+                  <label className="sr-only" htmlFor="home-thought">
+                    Capture a thought
+                  </label>
+                  <Icon name="write" />
+                  <input
+                    id="home-thought"
+                    placeholder="Capture a thought, decision, or experience…"
+                    value={draft.originalText}
+                    readOnly={saving || draft.pending}
+                    maxLength={10000}
+                    onChange={(event) =>
+                      updateDraft(editDraft(draft, event.target.value))
+                    }
+                  />
+                  <button
+                    className="home-save"
+                    aria-label="Save capture"
+                    disabled={saving || !draft.originalText.trim()}
+                  >
+                    <Icon name="arrow" />
+                  </button>
+                </form>
+                {!storageOk && view !== "write" && (
+                  <p role="alert" className="error">
+                    Browser draft storage is unavailable. Keep this page open
+                    until saved.
+                  </p>
+                )}
+                {saveError && view !== "write" && (
+                  <p role="alert" className="error">
+                    {saveError}{" "}
+                    <button
+                      className="text-button"
+                      onClick={() => setView("write")}
+                    >
+                      Review draft
+                    </button>
+                  </p>
+                )}
+                {draft.pending && (
+                  <p className="small-note">
+                    Retry to confirm this submission before editing.
+                  </p>
+                )}
+                <div className="capture-actions" aria-label="Capture a moment">
+                  {(
+                    [
+                      { label: "Speak", view: "speak", icon: "speak" },
+                      { label: "Write", view: "write", icon: "write" },
+                      { label: "Capture", view: "see", icon: "see" },
+                      { label: "Add File", view: "file", icon: "archive" },
+                    ] as const
+                  ).map((action) => (
+                    <button
+                      key={action.label}
+                      className={"capture-action capture-" + action.view}
+                      aria-label={action.label}
+                      onClick={() => {
+                        setNotice("");
+                        setView(action.view);
+                      }}
+                    >
+                      <Icon name={action.icon} />
+                      <span>{action.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <form
+                  className="question-field home-recall"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (modelMode === "disabled")
+                      void loadList(question.trim());
+                    else void loadRecall(question.trim());
+                  }}
+                >
+                  <input
+                    aria-label="Ask Monolith"
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    maxLength={500}
+                    placeholder="Ask something from your world…"
+                  />
+                  <button
+                    aria-label={
+                      modelMode === "disabled"
+                        ? "Search your captures"
+                        : "Recall your memories"
+                    }
+                  >
+                    <Icon name="arrow" />
+                  </button>
+                </form>
+                {modelMode === "fixture" && (
+                  <p className="retrieval-hint">Deterministic fixture mode</p>
+                )}
+                <section
+                  className="recent-section"
+                  aria-labelledby="recent-title"
+                >
+                  <div className="section-heading">
+                    <h2 id="recent-title">Recent Memories</h2>
+                    <button
+                      className="text-button"
+                      onClick={() => void loadList("")}
+                    >
+                      View all <span aria-hidden="true">↗</span>
+                    </button>
+                  </div>
+                  {recentError ? (
+                    <p className="small-note">
+                      {recentError}
+                      <button
+                        className="text-button"
+                        onClick={() => setRecentRevision((n) => n + 1)}
+                      >
+                        Try again
+                      </button>
+                    </p>
+                  ) : recent.length ? (
+                    <div className="recent-grid">
+                      {recent.map((item) => (
+                        <button
+                          className="recent-card"
+                          key={item.id}
+                          onClick={() => openCapture(item.id)}
+                        >
+                          <span className="recent-title">
+                            {item.originalText.split(/(?<=[.!?])\s|\n/)[0]}
+                          </span>
+                          <span className="recent-preview">
+                            {item.originalText
+                              .slice(
+                                item.originalText.split(/(?<=[.!?])\s|\n/)[0]
+                                  .length,
+                              )
+                              .trim()}
+                          </span>
+                          <time dateTime={item.capturedAt}>
+                            {date(item.capturedAt)}
+                          </time>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="recent-empty">
+                      Your world begins with a thought. Save something you'd
+                      like to return to.
+                    </p>
+                  )}
+                </section>
+              </>
+            )}
+          </section>
+        )}
+        {session && (
+          <div hidden={page !== "remember"}>
+            <RememberPage
+              revision={intelligenceRevision}
+              mode={modelMode}
+              onOpen={openCapture}
+              initialQuestion={initialQuestion}
+              onExplore={(ids: string[]) => {
+                setFocusIds(ids);
+                navigate("explore");
+              }}
+            />
+          </div>
+        )}
+        {session && page === "explore" && (
+          <Suspense fallback={<p role="status">Opening your connections…</p>}>
+            <ExplorePage
+              revision={intelligenceRevision}
+              focusIds={focusIds}
+              onOpen={openCapture}
+              onAsk={(value) => {
+                setInitialQuestion(value);
+                navigate("remember");
+              }}
+            />
+          </Suspense>
+        )}
+        <p role="status" aria-live="polite" className="save-notice">
+          {notice}
+        </p>
       </main>
-      <footer>
-        <span>YOUR LIFE, IN YOUR KEEPING.</span>
+      <footer aria-hidden={!!view}>
+        <span>YOUR WORLD. CONNECTED.</span>
         <span className="privacy-note">
           <i />
           Private by design
         </span>
       </footer>
+      <nav
+        className="mobile-nav"
+        aria-label="Mobile navigation"
+        aria-hidden={!!view}
+      >
+        {(["home", "remember", "explore"] as const).map((item) => (
+          <button
+            key={item}
+            aria-current={page === item ? "page" : undefined}
+            onClick={() => navigate(item)}
+          >
+            <span aria-hidden="true">
+              {item === "home" ? "⌂" : item === "remember" ? "◷" : "◎"}
+            </span>
+            {item[0].toUpperCase() + item.slice(1)}
+          </button>
+        ))}
+      </nav>
       {view && (
         <Modal
           title={
@@ -647,7 +868,9 @@ function App() {
                     ? "The original"
                     : view === "see"
                       ? "Keep a glimpse"
-                      : "Let it out"
+                      : view === "file"
+                        ? "Keep a file"
+                        : "Let it out"
           }
           close={close}
         >
@@ -739,13 +962,15 @@ function App() {
               )}
             </form>
           )}
-          {(view === "see" || view === "speak") && (
+          {(view === "see" || view === "speak" || view === "file") && (
             <div className="unavailable">
-              <Icon name={view} />
+              <Icon name={view === "file" ? "archive" : view} />
               <p>
                 {view === "see"
                   ? "Image capture is not available yet."
-                  : "Audio capture is not available yet."}
+                  : view === "file"
+                    ? "File capture is not available yet."
+                    : "Audio capture is not available yet."}
               </p>
               <p className="dialog-description">
                 For now, leave it in words. Your original text is saved exactly

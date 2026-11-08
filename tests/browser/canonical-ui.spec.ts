@@ -1,0 +1,241 @@
+import { test, expect } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
+const originals = [
+  "We originally planned Monolith as a productivity dashboard.",
+  "We changed direction. Monolith should focus on personal memory and continuity instead.",
+  "We decided to keep the interface simple and capture-first.",
+];
+const evidence = "tests/evidence/canonical-ui";
+async function destination(
+  page: import("@playwright/test").Page,
+  name: string,
+) {
+  const nav = page.getByRole("navigation", {
+    name: "Main navigation",
+    exact: true,
+  });
+  const mobile = page.getByRole("navigation", {
+    name: "Mobile navigation",
+    exact: true,
+  });
+  await ((await nav.isVisible()) ? nav : mobile)
+    .getByRole("button", { name, exact: true })
+    .click();
+}
+test("canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  const created: string[] = [];
+  const origin = "http://localhost:5273";
+  const metrics: Record<string, unknown> = {
+    project: info.project.name,
+    fixtureOnly: true,
+    browser:
+      "headless Chromium, software WebGL, emulated mobile where applicable",
+  };
+  try {
+    // Explicit development-only synthetic corpus, persisted through the authenticated API.
+    for (const originalText of originals) {
+      const response = await page.request.post("/api/captures", {
+        headers: { Origin: origin },
+        data: {
+          originalText,
+          capturedAt: new Date().toISOString(),
+          idempotencyKey: crypto.randomUUID(),
+        },
+      });
+      expect(response.status()).toBe(201);
+      created.push((await response.json()).capture.id);
+    }
+    for (const id of created)
+      await expect
+        .poll(
+          async () => {
+            const response = await page.request.get(
+              `/api/captures/${id}/intelligence`,
+            );
+            return (await response.json()).jobs.some(
+              (j: { status: string }) => j.status === "completed",
+            );
+          },
+          { timeout: 30000 },
+        )
+        .toBe(true);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Recent Memories", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: `${evidence}/${info.project.name}-home.png`,
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Add File", exact: true }).click();
+    await expect(
+      page.getByText("File capture is not available yet."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await destination(page, "Remember");
+    await expect(
+      page.getByRole("heading", { name: /What would you like/ }),
+    ).toBeVisible();
+    await expect(page.locator(".remember-page canvas")).toHaveCount(0);
+    await page.screenshot({
+      path: `${evidence}/${info.project.name}-remember-ready.png`,
+      fullPage: true,
+    });
+    const question = page.locator(".remember-page input");
+    await question.fill("What did we decide Monolith should become, and why?");
+    const rememberStart = performance.now();
+    await page
+      .locator(".remember-page form")
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    await expect(
+      page.locator('.remember-page [data-testid="recall-answer"]'),
+    ).toContainText("personal memory");
+    metrics.recallRenderMs = Math.round(performance.now() - rememberStart);
+    await page.screenshot({
+      path: `${evidence}/${info.project.name}-remember-active.png`,
+      fullPage: true,
+    });
+    const followup = "What did we decide about the interface?";
+    await page
+      .getByLabel("Your follow-up question", { exact: true })
+      .fill(followup);
+    const followupRequest = page.waitForRequest(
+      (request) =>
+        request.url().endsWith("/api/recall") && request.method() === "POST",
+    );
+    await page
+      .getByRole("button", { name: "Submit follow-up question", exact: true })
+      .click();
+    const submittedContext = (await followupRequest).postDataJSON().question;
+    expect(submittedContext).toContain(
+      "What did we decide Monolith should become, and why?",
+    );
+    expect(submittedContext).toContain(followup);
+    expect(submittedContext.length).toBeLessThanOrEqual(500);
+    await expect(
+      page.locator('.remember-page [data-testid="recall-answer"]'),
+    ).toContainText("capture-first");
+    await page
+      .locator(".remember-page")
+      .getByRole("button", { name: "Inspect source 1", exact: true })
+      .click();
+    await expect(page.getByTestId("original-text")).toBeVisible();
+    await page.screenshot({
+      path: `${evidence}/${info.project.name}-memory-detail.png`,
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    const exploreStart = performance.now();
+    await destination(page, "Explore");
+    await expect(
+      page.getByRole("heading", { name: /The Living/ }),
+    ).toBeVisible();
+    await expect(page.locator(".explore-page canvas")).toBeVisible({
+      timeout: 20000,
+    });
+    await expect(page.getByRole("button", { name: /List view/ })).toBeVisible();
+    metrics.exploreRenderMs = Math.round(performance.now() - exploreStart);
+    metrics.webgl = await page
+      .locator(".explore-page canvas")
+      .evaluate((el: HTMLCanvasElement) => {
+        const gl = el.getContext("webgl2") ?? el.getContext("webgl");
+        return gl
+          ? {
+              version: gl.getParameter(gl.VERSION),
+              renderer: gl.getParameter(gl.RENDERER),
+              lost: gl.isContextLost(),
+            }
+          : null;
+      });
+    expect(metrics.webgl).not.toBeNull();
+    const projection = await (await page.request.get("/api/graph")).json();
+    expect(projection.nodes.length).toBeGreaterThan(0);
+    expect(projection.nodes.length).toBeLessThanOrEqual(120);
+    expect(projection.edges.length).toBeLessThanOrEqual(200);
+    for (const edge of projection.edges)
+      expect(edge.status).not.toBe("rejected");
+    metrics.projection = {
+      nodes: projection.nodes.length,
+      edges: projection.edges.length,
+    };
+    await page.screenshot({
+      path: `${evidence}/${info.project.name}-explore-universe.png`,
+      fullPage: true,
+    });
+    const cluster = page.locator(".explore-context nav button").first();
+    await cluster.click();
+    await expect(cluster).toHaveClass(/active/);
+    await page.screenshot({
+      path: `${evidence}/${info.project.name}-explore-focused.png`,
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: /Zoom in/i }).click();
+    await page.getByRole("button", { name: /Zoom out/i }).click();
+    await page.getByRole("button", { name: "Recenter constellation" }).click();
+    // Actual rAF responsiveness under the measured software-rendering environment.
+    metrics.frames = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const deltas: number[] = [];
+          let last = performance.now();
+          function next(t: number) {
+            deltas.push(t - last);
+            last = t;
+            if (deltas.length < 90) requestAnimationFrame(next);
+            else {
+              const sorted = [...deltas.slice(1)].sort((a, b) => a - b);
+              resolve({
+                samples: sorted.length,
+                medianMs: sorted[Math.floor(sorted.length * 0.5)],
+                p95Ms: sorted[Math.floor(sorted.length * 0.95)],
+                maxMs: Math.max(...sorted),
+              });
+            }
+          }
+          requestAnimationFrame(next);
+        }),
+    );
+    await page.getByRole("button", { name: /List view/ }).click();
+    await expect(
+      page.locator(".explore-access-list button").first(),
+    ).toBeVisible();
+    await page.locator(".explore-access-list button").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: /Open source memory/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /Open source memory/ }).click();
+    await expect(page.getByTestId("original-text")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Delete thought", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Delete permanently", exact: true })
+      .click();
+    await expect(page.getByTestId("original-text")).toHaveCount(0);
+    const after = await (await page.request.get("/api/graph")).json();
+    expect(after.nodes.length).toBeLessThan(projection.nodes.length);
+    await expect(page.locator(".explore-context blockquote")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    await writeFile(
+      `${evidence}/${info.project.name}-performance.json`,
+      JSON.stringify(metrics, null, 2),
+    );
+    for (const id of created)
+      await page.request.delete(`/api/captures/${id}`, {
+        headers: { Origin: origin },
+      });
+  }
+});

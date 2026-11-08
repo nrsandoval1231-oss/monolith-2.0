@@ -14,6 +14,8 @@ import {
   CorrectionConflictError,
 } from "@monolith/db/lifecycle";
 import { ExportRepository, ExportLimitError } from "@monolith/db/export";
+import { graphRoutes } from "./graph-routes";
+import { GraphRepository } from "@monolith/db/graph";
 import { memoryRoutes } from "./memory-routes";
 import type { IntelligenceServices } from "./intelligence";
 import { RecallRepository } from "@monolith/db/recall";
@@ -244,6 +246,15 @@ export function createApp(
         processing: null,
         recall: new RecallRepository(repository.pool, null),
       },
+    ),
+  );
+  app.route(
+    "/api",
+    graphRoutes(
+      new GraphRepository(
+        repository.pool,
+        intelligence?.model?.mode ?? "disabled",
+      ),
     ),
   );
   app.onError((err, c) => {

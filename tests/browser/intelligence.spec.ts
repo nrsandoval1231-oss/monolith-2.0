@@ -68,7 +68,7 @@ test("real persisted processing, evidence recall, owner review and deletion", as
       /not|missing|insufficient|recorded/i,
     );
     await page.screenshot({
-      path: `tests/evidence/intelligence/${info.project.name}-recall.png`,
+      path: `tests/evidence/canonical-ui/regression-${info.project.name}-recall.png`,
       fullPage: true,
     });
     await page
@@ -92,7 +92,7 @@ test("real persisted processing, evidence recall, owner review and deletion", as
     await expect(interpretation).toContainText("Reviewed by you");
     await interpretation.scrollIntoViewIfNeeded();
     await page.screenshot({
-      path: `tests/evidence/intelligence/${info.project.name}-evidence.png`,
+      path: `tests/evidence/canonical-ui/regression-${info.project.name}-evidence.png`,
       fullPage: true,
     });
     await page

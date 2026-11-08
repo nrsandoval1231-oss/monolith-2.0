@@ -43,6 +43,7 @@ npm run verify
 npx playwright install chromium
 npm run test:browser
 npm run test:browser:intelligence
+npm run test:browser:canonical
 npm run test:retrieval
 npm run test:intelligence:acceptance
 npm run format:check
@@ -75,9 +76,15 @@ resources are required by these commands. The Worker build is a dry run only.
 - PostgreSQL migrations including pgvector and initial artifact, processing and
   interpretation contracts, with owner-preserving foreign keys.
 
+The canonical UI adds Home capture, session-only Remember conversations and a bounded
+3D Explore projection with an accessible list. The standalone approved brand artwork
+is still an asset gate; reference fidelity is not certified. See
+[canonical UI](docs/MONOLITH_UI_CANONICAL.md) and
+[verification evidence](tests/evidence/canonical-ui/README.md).
+
 **Not implemented:** image/audio capture, R2 integration/cleanup, connected ingestion,
-proactive behavior, graph visualization or unconstrained conversational synthesis.
-See/Speak remain unavailable. Model extraction and semantic quality are verified
+proactive behavior or unconstrained conversational synthesis.
+Image, Speak and Add File remain unavailable. Model extraction and semantic quality are verified
 only with deterministic fixtures, not a live provider or a real personal-data pilot.
 Disabled mode performs no model calls. No automatic model interpretation is a
 verified user fact.

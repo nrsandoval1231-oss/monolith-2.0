@@ -1,0 +1,501 @@
+.remember-page {
+  font-family: Inter, sans-serif;
+  position: relative;
+  z-index: 1;
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: clamp(52px, 10vh, 125px) 36px 72px;
+  color: #eeedf2;
+  display: flex;
+  gap: clamp(38px, 6vw, 88px);
+  align-items: flex-start;
+}
+.remember-editorial {
+  min-width: 0;
+  flex: 1;
+}
+.remember-empty .remember-editorial {
+  max-width: 820px;
+  margin: 0 auto;
+}
+.remember-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #9b98ad;
+  font-weight: 500;
+  margin: 0 0 24px;
+}
+.remember-intro h1 {
+  font-family: Sora, sans-serif;
+  font-size: clamp(40px, 5.4vw, 68px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+  margin: 0 0 26px;
+  color: #f0edf4;
+}
+.remember-subtitle {
+  max-width: 550px;
+  font-size: 15px;
+  color: #a5a1b4;
+  line-height: 1.8;
+  margin: 0 0 42px;
+}
+.remember-input-shell {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 66px;
+  border: 1px solid #61566c66;
+  border-radius: 40px;
+  background: linear-gradient(110deg, #ffffff08, #b395e80b);
+  padding: 8px 10px 8px 24px;
+  box-shadow: 0 10px 45px #0002;
+}
+.remember-input-shell:focus-within {
+  border-color: #b9a6da99;
+  box-shadow: 0 0 0 3px #b9a6da13;
+}
+.remember-input-spark {
+  font-size: 26px;
+  color: #b2a3cc;
+}
+.remember-input-shell input {
+  width: 100%;
+  min-width: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  color: #eeedf2;
+  padding: 8px 0 !important;
+  box-shadow: none !important;
+  font-size: 14px;
+}
+.remember-input-shell input::placeholder {
+  color: #aaa3b8;
+}
+.remember-input-shell button {
+  flex-shrink: 0;
+  border: 1px solid #b5a3d33b;
+  background: #c6b1e51a;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+  color: #e2d9ee;
+  cursor: pointer;
+}
+.remember-input-shell button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.remember-capability {
+  font-size: 11px;
+  color: #938b9f;
+  line-height: 1.6;
+  margin: 13px 20px 0;
+}
+.remember-prompts {
+  margin: 48px 0 0;
+}
+.remember-prompts .remember-eyebrow {
+  font-size: 9px;
+  margin-bottom: 15px;
+}
+.remember-prompts > div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.remember-prompts button {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 12px 15px;
+  border-radius: 8px;
+  border: 1px solid #aaa0ba22;
+  background: #ffffff03;
+  color: #aaa5b7;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.remember-prompts button:hover {
+  border-color: #aa94ca66;
+  color: #eee;
+}
+.remember-active {
+  padding-top: 52px;
+}
+.remember-active .remember-intro h1 {
+  font-size: 29px;
+  margin-bottom: 45px;
+  color: #c5bdcf;
+}
+.remember-active .remember-intro > .remember-eyebrow {
+  font-size: 9px;
+  margin-bottom: 13px;
+}
+.remember-conversation h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-family: Sora, sans-serif;
+  font-weight: 400;
+  line-height: 1.35;
+  margin: 0 0 32px;
+  letter-spacing: -0.02em;
+}
+.remember-conversation .remember-eyebrow {
+  margin-bottom: 15px;
+}
+.remember-conversation .recall-answer {
+  font-size: 16px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  color: #dbd6e3;
+}
+.remember-conversation .basic-label {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  color: #a79ab8;
+}
+.remember-conversation .small-note {
+  color: #a79db4;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.remember-conversation .recall-evidence {
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.remember-conversation .recall-evidence li {
+  padding: 15px 0;
+  border-bottom: 1px solid #ffffff0d;
+}
+.remember-conversation blockquote {
+  margin: 12px 0;
+  color: #c0b8cd;
+}
+.remember-conversation .uncertainty-note {
+  font-size: 13px;
+  color: #b8afc3;
+  line-height: 1.8;
+  margin: 25px 0;
+}
+.remember-conversation .uncertainty-note h3 {
+  font-size: 12px;
+  font-weight: 500;
+}
+.remember-active .remember-question-form {
+  margin-top: 38px;
+}
+.remember-context-choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a59bb3;
+  font-size: 11px;
+  margin: 16px 15px;
+}
+.remember-context-choice input {
+  width: 14px;
+  height: 14px;
+  accent-color: #baa0df;
+}
+.remember-session {
+  margin: 46px 0 0;
+  max-width: 650px;
+}
+.remember-session .remember-eyebrow {
+  margin-bottom: 12px;
+}
+.remember-session button {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid #ffffff0c;
+  text-align: left;
+  background: none;
+  color: #a29bad;
+  font-size: 12px;
+  cursor: pointer;
+}
+.remember-session button[aria-current="true"] {
+  color: #e1d8ed;
+}
+.remember-context-panel {
+  width: 300px;
+  flex-shrink: 0;
+  margin-top: 116px;
+  border: 1px solid #ab94c420;
+  border-radius: 13px;
+  background: #14111b99;
+  overflow: hidden;
+}
+.remember-context-panel > summary {
+  padding: 19px 20px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #c8bcd8;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+}
+.remember-tabs {
+  display: flex;
+  border-top: 1px solid #ffffff08;
+  border-bottom: 1px solid #ffffff08;
+  padding: 0 13px;
+  gap: 10px;
+}
+.remember-tabs button {
+  border: 0;
+  background: none;
+  color: #94899f;
+  padding: 14px 4px;
+  font-size: 10px;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+.remember-tabs button[aria-selected="true"] {
+  color: #dfd1ee;
+  border-bottom-color: #c0a2df;
+}
+.remember-context-content {
+  max-height: 440px;
+  overflow: auto;
+  padding: 4px 19px;
+  font-size: 12px;
+  color: #b9aec7;
+  line-height: 1.7;
+}
+.remember-source {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 19px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #ffffff0c;
+  text-align: left;
+  color: #c8bed5;
+  font-size: 12px;
+  cursor: pointer;
+}
+.remember-source .remember-eyebrow {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+.remember-source > span:nth-child(2) {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.remember-muted {
+  font-size: 10px;
+  color: #94879f;
+}
+.remember-explore {
+  display: block;
+  margin: 18px auto;
+  padding: 10px 15px;
+  border: 1px solid #b29ac440;
+  border-radius: 6px;
+  background: #b29ac40c;
+  font-size: 11px;
+  color: #c3afd6;
+  cursor: pointer;
+}
+.remember-related {
+  border-bottom: 1px solid #ffffff0c;
+  padding: 8px 0;
+}
+.remember-query {
+  font-size: 11px;
+  color: #9e91ad;
+  line-height: 1.7;
+  margin-top: 25px;
+  white-space: pre-wrap;
+}
+.remember-query summary {
+  cursor: pointer;
+}
+.remember-loading {
+  color: #b7a4cd;
+  font-size: 14px;
+  min-height: 150px;
+}
+.remember-error {
+  font-size: 13px;
+  color: #edb4c5;
+  line-height: 1.7;
+}
+.remember-page button:focus-visible,
+.remember-page summary:focus-visible {
+  outline: 2px solid #c4a5e6;
+  outline-offset: 4px;
+}
+@media (max-width: 1000px) {
+  .remember-page {
+    gap: 30px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .remember-context-panel {
+    width: 250px;
+  }
+  .remember-prompts > div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 760px) {
+  .remember-page {
+    display: block;
+    padding: 55px 20px;
+  }
+  .remember-intro h1 {
+    font-size: 44px;
+  }
+  .remember-subtitle {
+    font-size: 14px;
+  }
+  .remember-input-shell {
+    min-height: 60px;
+    padding-left: 18px;
+  }
+  .remember-prompts {
+    margin-top: 35px;
+  }
+  .remember-prompts button {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .remember-prompts > div {
+    align-items: stretch;
+  }
+  .remember-active {
+    padding-top: 28px;
+  }
+  .remember-active .remember-intro h1 {
+    font-size: 25px;
+    margin-bottom: 32px;
+  }
+  .remember-context-panel {
+    width: 100%;
+    margin-top: 35px;
+  }
+  .remember-context-content {
+    max-height: 340px;
+  }
+  .remember-session {
+    margin-top: 34px;
+  }
+  .remember-capability {
+    margin-left: 8px;
+    margin-right: 8px;
+  }
+  .remember-conversation .recall-answer {
+    font-size: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .remember-context-panel[open] {
+    position: fixed;
+    z-index: 30;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 65dvh;
+    overflow: auto;
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+    background: #17131f;
+    box-shadow: 0 -20px 80px #0008;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+/* Ready state: one quiet, centered invitation. */
+.remember-empty {
+  padding-top: 70px;
+}
+.remember-empty .remember-editorial {
+  width: 100%;
+  max-width: 760px;
+  text-align: center;
+}
+.remember-empty .remember-intro > .remember-eyebrow {
+  margin-bottom: 24px;
+  letter-spacing: 0.24em;
+}
+.remember-empty .remember-intro h1 {
+  font-size: clamp(38px, 4.2vw, 54px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  margin-bottom: 18px;
+}
+.remember-empty .remember-subtitle {
+  margin: 0 auto 34px;
+  max-width: 550px;
+}
+.remember-empty .remember-question-form {
+  max-width: 670px;
+  margin: 0 auto;
+}
+.remember-empty .remember-input-shell {
+  min-height: 76px;
+  padding-left: 26px;
+  padding-right: 15px;
+  border-color: #cdc5d778;
+  background: linear-gradient(115deg, #f3edf90c, #c6b7dc09);
+  box-shadow:
+    inset 0 1px 0 #f9f4ff20,
+    0 8px 40px #0002;
+}
+.remember-empty .remember-prompts {
+  margin-top: 36px;
+}
+.remember-empty .remember-prompts > div {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.remember-empty .remember-prompts button {
+  width: auto;
+  border-radius: 40px;
+  padding: 11px 14px;
+  gap: 12px;
+  font-size: 10px;
+  background: #ffffff03;
+}
+.remember-empty .remember-session {
+  margin: 50px auto 0;
+  text-align: left;
+}
+@media (max-width: 760px) {
+  .remember-empty {
+    padding-top: 54px;
+  }
+  .remember-empty .remember-intro h1 {
+    font-size: clamp(34px, 8.5vw, 44px);
+  }
+  .remember-empty .remember-input-shell {
+    min-height: 68px;
+    padding-left: 19px;
+    padding-right: 11px;
+  }
+  .remember-empty .remember-prompts > div {
+    flex-direction: row;
+  }
+  .remember-empty .remember-prompts button {
+    width: auto;
+  }
+}

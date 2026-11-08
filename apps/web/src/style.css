@@ -824,3 +824,685 @@ textarea::placeholder {
 .intelligence-disclosure {
   margin: 12px 0;
 }
+/* Canonical capture-first shell. The metallic brand asset remains an integration dependency. */
+h1,
+h2,
+h3,
+.brand-name {
+  font-family: Sora, Inter, sans-serif;
+}
+.shell {
+  position: relative;
+  isolation: isolate;
+  background: #050607;
+  overflow-x: clip;
+}
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%, #1f232835, transparent 58%);
+}
+.atmosphere svg {
+  width: 100%;
+  height: 100%;
+  min-height: 900px;
+  opacity: 0.5;
+}
+.app-header {
+  padding: 28px 44px;
+  border-bottom: 1px solid #ffffff06;
+  position: relative;
+  min-height: 99px;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  white-space: nowrap;
+}
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  color: #e5e7eb;
+}
+.brand-name span {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #8a8f98;
+}
+.brand-tagline {
+  font-size: 6px;
+  letter-spacing: 2.6px;
+  color: #8a8f98;
+}
+.desktop-nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 30px;
+}
+.desktop-nav button {
+  background: none;
+  min-height: 44px;
+  padding: 12px 3px;
+  font-size: 12px;
+  color: #8a8f98;
+  border-bottom: 1px solid transparent;
+}
+.desktop-nav button[aria-current] {
+  color: #e5e7eb;
+  border-color: #e5e7eb;
+}
+.header-actions {
+  gap: 12px;
+}
+.saved-button {
+  font-size: 11px;
+}
+.dev-label {
+  font-size: 8px;
+}
+.app-main {
+  display: block;
+  padding: 40px 36px 30px;
+  flex: 1;
+}
+.home {
+  max-width: 980px;
+  margin: auto;
+}
+.hero-brand {
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-hero {
+  gap: 14px;
+}
+.brand-hero .brand-name {
+  font-size: 27px;
+  letter-spacing: 8px;
+}
+.brand-hero .brand-name span {
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.brand-hero .brand-tagline {
+  font-size: 8px;
+  letter-spacing: 4.4px;
+}
+.greeting {
+  font-size: 13px;
+  color: #8a8f98;
+  margin: 22px 0 13px;
+}
+h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 400;
+  letter-spacing: -1.2px;
+  line-height: 1.3;
+}
+.subheading {
+  font-size: 12px;
+  margin: 15px 0 0;
+  color: #8a8f98;
+}
+.home-composer {
+  margin: 34px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(650px, 100%);
+  min-height: 76px;
+  padding: 15px 18px 15px 25px;
+  border: 1px solid #3a4048;
+  border-radius: 15px;
+  background: linear-gradient(120deg, #1f232878, #121418aa);
+  box-shadow:
+    0 12px 45px #0004,
+    inset 0 1px #ffffff06;
+}
+.home-composer:focus-within {
+  border-color: #8a8f98;
+}
+.home-composer input {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  color: #e5e7eb;
+  font-size: 14px;
+  outline: none;
+}
+.home-composer input::placeholder {
+  color: #8a8f98;
+}
+.home-save {
+  background: #e5e7eb;
+  color: #121418;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.home-save svg {
+  width: 19px;
+  height: 19px;
+}
+.capture-actions {
+  gap: 12px;
+  margin: 20px 0 28px;
+}
+.capture-action {
+  flex: none;
+  min-width: 106px;
+  min-height: 43px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #1f2328;
+  background: #12141888;
+  border-radius: 9px;
+  font-size: 11px;
+  padding: 10px 14px;
+  color: #b7bbc2;
+}
+.capture-action svg {
+  width: 17px;
+  height: 17px;
+}
+.capture-action:hover {
+  background: #1f2328;
+  border-color: #3a4048;
+}
+.home-recall {
+  max-width: 420px;
+  background: transparent;
+  border-color: #1f2328;
+  border-radius: 11px;
+  padding: 3px 5px 3px 15px;
+  opacity: 0.85;
+}
+.home-recall input {
+  font-size: 11px;
+}
+.home-recall button {
+  background: none;
+  color: #8a8f98;
+  width: 30px;
+  height: 30px;
+}
+.retrieval-hint {
+  font-size: 9px;
+  line-height: 1.6;
+  color: #8a8f98;
+}
+.recent-section {
+  margin: 53px auto 0;
+  max-width: 900px;
+  text-align: left;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.section-heading h2 {
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.section-heading .text-button {
+  font-size: 10px;
+  text-decoration: none;
+  color: #8a8f98;
+  padding-right: 0;
+}
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.recent-card {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  min-height: 162px;
+  gap: 17px;
+  padding: 20px;
+  background: linear-gradient(135deg, #1f232870, #12141899);
+  border: 1px solid #1f2328;
+  border-radius: 12px;
+}
+.recent-card:hover {
+  border-color: #3a4048;
+}
+.recent-kind {
+  font-size: 8px;
+  letter-spacing: 1.3px;
+  color: #8a8f98;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.recent-kind svg {
+  width: 13px;
+  height: 13px;
+}
+.recent-preview {
+  font-size: 12px;
+  line-height: 1.7;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.recent-card time {
+  font-size: 9px;
+  color: #8a8f98;
+  margin-top: auto;
+}
+.recent-empty {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #8a8f98;
+  border-top: 1px solid #1f2328;
+  padding: 22px 0;
+}
+.save-notice {
+  text-align: center;
+  min-height: 18px;
+}
+.privacy-note i {
+  background: #8a8f98;
+}
+.primary-button {
+  background: #e5e7eb;
+  color: #121418;
+}
+.primary-button:hover {
+  background: #fff;
+}
+footer {
+  padding: 23px 44px 27px;
+  font-size: 8px;
+  color: #8a8f98;
+}
+.mobile-nav {
+  display: none;
+}
+@media (max-width: 850px) {
+  .app-header {
+    padding: 23px 24px;
+  }
+  .desktop-nav {
+    gap: 18px;
+  }
+  .dev-label {
+    display: none;
+  }
+  .brand-name {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+  .brand-tagline {
+    font-size: 5px;
+    letter-spacing: 1.6px;
+  }
+  .saved-button span {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .app-header {
+    min-height: 83px;
+    padding: 22px;
+  }
+  .desktop-nav {
+    display: none;
+  }
+  .saved-button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .app-main {
+    padding: 22px 22px 25px;
+  }
+  .hero-brand {
+    height: 125px;
+  }
+  .brand-hero .brand-name {
+    font-size: 23px;
+    letter-spacing: 5px;
+  }
+  .brand-hero .brand-tagline {
+    font-size: 7px;
+    letter-spacing: 3px;
+  }
+  .greeting {
+    margin-top: 14px;
+  }
+  h1 {
+    font-size: 27px;
+    letter-spacing: -1px;
+  }
+  .subheading {
+    font-size: 11px;
+    margin-top: 12px;
+    max-width: none;
+  }
+  .home-composer {
+    margin-top: 29px;
+    padding: 14px 13px 14px 17px;
+    min-height: 70px;
+  }
+  .home-composer input {
+    font-size: 12px;
+  }
+  .capture-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin: 16px 0 26px;
+  }
+  .capture-action {
+    min-width: 0;
+    min-height: 65px;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 9px;
+    padding: 10px 4px;
+  }
+  .home-recall {
+    margin-top: 4px;
+  }
+  .recent-section {
+    margin-top: 36px;
+  }
+  .recent-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .recent-card {
+    min-height: 126px;
+    padding: 17px;
+    gap: 12px;
+  }
+  .recent-preview {
+    -webkit-line-clamp: 2;
+  }
+  .recent-card time {
+    font-size: 9px;
+  }
+  .section-heading h2 {
+    font-size: 12px;
+  }
+  footer {
+    padding: 20px 22px 102px;
+    font-size: 7px;
+  }
+  .mobile-nav {
+    position: fixed;
+    z-index: 10;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 10px 20px max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-around;
+    background: #0b0d10f5;
+    border-top: 1px solid #1f2328;
+    backdrop-filter: blur(16px);
+  }
+  .mobile-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 70px;
+    min-height: 44px;
+    background: none;
+    color: #8a8f98;
+    font-size: 9px;
+  }
+  .mobile-nav button span {
+    font-size: 23px;
+    line-height: 1;
+  }
+  .mobile-nav button[aria-current] {
+    color: #e5e7eb;
+  }
+}
+@media (max-width: 650px) {
+  .capture-actions {
+    grid-template-columns: 1fr 1.3fr 1fr;
+    align-items: center;
+    gap: 12px;
+    max-width: 330px;
+    margin: 24px auto 20px;
+  }
+  .capture-see {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .capture-speak {
+    grid-column: 2;
+    grid-row: 1;
+    width: 92px;
+    height: 92px;
+    justify-self: center;
+    border-radius: 50%;
+    border-color: #8a8f9855;
+    background: radial-gradient(circle at 35% 20%, #3a4048, #121418);
+    box-shadow:
+      inset 0 1px 1px #e5e7eb22,
+      0 0 35px #8a8f9810;
+    gap: 10px;
+  }
+  .capture-speak svg {
+    width: 28px;
+    height: 28px;
+  }
+  .capture-write {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .capture-file {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    flex-direction: row;
+    min-height: 44px;
+    padding: 8px 16px;
+    background: transparent;
+    border-color: transparent;
+    font-size: 10px;
+  }
+}
+@media (min-width: 651px) {
+  .app-header {
+    min-height: 64px;
+    padding: 14px 32px;
+  }
+  .app-main {
+    padding: 15px 32px 10px;
+  }
+  .hero-brand {
+    height: 95px;
+  }
+  .home .greeting {
+    font-family: Sora, Inter, sans-serif;
+    font-size: 30px;
+    letter-spacing: -1px;
+    color: #e5e7eb;
+    margin: 7px 0 15px;
+  }
+  .home h1 {
+    font-family: Inter, sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 3px;
+    color: #8a8f98;
+  }
+  .home-composer {
+    margin-top: 24px;
+    width: min(660px, 100%);
+    min-height: 66px;
+    border-radius: 44px;
+    padding: 13px 16px 13px 24px;
+    border-color: #8a8f9866;
+    background: linear-gradient(180deg, #3a404844, #121418aa);
+    box-shadow:
+      inset 0 1px 1px #e5e7eb44,
+      0 0 35px #8a8f980d,
+      0 14px 38px #0008;
+  }
+  .home-composer > svg {
+    width: 20px;
+    height: 20px;
+    color: #8a8f98;
+  }
+  .capture-actions {
+    margin: 19px 0 12px;
+    gap: 13px;
+  }
+  .capture-action {
+    width: 104px;
+    min-height: 70px;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 10px;
+    border-radius: 11px;
+    background: linear-gradient(160deg, #1f2328aa, #121418cc);
+  }
+  .capture-action svg {
+    width: 21px;
+    height: 21px;
+  }
+  .home-recall {
+    max-width: 340px;
+    min-height: 31px;
+    padding: 0 4px 0 12px;
+    border-color: transparent;
+  }
+  .home-recall input {
+    padding: 5px 0;
+    font-size: 10px;
+  }
+  .home-recall button {
+    height: 27px;
+    width: 27px;
+  }
+  .recent-section {
+    margin-top: 23px;
+    max-width: 900px;
+  }
+  .section-heading {
+    margin-bottom: 7px;
+  }
+  .recent-card {
+    min-height: 110px;
+    padding: 15px 17px;
+    gap: 7px;
+  }
+  .recent-title {
+    font-size: 12px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .recent-preview {
+    font-size: 10px;
+    line-height: 1.5;
+    -webkit-line-clamp: 1;
+  }
+  .recent-card time {
+    font-size: 8px;
+  }
+  .recent-empty {
+    margin: 0;
+    padding: 16px 0;
+  }
+  .save-notice:empty {
+    display: none;
+  }
+  footer {
+    padding: 12px 32px 18px;
+  }
+  .atmosphere svg {
+    min-height: 720px;
+    opacity: 0.8;
+  }
+}
+@media (max-width: 650px) {
+  .home .greeting {
+    font-family: Sora, Inter, sans-serif;
+    font-size: 25px;
+    color: #e5e7eb;
+    margin: 5px 0 16px;
+    letter-spacing: -0.7px;
+  }
+  .home h1 {
+    font-family: Inter, sans-serif;
+    font-size: 10px;
+    color: #8a8f98;
+    letter-spacing: 2.7px;
+  }
+  .home-composer > svg {
+    width: 17px;
+    height: 17px;
+    color: #8a8f98;
+  }
+  .home-composer {
+    border-radius: 35px;
+    gap: 8px;
+  }
+  .home-composer input {
+    font-size: 11px;
+  }
+  .recent-title {
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .recent-preview:empty {
+    display: none;
+  }
+}
+.app-main.page-explore {
+  padding: 0;
+}
+/* Sheer ambient light stays beneath the capture surface. */
+.atmosphere svg {
+  opacity: 0.21;
+  filter: blur(0.7px);
+}
+.recent-card time {
+  font-size: 11px;
+}
+@media (min-width: 651px) {
+  .atmosphere svg {
+    opacity: 0.21;
+  }
+  .recent-card time {
+    font-size: 11px;
+  }
+}

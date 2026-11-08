@@ -1,0 +1,172 @@
+import type { Pool } from "pg";
+import type {
+  Capture,
+  GraphResponse,
+  GraphCluster,
+  MemoryKind,
+  ModelMode,
+  MemoryEvidence,
+} from "@monolith/contracts";
+import { eligibleSql, evidence, sourceFields, sourceJoin } from "./recall";
+export const graphKinds = [
+  "fact",
+  "preference",
+  "person",
+  "project",
+  "decision",
+  "goal",
+  "commitment",
+  "event",
+  "relationship",
+] as const;
+const labels: Record<MemoryKind, string> = {
+  fact: "Facts",
+  preference: "Preferences",
+  person: "People",
+  project: "Projects",
+  decision: "Decisions",
+  goal: "Goals",
+  commitment: "Commitments",
+  event: "Events",
+  relationship: "Relationships",
+};
+/** Read-only bounded projection: positions/grouping never create relationship evidence. */
+export class GraphRepository {
+  constructor(
+    private readonly pool: Pool,
+    private readonly mode: ModelMode = "disabled",
+  ) {}
+  async projection(
+    owner: string,
+    options: { cluster?: MemoryKind | "captures"; focus?: string } = {},
+  ): Promise<GraphResponse | null> {
+    const client = await this.pool.connect();
+    const nodeLimit = 120,
+      edgeLimit = 200;
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      await client.query("SET LOCAL statement_timeout='5000ms'");
+      const load = async (extra: string, params: unknown[]) =>
+        (
+          await client.query(
+            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} ${extra} ORDER BY c.captured_at DESC,m.id LIMIT 121`,
+            [owner, ...params],
+          )
+        ).rows;
+      let rows: any[] = [];
+      if (options.focus) {
+        const focusRows = await load("AND m.id=$2", [options.focus]);
+        const focus = focusRows[0] ? await evidence(focusRows[0]) : null;
+        if (!focus || focus.reviewState === "rejected") {
+          await client.query("COMMIT");
+          return null;
+        }
+        rows = await load(
+          `AND (m.id=$2 OR m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=$2 AND status<>'rejected' UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=$2 AND status<>'rejected'))`,
+          [options.focus],
+        );
+        // Keep the requested source in the bounded neighborhood even when oldest.
+        rows = [focusRows[0], ...rows.filter((r) => r.id !== options.focus)];
+      } else if (options.cluster !== "captures") {
+        rows = await load(
+          options.cluster ? "AND m.memory_type=$2" : "",
+          options.cluster ? [options.cluster] : [],
+        );
+      }
+      const valid: MemoryEvidence[] = [];
+      for (const row of rows) {
+        const item = await evidence(row);
+        if (item && item.reviewState !== "rejected") valid.push(item);
+      }
+      let truncated = rows.length > nodeLimit;
+      const selected = valid.slice(0, nodeLimit);
+      const byId = new Map(selected.map((m) => [m.id, m]));
+      const relationRows = selected.length
+        ? (
+            await client.query(
+              "SELECT * FROM memory_relationships WHERE owner_id=$1 AND status<>'rejected' AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) ORDER BY created_at,id LIMIT 201",
+              [owner, [...byId.keys()]],
+            )
+          ).rows
+        : [];
+      truncated ||= relationRows.length > edgeLimit;
+      const edges = relationRows.slice(0, edgeLimit).map((r) => ({
+        id: r.id,
+        fromMemoryId: r.from_memory_id,
+        toMemoryId: r.to_memory_id,
+        type: r.type,
+        rationale: r.rationale,
+        confidence: Number(r.confidence),
+        status: r.status,
+        evidence: [byId.get(r.from_memory_id)!, byId.get(r.to_memory_id)!].map(
+          (m) => ({
+            memoryId: m.id,
+            captureId: m.captureId,
+            quote: m.quote,
+          }),
+        ),
+      }));
+      const clusters: GraphCluster[] = graphKinds.flatMap((kind) => {
+        const members = selected.filter((m) => m.kind === kind);
+        return members.length
+          ? [
+              {
+                id: kind,
+                label: labels[kind],
+                memoryIds: members.map((m) => m.id),
+                captureCount: new Set(members.map((m) => m.captureId)).size,
+              },
+            ]
+          : [];
+      });
+      let captures: Capture[] = [];
+      if (
+        !selected.length &&
+        !options.focus &&
+        (!options.cluster || options.cluster === "captures")
+      ) {
+        const originals = (
+          await client.query(
+            "SELECT id,original_text,captured_at,created_at,state FROM captures WHERE owner_id=$1 AND type='text' ORDER BY captured_at DESC,id LIMIT 31",
+            [owner],
+          )
+        ).rows;
+        truncated ||= originals.length > 30;
+        captures = originals.slice(0, 30).map((r) => ({
+          id: r.id,
+          type: "text",
+          originalText: r.original_text,
+          capturedAt: new Date(r.captured_at).toISOString(),
+          createdAt: new Date(r.created_at).toISOString(),
+          source: "web",
+          state: r.state,
+        }));
+        if (captures.length)
+          clusters.push({
+            id: "captures",
+            label: "Originals",
+            memoryIds: [],
+            captureCount: captures.length,
+          });
+      }
+      await client.query("COMMIT");
+      return {
+        mode: this.mode,
+        clusters,
+        nodes: selected.map((m) => ({
+          id: m.id,
+          clusterId: m.kind,
+          evidence: m,
+        })),
+        edges,
+        captures,
+        bounds: { nodeLimit, edgeLimit, truncated },
+      };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
