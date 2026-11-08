@@ -1,0 +1,167 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function destination(page: Page, name: string) {
+  const desktop = page.getByRole("navigation", {
+    name: "Main navigation",
+    exact: true,
+  });
+  const nav = (await desktop.isVisible())
+    ? desktop
+    : page.getByRole("navigation", { name: "Mobile navigation", exact: true });
+  await nav.getByRole("button", { name, exact: true }).click();
+}
+
+test("fixture handoff recovers after authenticated source deletion and remount", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  expect((await (await page.request.get("/api/session")).json()).id).toBe(
+    "intelligence-fixture",
+  );
+  const ids: string[] = [];
+  try {
+    // Synthetic persisted fixtures establish lifecycle behavior, not live answer quality.
+    for (const originalText of [
+      "We changed direction. Monolith should focus on personal memory and continuity instead.",
+      "We decided to keep the interface simple and capture-first.",
+    ]) {
+      const response = await page.request.post("/api/captures", {
+        headers: { Origin: "http://localhost:5273" },
+        data: {
+          originalText,
+          capturedAt: new Date().toISOString(),
+          idempotencyKey: crypto.randomUUID(),
+        },
+      });
+      expect(response.status()).toBe(201);
+      ids.push((await response.json()).capture.id);
+    }
+    for (const id of ids)
+      await expect
+        .poll(
+          async () => {
+            const data = await (
+              await page.request.get(`/api/captures/${id}/intelligence`)
+            ).json();
+            return data.jobs.some(
+              (job: { status: string }) => job.status === "completed",
+            );
+          },
+          { timeout: 30000 },
+        )
+        .toBe(true);
+    await destination(page, "Remember");
+    await page
+      .locator(".remember-page input")
+      .fill("What did we decide Monolith should become, and why?");
+    await page
+      .locator(".remember-page form")
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    await expect(page.getByTestId("recall-answer")).toBeVisible();
+    const handoff = page.getByRole("button", {
+      name: /Explore these memories/,
+    });
+    if (!(await handoff.isVisible()))
+      await page.locator(".remember-context-panel summary").first().click();
+    const graphRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/graph")
+        graphRequests.push(request.url());
+    });
+    const focusedResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/graph" &&
+        /(?:ids|focus)=/.test(response.url()) &&
+        response.status() === 200,
+    );
+    await handoff.click();
+    const focused = await (await focusedResponse).json();
+    const initialGraphRequests = [...graphRequests];
+    const target = focused.nodes.find(
+      (node: { evidence: { captureId: string } }) =>
+        ids.includes(node.evidence.captureId),
+    );
+    expect(target).toBeTruthy();
+    await page.getByRole("button", { name: /List view/ }).click();
+    await page
+      .locator(".explore-access-list button")
+      .filter({ hasText: target.evidence.text })
+      .first()
+      .click();
+    await page.getByRole("button", { name: /Open source memory/ }).click();
+    const deletedText = await page.getByTestId("original-text").textContent();
+    await page
+      .getByRole("button", { name: "Delete thought", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Delete permanently", exact: true })
+      .click();
+    await expect(page.getByTestId("original-text")).toHaveCount(0);
+    await expect(
+      page.getByText(
+        "Some focused memories are no longer available. Showing your current world.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator(".explore-page [role=alert]")).toHaveCount(0);
+    await expect(page.locator(".explore-page")).not.toContainText(deletedText!);
+    const current = await (await page.request.get("/api/graph")).json();
+    expect(
+      current.nodes.some(
+        (node: { evidence: { captureId: string } }) =>
+          node.evidence.captureId === target.evidence.captureId,
+      ),
+    ).toBe(false);
+    expect(
+      initialGraphRequests.every((url) => /(?:ids|focus)=/.test(url)),
+    ).toBe(true);
+    await destination(page, "Home");
+    // Fixture-tested transient failure of the fallback overview must remain retryable.
+    let failOverview = true;
+    await page.route("**/api/graph*", async (route) => {
+      const url = new URL(route.request().url());
+      if (
+        failOverview &&
+        !url.searchParams.has("ids") &&
+        !url.searchParams.has("focus")
+      ) {
+        failOverview = false;
+        await route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: "{}",
+        });
+      } else await route.continue();
+    });
+    await destination(page, "Explore");
+    await expect(page.locator(".explore-page [role=alert]")).toContainText(
+      "Your world could not be loaded.",
+    );
+    await expect(page.locator(".explore-page")).not.toContainText(deletedText!);
+    const retriedOverview = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/graph" &&
+        !url.searchParams.has("ids") &&
+        !url.searchParams.has("focus") &&
+        response.status() === 200
+      );
+    });
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await retriedOverview;
+    await expect(
+      page.getByText(
+        "Some focused memories are no longer available. Showing your current world.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.locator(".explore-page [role=alert]")).toHaveCount(0);
+    await expect(page.locator(".explore-page")).not.toContainText(deletedText!);
+  } finally {
+    for (const id of ids)
+      await page.request.delete(`/api/captures/${id}`, {
+        headers: { Origin: "http://localhost:5273" },
+      });
+  }
+});

@@ -29,7 +29,9 @@
     "test:browser:intelligence": "playwright test --config=playwright.intelligence.config.ts",
     "test:intelligence:acceptance": "tsx tests/intelligence-acceptance.ts",
     "test:retrieval": "tsx tests/evaluate-retrieval.ts",
-    "test:browser:canonical": "playwright test --config=playwright.canonical.config.ts"
+    "test:browser:canonical": "playwright test --config=playwright.canonical.config.ts",
+    "test:browser:pilot": "playwright test --config=playwright.pilot.config.ts",
+    "test:pilot:acceptance": "tsx tests/private-pilot-acceptance.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

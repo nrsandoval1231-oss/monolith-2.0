@@ -971,7 +971,8 @@ h1 {
 .home-composer:focus-within {
   border-color: #8a8f98;
 }
-.home-composer input {
+.home-composer input,
+.home-composer textarea {
   min-width: 0;
   flex: 1;
   background: none;
@@ -980,7 +981,8 @@ h1 {
   font-size: 14px;
   outline: none;
 }
-.home-composer input::placeholder {
+.home-composer input::placeholder,
+.home-composer textarea::placeholder {
   color: #8a8f98;
 }
 .home-save {
@@ -1207,7 +1209,8 @@ footer {
     padding: 14px 13px 14px 17px;
     min-height: 70px;
   }
-  .home-composer input {
+  .home-composer input,
+  .home-composer textarea {
     font-size: 12px;
   }
   .capture-actions {
@@ -1471,7 +1474,8 @@ footer {
     border-radius: 35px;
     gap: 8px;
   }
-  .home-composer input {
+  .home-composer input,
+  .home-composer textarea {
     font-size: 11px;
   }
   .recent-title {
@@ -1505,4 +1509,14 @@ footer {
   .recent-card time {
     font-size: 11px;
   }
+}
+
+/* The central capture surface preserves multiline recovered drafts. */
+.home-composer textarea {
+  resize: none;
+  min-height: 0;
+  height: 1.5em;
+  padding: 0;
+  border-radius: 0;
+  line-height: 1.5;
 }

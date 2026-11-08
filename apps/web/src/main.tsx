@@ -129,10 +129,12 @@ function Modal({
 }
 function App() {
   const [focusIds, setFocusIds] = useState<string[]>([]);
+  const lifecycleSender = useRef(crypto.randomUUID());
   const [initialQuestion, setInitialQuestion] = useState("");
   const [page, setPage] = useState<"home" | "remember" | "explore">("home");
   const [recent, setRecent] = useState<Capture[]>([]);
   const [recentError, setRecentError] = useState("");
+  const [recentLoading, setRecentLoading] = useState(true);
   const [recentRevision, setRecentRevision] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [sessionError, setSessionError] = useState("");
@@ -150,6 +152,7 @@ function App() {
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
   const [recallResult, setRecallResult] = useState<RecallResponse | null>(null);
   const [intelligenceRevision, setIntelligenceRevision] = useState(0);
+  const [sourcePanelRevision, setSourcePanelRevision] = useState(0);
   const [search, setSearch] = useState("");
   const [list, setList] = useState<CaptureList>({
     captures: [],
@@ -379,17 +382,18 @@ function App() {
     }
   }
   function close() {
-    if (saving || lifecycleBusy) return;
+    if (saving || lifecycleBusy) return false;
     if (
       lifecycleDirty &&
       !window.confirm("Discard this unsaved interpretation?")
     )
-      return;
+      return false;
     ++readSequence.current;
     setView(null);
     setReadError("");
     if (location.hash)
       history.replaceState(null, "", location.pathname + location.search);
+    return true;
   }
   function sourceChanged(
     captureId: string,
@@ -397,6 +401,7 @@ function App() {
     refreshLocal = true,
   ) {
     setIntelligenceRevision((n) => n + 1);
+    if (refreshLocal) setSourcePanelRevision((n) => n + 1);
     if (view === "recall") {
       ++readSequence.current;
       setRecallResult(null);
@@ -408,7 +413,11 @@ function App() {
         const channel = new BroadcastChannel(
           "monolith:lifecycle:" + session.id,
         );
-        channel.postMessage({ type: "source_changed", captureId });
+        channel.postMessage({
+          type: "source_changed",
+          captureId,
+          sender: lifecycleSender.current,
+        });
         channel.close();
       } catch {
         /* Other clients refresh from the authoritative API. */
@@ -422,6 +431,7 @@ function App() {
     setRecentRevision((n) => n + 1);
     if (!session) return;
     setIntelligenceRevision((n) => n + 1);
+    setSourcePanelRevision((n) => n + 1);
     setRecallResult(null);
     clearDraft(session.id, receipt.submissionKey);
     setDraft((current) =>
@@ -476,6 +486,7 @@ function App() {
     try {
       channel = new BroadcastChannel("monolith:lifecycle:" + session.id);
       channel.onmessage = (e) => {
+        if (e.data?.sender === lifecycleSender.current) return;
         if (
           e.data?.type === "source_changed" &&
           typeof e.data.captureId === "string"
@@ -499,6 +510,7 @@ function App() {
   useEffect(() => {
     if (!session) return;
     let active = true;
+    setRecentLoading(true);
     void api<CaptureList>("/api/captures?q=")
       .then((result) => {
         if (active) {
@@ -508,19 +520,16 @@ function App() {
       })
       .catch(() => {
         if (active) setRecentError("Recent memories could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setRecentLoading(false);
       });
     return () => {
       active = false;
     };
   }, [session, recentRevision]);
   function navigate(next: "home" | "remember" | "explore") {
-    if (saving || lifecycleBusy) return;
-    if (
-      lifecycleDirty &&
-      !window.confirm("Discard this unsaved interpretation?")
-    )
-      return;
-    close();
+    if (!close()) return;
     setPage(next);
   }
   async function exportMemories() {
@@ -647,7 +656,8 @@ function App() {
                     Capture a thought
                   </label>
                   <Icon name="write" />
-                  <input
+                  <textarea
+                    rows={1}
                     id="home-thought"
                     placeholder="Capture a thought, decision, or experience…"
                     value={draft.originalText}
@@ -752,7 +762,11 @@ function App() {
                       View all <LinkArrow />
                     </button>
                   </div>
-                  {recentError ? (
+                  {recentLoading && recent.length === 0 ? (
+                    <p className="small-note" aria-live="polite">
+                      Loading recent memories…
+                    </p>
+                  ) : recentError ? (
                     <p className="small-note">
                       {recentError}
                       <button
@@ -1086,11 +1100,11 @@ function App() {
                 </div>
               </dl>
               <SourceMemoryPanel
-                key={capture.id + ":" + intelligenceRevision}
+                key={capture.id + ":" + sourcePanelRevision}
                 captureId={capture.id}
                 onChanged={() => sourceChanged(capture.id, true, false)}
                 mode={modelMode}
-                revision={intelligenceRevision}
+                revision={sourcePanelRevision}
               />
               <MemoryControls
                 key={capture.id}

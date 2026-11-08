@@ -280,13 +280,23 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     ).toBe(true);
     expect(errors).toEqual([]);
   } finally {
+    const cleanupFailures: string[] = [];
+    for (const id of created) {
+      try {
+        const response = await page.request.delete(`/api/captures/${id}`, {
+          headers: { Origin: origin },
+          timeout: 5000,
+        });
+        if (!response.ok() && response.status() !== 404)
+          cleanupFailures.push(id);
+      } catch {
+        cleanupFailures.push(id);
+      }
+    }
+    metrics.cleanupFailures = cleanupFailures;
     await writeFile(
       `${evidence}/${info.project.name}-performance.json`,
       JSON.stringify(metrics, null, 2),
     );
-    for (const id of created)
-      await page.request.delete(`/api/captures/${id}`, {
-        headers: { Origin: origin },
-      });
   }
 });

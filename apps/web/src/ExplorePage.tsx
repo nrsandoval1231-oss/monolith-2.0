@@ -49,15 +49,19 @@ export default function ExplorePage({
     [query, setQuery] = useState(""),
     [list, setList] = useState(false),
     [error, setError] = useState(""),
+    [focusNotice, setFocusNotice] = useState(""),
     [retry, setRetry] = useState(0),
     [recenter, setRecenter] = useState(0),
     [reduced, setReduced] = useState(false),
     [zoom, setZoom] = useState(0),
-    [localFocusIds, setLocalFocusIds] = useState<string[]>([]);
+    [localFocusIds, setLocalFocusIds] = useState<string[]>(() =>
+      boundedFocusIds(focusIds),
+    );
   const overviewRevision = useRef<number | null>(null);
   const focusKey = localFocusIds.join(",");
   useEffect(() => {
     setLocalFocusIds(boundedFocusIds(focusIds));
+    setFocusNotice("");
   }, [focusIds.join(",")]);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -88,6 +92,18 @@ export default function ExplorePage({
       headers: { Accept: "application/json" },
     })
       .then(async (r) => {
+        if (r.status === 404 && !r.redirected && localFocusIds.length) {
+          if (current) {
+            setFocusNotice(
+              "Some focused memories are no longer available. Showing your current world.",
+            );
+            setLocalFocusIds([]);
+            setCluster(null);
+            setSelected(null);
+            setRecenter((value) => value + 1);
+          }
+          return null;
+        }
         if (!r.ok || r.redirected)
           throw new Error(
             r.status === 401
@@ -97,7 +113,7 @@ export default function ExplorePage({
         return r.json() as Promise<GraphResponse>;
       })
       .then((g) => {
-        if (current) {
+        if (current && g) {
           overviewRevision.current = revision;
           setGraph(g);
           setOverview(g);
@@ -289,6 +305,7 @@ export default function ExplorePage({
         )}
       </div>
       <aside className="explore-context" aria-live="polite">
+        {focusNotice && <p role="status">{focusNotice}</p>}
         <div className="explore-panel-heading">
           <span>{node || capture ? "IN FOCUS" : "YOUR WORLD"}</span>
           {selected && (

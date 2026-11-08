@@ -141,13 +141,23 @@ test("scene cleanup, reduced motion and actual WebGL loss retain source access",
       fullPage: true,
     });
   } finally {
+    const cleanupFailures: string[] = [];
+    for (const id of ids) {
+      try {
+        const response = await page.request.delete(`/api/captures/${id}`, {
+          headers: { Origin: origin },
+          timeout: 5000,
+        });
+        if (!response.ok() && response.status() !== 404)
+          cleanupFailures.push(id);
+      } catch {
+        cleanupFailures.push(id);
+      }
+    }
+    measurements.cleanupFailures = cleanupFailures;
     await writeFile(
       `tests/evidence/canonical-ui/${info.project.name}-cleanup-performance.json`,
       JSON.stringify(measurements, null, 2),
     );
-    for (const id of ids)
-      await page.request.delete(`/api/captures/${id}`, {
-        headers: { Origin: origin },
-      });
   }
 });
