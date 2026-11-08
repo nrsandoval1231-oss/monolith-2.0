@@ -1,0 +1,203 @@
+{
+  "mode": "deterministic-fixture; live provider unverified",
+  "transport": "real HTTP Hono APIs",
+  "database": "persisted PostgreSQL + pgvector",
+  "before": {
+    "answer": "Historical source: “We originally planned Monolith as a productivity dashboard.” [1]\nOwner source: “We changed direction. Monolith should focus on personal memory and continuity instead.” [2]\nOwner source: “We decided to keep the interface simple and capture-first.” [3]\nThe available sources do not state why; I cannot supply a rationale.",
+    "evidence": [
+      {
+        "id": "14a1bcee-8daf-420d-8634-327be3da7d30",
+        "captureId": "1fb51285-6281-45c8-8017-5ec52b3484b2",
+        "sourceKind": "capture",
+        "correctionId": null,
+        "quote": "We originally planned Monolith as a productivity dashboard.",
+        "spanStart": 0,
+        "spanEnd": 59,
+        "sourceSha256": "68af79529c36947a173cb91b0f8aa80a5b88d73a4656b339319dfbc446955fcc",
+        "text": "We originally planned Monolith as a productivity dashboard.",
+        "kind": "decision",
+        "confidence": 0.85,
+        "attribution": "owner",
+        "reviewVersion": 0,
+        "reviewState": "unreviewed",
+        "temporalState": "historical",
+        "model": "deterministic-fixture-v1",
+        "processingVersion": "fixture-v1",
+        "extractedAt": "2026-11-08T02:14:53.922Z",
+        "capturedAt": "2026-11-01T12:00:00.000Z",
+        "entities": [
+          "Monolith"
+        ],
+        "subject": "Monolith",
+        "predicate": "direction",
+        "value": "We originally planned Monolith as a productivity dashboard.",
+        "score": 0.4798916868311671,
+        "relevance": {
+          "semantic": 0.3086067232074359,
+          "keyword": 0.5,
+          "entity": 1,
+          "recency": 0
+        }
+      },
+      {
+        "id": "8811b8d6-b3dd-4c2f-986d-f41f85305593",
+        "captureId": "e0c84d43-3b0e-41f9-8db5-0d8a81487911",
+        "sourceKind": "capture",
+        "correctionId": null,
+        "quote": "We changed direction. Monolith should focus on personal memory and continuity instead.",
+        "spanStart": 0,
+        "spanEnd": 86,
+        "sourceSha256": "a35418872a920ee67ea2acd38ae35f0ef1cb759cf98d7b21f7b773ec2c7ebef3",
+        "text": "We changed direction. Monolith should focus on personal memory and continuity instead.",
+        "kind": "decision",
+        "confidence": 0.85,
+        "attribution": "owner",
+        "reviewVersion": 0,
+        "reviewState": "unreviewed",
+        "temporalState": "current",
+        "model": "deterministic-fixture-v1",
+        "processingVersion": "fixture-v1",
+        "extractedAt": "2026-11-08T02:14:53.940Z",
+        "capturedAt": "2026-11-02T12:00:00.000Z",
+        "entities": [
+          "Monolith"
+        ],
+        "subject": "Monolith",
+        "predicate": "direction",
+        "value": "We changed direction. Monolith should focus on personal memory and continuity instead.",
+        "score": 0.42772168069248445,
+        "relevance": {
+          "semantic": 0.21081852051074867,
+          "keyword": 0.5,
+          "entity": 1,
+          "recency": 0
+        }
+      },
+      {
+        "id": "7639c0c8-44e1-4645-a25f-ea62c435ad52",
+        "captureId": "b8d0d2d7-06d7-48a2-9262-a610bd32d56c",
+        "sourceKind": "capture",
+        "correctionId": null,
+        "quote": "We decided to keep the interface simple and capture-first.",
+        "spanStart": 0,
+        "spanEnd": 58,
+        "sourceSha256": "0cf13521f58a5ebd24c52f5508e124927b330649eb4a550561d44852a98b2d62",
+        "text": "We decided to keep the interface simple and capture-first.",
+        "kind": "decision",
+        "confidence": 0.85,
+        "attribution": "owner",
+        "reviewVersion": 0,
+        "reviewState": "unreviewed",
+        "temporalState": "current",
+        "model": "deterministic-fixture-v1",
+        "processingVersion": "fixture-v1",
+        "extractedAt": "2026-11-08T02:14:53.955Z",
+        "capturedAt": "2026-11-03T12:00:00.000Z",
+        "entities": [],
+        "subject": "",
+        "predicate": "interface",
+        "value": "We decided to keep the interface simple and capture-first.",
+        "score": 0.12125000000000001,
+        "relevance": {
+          "semantic": 0,
+          "keyword": 0.5,
+          "entity": 0,
+          "recency": 0
+        }
+      }
+    ]
+  },
+  "afterDeletion": {
+    "answer": "Historical source: “We originally planned Monolith as a productivity dashboard.” [1]\nOwner source: “We decided to keep the interface simple and capture-first.” [2]\nThe available sources do not state why; I cannot supply a rationale.",
+    "evidence": [
+      {
+        "id": "14a1bcee-8daf-420d-8634-327be3da7d30",
+        "captureId": "1fb51285-6281-45c8-8017-5ec52b3484b2",
+        "sourceKind": "capture",
+        "correctionId": null,
+        "quote": "We originally planned Monolith as a productivity dashboard.",
+        "spanStart": 0,
+        "spanEnd": 59,
+        "sourceSha256": "68af79529c36947a173cb91b0f8aa80a5b88d73a4656b339319dfbc446955fcc",
+        "text": "We originally planned Monolith as a productivity dashboard.",
+        "kind": "decision",
+        "confidence": 0.85,
+        "attribution": "owner",
+        "reviewVersion": 0,
+        "reviewState": "unreviewed",
+        "temporalState": "historical",
+        "model": "deterministic-fixture-v1",
+        "processingVersion": "fixture-v1",
+        "extractedAt": "2026-11-08T02:14:53.922Z",
+        "capturedAt": "2026-11-01T12:00:00.000Z",
+        "entities": [
+          "Monolith"
+        ],
+        "subject": "Monolith",
+        "predicate": "direction",
+        "value": "We originally planned Monolith as a productivity dashboard.",
+        "score": 0.4798916868311671,
+        "relevance": {
+          "semantic": 0.3086067232074359,
+          "keyword": 0.5,
+          "entity": 1,
+          "recency": 0
+        }
+      },
+      {
+        "id": "7639c0c8-44e1-4645-a25f-ea62c435ad52",
+        "captureId": "b8d0d2d7-06d7-48a2-9262-a610bd32d56c",
+        "sourceKind": "capture",
+        "correctionId": null,
+        "quote": "We decided to keep the interface simple and capture-first.",
+        "spanStart": 0,
+        "spanEnd": 58,
+        "sourceSha256": "0cf13521f58a5ebd24c52f5508e124927b330649eb4a550561d44852a98b2d62",
+        "text": "We decided to keep the interface simple and capture-first.",
+        "kind": "decision",
+        "confidence": 0.85,
+        "attribution": "owner",
+        "reviewVersion": 0,
+        "reviewState": "unreviewed",
+        "temporalState": "current",
+        "model": "deterministic-fixture-v1",
+        "processingVersion": "fixture-v1",
+        "extractedAt": "2026-11-08T02:14:53.955Z",
+        "capturedAt": "2026-11-03T12:00:00.000Z",
+        "entities": [],
+        "subject": "",
+        "predicate": "interface",
+        "value": "We decided to keep the interface simple and capture-first.",
+        "score": 0.12125000000000001,
+        "relevance": {
+          "semantic": 0,
+          "keyword": 0.5,
+          "entity": 0,
+          "recency": 0
+        }
+      }
+    ],
+    "activeRemnants": {
+      "memories": 0,
+      "jobs": 0,
+      "embeddings": 0,
+      "relationships": 0
+    }
+  },
+  "ownerIsolation": {
+    "foreignEvidenceCount": 0,
+    "foreignSourceStatus": 404
+  },
+  "restart": {
+    "survivingEvidenceIds": [
+      "14a1bcee-8daf-420d-8634-327be3da7d30",
+      "7639c0c8-44e1-4645-a25f-ea62c435ad52"
+    ],
+    "consistent": true
+  },
+  "export": {
+    "complete": true,
+    "deletedSourceExcluded": true
+  },
+  "passed": true
+}

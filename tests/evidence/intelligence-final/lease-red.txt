@@ -1,0 +1,141 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing.test.ts (20 tests | 7 failed) 886ms
+   ✓ atomic enqueue, isolated claims, idempotent reprocess and retained generations 77ms
+   ✓ deletion while extracting cannot resurrect source 34ms
+   ✓ correction race invalidates old lease and enqueues latest revision 49ms
+   ✓ malformed provenance fails safely and expired leases retry with attempt bound 48ms
+   ✓ concurrent runners retain two global owner leases and never double-complete 92ms
+   ✓ new processor version wins over blocked older lease and corrections follow desired version 56ms
+   ✓ upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 80ms
+   ✓ superseded jobs terminate before model calls and stale failures do not retry 42ms
+   ✓ compatible predecessor configuration requires a bounded explicit version list 10ms
+   ✓ expired publication lease is terminal without falsifying attempts 39ms
+   ✓ replaced lease cannot overwrite successful recovery state 44ms
+   ✓ late obsolete claim preserves newer ready capture (correction=false) 42ms
+   ✓ late obsolete claim preserves newer ready capture (correction=true) 48ms
+   × final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls 33ms
+     → expected { …(15) } to match object { status: 'failed', attempts: 3, …(3) }
+(10 matching properties omitted from actual)
+   × below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts 20ms
+     → expected { …(15) } to match object { status: 'failed', attempts: 1, …(3) }
+(10 matching properties omitted from actual)
+   × obsolete expired final attempt preserves newer pending state 22ms
+     → expected { …(15) } to match object { status: 'failed', attempts: 3, …(2) }
+(11 matching properties omitted from actual)
+   × obsolete expired final attempt preserves newer running state 27ms
+     → expected { …(15) } to match object { status: 'failed', attempts: 3, …(2) }
+(11 matching properties omitted from actual)
+   × obsolete expired final attempt preserves newer completed state 35ms
+     → expected { …(15) } to match object { status: 'failed', attempts: 3, …(2) }
+(11 matching properties omitted from actual)
+   × obsolete expired final attempt preserves newer corrected state 41ms
+     → expected { …(15) } to match object { status: 'failed', attempts: 3, …(2) }
+(11 matching properties omitted from actual)
+   × lease recovery skips a locked source and observes concurrently committed newer work 24ms
+     → expected 'failed' to be 'running' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing.test.ts > final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls
+AssertionError: expected { …(15) } to match object { status: 'failed', attempts: 3, …(3) }
+(10 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attempts": 3,
+    "error_code": "lease_expired",
+-   "lease_expires_at": null,
++   "lease_expires_at": 2026-11-08T02:13:39.473Z,
+    "lease_token": null,
+    "status": "failed",
+  }
+
+ ❯ tests/processing.test.ts:428:15
+    426|     )
+    427|   ).rows[0];
+    428|   expect(row).toMatchObject({
+       |               ^
+    429|     status: "failed",
+    430|     attempts: 3,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/processing.test.ts > below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts
+AssertionError: expected { …(15) } to match object { status: 'failed', attempts: 1, …(3) }
+(10 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attempts": 1,
+    "finished_at": null,
+-   "lease_expires_at": null,
++   "lease_expires_at": 2026-11-08T02:13:39.500Z,
+    "lease_token": null,
+    "status": "failed",
+  }
+
+ ❯ tests/processing.test.ts:466:15
+    464|     await pool.query("SELECT * FROM processing_jobs WHERE owner_id='al…
+    465|   ).rows[0];
+    466|   expect(row).toMatchObject({
+       |               ^
+    467|     status: "failed",
+    468|     attempts: 1,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/processing.test.ts > obsolete expired final attempt preserves newer pending state
+ FAIL  tests/processing.test.ts > obsolete expired final attempt preserves newer running state
+ FAIL  tests/processing.test.ts > obsolete expired final attempt preserves newer completed state
+ FAIL  tests/processing.test.ts > obsolete expired final attempt preserves newer corrected state
+AssertionError: expected { …(15) } to match object { status: 'failed', attempts: 3, …(2) }
+(11 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "attempts": 3,
+-   "lease_expires_at": null,
++   "lease_expires_at": 2026-11-08T02:13:39.523Z,
+    "lease_token": null,
+    "status": "failed",
+  }
+
+ ❯ tests/processing.test.ts:532:17
+    530|       )
+    531|     ).rows[0];
+    532|     expect(row).toMatchObject({
+       |                 ^
+    533|       status: "failed",
+    534|       attempts: 3,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/processing.test.ts > lease recovery skips a locked source and observes concurrently committed newer work
+AssertionError: expected 'failed' to be 'running' // Object.is equality
+
+Expected: "running"
+Received: "failed"
+
+ ❯ tests/processing.test.ts:561:59
+    559|     await enqueueJob(tx, "alice", c.id, "newer-transaction-version");
+    560|     expect(await jobs.runBatch("alice")).toBe(0);
+    561|     expect((await jobs.status("alice", c.id))![0].status).toBe("runnin…
+       |                                                           ^
+    562|     await tx.query("COMMIT");
+    563|   } catch (error) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 13 passed (20)
+   Start at  02:13:39
+   Duration  1.25s (transform 120ms, setup 0ms, collect 177ms, tests 886ms, environment 0ms, prepare 61ms)

@@ -1,0 +1,23 @@
+[
+  {
+    "threadId": "PRRT_kwDOVmaBb8608pus",
+    "commentId": 4504532945,
+    "path": "apps/web/src/SourceMemoryPanel.tsx",
+    "reviewedHead": "e45cc87be4b5cdb6911d68e29fba63280d82e67c",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb8608puu",
+    "commentId": 4504532947,
+    "path": "packages/db/src/processing.ts",
+    "reviewedHead": "e45cc87be4b5cdb6911d68e29fba63280d82e67c",
+    "status": "confirmed-fixed"
+  },
+  {
+    "threadId": "PRRT_kwDOVmaBb8608puv",
+    "commentId": 4504532949,
+    "path": "tests/browser/intelligence.spec.ts",
+    "reviewedHead": "e45cc87be4b5cdb6911d68e29fba63280d82e67c",
+    "status": "confirmed-fixed"
+  }
+]
