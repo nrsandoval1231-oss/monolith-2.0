@@ -404,17 +404,18 @@
   .remember-context-panel[open] {
     position: fixed;
     z-index: 30;
-    bottom: 0;
+    bottom: calc(76px + env(safe-area-inset-bottom));
     left: 0;
     right: 0;
     width: auto;
-    max-height: 65dvh;
+    max-height: min(65dvh, calc(100dvh - 110px - env(safe-area-inset-bottom)));
     overflow: auto;
+    scroll-padding-bottom: 24px;
     margin: 0;
     border-radius: 18px 18px 0 0;
     background: #17131f;
     box-shadow: 0 -20px 80px #0008;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: 20px;
   }
 }
 /* Ready state: one quiet, centered invitation. */

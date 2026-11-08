@@ -38,6 +38,19 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       "headless Chromium, software WebGL, emulated mobile where applicable",
   };
   try {
+    const fixtureSession = await (
+      await page.request.get("/api/session")
+    ).json();
+    expect(fixtureSession.id).toBe("intelligence-fixture");
+    const previousCaptures = await (
+      await page.request.get("/api/captures")
+    ).json();
+    for (const prior of previousCaptures.captures.filter(
+      (item: { originalText: string }) => originals.includes(item.originalText),
+    ))
+      await page.request.delete(`/api/captures/${prior.id}`, {
+        headers: { Origin: origin },
+      });
     // Explicit development-only synthetic corpus, persisted through the authenticated API.
     for (const originalText of originals) {
       const response = await page.request.post("/api/captures", {
@@ -150,6 +163,12 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
         /(?:ids|focus)=/.test(response.url()) &&
         response.status() === 200,
     );
+    await handoff.scrollIntoViewIfNeeded();
+    if (info.project.name === "mobile")
+      await page.screenshot({
+        path: `${evidence}/mobile-sources-sheet.png`,
+        fullPage: false,
+      });
     await handoff.click();
     const focusedGraph = await (await handoffResponse).json();
     for (const id of recallIds)
