@@ -25,8 +25,11 @@ async function destination(
 test("canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation", async ({
   page,
 }, info) => {
-  // Retain every assertion/frame sample while allowing full-page software-WebGL captures.
-  test.setTimeout(180000);
+  // The measured mobile SwiftShader trial spent 68.6s in screenshots; its
+  // original 89-interval probe began 88.2s into 180s, leaving 91.8s to sample
+  // and finish lifecycle checks. This one bounded harness budget preserves
+  // the measurement/assertions; it is not a performance acceptance threshold.
+  test.setTimeout(info.project.name === "mobile" ? 300000 : 180000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
