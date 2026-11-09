@@ -190,7 +190,7 @@ export class LifecycleRepository {
       );
       // The enqueue_correction_processing trigger copied the capture's latest job
       // version, which a model/version change can leave unclaimable by this API's
-      // workers. Requeue that just-inserted job under the API's current version,
+      // workers. Retag that just-inserted pending job with the API's current version,
       // as captures.create does. A capture that never had a job gets none here.
       if (this.options.processingVersion)
         await c.query(
