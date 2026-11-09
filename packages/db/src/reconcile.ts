@@ -1,5 +1,11 @@
 import type { PoolClient } from "pg";
-import { eligibleSql, evidence, sourceFields, sourceJoin } from "./recall";
+import {
+  eligibleSql,
+  evidence,
+  notRejectedSql,
+  sourceFields,
+  sourceJoin,
+} from "./recall";
 /** Called within the extraction completion transaction. Links remain suggestions. */
 export async function reconcile(
   client: PoolClient,
@@ -18,7 +24,7 @@ export async function reconcile(
   );
   const rows = (
     await client.query(
-      `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND m.review_state<>'rejected' AND (m.capture_id=$2 OR EXISTS(SELECT 1 FROM memories n WHERE n.owner_id=$1 AND n.capture_id=$2 AND n.is_current AND (n.subject=m.subject OR n.entities && m.entities))) ORDER BY m.created_at DESC,m.id LIMIT 1000`,
+      `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND (m.capture_id=$2 OR EXISTS(SELECT 1 FROM memories n WHERE n.owner_id=$1 AND n.capture_id=$2 AND n.is_current AND (n.subject=m.subject OR n.entities && m.entities))) ORDER BY m.created_at DESC,m.id LIMIT 1000`,
       [owner, captureId],
     )
   ).rows;

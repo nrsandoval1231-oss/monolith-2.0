@@ -66,9 +66,12 @@ export class ExportRepository {
     const batch = Math.max(1, Math.min(limits.batchSize ?? 100, 500));
     const deadline = Date.now() + 20000;
     const c = await this.pool.connect();
+    // A failed ROLLBACK means the session is unusable; destroy the client on release.
+    let broken = false;
     try {
       await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
       await c.query("SET LOCAL statement_timeout='5s'");
+      await c.query("SET LOCAL lock_timeout='2s'");
       await c.query("SET LOCAL idle_in_transaction_session_timeout='10s'");
       const {
         rows: [{ at }],
@@ -119,10 +122,18 @@ export class ExportRepository {
       await c.query("COMMIT");
       return output;
     } catch (e) {
-      await c.query("ROLLBACK");
+      // An idle timeout ends the session, so rollback may itself fail; keep the cause.
+      await c.query("ROLLBACK").catch(() => {
+        broken = true;
+      });
+      // 57014 here means a statement exceeded statement_timeout (lock waits are
+      // bounded separately by lock_timeout and fail with 55P03, which stays a
+      // retryable generic error); 25P03 is the idle-in-transaction timeout.
+      const code = (e as { code?: string }).code;
+      if (code === "57014" || code === "25P03") throw new ExportLimitError();
       throw e;
     } finally {
-      c.release();
+      c.release(broken);
     }
   }
 }

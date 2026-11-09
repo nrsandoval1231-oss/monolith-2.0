@@ -138,3 +138,87 @@ test("one repeatable-read snapshot excludes writes committed during export", asy
   ).toEqual(["Before snapshot"]);
   expect(JSON.parse(await exporter.snapshot("alice")).captures).toHaveLength(2);
 });
+/** A pool whose clients fail the first cursor declaration (and optionally ROLLBACK), as a database error would. */
+const failingPool = (
+  failure: { code: string },
+  options: {
+    rollbackFails?: boolean;
+    onRelease?: (error?: boolean | Error) => void;
+  } = {},
+) =>
+  ({
+    async connect() {
+      const client = await pool.connect();
+      const query = client.query.bind(client) as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      (client as unknown as { query: unknown }).query = (...args: unknown[]) =>
+        String(args[0]).startsWith("DECLARE")
+          ? Promise.reject(Object.assign(new Error("db failure"), failure))
+          : options.rollbackFails && args[0] === "ROLLBACK"
+            ? Promise.reject(new Error("connection terminated"))
+            : query(...args);
+      // Pool clients are reused, so undo the patch when the client is released.
+      const release = client.release.bind(client);
+      client.release = (error?: boolean | Error) => {
+        options.onRelease?.(error);
+        delete (client as unknown as { query?: unknown }).query;
+        // Always destroy the patched client so a faked failure can never poison the shared pool.
+        release(true);
+      };
+      return client;
+    },
+  }) as unknown as typeof pool;
+test.each(["57014", "25P03"])(
+  "maps database timeout %s to an export limit and leaves other failures unchanged",
+  async (code) => {
+    await captures.create("alice", input("Timeout subject"));
+    await expect(
+      new ExportRepository(failingPool({ code })).snapshot("alice"),
+    ).rejects.toMatchObject({ name: "ExportLimitError" });
+    // 08006 is a connection failure and 55P03 a lock_timeout wait: both stay retryable.
+    for (const code of ["08006", "55P03"])
+      await expect(
+        new ExportRepository(failingPool({ code })).snapshot("alice"),
+      ).rejects.toThrow("db failure");
+    expect(JSON.parse(await exporter.snapshot("alice")).complete).toBe(true);
+  },
+);
+test("destroys the client when rollback fails after a timeout, and reuses it otherwise", async () => {
+  await captures.create("alice", input("Rollback subject"));
+  const released: Array<boolean | Error | undefined> = [];
+  await expect(
+    new ExportRepository(
+      failingPool(
+        { code: "57014" },
+        { rollbackFails: true, onRelease: (e) => released.push(e) },
+      ),
+    ).snapshot("alice"),
+  ).rejects.toMatchObject({ name: "ExportLimitError" });
+  expect(released).toEqual([true]);
+  const healthy: Array<boolean | Error | undefined> = [];
+  await expect(
+    new ExportRepository(
+      failingPool({ code: "57014" }, { onRelease: (e) => healthy.push(e) }),
+    ).snapshot("alice"),
+  ).rejects.toMatchObject({ name: "ExportLimitError" });
+  expect(healthy).toEqual([false]);
+  expect(JSON.parse(await exporter.snapshot("alice")).complete).toBe(true);
+});
+test("a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit", async () => {
+  await captures.create("alice", input("Lock subject"));
+  const blocker = await pool.connect();
+  try {
+    await blocker.query("BEGIN");
+    await blocker.query("LOCK TABLE corrections IN ACCESS EXCLUSIVE MODE");
+    const started = Date.now();
+    const failure = await exporter.snapshot("alice").catch((e) => e);
+    expect(failure).toMatchObject({ code: "55P03" });
+    expect(failure.name).not.toBe("ExportLimitError");
+    expect(Date.now() - started).toBeLessThan(4500);
+  } finally {
+    await blocker.query("ROLLBACK");
+    blocker.release();
+  }
+  expect(JSON.parse(await exporter.snapshot("alice")).complete).toBe(true);
+});
