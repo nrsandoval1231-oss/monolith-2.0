@@ -4,7 +4,7 @@ Status: **partially verified; product visual approval remains open.** This accep
 
 ## Authority and comparison limits
 
-The three individually approved conversation images govern Home (A), Remember (B), and the final organic Living Mind (C). The brand sheet confirms the metallic M and wordmark. The rejected six-screen composite has not been used. No approved original image binaries or standalone brand artwork were found in the repository or supplied local downloads. Conversation-visible images permit qualitative comparison; they do not support a reproducible pixel overlay, image hash, or exact color/spacing measurement. Existing application screenshots are implementation evidence, never replacement references.
+The three individually approved conversation images govern Home (A), Remember (B), and the final organic Living Mind (C). The brand sheet confirms the metallic M and wordmark. The rejected six-screen composite has not been used. The owner subsequently supplied all three original approved reference JPEGs in commit `fd29595a28697351837254a08365945712302ed4`; each has been visually inspected and its dimensions/hash recorded in [the reference register](design-reference/README.md). Reference-image intake is complete. Standalone transparent brand artwork remains absent. Existing application screenshots are implementation evidence, never replacement references.
 
 Baseline inspected: PR head `c512206624dde4e5574850f52233951c0fd7d47b`, retained separately in [canonical-ui](../tests/evidence/canonical-ui/). Fresh private-pilot screenshots were visually inspected against runtime commit `1fd18cd4c15b2272718c527629defcd21f578885` after integrated repairs. The comparisons below apply to this fresh set. Screenshots use deterministic synthetic memory data and local development identity; neither their answers nor their graph establishes live-provider quality. The complete browser run retained 46 standard, 2 pilot, 4 canonical, and 6 intelligence checks (58 total); screenshots and passing checks do not certify exact visual fidelity.
 
@@ -42,13 +42,13 @@ Browser execution receipts: [standard](../tests/evidence/private-pilot/browser-s
 
 **Blocked:** the approved metallic M is absent in both global identity and Home's central hero. The current text-only identity is an explicitly incomplete boundary, not an approved substitute. No generated mark, approximate SVG or cropped reconstruction was introduced for acceptance.
 
-The smallest input that unlocks faithful integration is an authorized original transparent metallic M plus the approved horizontal wordmark/lockup (SVG or sufficiently high-resolution transparent PNG), and the three original approved reference images (Home desktop/mobile composition, Remember, final Explore). Record supplied file hashes and retain them in `docs/design-reference/`. A standalone atmospheric ribbon asset is useful if part of the approved artwork; otherwise compare the existing procedural atmosphere directly against the original references. Source resolution and transparency should be preserved.
+The smallest input that unlocks faithful integration is an authorized original transparent metallic M plus the approved horizontal wordmark/lockup (SVG or sufficiently high-resolution transparent PNG); the three original approved reference images (Home desktop/mobile composition, Remember, final Explore) have now been received. Record supplied file hashes and retain them in `docs/design-reference/`. A standalone atmospheric ribbon asset is useful if part of the approved artwork; otherwise compare the existing procedural atmosphere directly against the original references. Source resolution and transparency should be preserved.
 
 ## Acceptance categories
 
 - **Verified:** qualitative structure listed above; no photos, permanent sidebar, decorative Home/Remember graph, or inflated graph data in inspected screenshots.
 - **Partially verified:** dark/silver styling, responsive composition, conversational hierarchy, contextual evidence and sparse Living Mind framing. Structural similarity is not visual sign-off.
-- **Blocked:** exact metallic identity integration and reproducible reference comparison without original approved assets; physical iPhone Safari/Desktop Chrome acceptance without actual devices; live answer quality without real-provider evidence.
+- **Blocked:** exact metallic identity integration without standalone approved brand artwork; physical iPhone Safari/Desktop Chrome acceptance without actual devices; live answer quality without real-provider evidence.
 - **Deferred:** final owner/product approval after original assets are integrated, differences are repaired, new screenshots are compared, and outstanding device/provider gates are explicitly accepted or closed. No merge or deployment is authorized by this record.
 
 ## Evidence integrity

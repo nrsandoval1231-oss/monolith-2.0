@@ -884,19 +884,24 @@ h3,
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 30px;
+  gap: 14px;
 }
 .desktop-nav button {
   background: none;
   min-height: 44px;
-  padding: 12px 3px;
+  padding: 10px 22px;
   font-size: 12px;
   color: #8a8f98;
-  border-bottom: 1px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 24px;
 }
 .desktop-nav button[aria-current] {
   color: #e5e7eb;
-  border-color: #e5e7eb;
+  border-color: #8a8f9870;
+  background: linear-gradient(180deg, #8a8f983b, #3a404838 52%, #8a8f984d);
+  box-shadow:
+    inset 0 1px 2px #e5e7eb45,
+    0 0 14px #8a8f9812;
 }
 .header-actions {
   gap: 12px;
@@ -1306,11 +1311,12 @@ footer {
     height: 92px;
     justify-self: center;
     border-radius: 50%;
-    border-color: #8a8f9855;
-    background: radial-gradient(circle at 35% 20%, #3a4048, #121418);
+    border-color: #e5e7ebbb;
+    background: radial-gradient(circle at 35% 20%, #3a4048, #121418 75%);
     box-shadow:
-      inset 0 1px 1px #e5e7eb22,
-      0 0 35px #8a8f9810;
+      inset 0 0 9px #e5e7eb45,
+      0 0 3px #e5e7eb99,
+      0 0 24px #8a8f9855;
     gap: 10px;
   }
   .capture-speak svg {
@@ -1364,11 +1370,12 @@ footer {
     min-height: 66px;
     border-radius: 44px;
     padding: 13px 16px 13px 24px;
-    border-color: #8a8f9866;
-    background: linear-gradient(180deg, #3a404844, #121418aa);
+    border-color: #b7bbc2b3;
+    background: linear-gradient(180deg, #3a404877, #121418cc);
     box-shadow:
-      inset 0 1px 1px #e5e7eb44,
-      0 0 35px #8a8f980d,
+      inset 0 1px 3px #e5e7eb77,
+      0 0 4px #e5e7eb45,
+      0 0 27px #8a8f9829,
       0 14px 38px #0008;
   }
   .home-composer > svg {
@@ -1453,17 +1460,21 @@ footer {
 }
 @media (max-width: 650px) {
   .home .greeting {
-    font-family: Sora, Inter, sans-serif;
-    font-size: 25px;
-    color: #e5e7eb;
-    margin: 5px 0 16px;
-    letter-spacing: -0.7px;
+    display: none;
   }
   .home h1 {
     font-family: Inter, sans-serif;
-    font-size: 10px;
-    color: #8a8f98;
-    letter-spacing: 2.7px;
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: #e5e7eb;
+    letter-spacing: -0.4px;
+    max-width: 260px;
+    margin: 10px auto 0;
+    text-transform: lowercase;
+  }
+  .home h1::first-letter {
+    text-transform: uppercase;
   }
   .home-composer > svg {
     width: 17px;
@@ -1496,15 +1507,15 @@ footer {
 }
 /* Sheer ambient light stays beneath the capture surface. */
 .atmosphere svg {
-  opacity: 0.21;
-  filter: blur(0.7px);
+  opacity: 0.48;
+  filter: blur(0.4px);
 }
 .recent-card time {
   font-size: 11px;
 }
 @media (min-width: 651px) {
   .atmosphere svg {
-    opacity: 0.21;
+    opacity: 0.48;
   }
   .recent-card time {
     font-size: 11px;

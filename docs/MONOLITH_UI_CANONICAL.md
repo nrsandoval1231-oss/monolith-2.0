@@ -9,7 +9,7 @@ Authority: the user's Master UI Experience Implementation specification and thre
 - C — Explore: locked final organic neural constellation, left editorial introduction, central 3D universe, contextual glass panel, floating camera controls.
 - Six-screen composite: explicitly rejected. Existing regression screenshots are evidence of earlier behavior, never design authority.
 
-The three images are visible in the conversation but have no downloadable local asset references in the supplied workspace. A subsequent supplied brand-sheet image confirms the approved metallic M variations, lockups, palette and Sora/Inter typography. Its original binary and standalone metallic M / wordmark source artwork remain absent from the repository. Requested source location asynchronously; do not silently replace it with invented artwork. Text branding is an honest temporary boundary, **not approval of a substitute identity**. Full visual fidelity cannot pass until approved brand artwork and reference files are available for retained comparison. Store authorized supplied originals in `docs/design-reference/` and record hashes when available.
+The original three approved JPEG references are now retained, individually identified and hashed in [the reference register](design-reference/README.md), supplied by the owner in commit `fd29595a28697351837254a08365945712302ed4`. The earlier reference-binary gate is closed. A supplied conversation brand sheet confirms the metallic M variations, lockups, palette and Sora/Inter typography, but its binary and standalone transparent metallic M / wordmark source artwork were not included in this upload. Text branding remains an honest temporary boundary, **not approval of a substitute identity**. Full visual fidelity remains open until approved brand artwork is integrated and remaining visual differences are resolved. Do not reconstruct a production logo from the screenshots.
 
 ## Tokens and component rules
 
@@ -37,7 +37,7 @@ No photos, permanent sidebar, generic AI dashboard, analytics-first Home, decora
 
 ## Visual acceptance
 
-Retain desktop/mobile Home, Remember ready/active, Explore universe/focused cluster, memory detail and mobile Explore screenshots. Compare layout, spacing, brand, typography, color, hierarchy and responsive interaction with the individual references. Functional tests alone cannot certify visual fidelity. Missing approved artwork/reference binaries is an explicit fidelity gate. Sparse real accounts must remain sparse even when the reference depicts a rich universe.
+Retain desktop/mobile Home, Remember ready/active, Explore universe/focused cluster, memory detail and mobile Explore screenshots. Compare layout, spacing, brand, typography, color, hierarchy and responsive interaction with the individual references. Functional tests alone cannot certify visual fidelity. Missing standalone approved brand artwork is an explicit fidelity gate; the three original reference binaries are now available. Sparse real accounts must remain sparse even when the reference depicts a rich universe.
 
 ## Integration decisions
 

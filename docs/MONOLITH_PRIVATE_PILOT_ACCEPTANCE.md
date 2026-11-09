@@ -9,7 +9,7 @@ This requested acceptance report consolidates new visual, provider, device and o
 1. Home/Remember builder: verify and repair review findings in main.tsx; own new pilot-home.spec.ts. Preserve multiline originals, single guarded navigation, local review state/global invalidation and initial loading.
 2. Explore builder: verify and repair stale lifecycle handoff recovery in ExplorePage.tsx; own new pilot-explore.spec.ts. Preserve all-source handoff, bounded projection, source semantics, camera and context-loss cleanup.
 3. Readiness builder: read-only configuration/security inventory; own MONOLITH_PRIVATE_PILOT_READINESS.md. No credential values, remote changes, provider calls or invented operational policies.
-4. Visual assessor: inspect canonical images visible in the conversation and retained states; own MONOLITH_UI_VISUAL_ACCEPTANCE.md. Exact source binaries are an asset gate; no reconstructed logo.
+4. Visual assessor: inspect canonical images visible in the conversation and retained states; own MONOLITH_UI_VISUAL_ACCEPTANCE.md. Reference binaries were subsequently received at fd29595; standalone brand artwork remains an asset gate; no reconstructed logo.
 5. Coordinator: shared textarea styling, narrowly scoped verification scripts/config, fresh screenshots, receipts, evidence hygiene and PR update. New acceptance scripts use existing dependencies/APIs only; they are necessary to reproduce the requested controlled pilot checks.
 6. Independent Astra: final integrated commit and evidence review, no authored product code, no self-certification by builders.
 
@@ -27,7 +27,7 @@ Orloom/Jev are unavailable; existing collaboration tools provide deterministic a
 
 ## Approved asset intake
 
-The owner is uploading original artwork to PR branch `feat/canonical-monolith-ui` under `docs/design-reference/`: approved-home.png, approved-remember.png, approved-explore.png, approved-brand-sheet.png, monolith-mark.svg (or transparent PNG), monolith-wordmark.svg (or PNG). Preserve source originals and hashes; runtime copies must use the supplied original artwork. Never put provider secrets in GitHub. Fetch and inspect remote asset commits before integration; do not overwrite concurrent work.
+The owner supplied three original reference JPEGs in commit `fd29595a28697351837254a08365945712302ed4`, registered with hashes in [design-reference/README.md](design-reference/README.md). Standalone approved metallic M/wordmark and the brand-sheet binary remain missing. Their intake location is PR branch `feat/canonical-monolith-ui` under `docs/design-reference/`: monolith-mark.svg (or transparent PNG), monolith-wordmark.svg (or PNG), and approved-brand-sheet.png. The page references retain their original JPEG names; they do not need re-uploading. Preserve source originals and hashes; runtime copies must use the supplied original artwork. Never put provider secrets in GitHub. Fetch and inspect remote asset commits before integration; do not overwrite concurrent work.
 
 ## Current disposition
 
@@ -37,6 +37,6 @@ Acceptance in progress. This document is a plan and ledger, not a passing receip
 
 Runtime repairs are retained at 1fd18cd4c15b2272718c527629defcd21f578885. Fresh verification preserves 102 automated checks and the original 42 browser checks; 16 new targeted browser regressions bring the total to 58. Controlled realistic synthetic memory testing passes available capture/lifecycle/restart operations with processing disabled and explicitly records live-model steps as blocked. The actual production-bundle/Pages-header smoke passes locally with renderer API stubs. New screenshots and comparisons, safe configuration/device inventory, known trial failures, and operational gates are indexed under tests/evidence/private-pilot.
 
-The branch has not been merged or deployed. The owner has been given the exact GitHub artwork intake location. No approved binary upload or provider/device configuration was available at packaging time; complete visual/private-pilot approval is not claimed. Exact final independent review and final SHA are recorded with PR #5.
+The branch has not been merged or deployed. The owner has been given the exact GitHub artwork intake location. The original packaging lacked approved binaries; the subsequent upload supplies all three page reference JPEGs, while standalone brand artwork and provider/device configuration remain unavailable; complete visual/private-pilot approval is not claimed. Exact final independent review and final SHA are recorded with PR #5.
 
 Independent Astra review accepted the exact integrated candidate b8279460d0a7dcb25a3fe8ee3ca67daa4084c6f0 for local engineering scope. It checked all 29 screenshot hashes, 102 automated and 58 browser receipts, empty cleanup failure arrays and explicit test limitations. This does not grant visual, real-provider, physical-device, production or deployment acceptance. The descendant evidence-only final head is confirmed separately in PR #5.
