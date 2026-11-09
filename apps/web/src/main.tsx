@@ -539,6 +539,7 @@ function App() {
     };
   }, [session, recentRevision]);
   function navigate(next: "home" | "remember" | "explore") {
+    if (next !== "home" && !session) return;
     if (!close()) return;
     setPage(next);
   }
@@ -669,6 +670,7 @@ function App() {
             <button
               key={item}
               aria-current={page === item ? "page" : undefined}
+              disabled={item !== "home" && !session}
               onClick={() => navigate(item)}
             >
               {item[0].toUpperCase() + item.slice(1)}
@@ -884,6 +886,7 @@ function App() {
           <button
             key={item}
             aria-current={page === item ? "page" : undefined}
+            disabled={item !== "home" && !session}
             onClick={() => navigate(item)}
           >
             <span aria-hidden="true">

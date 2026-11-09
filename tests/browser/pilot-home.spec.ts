@@ -432,3 +432,86 @@ test("Home keyboard order matches responsive capture order and resizing preserve
     )
     .toBe(info.project.name !== "mobile");
 });
+
+test("initial session failure keeps Home recovery available and retry restores navigation", async ({
+  page,
+}, info) => {
+  await mock(page);
+  let unavailable = true;
+  await page.route("**/api/session", async (route) => {
+    await route.fulfill(
+      unavailable
+        ? {
+            status: 503,
+            json: { error: { message: "Synthetic session unavailable" } },
+          }
+        : { json: { id: "pilot-home-synthetic" } },
+    );
+  });
+  await page.route("**/api/graph?*", async (route) => {
+    await route.fulfill({
+      json: {
+        mode: "disabled",
+        nodes: [],
+        captures: [],
+        edges: [],
+        clusters: [],
+      },
+    });
+  });
+  await page.goto("/");
+  const retry = page.getByRole("button", { name: "Try again", exact: true });
+  await expect(retry).toBeVisible();
+  for (const selector of [".desktop-nav", ".mobile-nav"]) {
+    const nav = page.locator(selector);
+    await expect(
+      nav.getByRole("button", {
+        name: /Home$/,
+        exact: true,
+        includeHidden: true,
+      }),
+    ).toBeEnabled();
+    for (const name of ["Remember", "Explore"]) {
+      const destination = nav.getByRole("button", {
+        name: new RegExp(name + "$"),
+        includeHidden: true,
+      });
+      await expect(destination).toBeDisabled();
+      await destination.evaluate((button: HTMLButtonElement) => button.click());
+      await expect(retry).toBeVisible();
+      await expect(page.locator(".app-main")).toHaveClass(/page-home/);
+    }
+  }
+  unavailable = false;
+  await retry.click();
+  await expect(
+    page.getByLabel("Capture a thought", { exact: true }),
+  ).toBeVisible();
+  for (const selector of [".desktop-nav", ".mobile-nav"])
+    for (const name of ["Remember", "Explore"])
+      await expect(
+        page.locator(selector).getByRole("button", {
+          name: new RegExp(name + "$"),
+          includeHidden: true,
+        }),
+      ).toBeEnabled();
+  const active = page.getByRole("navigation", {
+    name:
+      info.project.name === "mobile" ? "Mobile navigation" : "Main navigation",
+    exact: true,
+  });
+  await active.getByRole("button", { name: "Remember", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: /What would you like to remember/ }),
+  ).toBeVisible();
+  await active.getByRole("button", { name: "Explore", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "The Living Mind", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "A world begins with a thought.",
+      exact: true,
+    }),
+  ).toBeVisible();
+});

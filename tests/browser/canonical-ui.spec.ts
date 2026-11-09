@@ -25,7 +25,8 @@ async function destination(
 test("canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation", async ({
   page,
 }, info) => {
-  test.setTimeout(90000);
+  // Retain every assertion/frame sample while allowing full-page software-WebGL captures.
+  test.setTimeout(180000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
