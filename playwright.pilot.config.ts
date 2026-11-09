@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
-import base from "./playwright.intelligence.config";
+// The pilot now includes actual renderer checks; reuse the canonical software-WebGL setup.
+import base from "./playwright.canonical.config";
 export default defineConfig({
   ...base,
   outputDir: "test-results/pilot",

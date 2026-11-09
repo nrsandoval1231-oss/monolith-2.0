@@ -306,8 +306,25 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
         : null;
     });
     expect(measurements.webgl).not.toBeNull();
-    const overviewLabelBounds = await projectLabel.boundingBox();
-    expect(overviewLabelBounds).not.toBeNull();
+    const labelPosition = () =>
+      projectLabel.evaluate((element) => {
+        const label = element.getBoundingClientRect();
+        const canvas = document
+          .querySelector(".explore-page canvas")!
+          .getBoundingClientRect();
+        return {
+          x: label.x - canvas.x,
+          y: label.y - canvas.y,
+          viewportX: label.x,
+          viewportY: label.y,
+          canvasViewportX: canvas.x,
+          canvasViewportY: canvas.y,
+          scrollX: window.scrollX,
+          scrollY: window.scrollY,
+        };
+      });
+    const overviewLabelPosition = await labelPosition();
+    measurements.overviewLabelPosition = overviewLabelPosition;
 
     await page.getByRole("button", { name: /List view/ }).click();
     await expect(page.locator(".explore-access-list button")).toHaveCount(120);
@@ -334,13 +351,12 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     await expect(cluster).not.toHaveClass(/active/);
     await expect
       .poll(async () => {
-        const current = await projectLabel.boundingBox();
-        return current
-          ? Math.max(
-              Math.abs(current.x - overviewLabelBounds!.x),
-              Math.abs(current.y - overviewLabelBounds!.y),
-            )
-          : Infinity;
+        const current = await labelPosition();
+        measurements.recenterLabelPosition = current;
+        return Math.max(
+          Math.abs(current.x - overviewLabelPosition.x),
+          Math.abs(current.y - overviewLabelPosition.y),
+        );
       })
       .toBeLessThan(2);
     measurements.recenterLabelDriftLimitCssPx = 2;

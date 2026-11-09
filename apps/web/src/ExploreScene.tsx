@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Html, OrbitControls, QuadraticBezierLine } from "@react-three/drei";
-import { Vector3, CanvasTexture, AdditiveBlending } from "three";
+import { Html, OrbitControls } from "@react-three/drei";
+import {
+  Vector3,
+  CanvasTexture,
+  AdditiveBlending,
+  BufferGeometry,
+  Float32BufferAttribute,
+  QuadraticBezierCurve3,
+} from "three";
 import type { GraphResponse } from "@monolith/contracts";
 import {
   clusterCenter,
@@ -95,6 +102,83 @@ function World(p: SceneProps) {
     () => visibleEdges(p.graph.nodes, p.graph.edges),
     [p.graph],
   );
+  // Four visual classes keep all persisted curves in at most four draw calls.
+  const edgeBatches = useMemo(() => {
+    const batches = new Map<
+      string,
+      {
+        suggested: boolean;
+        highlighted: boolean;
+        vertices: number[];
+        distances: number[];
+      }
+    >();
+    for (const edge of edges) {
+      const from = positions.get(edge.fromMemoryId),
+        to = positions.get(edge.toMemoryId);
+      if (!from || !to) continue;
+      const suggested = edge.status === "suggested";
+      const highlighted =
+        edge.fromMemoryId === p.selected || edge.toMemoryId === p.selected;
+      const key = `${suggested}:${highlighted}`;
+      let batch = batches.get(key);
+      if (!batch) {
+        batch = { suggested, highlighted, vertices: [], distances: [] };
+        batches.set(key, batch);
+      }
+      const curve = new QuadraticBezierCurve3(
+        new Vector3(...from),
+        new Vector3(
+          (from[0] + to[0]) / 2,
+          (from[1] + to[1]) / 2 + 1.3,
+          (from[2] + to[2]) / 2 - 1,
+        ),
+        new Vector3(...to),
+      );
+      const points = curve.getPoints(20);
+      // Distances restart per real edge: no dash or segment joins unrelated memories.
+      let distance = 0;
+      for (let index = 1; index < points.length; index++) {
+        const previous = points[index - 1]!,
+          next = points[index]!;
+        batch.vertices.push(
+          previous.x,
+          previous.y,
+          previous.z,
+          next.x,
+          next.y,
+          next.z,
+        );
+        const nextDistance = distance + previous.distanceTo(next);
+        batch.distances.push(distance, nextDistance);
+        distance = nextDistance;
+      }
+    }
+    return [...batches].map(([key, batch]) => {
+      const geometry = new BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new Float32BufferAttribute(batch.vertices, 3),
+      );
+      geometry.setAttribute(
+        "lineDistance",
+        new Float32BufferAttribute(batch.distances, 1),
+      );
+      geometry.computeBoundingSphere();
+      return {
+        key,
+        geometry,
+        suggested: batch.suggested,
+        opacity: batch.highlighted ? 0.65 : batch.suggested ? 0.3 : 0.45,
+      };
+    });
+  }, [edges, positions, p.selected]);
+  useEffect(
+    () => () => {
+      for (const batch of edgeBatches) batch.geometry.dispose();
+    },
+    [edgeBatches],
+  );
   useEffect(() => {
     const center = [...positions.values()]
       .reduce((sum, point) => sum.add(new Vector3(...point)), new Vector3())
@@ -153,35 +237,27 @@ function World(p: SceneProps) {
         maxDistance={45}
         onChange={() => invalidate()}
       />
-      {edges.map((e) => {
-        const a = positions.get(e.fromMemoryId)!,
-          b = positions.get(e.toMemoryId)!;
-        return (
-          <QuadraticBezierLine
-            key={e.id}
-            start={a}
-            end={b}
-            mid={[
-              (a[0] + b[0]) / 2,
-              (a[1] + b[1]) / 2 + 1.3,
-              (a[2] + b[2]) / 2 - 1,
-            ]}
-            color="#bfc4d5"
-            transparent
-            opacity={
-              p.selected &&
-              (e.fromMemoryId === p.selected || e.toMemoryId === p.selected)
-                ? 0.65
-                : e.status === "suggested"
-                  ? 0.3
-                  : 0.45
-            }
-            dashed={e.status === "suggested"}
-            dashScale={4}
-            lineWidth={0.7}
-          />
-        );
-      })}
+      {edgeBatches.map((batch) => (
+        <lineSegments key={batch.key} geometry={batch.geometry}>
+          {batch.suggested ? (
+            <lineDashedMaterial
+              color="#bfc4d5"
+              transparent
+              opacity={batch.opacity}
+              dashSize={0.25}
+              gapSize={0.25}
+              linewidth={0.7}
+            />
+          ) : (
+            <lineBasicMaterial
+              color="#bfc4d5"
+              transparent
+              opacity={batch.opacity}
+              linewidth={0.7}
+            />
+          )}
+        </lineSegments>
+      ))}
       {p.graph.nodes.map((n) => {
         const active =
           n.id === p.selected ||
