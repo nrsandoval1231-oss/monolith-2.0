@@ -701,3 +701,102 @@ test("other failures still terminate after three attempts and mark the capture f
     quotaFailed: 0,
   });
 });
+test("a running job with an expired lease counts as waiting, a live lease does not", async () => {
+  await create();
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=1,created_at=now()-interval '120 seconds',lease_expires_at=now()+interval '60 seconds' WHERE owner_id='alice'",
+  );
+  expect((await queueHealth(pool, "alice")).waiting).toBe(0);
+  await pool.query(
+    "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE owner_id='alice'",
+  );
+  const health = await queueHealth(pool, "alice");
+  expect(health.waiting).toBe(1);
+  expect(health.oldestWaitingSeconds).toBeGreaterThanOrEqual(120);
+});
+test("an old terminal quota failure counts as failed, not as deferred quota", async () => {
+  const c = await create();
+  await pool.query(
+    "UPDATE processing_jobs SET status='failed',attempts=3,error_code='model_quota_exceeded',finished_at=now() WHERE owner_id='alice'",
+  );
+  await pool.query("UPDATE captures SET state='failed' WHERE id=$1", [c.id]);
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    waiting: 0,
+    failed: 1,
+    quotaFailed: 0,
+  });
+});
+test("only the newest request per capture is reported as unclaimable", async () => {
+  const c = await create();
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v3"])).toMatchObject({
+    count: 1,
+  });
+  await pool.query(
+    "INSERT INTO processing_jobs(id,owner_id,capture_id,processor_version,status,source_revision,generation,finished_at) VALUES($1,'alice',$2,'fixture-v2','completed',0,2,now())",
+    [crypto.randomUUID(), c.id],
+  );
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v3"])).toMatchObject({
+    count: 0,
+  });
+});
+const remoteEnv = (dailyTokens: string) => ({
+  MEMORY_MODE: "remote",
+  MODEL_API_KEY: "test-not-a-secret",
+  MODEL_BASE_URL: "https://model.invalid/v1",
+  EXTRACTION_MODEL: "test",
+  EMBEDDING_MODEL: "test",
+  EMBEDDING_DIMENSIONS: "32",
+  MODEL_TIMEOUT_MS: "1000",
+  MODEL_DAILY_TOKENS: dailyTokens,
+  MODEL_DAILY_COST_MICROUSD: "100000",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
+});
+/** Real quota reservation under the fixture job version so this worker may claim it. */
+const reserving = (dailyTokens: string) => {
+  const remote = createOwnerModel(pool, remoteEnv(dailyTokens))!;
+  return new ProcessingRepository(pool, {
+    ...model,
+    extract: (owner, source) => remote.extract(owner, source),
+  });
+};
+test("a request larger than the daily budget fails with its own code and is never deferred", async () => {
+  const c = await create();
+  const worker = reserving("10000");
+  for (let i = 0; i < 3; i++) {
+    expect(await worker.runBatch("alice")).toBe(1);
+    const row = await jobRow();
+    expect(row).toMatchObject({
+      error_code: "model_request_over_budget",
+      next_period: false,
+      attempts: i + 1,
+    });
+    await waitNow();
+  }
+  expect(await worker.runBatch("alice")).toBe(0);
+  expect((await jobRow()).finished_at).not.toBeNull();
+  expect((await captures.get("alice", c.id))?.state).toBe("failed");
+  expect((await pool.query("SELECT 1 FROM model_usage")).rowCount).toBe(0);
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    failed: 1,
+    quotaFailed: 0,
+  });
+});
+test("a genuinely exhausted daily budget is still deferred", async () => {
+  await create();
+  await pool.query(
+    "INSERT INTO users(id) VALUES('alice') ON CONFLICT DO NOTHING",
+  );
+  await pool.query(
+    "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,'alice','extract','completed',20000,0)",
+    [crypto.randomUUID()],
+  );
+  expect(await reserving("20000").runBatch("alice")).toBe(1);
+  expect(await jobRow()).toMatchObject({
+    error_code: "model_quota_exceeded",
+    attempts: 0,
+    finished_at: null,
+    next_period: true,
+  });
+});

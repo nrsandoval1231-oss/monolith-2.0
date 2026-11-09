@@ -48,6 +48,10 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         )) /
         1000000,
     );
+    // A request that can never fit the daily budget is not a temporary exhaustion;
+    // waiting for the next period would defer it forever.
+    if (tokens > remote.dailyTokens || cost > remote.dailyCost)
+      throw new Error("model_request_over_budget");
     const client = await pool.connect();
     try {
       await client.query("BEGIN");

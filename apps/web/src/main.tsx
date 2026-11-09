@@ -7,6 +7,7 @@ import type {
   DeletionReceipt,
   MemoryExportDocument,
   ModelMode,
+  IntelligenceStatus,
   QueueHealth,
   RecallResponse,
 } from "@monolith/contracts";
@@ -190,7 +191,7 @@ function App() {
         }
       }
       try {
-        const status = await api<{ mode: ModelMode; queue?: QueueHealth }>(
+        const status = await api<IntelligenceStatus>(
           "/api/intelligence/status",
         );
         setModelMode(status.mode);
@@ -627,13 +628,17 @@ function App() {
                 </button>
               </form>
               <p className="retrieval-hint">
-                {queueNotice(queue) ??
-                  (modelMode === "fixture"
-                    ? "Deterministic fixture mode"
-                    : modelMode === "remote"
-                      ? "Recall with source evidence. Interpretations stay yours to review."
-                      : "Search your saved words. Memory processing is not configured.")}
+                {modelMode === "fixture"
+                  ? "Deterministic fixture mode"
+                  : modelMode === "remote"
+                    ? "Recall with source evidence. Interpretations stay yours to review."
+                    : "Search your saved words. Memory processing is not configured."}
               </p>
+              {queueNotice(queue) && (
+                <p className="retrieval-hint" role="status">
+                  {queueNotice(queue)}
+                </p>
+              )}
             </>
           )}
           <p role="status" aria-live="polite" className="save-notice">

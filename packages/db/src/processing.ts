@@ -397,6 +397,7 @@ export class ProcessingRepository {
         "source_revision_changed",
         "generation_superseded",
         "model_quota_exceeded",
+        "model_request_over_budget",
         "model_timeout",
         "model_http_error",
         "model_response_too_large",

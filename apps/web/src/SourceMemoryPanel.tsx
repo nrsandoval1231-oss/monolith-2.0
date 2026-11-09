@@ -36,6 +36,7 @@ export function SourceMemoryPanel({
     >
   >({});
   useEffect(() => {
+    setStalled(false);
     let alive = true,
       timer: ReturnType<typeof setTimeout> | undefined,
       polls = 0;
@@ -151,7 +152,9 @@ export function SourceMemoryPanel({
             : latestJob.status === "failed"
               ? latestJob.errorCode === "model_quota_exceeded"
                 ? "Daily model usage limit reached"
-                : "Processing needs attention"
+                : latestJob.errorCode === "model_request_over_budget"
+                  ? "This thought is larger than the daily model limit"
+                  : "Processing needs attention"
               : stalled
                 ? "Still processing — refresh to check"
                 : latestJob.status === "running"

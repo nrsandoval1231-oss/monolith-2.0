@@ -70,14 +70,14 @@ export async function queueHealth(
   const row = (
     await pool.query(
       `WITH latest AS (
-         SELECT DISTINCT ON (j.capture_id) j.status,j.finished_at,j.error_code,j.created_at,c.state
+         SELECT DISTINCT ON (j.capture_id) j.status,j.finished_at,j.error_code,j.created_at,j.lease_expires_at,c.state
          FROM processing_jobs j JOIN captures c ON c.owner_id=j.owner_id AND c.id=j.capture_id
          WHERE j.owner_id=$1 ORDER BY j.capture_id,j.source_revision DESC,j.generation DESC)
        SELECT
-         count(*) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL))::int AS waiting,
-         COALESCE(EXTRACT(EPOCH FROM now()-min(created_at) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL))),0)::int AS oldest,
+         count(*) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))::int AS waiting,
+         COALESCE(EXTRACT(EPOCH FROM now()-min(created_at) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))),0)::int AS oldest,
          count(*) FILTER (WHERE state='failed' AND status='failed' AND finished_at IS NOT NULL)::int AS failed,
-         count(*) FILTER (WHERE status='failed' AND error_code='model_quota_exceeded')::int AS quota_failed
+         count(*) FILTER (WHERE status='failed' AND finished_at IS NULL AND error_code='model_quota_exceeded')::int AS quota_failed
        FROM latest`,
       [owner],
     )
@@ -90,7 +90,7 @@ export async function queueHealth(
   };
 }
 
-/** Count owner jobs that are waiting but cannot be claimed by the given processor versions. */
+/** Count captures whose newest request is waiting but cannot be claimed by the given processor versions. */
 export async function unclaimableJobs(
   pool: Pool,
   owner: string,
@@ -98,8 +98,11 @@ export async function unclaimableJobs(
 ): Promise<{ count: number; oldestSeconds: number }> {
   const row = (
     await pool.query(
-      `SELECT count(*)::int AS n,COALESCE(EXTRACT(EPOCH FROM now()-min(created_at)),0)::int AS oldest
-       FROM processing_jobs WHERE owner_id=$1 AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND NOT (processor_version=ANY($2::text[]))`,
+      `WITH latest AS (
+         SELECT DISTINCT ON (capture_id) status,finished_at,attempts,processor_version,created_at
+         FROM processing_jobs WHERE owner_id=$1 ORDER BY capture_id,source_revision DESC,generation DESC)
+       SELECT count(*)::int AS n,COALESCE(EXTRACT(EPOCH FROM now()-min(created_at)),0)::int AS oldest
+       FROM latest WHERE status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND NOT (processor_version=ANY($2::text[]))`,
       [owner, [...versions]],
     )
   ).rows[0];

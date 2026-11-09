@@ -63,8 +63,14 @@ open during provider calls.
 
 Jobs carry source revision, global per-source request generation, version,
 attempt count, availability time, lease token and 90-second lease expiry. There
-are at most three automatic attempts with a five-second retry delay. Expired
-leases are recovered on subsequent ticks. Providers have an explicitly configured
+are at most three automatic attempts with a five-second retry delay. Daily quota
+exhaustion (`model_quota_exceeded`) instead defers the job to the next database-day
+boundary (`date_trunc('day', now())` in the database session time zone) without
+consuming an attempt; a single request that can never fit the daily budget fails
+with `model_request_over_budget`. Expired leases are recovered on subsequent ticks.
+The worker CLI exits 1 after logging `memory_worker_processing_disabled` when
+processing is disabled or unconfigured (a Cloudflare scheduled run only logs it),
+so `dev:intelligence` needs `MEMORY_MODE=fixture` or a real provider. Providers have an explicitly configured
 HTTP timeout at most 30 seconds; processing also bounds adapter waits at 35 seconds.
 Model failure never removes an original. New requests have owner-scoped retry
 keys; exact retries return their original job. Explicit reprocessing creates a

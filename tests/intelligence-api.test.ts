@@ -291,3 +291,20 @@ test("status reports owner-scoped content-free queue health", async () => {
   const done = await (await app.request("/api/intelligence/status")).json();
   expect(done.queue.waiting).toBe(0);
 });
+test("status keeps the configured mode when queue health cannot be read", async () => {
+  const original = services.queueHealth;
+  try {
+    services.queueHealth = async () => {
+      throw new Error("database unavailable");
+    };
+    const response = await app.request("/api/intelligence/status");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      mode: "fixture",
+      processingEnabled: true,
+      queue: null,
+    });
+  } finally {
+    services.queueHealth = original;
+  }
+});
