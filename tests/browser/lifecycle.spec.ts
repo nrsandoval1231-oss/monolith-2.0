@@ -39,7 +39,7 @@ test("capture, correct, inspect history, export and intentionally delete", async
     .getByText("First user interpretation.", { exact: true })
     .scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: `tests/evidence/intelligence/prior-lifecycle-${info.project.name}-history.png`,
+    path: `tests/evidence/canonical-ui/regression-prior-lifecycle-${info.project.name}-history.png`,
     fullPage: true,
   });
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -80,7 +80,7 @@ test("capture, correct, inspect history, export and intentionally delete", async
     .getByRole("button", { name: "Delete permanently", exact: true })
     .scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: `tests/evidence/intelligence/prior-lifecycle-${info.project.name}-delete-confirmation.png`,
+    path: `tests/evidence/canonical-ui/regression-prior-lifecycle-${info.project.name}-delete-confirmation.png`,
     fullPage: true,
   });
   await page.getByRole("button", { name: "Keep thought", exact: true }).click();

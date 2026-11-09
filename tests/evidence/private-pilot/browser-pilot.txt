@@ -1,0 +1,15 @@
+
+> monolith@0.1.0 test:browser:pilot
+> playwright test --config=playwright.pilot.config.ts
+
+
+Running 2 tests using 1 worker
+
+(node:90521) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount (4.0s)
+(node:90656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount (3.3s)
+
+  2 passed (8.7s)

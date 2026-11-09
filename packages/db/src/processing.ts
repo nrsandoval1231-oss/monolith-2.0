@@ -219,8 +219,8 @@ export class ProcessingRepository {
         // (source_kind, NFKC/whitespace-normalised quote) pair; matching is not
         // semantic. For each claim, the latest content decision (accepted/rejected)
         // and latest temporal decision (active/superseded) across all earlier
-        // memories of this capture are considered, ordered by time, version and
-        // memory id so rows that share one publish timestamp are deterministic.
+        // memories of this capture are considered in capture-lock review order.
+        // Transaction start timestamps cannot represent concurrent commit order.
         //  - rejected carries across source revisions and by quote alone, even if a
         //    later extraction reads the same quote differently: it only suppresses,
         //    and the owner overrides it by accepting the new memory.
@@ -239,9 +239,8 @@ export class ProcessingRepository {
         // latest decision. Copied rows are marked origin='carried'.
         const prior = (
           await c.query(
-            // memory_reviews.created_at is the transaction start time, so rows written
-            // by one publish tie; version and memory_id make the order deterministic.
-            `SELECT m.source_kind,m.text,m.source_revision,m.memory_type,m.attribution,m.subject,m.predicate,m.value,m.temporal_state,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.created_at,r.version,r.memory_id`,
+            // All writers assign monotonic orders under the same capture lock.
+            `SELECT m.source_kind,m.text,m.source_revision,m.memory_type,m.attribution,m.subject,m.predicate,m.value,m.temporal_state,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.review_order`,
             [owner, job.capture_id],
           )
         ).rows;
@@ -367,8 +366,11 @@ export class ProcessingRepository {
           for (const decision of [content, temporal])
             if (decision)
               await c.query(
-                "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,origin) VALUES(gen_random_uuid(),$1,$2,$3,$4,gen_random_uuid(),'carried')",
-                [owner, id, ++reviewVersion, decision],
+                `INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,origin,review_order)
+                 SELECT gen_random_uuid(),$1,$2,$3,$4,gen_random_uuid(),'carried',COALESCE(MAX(r.review_order),0)+1
+                 FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id
+                 WHERE r.owner_id=$1 AND m.capture_id=$5`,
+                [owner, id, ++reviewVersion, decision, job.capture_id],
               );
         }
         await reconcile(c, owner, job.capture_id);

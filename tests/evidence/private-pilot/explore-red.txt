@@ -1,0 +1,43 @@
+
+Running 1 test using 1 worker
+
+(node:76934) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount (11.0s)
+
+
+  1) [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Some focused memories are no longer available. Showing your current world.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Some focused memories are no longer available. Showing your current world.', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Some focused memories are no longer available. Showing your current world.', { exact: true })
+
+
+      104 |         { exact: true },
+      105 |       ),
+    > 106 |     ).toBeVisible();
+          |       ^
+      107 |     await expect(page.locator(".explore-page [role=alert]")).toHaveCount(0);
+      108 |     await expect(page.locator(".explore-page")).not.toContainText(deletedText!);
+      109 |     const current = await (await page.request.get("/api/graph")).json();
+        at /workspace/monolith-2.0/tests/browser/pilot-explore.spec.ts:106:7
+
+    Error Context: test-results/pilot-explore/pilot-explore-fixture-hand-db640-source-deletion-and-remount-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pilot-explore/pilot-explore-fixture-hand-db640-source-deletion-and-remount-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pilot-explore/pilot-explore-fixture-hand-db640-source-deletion-and-remount-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount 

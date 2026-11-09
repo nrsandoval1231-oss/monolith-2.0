@@ -1,0 +1,86 @@
+[WebServer] (node:48165) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:48258) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation (5.9s)
+(node:48403) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [mobile] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation (5.7s)
+
+
+  1) [desktop] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.desktop-nav').getByRole('button', { name: 'Remember', exact: true, includeHidden: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.desktop-nav').getByRole('button', { name: 'Remember', exact: true, includeHidden: true }) with timeout 5000ms
+      - waiting for locator('.desktop-nav').getByRole('button', { name: 'Remember', exact: true, includeHidden: true })
+        14 × locator resolved to <button>Remember</button>
+           - unexpected value "enabled"
+
+
+      478 |         includeHidden: true,
+      479 |       });
+    > 480 |       await expect(destination).toBeDisabled();
+          |                                 ^
+      481 |       await destination.evaluate((button: HTMLButtonElement) => button.click());
+      482 |       await expect(retry).toBeVisible();
+      483 |       await expect(page.locator(".app-main")).toHaveClass(/page-home/);
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:480:33
+
+    Error Context: test-results/standard/pilot-home-initial-session-d4f74-d-retry-restores-navigation-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-initial-session-d4f74-d-retry-restores-navigation-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-initial-session-d4f74-d-retry-restores-navigation-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation 
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  locator('.desktop-nav').getByRole('button', { name: 'Remember', exact: true, includeHidden: true })
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" locator('.desktop-nav').getByRole('button', { name: 'Remember', exact: true, includeHidden: true }) with timeout 5000ms
+      - waiting for locator('.desktop-nav').getByRole('button', { name: 'Remember', exact: true, includeHidden: true })
+        13 × locator resolved to <button>Remember</button>
+           - unexpected value "enabled"
+
+
+      478 |         includeHidden: true,
+      479 |       });
+    > 480 |       await expect(destination).toBeDisabled();
+          |                                 ^
+      481 |       await destination.evaluate((button: HTMLButtonElement) => button.click());
+      482 |       await expect(retry).toBeVisible();
+      483 |       await expect(page.locator(".app-main")).toHaveClass(/page-home/);
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:480:33
+
+    Error Context: test-results/standard/pilot-home-initial-session-d4f74-d-retry-restores-navigation-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-initial-session-d4f74-d-retry-restores-navigation-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-initial-session-d4f74-d-retry-restores-navigation-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation 
+    [mobile] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation 

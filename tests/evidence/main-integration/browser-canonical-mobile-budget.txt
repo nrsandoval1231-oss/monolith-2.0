@@ -1,0 +1,10 @@
+[WebServer] (node:108909) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:109047) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (1.6m)
+
+  1 passed (1.7m)

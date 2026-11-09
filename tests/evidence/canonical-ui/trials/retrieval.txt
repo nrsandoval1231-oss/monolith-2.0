@@ -1,0 +1,15 @@
+
+> monolith@0.1.0 test:retrieval
+> tsx tests/evaluate-retrieval.ts
+
+/workspace/monolith-2.0/tests/retrieval-fixtures.ts:32
+    throw new Error("fixture_pipeline_incomplete");
+          ^
+
+Error: fixture_pipeline_incomplete
+    at seedRetrieval (/workspace/monolith-2.0/tests/retrieval-fixtures.ts:32:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async evaluateRetrieval (/workspace/monolith-2.0/tests/retrieval-evaluation.ts:45:33)
+    at async <anonymous> (/workspace/monolith-2.0/tests/evaluate-retrieval.ts:8:18)
+
+Node.js v24.22.1

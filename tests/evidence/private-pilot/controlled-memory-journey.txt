@@ -1,0 +1,6 @@
+
+> monolith@0.1.0 test:pilot:acceptance
+> tsx tests/private-pilot-acceptance.ts
+
+Pilot test database reconnecting.
+PASS: synthetic authenticated HTTP capture/retry, original retrieval, correction/export/deletion, honest processing abstention and PostgreSQL restart. Real-provider gate remains BLOCKED.

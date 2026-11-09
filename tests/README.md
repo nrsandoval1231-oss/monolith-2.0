@@ -1,7 +1,9 @@
 # Verification harness
 
-One implementation coordinator and one independent final reviewer; no parallel
-implementation agents or CI services.
+One implementation coordinator and one independent final reviewer. The canonical UI
+request explicitly authorized bounded parallel builders with exclusive file ownership;
+this supersedes the earlier no-parallel-implementation convention for that task.
+No additional CI services.
 
 - Vitest integration tests use a real PostgreSQL/pgvector disposable `_test`
   database. They exercise reconnect persistence, concurrent duplicate writes,
@@ -16,8 +18,8 @@ implementation agents or CI services.
   npm commands. No tests contact an AI provider or a production identity service.
 
 See [evidence](evidence/README.md) for retained commands, screenshots and review.
-Lifecycle tests exercise implemented active-data deletion; no AI interpretation
-exists yet. Mobile emulation is not a physical-device certification.
+Lifecycle tests exercise implemented active-data deletion; opt-in interpretations
+remain separate from source originals. Mobile emulation is not a physical-device certification.
 
 PR #3 adds real-DB lifecycle tests for owned deletion, cascades and rollback,
 concurrent retry/non-resurrection, immutable version history, export completeness,
@@ -33,3 +35,9 @@ quality gates, source-deletion/reprocess races, actual HTTP acceptance plus rest
 and separate desktop/mobile fixture browser checks. `npm run test:retrieval` reports
 fixture-only relevance and attribution separately. No live quality metric is claimed.
 Current receipts: [intelligence evidence](evidence/intelligence/README.md).
+
+Canonical UI adds real-DB graph security/bounds tests, deterministic layout/expansion
+tests, and a separate fixture browser journey (`npm run test:browser:canonical`)
+with actual WebGL and accessible-list verification, screenshots and measured timings.
+Development fixture quality is not live-provider quality; mobile emulation is not
+physical-device performance. See [canonical evidence](evidence/canonical-ui/README.md).
