@@ -215,6 +215,28 @@ export class ProcessingRepository {
           [owner, job.capture_id, job.source_revision, job.generation],
         );
         if (newer.rowCount) throw new Error("generation_superseded");
+        // Human decisions belong to the claim, not to one extraction row. Read the
+        // latest content/temporal decision per prior claim before superseding it.
+        const prior = (
+          await c.query(
+            `SELECT m.source_kind,m.text,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.created_at,r.version`,
+            [owner, job.capture_id],
+          )
+        ).rows;
+        const claimKey = (kind: string, text: string) =>
+          kind + "\u0000" + text.normalize("NFKC").replace(/\s+/g, " ").trim();
+        const carried = new Map<
+          string,
+          { content?: string; temporal?: string }
+        >();
+        for (const r of prior) {
+          const key = claimKey(r.source_kind, r.text);
+          const entry = carried.get(key) ?? {};
+          if (["accepted", "rejected"].includes(r.decision))
+            entry.content = r.decision;
+          else entry.temporal = r.decision;
+          carried.set(key, entry);
+        }
         await c.query(
           "UPDATE memories SET is_current=false WHERE owner_id=$1 AND capture_id=$2",
           [owner, job.capture_id],
@@ -262,6 +284,16 @@ export class ProcessingRepository {
               this.model.dimensions,
             ],
           );
+          // Re-apply the owner's prior decisions to the same claim so reprocessing
+          // or a correction can never silently resurrect a rejected interpretation.
+          const decisions = carried.get(claimKey(v.source, v.quote));
+          let reviewVersion = 0;
+          for (const decision of [decisions?.content, decisions?.temporal])
+            if (decision)
+              await c.query(
+                "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) VALUES(gen_random_uuid(),$1,$2,$3,$4,gen_random_uuid())",
+                [owner, id, ++reviewVersion, decision],
+              );
         }
         await reconcile(c, owner, job.capture_id);
         await c.query(

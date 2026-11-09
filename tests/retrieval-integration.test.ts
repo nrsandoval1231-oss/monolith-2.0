@@ -5,6 +5,7 @@ import {
   ReviewConflictError,
 } from "../packages/db/src/recall";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
+import { ProcessingRepository } from "../packages/db/src/processing";
 import { seedRetrieval, fixtureSources } from "./retrieval-fixtures";
 import { testPool } from "./db";
 const pool = testPool();
@@ -485,4 +486,40 @@ it("keeps intentional quota enforcement instead of silently bypassing it during 
   await expect(
     new RecallRepository(pool, exhausted).recall(owner, "Monolith"),
   ).rejects.toThrow("model_quota_exceeded");
+});
+
+describe("owner review decisions across reprocessing", () => {
+  it("keeps rejected claims out of recall and accepted claims accepted after reprocessing", async () => {
+    const { owner, model, captures } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    const processor = new ProcessingRepository(pool, model);
+    const rejectedCapture = captures[3]!.id,
+      acceptedCapture = captures[4]!.id;
+    const rejected = (await repo.detail(owner, rejectedCapture))!.current[0]!;
+    const accepted = (await repo.detail(owner, acceptedCapture))!.current[0]!;
+    await repo.review(owner, rejected.id, {
+      decision: "rejected",
+      expectedVersion: 0,
+      idempotencyKey: crypto.randomUUID(),
+    });
+    await repo.review(owner, accepted.id, {
+      decision: "accepted",
+      expectedVersion: 0,
+      idempotencyKey: crypto.randomUUID(),
+    });
+    for (const id of [rejectedCapture, acceptedCapture])
+      await processor.enqueue(owner, id, crypto.randomUUID());
+    await processor.runBatch(owner, 2);
+    const after = await repo.detail(owner, rejectedCapture);
+    expect(after!.current).toHaveLength(1);
+    expect(after!.current[0]!.id).not.toBe(rejected.id);
+    expect(after!.current[0]!.reviewState).toBe("rejected");
+    const recalled = await repo.recall(owner, "I prefer warm ivory interfaces");
+    expect(recalled.evidence.some((x) => x.captureId === rejectedCapture)).toBe(
+      false,
+    );
+    const kept = (await repo.detail(owner, acceptedCapture))!.current[0]!;
+    expect(kept.id).not.toBe(accepted.id);
+    expect(kept.reviewState).toBe("accepted");
+  });
 });
