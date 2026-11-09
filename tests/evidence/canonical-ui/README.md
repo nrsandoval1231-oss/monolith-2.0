@@ -29,7 +29,7 @@ Initial baseline `baseline-verify.txt`:91/91 tests and builds passed. Graph-spec
 
 Desktop/mobile `*-home.png`, `*-remember-ready.png`, `*-remember-active.png`, `*-explore-universe.png`, `*-explore-focused.png`, `*-memory-detail.png`, `*-webgl-fallback.png` cover every requested state. `regression-*` retains current legacy regression screenshots without overwriting prior PR evidence. All graph screenshots show only actual persisted fixture evidence: 3 memories and 1 persisted suggested relationship after fixture cleanup in the final accepted run. No extra production nodes or relationships are generated to resemble dense reference artwork.
 
-The three approved page images and later brand sheet are visible in the user conversation. No downloadable original reference binaries or standalone metallic M artwork are available in this workspace. The UI uses text branding, explicitly a temporary boundary. Exact reference/brand fidelity is **not signed off**; obtain approved artwork and retain pixel/layout comparisons before that gate can close. Screenshots were inspected directly; functional tests alone do not certify appearance.
+**Historical asset boundary (this original receipt only):** approved page references and standalone artwork were not available during the runtime documented above, so those retained screenshots use temporary text identity. That statement is no longer a current gate: all three original reference JPEGs, the brand sheet and 12 owner-supplied SVGs were subsequently received, hashed and integrated. See [the current reference register](../../../docs/design-reference/README.md), [brand-integration evidence](../brand-integration/README.md), and [the merge continuation](../merge-acceptance/README.md). Original screenshots remain historical evidence, never current identity or visual sign-off.
 
 ## Performance and cleanup
 
@@ -47,7 +47,7 @@ Implemented: authenticated capture/retry, three page experiences, extractive sou
 
 Verified locally: commands/results above and independent review scope. Fixture-tested: extraction/semantic relevance and source-backed answers, not live-model quality. Failure-path browser routing is used only for explicit retries/errors in existing regression tests; canonical successful journeys use actual authenticated APIs/database.
 
-Unavailable/deferred by existing infrastructure: image/audio/file ingestion, durable conversations, connected ingestion. Unverified external gates: approved identity asset/reference fidelity, production auth/Cloudflare configuration/provider privacy and quality/cost/latency, backup retention/restore reconciliation, physical mobile performance, maximal-projection/long-session GPU profiling. No merge, deployment or public site publication was performed.
+Unavailable/deferred by existing infrastructure: image/audio/file ingestion, durable conversations, connected ingestion. Historical external gates at this receipt: production auth/Cloudflare configuration/provider privacy and quality/cost/latency, backup retention/restore reconciliation, physical mobile performance and long-session GPU profiling. The approved identity/reference-file intake is now complete; newer renderer-capacity measurements are separately scoped in the merge continuation. No merge, deployment or public site publication occurred during this historical run.
 
 ## Execution evidence / metrics
 

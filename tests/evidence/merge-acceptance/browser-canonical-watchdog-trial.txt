@@ -1,0 +1,73 @@
+
+> monolith@0.1.0 test:browser:canonical
+> playwright test --config=playwright.canonical.config.ts
+
+[WebServer] (node:43310) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:43447) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (43.5s)
+  ✘  2 [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (1.5m)
+(node:44861) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (25.9s)
+  ✘  4 [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (1.5m)
+
+
+  1) [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: page.evaluate: Test timeout of 90000ms exceeded.
+
+      231 |     await expect(page.locator(".explore-page canvas")).toBeVisible();
+      232 |     // Actual rAF responsiveness under the measured software-rendering environment.
+    > 233 |     metrics.frames = await page.evaluate(
+          |                                 ^
+      234 |       () =>
+      235 |         new Promise((resolve) => {
+      236 |           const deltas: number[] = [];
+        at /workspace/monolith-2.0/tests/browser/canonical-ui.spec.ts:233:33
+
+    Error Context: test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: page.evaluate: Test timeout of 90000ms exceeded.
+
+      231 |     await expect(page.locator(".explore-page canvas")).toBeVisible();
+      232 |     // Actual rAF responsiveness under the measured software-rendering environment.
+    > 233 |     metrics.frames = await page.evaluate(
+          |                                 ^
+      234 |       () =>
+      235 |         new Promise((resolve) => {
+      236 |           const deltas: number[] = [];
+        at /workspace/monolith-2.0/tests/browser/canonical-ui.spec.ts:233:33
+
+    Error Context: test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+    [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+  2 passed (4.6m)

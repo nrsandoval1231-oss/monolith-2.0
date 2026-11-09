@@ -1,48 +1,37 @@
-# PR #5 acceptance pass and evidence plan
+# PR #5 acceptance and merge-continuation ledger
 
-Baseline inspected 2026-11-08: expected and actual remote PR head `c512206624dde4e5574850f52233951c0fd7d47b`; PR open and unmerged. Original acceptance receipts establish 102 automated tests and 42 browser checks. Existing seven independent-review repairs remain binding. No feature expansion, redesign, merge, deployment or production processing is authorized.
+## Authority and boundaries
 
-This requested acceptance report consolidates new visual, provider, device and operational evidence rather than creating another product specification. Canonical design authority remains MONOLITH_UI_CANONICAL.md and the three individually approved screenshots.
+The owner's latest instruction, “keep going until you can merge,” authorizes completing the remaining repairs and an engineering merge of PR #5 once checks and independent review pass. Earlier no-merge instructions applied to earlier delivery phases and are superseded for this PR only. Deployment, production processing, provisioning and real-use pilot admission remain unauthorized and separately gated.
 
-## Execution and ownership
+The original expected head `c512206624dde4e5574850f52233951c0fd7d47b` was confirmed at the first acceptance baseline. PR #4 was already merged; no dependency PR was silently merged or duplicated. Preserve original capture integrity, provenance, owner isolation, corrections/deletion/export and all prior review repairs.
 
-1. Home/Remember builder: verify and repair review findings in main.tsx; own new pilot-home.spec.ts. Preserve multiline originals, single guarded navigation, local review state/global invalidation and initial loading.
-2. Explore builder: verify and repair stale lifecycle handoff recovery in ExplorePage.tsx; own new pilot-explore.spec.ts. Preserve all-source handoff, bounded projection, source semantics, camera and context-loss cleanup.
-3. Readiness builder: read-only configuration/security inventory; own MONOLITH_PRIVATE_PILOT_READINESS.md. No credential values, remote changes, provider calls or invented operational policies.
-4. Visual assessor: inspect canonical images visible in the conversation and retained states; own MONOLITH_UI_VISUAL_ACCEPTANCE.md. Reference binaries were subsequently received at fd29595; standalone brand artwork remains an asset gate; no reconstructed logo.
-5. Coordinator: shared textarea styling, narrowly scoped verification scripts/config, fresh screenshots, receipts, evidence hygiene and PR update. New acceptance scripts use existing dependencies/APIs only; they are necessary to reproduce the requested controlled pilot checks.
-6. Independent Astra: final integrated commit and evidence review, no authored product code, no self-certification by builders.
+## Evidence chronology
 
-Orloom/Jev are unavailable; existing collaboration tools provide deterministic allocation, at most four parallel builders, explicit file ownership and bounded review. No new orchestration infrastructure. Model/cost telemetry is not inferred.
+| Phase | Bound evidence | Result / scope |
+| --- | --- | --- |
+| Original canonical implementation | [canonical-ui](../tests/evidence/canonical-ui/README.md) | Historical 102 automated and 42 browser checks; initial seven review repairs. Earlier absent-artwork observations apply to that runtime only. |
+| Private-pilot engineering pass | [private-pilot](../tests/evidence/private-pilot/README.md) | Historical 102 automated / 58 browser checks; captured realistic synthetic disabled-mode HTTP/lifecycle/restart behavior and explicit provider/device/operational blockers. |
+| Original screenshot intake | owner `fd29595a28697351837254a08365945712302ed4`; [reference-intake](../tests/evidence/reference-intake/README.md) | All three individual approved page references received and hashed; original filenames/bytes preserved. |
+| Brand sheet and standalone vectors | owner `a86a82f6892c42c8ffbeef1fc9e18981d8105499` / `69535599214d17b9cad9d9f083e272eec2ab4df0`; [brand-integration](../tests/evidence/brand-integration/README.md) | Brand-sheet reference and 12 real SVGs received. Exact M, 2.0 lockup and favicon integrated; 12 PNG exports produced. Missing-asset intake gates are closed. Historical 102 automated / 60 browser receipts retained. |
+| Authorized merge continuation | [merge-acceptance](../tests/evidence/merge-acceptance/README.md) | Current 105 automated / 74 browser checks, authentic local API/fixture/restart/retrieval receipts, folded atmosphere/mobile interaction repairs, renderer batching/measurements, sign-in recovery and final independent review. Exact final head and merge outcome are recorded in PR #5. |
 
-## Gates and verification order
+## Current implemented repairs
 
-- Confirm configuration presence without exposing values. Current managed environment has no configured secrets/runtime variables; local memory mode is disabled. Cloudflare live account and device state require independent evidence, not local defaults.
-- Reproduce new PR findings before code repair; retain RED/GREEN receipts. New tests complement the original 102/42 baseline, not replace it.
-- Run all browser suites sequentially with fresh desktop/mobile screenshots. Preserve original evidence files; copy new screenshots/measurements to tests/evidence/private-pilot before restoring historical screenshot artifacts.
-- Run real HTTP controlled synthetic capture/correction/delete/export/restart acceptance after browser sessions end. It intentionally uses disabled mode when real-provider prerequisites are absent and records semantic/live steps as blocked. Fixtures never establish live-model quality.
-- Run strict typecheck, all unit/integration tests, production web/Worker dry-run builds, formatting, dependency audit and targeted production-header/build checks.
-- Document Verified / Partially verified / Blocked / Deferred, actual metrics and exact external prerequisites. Physical iPhone Safari acceptance remains open without an authorized device. Headless/WebKit/emulation results must be labeled separately.
-- Commit reviewed runtime, obtain independent exact-SHA review, retain docs/evidence, recheck final evidence-only head and update PR #5. No merge or deployment.
+Home uses supplied identity and a single central brand on mobile, with Capture / Speak / Write before the retained direct input. DOM/keyboard order follows visual order, and keyed draft elements survive resizing. Focused multiline capture is readable and bounded; Save remains top-anchored through normal edits and frozen retries. Initial sign-in failure keeps Home recovery reachable until a successful retry enables Remember and Explore.
 
-## Approved asset intake
+Static layered silver folds replace parallel bands and remain decorative on Home/Remember/Explore. People/Projects and supporting kind colors follow the approved restrained constellation palette. Existing source-validated curves are batched into at most four edge draw calls without inventing edges or changing node/camera/provenance semantics. Native thin-line appearance is retained in screenshots and independently reviewed.
 
-The owner supplied three original reference JPEGs in commit `fd29595a28697351837254a08365945712302ed4`, registered with hashes in [design-reference/README.md](design-reference/README.md). Standalone approved metallic M/wordmark and the brand-sheet binary remain missing. Their intake location is PR branch `feat/canonical-monolith-ui` under `docs/design-reference/`: monolith-mark.svg (or transparent PNG), monolith-wordmark.svg (or PNG), and approved-brand-sheet.png. The page references retain their original JPEG names; they do not need re-uploading. Preserve source originals and hashes; runtime copies must use the supplied original artwork. Never put provider secrets in GitHub. Fetch and inspect remote asset commits before integration; do not overwrite concurrent work.
+The controlled acceptance harness preserves primary errors, attempts every cleanup independently, and atomically publishes a passing receipt only after successful run/cleanup. Pure fault-injection tests and the actual synthetic HTTP/restart journey cover the repair. Reproduction addresses and current-versus-historical artwork statements are corrected.
 
-## Current disposition
+## Verification and review governance
 
-Acceptance in progress. This document is a plan and ledger, not a passing receipt. Final statuses are recorded below after verification, linked to retained evidence and the final PR SHA. The earlier acceptance remains historical and is not proof that this pass ran.
+Run shared database/browser/restart work sequentially. Preserve failed trials as failed, never overwrite them with accepted logs or count partial receipts as passes. The final canonical journey uses a scoped 180-second watchdog because software-rendered full-page captures consumed the earlier 90-second budget; every assertion and all 89 frame samples remain. This changes the harness budget, not performance acceptance. Source/controller/API/lifecycle and security regressions remain covered.
 
-## Completed local work
+Use deterministic exclusive file ownership because no existing Orloom/Jev service is available; do not add orchestration. Coordinator owns integration/receipts/GitHub operations; bounded builders own Home, atmosphere/renderer, test cleanup and capacity fixtures; Astra authors no product code and reviews the final integrated candidate plus any receipt-only descendant. Actual model cost/token telemetry is unavailable and must not be invented.
 
-Runtime repairs are retained at 1fd18cd4c15b2272718c527629defcd21f578885. Fresh verification preserves 102 automated checks and the original 42 browser checks; 16 new targeted browser regressions bring the total to 58. Controlled realistic synthetic memory testing passes available capture/lifecycle/restart operations with processing disabled and explicitly records live-model steps as blocked. The actual production-bundle/Pages-header smoke passes locally with renderer API stubs. New screenshots and comparisons, safe configuration/device inventory, known trial failures, and operational gates are indexed under tests/evidence/private-pilot.
+## Open real-use gates
 
-The branch has not been merged or deployed. The owner has been given the exact GitHub artwork intake location. The original packaging lacked approved binaries; the subsequent upload supplies all three page reference JPEGs, while standalone brand artwork and provider/device configuration remain unavailable; complete visual/private-pilot approval is not claimed. Exact final independent review and final SHA are recorded with PR #5.
+Source-backed intelligence browser results use labeled fixtures. The realistic five-memory actual HTTP journey deliberately keeps remote processing disabled and abstains rather than inventing model output. Real-provider endpoint/models/credentials/privacy/prices/spending controls, physical iPhone Safari/desktop acceptance, live Access/Hyperdrive/grants/secrets and backup retention/restore deletion reconciliation remain unverified. Final aesthetic/product approval is distinct from an authorized engineering merge.
 
-Independent Astra review accepted the exact integrated candidate b8279460d0a7dcb25a3fe8ee3ca67daa4084c6f0 for local engineering scope. It checked all 29 screenshot hashes, 102 automated and 58 browser receipts, empty cleanup failure arrays and explicit test limitations. This does not grant visual, real-provider, physical-device, production or deployment acceptance. The descendant evidence-only final head is confirmed separately in PR #5.
-
-## Merge continuation authorized by the owner
-
-The owner's subsequent instruction, “keep going until you can merge,” authorizes completing remaining engineering/visual repairs and merging PR #5 after required checks and independent review pass. This supersedes earlier merge-only prohibitions for this PR; it does not authorize deployment, production processing, infrastructure provisioning or a real-use pilot.
-
-The merge pass verifies the three outstanding review threads (acceptance cleanup/receipt integrity, reproduction addresses, focused multiline draft readability), fixes canonical mobile ordering and ribbon rendering, retains all prior functionality, and adds explicit bounded renderer fixture evidence. Local/fixture engineering proof remains distinct from live-provider quality, physical-device acceptance, final owner aesthetic sign-off and operational readiness. Those gates must remain documented after an engineering merge.
+Follow [the concrete operator checklist](MONOLITH_PRIVATE_PILOT_READINESS.md) before any later deployment or personal-data admission. Never put secrets in chat/GitHub, use fixtures as live-quality proof, or infer authorization to deploy from this merge continuation.

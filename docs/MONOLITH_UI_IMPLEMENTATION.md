@@ -2,13 +2,15 @@
 
 Goal: implement the authorized Home, Remember and Explore experience around the existing owner-scoped memory engine. Spec: [MONOLITH_UI_CANONICAL.md](MONOLITH_UI_CANONICAL.md), plus the user's complete master specification.
 
+This document records the original implementation plan and historical repair ledger. Current supplied artwork, 105/74 verification and the owner-authorized merge continuation are tracked in [the acceptance ledger](MONOLITH_PRIVATE_PILOT_ACCEPTANCE.md). Earlier missing-artwork and no-merge delivery boundaries below describe that original phase; the later merge authorization does not permit deployment.
+
 ## Reconnaissance
 
 - Default branch main: c975bdefa1f907685338f4c7a63050909777c43a. PRs #1–#4 merged; #4 merged 2026-11-08 02:27:23 UTC, delivering memory intelligence. No merge dependency gate or duplicate implementation required.
 - React/Vite capture controller, native dialogs, draft recovery and frozen retry payloads work by existing implementation/tests. Preserve them.
 - Hono Cloudflare API and PostgreSQL/pgvector processing, recall, review, correction, deletion and export exist. Existing production boundaries remain.
 - Reuse RecallPanel, SourceMemoryPanel, MemoryControls, source validation helpers, authenticated request middleware and database lifecycle cascades.
-- Image/audio/file ingestion, durable conversations, production provider verification and approved logo files are missing. Artifacts schema is a boundary, not an ingestion implementation.
+- At original reconnaissance, image/audio/file ingestion, durable conversations, production provider verification and approved logo files were missing. Logo files have since been supplied and integrated; the other boundaries remain. Artifacts schema is a boundary, not an ingestion implementation.
 - No Orloom/Jev runtime exists here. Deterministic assignment below replaces unavailable routing; no orchestration is added to the consumer product.
 - Existing tests/README's older no-parallel-builders convention is superseded by the user's explicit parallel implementation harness directive. No additional services or CI added.
 
@@ -23,11 +25,11 @@ Goal: implement the authorized Home, Remember and Explore experience around the 
 ## Steps and gates
 
 1. Establish baseline npm ci, database migration, typecheck/tests/build and browser setup. Retain actual outputs.
-2. Home: tokens, responsive navigation, actual draft capture/recent memories; verify durable retry and lifecycle regressions. Approved artwork missing means brand fidelity gate stays open.
+2. Home: tokens, responsive navigation, actual draft capture/recent memories; verify durable retry and lifecycle regressions. The original missing-artwork gate was subsequently closed by the owner uploads; current aesthetic acceptance remains separately scoped.
 3. Remember: ready/active states, real recall/evidence, bounded explicit followup context, actual session history, Explore handoff. Verify source-backed results and invalidation.
 4. Explore: validated bounded graph API, source-scoped edges, stable organic 3D scene and accessible list. Verify owner isolation, rejected/stale/deleted exclusions, bounds and keyboard/mobile behavior.
 5. Integrate: existing memory detail, loading/error/empty states, cross-page lifecycle reconciliation, screenshots, measured browser performance, all existing commands and targeted tests.
-6. Commit integrated result, independent final review, fix material findings and targeted revalidation. Record exact reviewed SHA, then open review-ready PR with honest limitations. Never merge or deploy.
+6. Commit integrated result, independent final review, fix material findings and targeted revalidation. Record exact reviewed SHA, then open review-ready PR with honest limitations. The original delivery prohibited merge/deploy; the later owner instruction authorizes engineering merge after review/checks, while deployment stays gated.
 
 ## Review focus
 

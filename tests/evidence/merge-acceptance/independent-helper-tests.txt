@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/acceptance-run.test.ts (3 tests) 7ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  16:48:58
+   Duration  477ms (transform 80ms, setup 0ms, collect 79ms, tests 7ms, environment 0ms, prepare 116ms)
+
