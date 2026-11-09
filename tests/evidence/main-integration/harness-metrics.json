@@ -1,0 +1,35 @@
+{
+  "runtimeCommit": "ba2571242ed6e671f3f1144f988144731cc7d820",
+  "testBudgetCommit": "238e3e22298a828583337f491ecf2018ec37ac0d",
+  "automated": {
+    "passed": 127,
+    "files": 18,
+    "failed": 0,
+    "vitestSeconds": 28.45
+  },
+  "browser": {
+    "passedDistinctCases": 78,
+    "standard": 62,
+    "pilot": 4,
+    "intelligence": 8,
+    "canonical": {
+      "passedCases": 4,
+      "splitRuns": true,
+      "retainedEarlierTrialFailed": true
+    },
+    "targetedPrivacyRepeatedCases": 2
+  },
+  "retainedFailedBrowserRuns": [
+    "browser-canonical-failed-before-loading-repair.txt",
+    "browser-canonical-loading-repair-trial.txt",
+    "browser-canonical-performance-timeout-trial.txt",
+    "browser-explore-loading-default-webgl-trial.txt"
+  ],
+  "automaticPlaywrightRetries": 0,
+  "deliberateRedProof": "review-order-red.txt",
+  "physicalDeviceValidated": false,
+  "realProviderValidated": false,
+  "deployed": false,
+  "modelUsageAndCost": "Unavailable; no telemetry invented",
+  "finalAcceptance": "Independent evidence-commit review pending; real-use gates open"
+}

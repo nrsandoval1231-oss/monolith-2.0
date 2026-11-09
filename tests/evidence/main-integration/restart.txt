@@ -1,0 +1,6 @@
+
+> monolith@0.1.0 test:restart
+> tsx tests/restart.ts
+
+Capture committed; restarting local PostgreSQL.
+PASS: original capture survives PostgreSQL restart; API recovers without application restart.
