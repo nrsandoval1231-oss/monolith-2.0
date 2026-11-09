@@ -39,7 +39,10 @@ export async function lockSubmission(
   ]);
 }
 export class LifecycleRepository {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly options: { processingVersion?: string } = {},
+  ) {}
   async submissionDeleted(owner: string, key: string): Promise<boolean> {
     return Boolean(
       (
@@ -185,6 +188,15 @@ export class LifecycleRepository {
         "INSERT INTO audit_events(id,owner_id,capture_id,action) VALUES ($1,$2,$3,'capture.corrected')",
         [crypto.randomUUID(), owner, id],
       );
+      // The enqueue_correction_processing trigger copied the capture's latest job
+      // version, which a model/version change can leave unclaimable by this API's
+      // workers. Retag that just-inserted pending job with the API's current version,
+      // as captures.create does. A capture that never had a job gets none here.
+      if (this.options.processingVersion)
+        await c.query(
+          "UPDATE processing_jobs SET processor_version=$4 WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND status='pending'",
+          [owner, id, row.version, this.options.processingVersion],
+        );
       await c.query("COMMIT");
       return correction(row);
     } catch (e) {

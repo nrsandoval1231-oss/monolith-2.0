@@ -54,8 +54,9 @@ restart the local Docker database, never a production instance.
 ## Pipeline and durable work
 
 Opted-in capture creation inserts a job in the same transaction as the original.
-A correction queues a new source revision for the latest requested processing
-version. Existing captures can be explicitly processed from source detail. Jobs
+A correction queues a new source revision, under the API's current processor
+version when the API has processing configured (otherwise the latest requested
+version). Existing captures can be explicitly processed from source detail. Jobs
 are owner-scoped PostgreSQL rows, claimed with SKIP LOCKED and a short advisory
 transaction lock. Global owner concurrency is at most two across worker instances;
 a local batch processes at most two sequentially. No database transaction stays
