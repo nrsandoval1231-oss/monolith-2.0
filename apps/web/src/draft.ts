@@ -73,6 +73,14 @@ export function storeDraft(owner: string, draft: Draft): boolean {
   }
   return sessionOk && localOk;
 }
+/** Submission key of the shared local recovery copy, or null when absent or unreadable. */
+export function storedDraftKey(owner: string): string | null {
+  try {
+    return decode(localStorage.getItem(key(owner)))?.idempotencyKey ?? null;
+  } catch {
+    return null;
+  }
+}
 export function clearDraft(owner: string, idempotencyKey: string) {
   // Only remove the confirmed submission, never another tab's newer draft.
   for (const getStorage of [() => sessionStorage, () => localStorage]) {
