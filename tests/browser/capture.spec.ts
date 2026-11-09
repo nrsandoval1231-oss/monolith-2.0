@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 test("captures, survives failure/reload, and retrieves original in a fresh browser session", async ({
   page,
   browser,
@@ -252,4 +252,56 @@ test("a failed read does not claim a save could not be confirmed", async ({
   await expect(page.getByRole("alert")).toHaveText(
     "Could not reach the server. Please try again.",
   );
+});
+
+/** Close the way a user does; page.close returns before a prompt is answered, so wait for the close. */
+async function closeWithPrompts(tab: Page) {
+  const closed = tab.waitForEvent("close");
+  await tab.close({ runBeforeUnload: true });
+  await closed;
+}
+test("closing a tab whose draft was replaced in the shared recovery copy asks first", async ({
+  context,
+}) => {
+  const open = async () => {
+    const tab = await context.newPage();
+    await tab.goto("/");
+    await tab.getByRole("button", { name: "Write", exact: true }).click();
+    return tab;
+  };
+  const tabA = await open();
+  const tabB = await open();
+  await tabA.getByLabel("Your thought").fill("Synthetic draft A.");
+  await tabB.getByLabel("Your thought").fill("Synthetic draft B.");
+  const dialogsA: string[] = [];
+  tabA.on("dialog", async (dialog) => {
+    dialogsA.push(dialog.type());
+    await dialog.accept();
+  });
+  const dialogsB: string[] = [];
+  tabB.on("dialog", async (dialog) => {
+    dialogsB.push(dialog.type());
+    await dialog.accept();
+  });
+  // Tab B overwrote the shared copy, so closing A would silently lose its text.
+  await closeWithPrompts(tabA);
+  expect(dialogsA).toEqual(["beforeunload"]);
+  // Tab B's draft is the stored one, so it can close without a prompt.
+  await closeWithPrompts(tabB);
+  expect(dialogsB).toEqual([]);
+});
+
+test("closing a single tab whose draft is the stored one does not prompt", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.type());
+    await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Write", exact: true }).click();
+  await page.getByLabel("Your thought").fill("Synthetic single-tab draft.");
+  await closeWithPrompts(page);
+  expect(dialogs).toEqual([]);
 });

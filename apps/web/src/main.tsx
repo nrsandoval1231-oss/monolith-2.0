@@ -20,6 +20,7 @@ import {
   editDraft,
   loadDraft,
   newDraft,
+  storedDraftKey,
   storeDraft,
   type Draft,
 } from "./draft";
@@ -229,8 +230,15 @@ function App() {
   }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
+      // The shared recovery copy holds one draft; another tab may have replaced
+      // this tab's, so closing now would lose its text.
+      const replaced =
+        !!session &&
+        !!draft.originalText &&
+        storedDraftKey(session.id) !== draft.idempotencyKey;
       if (
         (draft.originalText && !storageOk) ||
+        replaced ||
         navigation.current.dirty ||
         navigation.current.busy
       ) {
@@ -240,7 +248,7 @@ function App() {
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [draft.originalText, storageOk]);
+  }, [draft.originalText, draft.idempotencyKey, storageOk, session]);
   useEffect(() => {
     if (view === "write") textarea.current?.focus();
   }, [view]);

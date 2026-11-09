@@ -57,7 +57,10 @@ maintenance and physical-media handling are infrastructure responsibilities.
 Working drafts live in per-tab session storage. The latest recovery copy is in
 local storage, scoped to the authenticated subject. Both are unencrypted. They
 survive reloads; after several unsaved tabs close, only the latest local recovery
-copy is restored. Confirmed saves clear only their matching submission.
+copy is restored. The shared local copy holds only the most recent draft across
+tabs; a tab whose unsaved draft is no longer that copy asks before it is closed.
+That prompt cannot protect against a browser crash, an OS kill or a mobile
+tab discard. Confirmed saves clear only their matching submission.
 
 Deleting a capture clears matching submission keys from this tab and the shared
 recovery copy; a content-free BroadcastChannel notification invalidates matching
