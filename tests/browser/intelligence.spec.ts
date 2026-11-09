@@ -591,6 +591,10 @@ test("owner acceptance and rejection remain visible and effective after real rep
         hasText: rejected.originalText,
       }),
     ).toHaveCount(0);
+    await page.screenshot({
+      path: `tests/evidence/main-integration/${test.info().project.name}-remember-carried-source.png`,
+      fullPage: true,
+    });
     for (const capture of captures) {
       expect(
         (

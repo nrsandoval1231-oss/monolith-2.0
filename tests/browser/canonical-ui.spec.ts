@@ -197,6 +197,10 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
           : null;
       });
     expect(metrics.webgl).not.toBeNull();
+    const mountedCanvas = await page
+      .locator(".explore-page canvas")
+      .elementHandle();
+    expect(mountedCanvas).not.toBeNull();
     const fullWorld = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === "/api/graph" &&
@@ -215,11 +219,22 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       nodes: projection.nodes.length,
       edges: projection.edges.length,
     };
+    // HTTP completion alone does not establish that React installed the new projection.
+    const cluster = page.locator(".explore-context nav button").first();
+    await expect(cluster).toBeVisible();
+    await expect(page.locator(".explore-page")).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+    expect(await mountedCanvas!.evaluate((canvas) => canvas.isConnected)).toBe(
+      true,
+    );
+    await expect(page.locator(".explore-page canvas")).toBeVisible();
+    await expect(page.locator(".explore-page [role=alert]")).toHaveCount(0);
     await page.screenshot({
       path: `${evidence}/${info.project.name}-explore-universe.png`,
       fullPage: true,
     });
-    const cluster = page.locator(".explore-context nav button").first();
     await cluster.click();
     await expect(cluster).toHaveClass(/active/);
     await page.screenshot({
@@ -264,6 +279,13 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     ).toBeVisible();
     await page.getByRole("button", { name: /Open source memory/ }).click();
     await expect(page.getByTestId("original-text")).toBeVisible();
+    // Intelligence loads above the lifecycle controls; await its real settled
+    // content before targeting a control whose mobile position otherwise shifts.
+    await expect(
+      page
+        .getByRole("region", { name: "Memory intelligence" })
+        .getByText("Processing complete", { exact: true }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Delete thought", exact: true })
       .click();

@@ -50,6 +50,7 @@ export default function ExplorePage({
     [query, setQuery] = useState(""),
     [list, setList] = useState(false),
     [error, setError] = useState(""),
+    [loading, setLoading] = useState(false),
     [focusNotice, setFocusNotice] = useState(""),
     [retry, setRetry] = useState(0),
     [recenter, setRecenter] = useState(0),
@@ -59,6 +60,7 @@ export default function ExplorePage({
       boundedFocusIds(focusIds),
     );
   const overviewRevision = useRef<number | null>(null);
+  const renderedRevision = useRef<number | null>(null);
   const focusKey = localFocusIds.join(",");
   useEffect(() => {
     setLocalFocusIds(boundedFocusIds(focusIds));
@@ -79,8 +81,15 @@ export default function ExplorePage({
   useEffect(() => {
     const controller = new AbortController();
     let current = true;
+    setLoading(true);
     overviewRevision.current = null;
-    setGraph(null);
+    // Keep same-revision GPU resources alive while changing projections. Disposing
+    // a software WebGL canvas can block delivery of an already completed read.
+    // Lifecycle revisions still remove all old source data before the next read.
+    if (renderedRevision.current !== revision) {
+      renderedRevision.current = null;
+      setGraph(null);
+    }
     setOverview(null);
     setSelected(null);
     setError("");
@@ -95,6 +104,11 @@ export default function ExplorePage({
       .then(async (r) => {
         if (r.status === 404 && !r.redirected && localFocusIds.length) {
           if (current) {
+            renderedRevision.current = null;
+            overviewRevision.current = null;
+            setGraph(null);
+            setOverview(null);
+            setSelected(null);
             setFocusNotice(
               "Some focused memories are no longer available. Showing your current world.",
             );
@@ -116,12 +130,28 @@ export default function ExplorePage({
       .then((g) => {
         if (current && g) {
           overviewRevision.current = revision;
+          renderedRevision.current = revision;
           setGraph(g);
           setOverview(g);
         }
       })
       .catch((e) => {
-        if (current && e.name !== "AbortError") setError(e.message);
+        if (current && e.name !== "AbortError") {
+          renderedRevision.current = null;
+          overviewRevision.current = null;
+          setGraph(null);
+          setOverview(null);
+          setSelected(null);
+          setCluster(null);
+          setError(
+            e.name === "TimeoutError"
+              ? "Your world took too long to load. Please retry."
+              : e.message,
+          );
+        }
+      })
+      .finally(() => {
+        if (current) setLoading(false);
       });
     return () => {
       current = false;
@@ -225,7 +255,11 @@ export default function ExplorePage({
     </div>
   );
   return (
-    <section className="explore-page" aria-label="Explore your memories">
+    <section
+      className="explore-page"
+      aria-label="Explore your memories"
+      aria-busy={loading}
+    >
       <div className="explore-sky" aria-hidden="true">
         <Atmosphere />
       </div>
@@ -248,6 +282,7 @@ export default function ExplorePage({
           />
           <span aria-hidden="true">⌕</span>
         </div>
+        {loading && graph && <small role="status">Updating your view…</small>}
         {query && graph && (
           <small>{matches.size} matches in this projection</small>
         )}
