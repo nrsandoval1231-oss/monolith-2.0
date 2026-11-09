@@ -32,6 +32,7 @@ import {
   editDraft,
   loadDraft,
   newDraft,
+  storedDraftKey,
   storeDraft,
   type Draft,
 } from "./draft";
@@ -99,11 +100,16 @@ function Modal({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const mounted = useRef(false);
   useEffect(() => {
     const dialog = ref.current!;
+    mounted.current = true;
     dialog.showModal();
     dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
-    return () => dialog.close();
+    return () => {
+      mounted.current = false;
+      dialog.close();
+    };
   }, []);
   return (
     <dialog
@@ -112,6 +118,12 @@ function Modal({
       onCancel={(e) => {
         e.preventDefault();
         close();
+      }}
+      // Browsers only let a cancel event be prevented once per user activation, so
+      // a repeated Escape closes the dialog natively. The parent alone decides
+      // when to close (by unmounting), so reopen it while it is still mounted.
+      onClose={() => {
+        if (mounted.current && !ref.current?.open) ref.current?.showModal();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
@@ -208,6 +220,11 @@ function App() {
   const [reading, setReading] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const readSequence = useRef(0);
+  const lifecycleChannel = useRef<BroadcastChannel | null>(null);
+  const lifecycleHandlers = useRef<{
+    sourceChanged: (captureId: string) => void;
+    receiveDeletion: (receipt: DeletionReceipt) => void;
+  } | null>(null);
   async function signIn() {
     setLoadingSession(true);
     setSessionError("");
@@ -250,8 +267,15 @@ function App() {
   }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
+      // The shared recovery copy holds one draft; another tab may have replaced
+      // this tab's, so closing now would lose its text.
+      const replaced =
+        !!session &&
+        !!draft.originalText &&
+        storedDraftKey(session.id) !== draft.idempotencyKey;
       if (
         (draft.originalText && !storageOk) ||
+        replaced ||
         navigation.current.dirty ||
         navigation.current.busy
       ) {
@@ -261,7 +285,7 @@ function App() {
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [draft.originalText, storageOk]);
+  }, [draft.originalText, draft.idempotencyKey, storageOk, session]);
   useEffect(() => {
     if (view === "write") textarea.current?.focus();
   }, [view]);
@@ -434,20 +458,19 @@ function App() {
       setReading(false);
       setReadError("");
     }
-    if (publish && session) {
-      try {
-        const channel = new BroadcastChannel(
-          "monolith:lifecycle:" + session.id,
-        );
-        channel.postMessage({
-          type: "source_changed",
-          captureId,
-          sender: lifecycleSender.current,
-        });
-        channel.close();
-      } catch {
-        /* Other clients refresh from the authoritative API. */
-      }
+    if (publish)
+      postLifecycle({
+        type: "source_changed",
+        captureId,
+        sender: lifecycleSender.current,
+      });
+  }
+  /** Post on the tab's one long-lived channel; the sender object never receives its own message. */
+  function postLifecycle(message: unknown) {
+    try {
+      lifecycleChannel.current?.postMessage(message);
+    } catch {
+      /* Other clients refresh from the authoritative API. */
     }
   }
   function receiveDeletion(receipt: DeletionReceipt) {
@@ -494,45 +517,41 @@ function App() {
   }
   function deleted(receipt: DeletionReceipt) {
     receiveDeletion(receipt);
-    if (session) {
-      try {
-        const channel = new BroadcastChannel(
-          "monolith:lifecycle:" + session.id,
-        );
-        channel.postMessage(receipt);
-        channel.close();
-      } catch {
-        /* Other tabs reconcile when they retry. */
-      }
-    }
+    postLifecycle(receipt);
   }
+  // Handlers always read the latest render's state without re-creating the channel.
+  lifecycleHandlers.current = { sourceChanged, receiveDeletion };
   useEffect(() => {
     if (!session) return;
     let channel: BroadcastChannel;
     try {
       channel = new BroadcastChannel("monolith:lifecycle:" + session.id);
-      channel.onmessage = (e) => {
-        if (e.data?.sender === lifecycleSender.current) return;
-        if (
-          e.data?.type === "source_changed" &&
-          typeof e.data.captureId === "string"
-        ) {
-          sourceChanged(e.data.captureId);
-          return;
-        }
-        const receipt = e.data as DeletionReceipt;
-        if (
-          receipt?.activeDataDeleted === true &&
-          typeof receipt.captureId === "string" &&
-          typeof receipt.submissionKey === "string"
-        )
-          receiveDeletion(receipt);
-      };
     } catch {
       return;
     }
-    return () => channel.close();
-  }, [session, capture?.id, view, search, reading]);
+    channel.onmessage = (e) => {
+      if (e.data?.sender === lifecycleSender.current) return;
+      if (
+        e.data?.type === "source_changed" &&
+        typeof e.data.captureId === "string"
+      ) {
+        lifecycleHandlers.current?.sourceChanged(e.data.captureId);
+        return;
+      }
+      const receipt = e.data as DeletionReceipt;
+      if (
+        receipt?.activeDataDeleted === true &&
+        typeof receipt.captureId === "string" &&
+        typeof receipt.submissionKey === "string"
+      )
+        lifecycleHandlers.current?.receiveDeletion(receipt);
+    };
+    lifecycleChannel.current = channel;
+    return () => {
+      lifecycleChannel.current = null;
+      channel.close();
+    };
+  }, [session]);
   useEffect(() => {
     if (!session) return;
     let active = true;

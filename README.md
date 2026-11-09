@@ -100,7 +100,9 @@ authenticated subject. A local-storage recovery copy keeps the latest draft
 when a tab/browser is closed. Both stores are unencrypted. Tabs retain their own
 text across reloads; saving one removes only the matching submission. If several
 unsaved tabs are closed, only the latest local recovery copy is restored;
-save thoughts before closing multiple unsaved tabs. Use a trusted browser profile;
+save thoughts before closing multiple unsaved tabs. A tab whose unsaved draft is
+no longer the shared copy asks before it is closed; that cannot protect against
+a crash, an OS kill or a mobile tab discard. Use a trusted browser profile;
 clear site data to remove local drafts. If browser storage is unavailable, the
 composer warns and retains text in memory while the page stays open. After an
 ambiguous save failure, editing is paused until retry confirms the original
