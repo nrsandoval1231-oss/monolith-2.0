@@ -1,0 +1,174 @@
+{
+  "originalVectors": [
+    {
+      "name": "monolith-2.0-logo-horizontal.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "052dda2e4fd446f9d1586f58bf34fb58b35c9ce64741310fd543cb4844637844",
+      "elements": [
+        "defs",
+        "g",
+        "linearGradient",
+        "path",
+        "stop",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-app-icon-dark.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "8d23f38a55c13eedeb78008497d4b79b80794fbf088ab2e486243fa66ad1031e",
+      "elements": [
+        "defs",
+        "g",
+        "linearGradient",
+        "path",
+        "rect",
+        "stop",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-app-icon-light.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "9af185dc366b203789c96db246428a917c5b0304e2facafa2bacd6649bee4995",
+      "elements": [
+        "g",
+        "path",
+        "rect",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-app-icon-outline.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "55c390892e0d3a6ae032e771c8269a3e682e4f82a011e998d7e72030c7da1bd4",
+      "elements": [
+        "g",
+        "path",
+        "rect",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-app-icon-primary.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "ab6435c1b8c6f179c2a5fae4ff9483bbbbaacc49a23bbfe3042526b68b21b29a",
+      "elements": [
+        "defs",
+        "g",
+        "linearGradient",
+        "path",
+        "rect",
+        "stop",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-logo-horizontal-black.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "a08afd6750f4e118f812ad1edb93f0a9d27bc414b1ecaa725725d9b0e83222b5",
+      "elements": [
+        "g",
+        "path",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-logo-horizontal-white.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "a7469a5432cdc9a2816d68667739ad28c3adfc7c0d47dc14ce56bafca19d7c1c",
+      "elements": [
+        "g",
+        "path",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-logo-horizontal.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "0e129fbea44e1e22a11d56be08142241d0c9072326fd0847f5784006747d67e0",
+      "elements": [
+        "defs",
+        "g",
+        "linearGradient",
+        "path",
+        "stop",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-logo-stacked.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "5ff63651ee525f535b3833f26dc016f68ac33609dfc2e48a2b194fb969fd2492",
+      "elements": [
+        "defs",
+        "g",
+        "linearGradient",
+        "path",
+        "stop",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-mark-black.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "e78400376a643fa874aaf3f5b1c329016e32debbb2c393196c2f796e2d8cf0f6",
+      "elements": [
+        "g",
+        "path",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-mark-white.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "16b82ce76978a10a50e64ebc25cbb9ef606146e122c70519e89f44d820597703",
+      "elements": [
+        "g",
+        "path",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    },
+    {
+      "name": "monolith-mark.svg",
+      "matchesOwnerArchive": true,
+      "sha256": "a0a56d94bfc04233c0333c7b3ead1fedc24900e3955c4657ceea8749bc2cc170",
+      "elements": [
+        "defs",
+        "g",
+        "linearGradient",
+        "path",
+        "stop",
+        "svg",
+        "title"
+      ],
+      "activeOrExternalReferences": []
+    }
+  ],
+  "runtimeCopiesMatch": true,
+  "combinedPackageMatchesManifest": true,
+  "pngExports": 12,
+  "allPngsRGBA": true
+}
