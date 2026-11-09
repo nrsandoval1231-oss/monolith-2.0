@@ -34,8 +34,9 @@ and separate desktop/mobile fixture browser checks. `npm run test:retrieval` rep
 fixture-only relevance and attribution separately. No live quality metric is claimed.
 Current receipts: [intelligence evidence](evidence/intelligence/README.md).
 
-PR-C adds `npm run test:browser:csp` (needs local Postgres and `.env`, like the other
-browser suites). It builds the production web app and serves it with `wrangler pages dev`, so the
-shipped `apps/web/public/_headers` is applied by Pages' own header handling, then runs capture,
-list, detail, export and reload in Chromium and fails on header drift or any CSP violation.
-It does not cover the live Cloudflare origin, Cloudflare-injected scripts, or other browsers.
+`npm run test:browser:csp` (needs local Postgres and `.env`, like the other
+browser suites) builds the production web app and serves it with `wrangler pages dev`, so Pages'
+own header handling applies the shipped `apps/web/public/_headers`. It then runs capture, list,
+detail, export and reload in Chromium and fails on any CSP violation, console message or page error,
+so a policy change that breaks the production build is caught by those violations. It does not cover
+the live Cloudflare origin, Cloudflare-injected scripts, or other browsers.

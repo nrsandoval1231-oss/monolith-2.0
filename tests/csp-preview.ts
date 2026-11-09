@@ -26,6 +26,7 @@ http
             ),
         );
         res.writeHead(back.statusCode ?? 502, raw);
+        back.on("error", () => res.destroy());
         back.pipe(res);
       },
     );
@@ -33,6 +34,7 @@ http
       if (!res.headersSent) res.writeHead(502);
       res.end("Upstream unavailable");
     });
+    res.on("close", () => upstream.destroy());
     req.pipe(upstream);
   })
   .listen(listen, "127.0.0.1", () =>

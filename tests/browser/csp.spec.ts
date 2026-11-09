@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 // Proves the SHIPPED apps/web/public/_headers is applied to the production
 // build (served by `wrangler pages dev`, see playwright.csp.config.ts) and
 // that the real capture/export flow runs under it without a single violation.
+// Assumes _headers holds a single `/*` block; every indented line is parsed.
 async function shippedHeaders() {
   const text = await readFile("apps/web/public/_headers", "utf8");
   const headers = new Map<string, string>();
@@ -26,28 +27,37 @@ test("shipped CSP is applied and the production build runs under it", async ({
     if (/Content Security Policy/i.test(m.text())) consoleCsp.push(m.text());
   });
   page.on("pageerror", (e) => pageErrors.push(e.message));
+  // Report each violation to Node as it happens, so navigations and the final
+  // reload cannot discard what an earlier document recorded.
+  const seen: string[] = [];
+  await page.exposeBinding("__cspReport", (_source, v: string) => {
+    seen.push(v);
+  });
   await page.addInitScript(() => {
-    const w = window as unknown as { __csp: string[] };
-    w.__csp = [];
     document.addEventListener("securitypolicyviolation", (e) =>
-      w.__csp.push(`${e.violatedDirective} ${e.blockedURI}`),
+      (window as unknown as { __cspReport: (v: string) => void }).__cspReport(
+        `${e.violatedDirective} ${e.blockedURI}`,
+      ),
     );
   });
-  const violations = () =>
-    page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
 
   const res = await page.goto("/");
   expect(res).not.toBeNull();
-  const assertShipped = (headers: Record<string, string>, what: string) => {
-    for (const name of [
-      "content-security-policy",
-      "x-content-type-options",
-      "referrer-policy",
-      "permissions-policy",
-    ])
+  const assertShipped = (
+    headers: Record<string, string>,
+    what: string,
+    names: string[],
+  ) => {
+    for (const name of names)
       expect(headers[name], `${what} ${name}`).toBe(expected.get(name));
   };
-  assertShipped(res!.headers(), "document");
+  const security = [
+    "content-security-policy",
+    "x-content-type-options",
+    "referrer-policy",
+    "permissions-policy",
+  ];
+  assertShipped(res!.headers(), "document", [...security, "cache-control"]);
   expect(res!.headers()["x-content-type-options"]).toBe("nosniff");
   const scriptUrl = await page.evaluate(
     () => document.querySelector<HTMLScriptElement>("script[src]")?.src,
@@ -57,7 +67,7 @@ test("shipped CSP is applied and the production build runs under it", async ({
   );
   const asset = await page.request.get(scriptUrl!);
   expect(asset.ok()).toBe(true);
-  assertShipped(asset.headers(), "asset");
+  assertShipped(asset.headers(), "asset", security);
 
   // On any failure, surface what the browser reported about CSP first.
   try {
@@ -91,7 +101,6 @@ test("shipped CSP is applied and the production build runs under it", async ({
     await page.reload();
     await expect(write).toBeVisible();
   } catch (e) {
-    const seen = await violations().catch(() => ["(page unavailable)"]);
     throw new Error(
       `${(e as Error).message}
 CSP violations: ${JSON.stringify(seen)}
@@ -100,7 +109,7 @@ Page errors: ${JSON.stringify(pageErrors)}`,
     );
   }
 
-  expect(await violations()).toEqual([]);
+  expect(seen).toEqual([]);
   expect(consoleCsp).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
