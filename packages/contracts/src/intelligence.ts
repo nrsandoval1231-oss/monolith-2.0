@@ -139,6 +139,23 @@ export interface ProcessingStatus {
   generation: number;
   errorCode: string | null;
 }
+/** Owner-scoped, content-free processing queue numbers. */
+export interface QueueHealth {
+  /** Captures whose newest request is pending or retryable. */
+  waiting: number;
+  oldestWaitingSeconds: number;
+  /** Captures whose newest request ended terminally and are marked failed. */
+  failed: number;
+  /** Captures whose newest request failed on the daily model usage limit. */
+  quotaFailed: number;
+}
+/** Response of GET /api/intelligence/status; queue is null if it could not be read. */
+export interface IntelligenceStatus {
+  mode: ModelMode;
+  processingEnabled: boolean;
+  semanticRecall: boolean;
+  queue: QueueHealth | null;
+}
 export interface CaptureIntelligence {
   mode: ModelMode;
   jobs: ProcessingStatus[];

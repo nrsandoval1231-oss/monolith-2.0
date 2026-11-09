@@ -26,13 +26,18 @@ export function memoryRoutes(services: IntelligenceServices) {
         c.json(error("too_large", "This memory request is too large."), 413),
     }),
   );
-  app.get("/intelligence/status", (c) =>
-    c.json({
+  app.get("/intelligence/status", async (c) => {
+    // Queue numbers are advisory: never let them hide the configured mode.
+    const queue = await services
+      .queueHealth(c.get("user").id)
+      .catch(() => null);
+    return c.json({
       mode: services.model?.mode ?? "disabled",
       processingEnabled: Boolean(services.processing),
       semanticRecall: Boolean(services.model),
-    }),
-  );
+      queue,
+    });
+  });
   app.post("/recall", async (c) => {
     let input;
     try {

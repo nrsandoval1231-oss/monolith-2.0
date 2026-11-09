@@ -19,6 +19,7 @@ import { GraphRepository } from "@monolith/db/graph";
 import { memoryRoutes } from "./memory-routes";
 import type { IntelligenceServices } from "./intelligence";
 import { RecallRepository } from "@monolith/db/recall";
+import { queueHealth } from "@monolith/db/jobs";
 import { authenticate } from "./auth";
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
 export function createApp(
@@ -245,6 +246,7 @@ export function createApp(
         model: null,
         processing: null,
         recall: new RecallRepository(repository.pool, null),
+        queueHealth: (owner) => queueHealth(repository.pool, owner),
       },
     ),
   );

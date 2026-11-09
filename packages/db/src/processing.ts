@@ -399,6 +399,7 @@ export class ProcessingRepository {
         "source_revision_changed",
         "generation_superseded",
         "model_quota_exceeded",
+        "model_request_over_budget",
         "model_timeout",
         "model_http_error",
         "model_response_too_large",
@@ -412,12 +413,24 @@ export class ProcessingRepository {
         "generation_superseded",
         "source_or_lease_invalid",
       ].includes(code);
+      // An exhausted daily budget is not this job's fault: keep it retryable, return
+      // the attempt, and wait for the next quota period. The boundary is the exact
+      // expression the quota check uses (model.ts: date_trunc('day', now())).
+      const deferred = code === "model_quota_exceeded";
       const failed = await this.pool.query(
-        "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,available_at=now()+interval '5 seconds',finished_at=CASE WHEN attempts>=3 OR $5 THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
-        [owner, job.id, job.lease_token, code, terminal],
+        "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,attempts=CASE WHEN $6 THEN GREATEST(attempts-1,0) ELSE attempts END,available_at=CASE WHEN $6 THEN date_trunc('day',now())+interval '1 day' ELSE now()+interval '5 seconds' END,finished_at=CASE WHEN NOT $6 AND (attempts>=3 OR $5) THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
+        [owner, job.id, job.lease_token, code, terminal, deferred],
       );
       // A replaced lease cannot mutate capture state after another runner publishes.
       if (!failed.rowCount) return;
+      if (deferred) {
+        // Still waiting, not failed: same currency/supersession guards as below.
+        await this.pool.query(
+          "UPDATE captures SET state='queued' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
+          [owner, job.capture_id, job.source_revision, job.generation],
+        );
+        return;
+      }
       await this.pool.query(
         "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
         [owner, job.capture_id, job.source_revision, job.generation],

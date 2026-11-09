@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { runOwnerBatch } from "./runner";
+import { runOwnerBatch, processingDisabledLine } from "./runner";
 import { createOwnerModel } from "@monolith/db/model";
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
 pool.on("error", () => console.error("memory_database_connection_failed"));
@@ -13,9 +13,15 @@ process.on("SIGINT", () => {
 try {
   // Validate configuration before polling; never print credentials or raw driver errors.
   try {
-    createOwnerModel(pool, process.env);
+    const model = createOwnerModel(pool, process.env);
     if (!(process.env.PROCESSOR_OWNER_ID ?? process.env.DEV_USER_ID))
       throw new Error();
+    // Nothing would ever be claimed: fail fast instead of idling silently.
+    if (!model) {
+      console.error(processingDisabledLine);
+      process.exitCode = 1;
+      stopping = true;
+    }
   } catch {
     console.error("memory_worker_invalid_configuration");
     process.exitCode = 1;

@@ -6,6 +6,7 @@ import { ProcessingRepository } from "../packages/db/src/processing";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
 import { fixtureModel, fixtureSources } from "@monolith/memory";
 import { createOwnerModel } from "../packages/db/src/model";
+import { queueHealth, unclaimableJobs } from "../packages/db/src/jobs";
 const pool = testPool(),
   model = fixtureModel(),
   captures = new CaptureRepository(pool, { processingVersion: model.version }),
@@ -576,4 +577,226 @@ test("lease recovery skips a locked source and observes concurrently committed n
   ).rows[0];
   expect(expired.finished_at).toBeInstanceOf(Date);
   expect(expired.attempts).toBe(3);
+});
+const other = { ...model, version: "fixture-v2", model: "fixture-v2" };
+const quota = {
+  ...model,
+  async extract(): ReturnType<typeof model.extract> {
+    throw new Error("model_quota_exceeded");
+  },
+};
+const jobRow = async () =>
+  (
+    await pool.query(
+      "SELECT status,attempts,error_code,finished_at,available_at>now() AS future,available_at=date_trunc('day',now())+interval '1 day' AS next_period FROM processing_jobs WHERE owner_id='alice'",
+    )
+  ).rows[0];
+const waitNow = () =>
+  pool.query(
+    "UPDATE processing_jobs SET available_at=now()-interval '1 second' WHERE owner_id='alice'",
+  );
+test("a job for another processor version is not claimed and queue health reports it waiting", async () => {
+  await create();
+  await create("bob");
+  expect(await new ProcessingRepository(pool, other).runBatch("alice")).toBe(0);
+  expect((await jobRow()).status).toBe("pending");
+  await pool.query(
+    "UPDATE processing_jobs SET created_at=now()-interval '120 seconds' WHERE owner_id='alice'",
+  );
+  const health = await queueHealth(pool, "alice");
+  expect(health).toMatchObject({ waiting: 1, failed: 0, quotaFailed: 0 });
+  expect(health.oldestWaitingSeconds).toBeGreaterThanOrEqual(120);
+  expect(Object.keys(health).sort()).toEqual([
+    "failed",
+    "oldestWaitingSeconds",
+    "quotaFailed",
+    "waiting",
+  ]);
+  expect(await queueHealth(pool, "nobody")).toEqual({
+    waiting: 0,
+    oldestWaitingSeconds: 0,
+    failed: 0,
+    quotaFailed: 0,
+  });
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v2"])).toMatchObject({
+    count: 1,
+  });
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v1"])).toMatchObject({
+    count: 0,
+  });
+  await jobs.runBatch("alice");
+  expect((await queueHealth(pool, "alice")).waiting).toBe(0);
+});
+test("a correction after a version change is reported as waiting for the other version", async () => {
+  const c = await create();
+  await jobs.runBatch("alice");
+  expect((await queueHealth(pool, "alice")).waiting).toBe(0);
+  await life.correct("alice", c.id, {
+    text: fixtureSources[1],
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(await new ProcessingRepository(pool, other).runBatch("alice")).toBe(0);
+  expect(await queueHealth(pool, "alice")).toMatchObject({ waiting: 1 });
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v2"])).toMatchObject({
+    count: 1,
+  });
+});
+test("an exhausted daily quota defers the job without burning attempts or failing the capture", async () => {
+  const c = await create();
+  const exhausted = new ProcessingRepository(pool, quota);
+  for (let i = 0; i < 4; i++) {
+    expect(await exhausted.runBatch("alice")).toBe(1);
+    const row = await jobRow();
+    expect(row).toMatchObject({
+      status: "failed",
+      attempts: 0,
+      error_code: "model_quota_exceeded",
+      finished_at: null,
+      future: true,
+      next_period: true,
+    });
+    expect((await captures.get("alice", c.id))?.state).toBe("queued");
+    // Not claimable until the next quota period.
+    expect(await exhausted.runBatch("alice")).toBe(0);
+    await waitNow();
+  }
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    waiting: 1,
+    failed: 0,
+    quotaFailed: 1,
+  });
+  await jobs.runBatch("alice");
+  expect((await jobRow()).status).toBe("completed");
+  expect((await captures.get("alice", c.id))?.state).toBe("ready");
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    waiting: 0,
+    quotaFailed: 0,
+  });
+});
+test("other failures still terminate after three attempts and mark the capture failed", async () => {
+  const c = await create();
+  const slow = new ProcessingRepository(pool, {
+    ...model,
+    async extract(): ReturnType<typeof model.extract> {
+      throw new Error("model_timeout");
+    },
+  });
+  for (let i = 0; i < 3; i++) {
+    expect(await slow.runBatch("alice")).toBe(1);
+    await waitNow();
+  }
+  expect(await slow.runBatch("alice")).toBe(0);
+  const row = await jobRow();
+  expect(row).toMatchObject({
+    status: "failed",
+    attempts: 3,
+    error_code: "model_timeout",
+  });
+  expect(row.finished_at).not.toBeNull();
+  expect((await captures.get("alice", c.id))?.state).toBe("failed");
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    waiting: 0,
+    failed: 1,
+    quotaFailed: 0,
+  });
+});
+test("a running job with an expired lease counts as waiting, a live lease does not", async () => {
+  await create();
+  await pool.query(
+    "UPDATE processing_jobs SET status='running',attempts=1,created_at=now()-interval '120 seconds',lease_expires_at=now()+interval '60 seconds' WHERE owner_id='alice'",
+  );
+  expect((await queueHealth(pool, "alice")).waiting).toBe(0);
+  await pool.query(
+    "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE owner_id='alice'",
+  );
+  const health = await queueHealth(pool, "alice");
+  expect(health.waiting).toBe(1);
+  expect(health.oldestWaitingSeconds).toBeGreaterThanOrEqual(120);
+});
+test("an old terminal quota failure counts as failed, not as deferred quota", async () => {
+  const c = await create();
+  await pool.query(
+    "UPDATE processing_jobs SET status='failed',attempts=3,error_code='model_quota_exceeded',finished_at=now() WHERE owner_id='alice'",
+  );
+  await pool.query("UPDATE captures SET state='failed' WHERE id=$1", [c.id]);
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    waiting: 0,
+    failed: 1,
+    quotaFailed: 0,
+  });
+});
+test("only the newest request per capture is reported as unclaimable", async () => {
+  const c = await create();
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v3"])).toMatchObject({
+    count: 1,
+  });
+  await pool.query(
+    "INSERT INTO processing_jobs(id,owner_id,capture_id,processor_version,status,source_revision,generation,finished_at) VALUES($1,'alice',$2,'fixture-v2','completed',0,2,now())",
+    [crypto.randomUUID(), c.id],
+  );
+  expect(await unclaimableJobs(pool, "alice", ["fixture-v3"])).toMatchObject({
+    count: 0,
+  });
+});
+const remoteEnv = (dailyTokens: string) => ({
+  MEMORY_MODE: "remote",
+  MODEL_API_KEY: "test-not-a-secret",
+  MODEL_BASE_URL: "https://model.invalid/v1",
+  EXTRACTION_MODEL: "test",
+  EMBEDDING_MODEL: "test",
+  EMBEDDING_DIMENSIONS: "32",
+  MODEL_TIMEOUT_MS: "1000",
+  MODEL_DAILY_TOKENS: dailyTokens,
+  MODEL_DAILY_COST_MICROUSD: "100000",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
+});
+/** Real quota reservation under the fixture job version so this worker may claim it. */
+const reserving = (dailyTokens: string) => {
+  const remote = createOwnerModel(pool, remoteEnv(dailyTokens))!;
+  return new ProcessingRepository(pool, {
+    ...model,
+    extract: (owner, source) => remote.extract(owner, source),
+  });
+};
+test("a request larger than the daily budget fails with its own code and is never deferred", async () => {
+  const c = await create();
+  const worker = reserving("10000");
+  for (let i = 0; i < 3; i++) {
+    expect(await worker.runBatch("alice")).toBe(1);
+    const row = await jobRow();
+    expect(row).toMatchObject({
+      error_code: "model_request_over_budget",
+      next_period: false,
+      attempts: i + 1,
+    });
+    await waitNow();
+  }
+  expect(await worker.runBatch("alice")).toBe(0);
+  expect((await jobRow()).finished_at).not.toBeNull();
+  expect((await captures.get("alice", c.id))?.state).toBe("failed");
+  expect((await pool.query("SELECT 1 FROM model_usage")).rowCount).toBe(0);
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    failed: 1,
+    quotaFailed: 0,
+  });
+});
+test("a genuinely exhausted daily budget is still deferred", async () => {
+  await create();
+  await pool.query(
+    "INSERT INTO users(id) VALUES('alice') ON CONFLICT DO NOTHING",
+  );
+  await pool.query(
+    "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,'alice','extract','completed',20000,0)",
+    [crypto.randomUUID()],
+  );
+  expect(await reserving("20000").runBatch("alice")).toBe(1);
+  expect(await jobRow()).toMatchObject({
+    error_code: "model_quota_exceeded",
+    attempts: 0,
+    finished_at: null,
+    next_period: true,
+  });
 });

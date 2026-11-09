@@ -268,3 +268,43 @@ test("reviewing a memory replaced by reprocessing returns a review conflict", as
   expect(response.status).toBe(409);
   expect((await response.json()).error.code).toBe("review_conflict");
 });
+test("status reports owner-scoped content-free queue health", async () => {
+  const text = sources[0];
+  const saved = await post("/api/captures", {
+    originalText: text,
+    capturedAt: "2026-11-01T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const capture = (await saved.json()).capture;
+  const status = await (await app.request("/api/intelligence/status")).json();
+  expect(status.queue).toEqual({
+    waiting: 1,
+    oldestWaitingSeconds: expect.any(Number),
+    failed: 0,
+    quotaFailed: 0,
+  });
+  expect(JSON.stringify(status.queue)).not.toContain(capture.id);
+  expect(JSON.stringify(status)).not.toContain(text);
+  const foreign = await (await bob.request("/api/intelligence/status")).json();
+  expect(foreign.queue.waiting).toBe(0);
+  await services.processing!.runBatch("alice", 2);
+  const done = await (await app.request("/api/intelligence/status")).json();
+  expect(done.queue.waiting).toBe(0);
+});
+test("status keeps the configured mode when queue health cannot be read", async () => {
+  const original = services.queueHealth;
+  try {
+    services.queueHealth = async () => {
+      throw new Error("database unavailable");
+    };
+    const response = await app.request("/api/intelligence/status");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      mode: "fixture",
+      processingEnabled: true,
+      queue: null,
+    });
+  } finally {
+    services.queueHealth = original;
+  }
+});

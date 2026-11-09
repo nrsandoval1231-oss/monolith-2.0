@@ -1,4 +1,5 @@
-import type { PoolClient } from "pg";
+import type { Pool, PoolClient } from "pg";
+import type { QueueHealth } from "@monolith/contracts";
 /** Atomically enqueue the latest source revision under a capture lock, preserving request-key replay and generation order. */
 export async function enqueueJob(
   client: PoolClient,
@@ -58,4 +59,52 @@ export async function enqueueJob(
     [owner, captureId],
   );
   return job;
+}
+
+/** Content-free, owner-scoped queue numbers; never includes ids, text or error detail. */
+export async function queueHealth(
+  pool: Pool,
+  owner: string,
+): Promise<QueueHealth> {
+  // Judge each capture by its newest request (same ordering as the enqueue trigger).
+  const row = (
+    await pool.query(
+      `WITH latest AS (
+         SELECT DISTINCT ON (j.capture_id) j.status,j.finished_at,j.error_code,j.created_at,j.lease_expires_at,c.state
+         FROM processing_jobs j JOIN captures c ON c.owner_id=j.owner_id AND c.id=j.capture_id
+         WHERE j.owner_id=$1 ORDER BY j.capture_id,j.source_revision DESC,j.generation DESC)
+       SELECT
+         count(*) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))::int AS waiting,
+         COALESCE(EXTRACT(EPOCH FROM now()-min(created_at) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))),0)::int AS oldest,
+         count(*) FILTER (WHERE state='failed' AND status='failed' AND finished_at IS NOT NULL)::int AS failed,
+         count(*) FILTER (WHERE status='failed' AND finished_at IS NULL AND error_code='model_quota_exceeded')::int AS quota_failed
+       FROM latest`,
+      [owner],
+    )
+  ).rows[0];
+  return {
+    waiting: row.waiting,
+    oldestWaitingSeconds: Math.max(0, row.oldest),
+    failed: row.failed,
+    quotaFailed: row.quota_failed,
+  };
+}
+
+/** Count captures whose newest request is waiting but cannot be claimed by the given processor versions. */
+export async function unclaimableJobs(
+  pool: Pool,
+  owner: string,
+  versions: readonly string[],
+): Promise<{ count: number; oldestSeconds: number }> {
+  const row = (
+    await pool.query(
+      `WITH latest AS (
+         SELECT DISTINCT ON (capture_id) status,finished_at,attempts,processor_version,created_at
+         FROM processing_jobs WHERE owner_id=$1 ORDER BY capture_id,source_revision DESC,generation DESC)
+       SELECT count(*)::int AS n,COALESCE(EXTRACT(EPOCH FROM now()-min(created_at)),0)::int AS oldest
+       FROM latest WHERE status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND NOT (processor_version=ANY($2::text[]))`,
+      [owner, [...versions]],
+    )
+  ).rows[0];
+  return { count: row.n, oldestSeconds: Math.max(0, row.oldest) };
 }
