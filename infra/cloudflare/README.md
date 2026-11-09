@@ -11,15 +11,17 @@ Before any production use, an operator must:
    Use a separate role with USAGE on the public schema only — no CREATE or other
    schema permissions — and these exact table grants:
    SELECT on users, captures, audit_events, corrections, capture_tombstones,
-   object_deletion_tasks, artifacts, processing_jobs and memories; INSERT on
+   object_deletion_tasks, artifacts, processing_jobs, memories, memory_embeddings,
+   memory_relationships, memory_reviews and model_usage; INSERT on
    users, captures, audit_events, corrections, capture_tombstones and
    object_deletion_tasks; DELETE on captures; UPDATE **only the state column**
    on captures. PostgreSQL requires an UPDATE column privilege for SELECT FOR
    UPDATE row locks; original columns receive no UPDATE grant. Export needs
    SELECT even on presently empty scaffold tables. The restricted-role test
    verifies this lifecycle without superuser permissions. No API role receives
-   UPDATE on originals/corrections/audits or DELETE on tombstones/audits. Grant
-   future processing permissions only when those capabilities are implemented.
+   UPDATE on originals/corrections/audits or DELETE on tombstones/audits. These read grants also cover graph/source/export requests while processing is
+   disabled. Grant processing write permissions only for the explicitly enabled
+   rollout described below.
    Configure backups and a tested recovery/deletion-reconciliation path.
 2. Create a Hyperdrive configuration with **query caching disabled** and bind it
    as `HYPERDRIVE` in `apps/api/wrangler.jsonc` using its real configuration ID.

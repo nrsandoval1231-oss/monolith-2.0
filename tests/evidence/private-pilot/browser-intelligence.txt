@@ -1,0 +1,19 @@
+
+> monolith@0.1.0 test:browser:intelligence
+> playwright test --config=playwright.intelligence.config.ts
+
+
+Running 6 tests using 1 worker
+
+(node:91876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion (4.5s)
+  ✓  2 [desktop] › tests/browser/intelligence.spec.ts:138:1 › a saved correction refreshes current intelligence and invalidates open recall (4.5s)
+  ✓  3 [desktop] › tests/browser/intelligence.spec.ts:209:1 › review conflicts refresh versions while network and quota retries keep their key (4.0s)
+(node:92132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  4 [mobile] › tests/browser/intelligence.spec.ts:8:1 › real persisted processing, evidence recall, owner review and deletion (5.5s)
+  ✓  5 [mobile] › tests/browser/intelligence.spec.ts:138:1 › a saved correction refreshes current intelligence and invalidates open recall (3.9s)
+  ✓  6 [mobile] › tests/browser/intelligence.spec.ts:209:1 › review conflicts refresh versions while network and quota retries keep their key (3.8s)
+
+  6 passed (28.0s)

@@ -1,0 +1,6 @@
+
+> monolith@0.1.0 test:intelligence:acceptance
+> tsx tests/intelligence-acceptance.ts
+
+Acceptance pool reconnecting after database restart.
+PASS: real HTTP capture → durable processing → hybrid recall with exact sources; deletion/reprocessing/isolation/export; PostgreSQL restart retains surviving evidence.

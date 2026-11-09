@@ -1,0 +1,133 @@
+{
+  "baseCommit": "c975bdefa1f907685338f4c7a63050909777c43a",
+  "reviewedRuntimeCommit": "49b6bf05d637119c8aead4ab965258b27b94becc",
+  "measurementStart": "2026-11-08T03:26:56.794216+00:00",
+  "measurementEnd": "2026-11-08T04:00:31.654294+00:00",
+  "checkoutToEvidenceDurationSeconds": 2014.86,
+  "taskCompletion": {
+    "home": "implemented and browser-verified; identity asset gate open",
+    "remember": "implemented and browser-verified; session-only history",
+    "explore": "implemented and browser-verified; bounded actual data; physical/maximal-projection performance unverified",
+    "integration": "existing lifecycle preserved; seven material findings repaired"
+  },
+  "verification": {
+    "unitAndDatabase": {
+      "passed": 102,
+      "failed": 0,
+      "files": 16
+    },
+    "browser": {
+      "regressionPassed": 32,
+      "canonicalPassed": 4,
+      "intelligencePassed": 6,
+      "failed": 0
+    },
+    "independentTargetedTestsPassed": 11,
+    "builds": "Vite and both Cloudflare dry-runs passed",
+    "productionDependencyVulnerabilitiesReported": 0
+  },
+  "review": {
+    "materialFindings": 7,
+    "repaired": 7,
+    "reviewRepairWaves": 2,
+    "finalState": "local engineering scope accepted; artwork/reference fidelity and external production/device gates open"
+  },
+  "retryCount": {
+    "formalReviewRepairWaves": 2,
+    "retainedBrowserAttemptLogs": 13,
+    "note": "Multiple early verification retries; exact total is unavailable because some early logs were overwritten. Named retained trial logs are not final success receipts."
+  },
+  "harness": {
+    "orloom": "not available",
+    "jev": "not available",
+    "allocation": "four bounded builders with exclusive ownership; separate independent reviewer",
+    "reviewerModel": "gpt-6-astra",
+    "builderModel": "inherited session; model telemetry unavailable",
+    "tokens": null,
+    "cost": null
+  },
+  "performance": {
+    "desktop-performance": {
+      "project": "desktop",
+      "fixtureOnly": true,
+      "browser": "headless Chromium, software WebGL, emulated mobile where applicable",
+      "recallRenderMs": 132,
+      "exploreRenderMs": 2024,
+      "webgl": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "lost": false
+      },
+      "projection": {
+        "nodes": 3,
+        "edges": 1
+      },
+      "frames": {
+        "samples": 89,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 66.70000000000073,
+        "maxMs": 166.59999999999854
+      }
+    },
+    "mobile-performance": {
+      "project": "mobile",
+      "fixtureOnly": true,
+      "browser": "headless Chromium, software WebGL, emulated mobile where applicable",
+      "recallRenderMs": 131,
+      "exploreRenderMs": 3321,
+      "webgl": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "lost": false
+      },
+      "projection": {
+        "nodes": 3,
+        "edges": 1
+      },
+      "frames": {
+        "samples": 89,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 100,
+        "maxMs": 250
+      }
+    },
+    "desktop-cleanup-performance": {
+      "environment": "Chromium software WebGL; mobile emulation where named",
+      "fixtureOnly": true,
+      "project": "desktop",
+      "heapBytesAfterUnmount": [
+        12981196,
+        13346216,
+        13805888
+      ],
+      "note": "Heap samples include lazy-module warmup. Three cycles and removed canvases do not certify GPU or long-session leak freedom.",
+      "orbitFrameIntervals": {
+        "samples": 59,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 283.2999999999993,
+        "maxMs": 349.90000000000146
+      },
+      "contextLossFallback": true,
+      "canvasesAfterHome": 0
+    },
+    "mobile-cleanup-performance": {
+      "environment": "Chromium software WebGL; mobile emulation where named",
+      "fixtureOnly": true,
+      "project": "mobile",
+      "heapBytesAfterUnmount": [
+        12680444,
+        13018276,
+        13453984
+      ],
+      "note": "Heap samples include lazy-module warmup. Three cycles and removed canvases do not certify GPU or long-session leak freedom.",
+      "orbitFrameIntervals": {
+        "samples": 59,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 16.700000000000728,
+        "maxMs": 16.800000000000182
+      },
+      "contextLossFallback": true,
+      "canvasesAfterHome": 0
+    }
+  }
+}

@@ -17,8 +17,12 @@ corrections, deletion and processing-version upgrades. Defaults make no model ca
 Originals, user-authored corrections, generated interpretations and human reviews
 are distinct. AI candidates remain unreviewed; model suggestions never silently
 become verified user facts. Historical decisions, proposed conflicts/supersessions
-and user overrides are inspectable with provenance. No graph visualization or
-unconstrained chat/synthesis layer is introduced.
+and user overrides are inspectable with provenance. The UI adds Home, Remember, and a lazy React Three Fiber Explore scene. A read-only
+owner-scoped /api/graph projection reuses source validation and persisted relationships:
+120 interpretation nodes, 200 edges, or 30 original captures when no valid processed
+evidence exists. Counts are projection-scoped. Kind grouping and spatial proximity
+are presentation, not new relationship inference. No unconstrained synthesis layer
+is introduced.
 
 Security: verified identity and owner predicates at runtime boundaries, strict
 requests, private responses, composite owner foreign keys, source/hash validation,

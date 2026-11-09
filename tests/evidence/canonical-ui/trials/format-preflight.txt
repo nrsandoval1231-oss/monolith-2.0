@@ -1,0 +1,10 @@
+
+> monolith@0.1.0 format:check
+> prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'
+
+Checking formatting...
+[warn] apps/web/src/explore.css
+[warn] packages/db/src/graph.ts
+[warn] playwright.canonical.config.ts
+[warn] tests/browser/canonical-ui.spec.ts
+[warn] Code style issues found in 4 files. Run Prettier with --write to fix.

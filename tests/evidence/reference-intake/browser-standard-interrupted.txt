@@ -1,0 +1,6 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+Error: Process from config.webServer exited early.
+

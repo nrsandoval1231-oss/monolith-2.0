@@ -1,0 +1,21 @@
+{
+  "project": "mobile",
+  "fixtureOnly": true,
+  "browser": "headless Chromium, software WebGL, emulated mobile where applicable",
+  "recallRenderMs": 240,
+  "exploreRenderMs": 4557,
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "WebKit WebGL",
+    "lost": false
+  },
+  "projection": {
+    "nodes": 3,
+    "edges": 1
+  },
+  "cleanupFailures": [
+    "19338800-7c37-4b91-b1ce-89e696f35289",
+    "6d3e7a80-d72b-451d-bfbb-e98d5de7c994",
+    "4c1a21da-bf7b-4946-8640-0c82f302c984"
+  ]
+}

@@ -2,7 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   outputDir: "test-results/standard",
   testDir: "./tests/browser",
-  testIgnore: "**/intelligence.spec.ts",
+  testIgnore: [
+    "**/intelligence.spec.ts",
+    "**/canonical-*.spec.ts",
+    "**/pilot-explore.spec.ts",
+  ],
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],

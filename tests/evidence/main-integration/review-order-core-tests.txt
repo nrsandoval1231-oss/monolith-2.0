@@ -1,0 +1,71 @@
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (39 tests) 16689ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  383ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  425ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  483ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  345ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  410ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  447ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  399ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  386ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  366ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  532ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  575ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  361ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  320ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  485ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  306ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  321ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  418ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  387ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  534ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  477ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  446ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  484ms
+   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  442ms
+   ✓ owner review decisions across reprocessing > reports no review origin until the owner reviews directly  377ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  506ms
+   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  488ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  825ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  476ms
+   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  394ms
+   ✓ owner review decisions across reprocessing > serializes a review behind the capture lock used by publication  377ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  659ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  456ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  456ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  462ms
+   ✓ owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change  371ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  377ms
+   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  422ms
+ ✓ tests/processing.test.ts (20 tests) 1613ms
+ ✓ tests/graph.test.ts (6 tests) 1028ms
+ ✓ tests/intelligence-api.test.ts (6 tests) 1368ms
+   ✓ real API pipeline provides citations, review history and complete derived export  302ms
+ ✓ tests/export.test.ts (3 tests) 941ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  659ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 624ms
+ ✓ tests/lifecycle.test.ts (7 tests) 605ms
+ ✓ tests/review-order.test.ts (2 tests) 567ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  487ms
+ ✓ tests/api.test.ts (9 tests) 656ms
+ ✓ tests/capture.test.ts (7 tests) 347ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 327ms
+ ✓ tests/processing-model.test.ts (7 tests) 267ms
+ ✓ tests/least-privilege.test.ts (1 test) 157ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 58ms
+ ✓ tests/graph-layout.test.ts (5 tests) 16ms
+ ✓ tests/processing-validation.test.ts (3 tests) 12ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 9ms
+ ✓ tests/retrieval.test.ts (1 test) 7ms
+
+ Test Files  18 passed (18)
+      Tests  127 passed (127)
+   Start at  18:01:44
+   Duration  32.72s (transform 564ms, setup 0ms, collect 2.34s, tests 25.29s, environment 4ms, prepare 1.58s)
+

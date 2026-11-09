@@ -1,0 +1,18 @@
+{
+  "scope": "local .env presence only; no values or production validation",
+  "memoryMode": "disabled",
+  "configured": {
+    "MODEL_API_KEY": false,
+    "MODEL_BASE_URL": false,
+    "EXTRACTION_MODEL": false,
+    "EMBEDDING_MODEL": false,
+    "EMBEDDING_DIMENSIONS": false,
+    "MODEL_DAILY_TOKENS": false,
+    "MODEL_DAILY_COST_MICROUSD": false,
+    "ACCESS_ISSUER": false,
+    "ACCESS_AUDIENCE": false,
+    "ACCESS_SUBJECT": false
+  },
+  "providerCalled": false,
+  "deployed": false
+}

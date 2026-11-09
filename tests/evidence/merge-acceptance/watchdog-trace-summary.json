@@ -1,0 +1,39 @@
+[
+  {
+    "project": "desktop",
+    "traceSHA256": "c0909902993bf8754b3a5cecacffb52c518424c5fe244907c54476825ea5ee76",
+    "screenshotCount": 6,
+    "screenshotDurationsMs": [
+      3615.435,
+      4561.024,
+      4421.358,
+      6960.484,
+      10228.042,
+      15895.857
+    ],
+    "screenshotTotalMs": 45682.2,
+    "screenshotMaxMs": 15895.857,
+    "trialOutcome": "90000ms total deadline during unchanged 89-rAF measurement; not a passing receipt",
+    "change": "180000ms only for complete canonical journey; all assertions and samples retained",
+    "limits": "Time is not attributed solely to harness; SVG/driver/software rendering cost may contribute; no physical/performance pass inferred."
+  },
+  {
+    "project": "mobile",
+    "traceSHA256": "e483b1738979c2e87e0341fede30cf9d40b5468f50115d1107ddce99ddacb37c",
+    "screenshotCount": 7,
+    "screenshotDurationsMs": [
+      7334.971,
+      7876.625,
+      4198.363,
+      8578.025,
+      2706.262,
+      4850.014,
+      27432.757
+    ],
+    "screenshotTotalMs": 62977.017,
+    "screenshotMaxMs": 27432.757,
+    "trialOutcome": "90000ms total deadline during unchanged 89-rAF measurement; not a passing receipt",
+    "change": "180000ms only for complete canonical journey; all assertions and samples retained",
+    "limits": "Time is not attributed solely to harness; SVG/driver/software rendering cost may contribute; no physical/performance pass inferred."
+  }
+]

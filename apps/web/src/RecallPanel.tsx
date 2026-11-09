@@ -3,9 +3,11 @@ import type { RecallResponse } from "@monolith/contracts";
 export function RecallPanel({
   result,
   onOpen,
+  showEvidence = true,
 }: {
   result: RecallResponse;
   onOpen: (id: string) => void;
+  showEvidence?: boolean;
 }) {
   return (
     <section aria-label="Memory recall">
@@ -33,44 +35,46 @@ export function RecallPanel({
           </ul>
         </div>
       )}
-      <ol className="recall-evidence">
-        {result.evidence.map((item, index) => (
-          <li key={item.id}>
-            <p className="basic-label">
-              [{index + 1}] {item.kind} · {item.temporalState}
-            </p>
-            <blockquote>{item.quote}</blockquote>
-            <p className="small-note">
-              {item.reviewState === "accepted"
-                ? item.reviewOrigin === "carried"
-                  ? "Accepted · carried from your earlier review"
-                  : "Reviewed by you"
-                : "Extracted interpretation · unreviewed"}{" "}
-              ·{" "}
-              {item.attribution === "owner"
-                ? "Owner statement"
-                : item.attribution === "third_party"
-                  ? "Third-party statement"
-                  : "Uncertain attribution"}{" "}
-              ·{" "}
-              {item.sourceKind === "correction"
-                ? "User interpretation source"
-                : "Original capture source"}{" "}
-              · {new Date(item.capturedAt).toLocaleDateString()}
-            </p>
-            <button
-              className="text-button"
-              aria-label={"Inspect source " + (index + 1)}
-              onClick={() => onOpen(item.captureId)}
-            >
-              {item.sourceKind === "correction"
-                ? "Inspect interpretation source →"
-                : "Inspect original source →"}
-            </button>
-          </li>
-        ))}
-      </ol>
-      {result.relationships.length > 0 && (
+      {showEvidence && (
+        <ol className="recall-evidence">
+          {result.evidence.map((item, index) => (
+            <li key={item.id}>
+              <p className="basic-label">
+                [{index + 1}] {item.kind} · {item.temporalState}
+              </p>
+              <blockquote>{item.quote}</blockquote>
+              <p className="small-note">
+                {item.reviewState === "accepted"
+                  ? item.reviewOrigin === "carried"
+                    ? "Accepted · carried from your earlier review"
+                    : "Reviewed by you"
+                  : "Extracted interpretation · unreviewed"}{" "}
+                ·{" "}
+                {item.attribution === "owner"
+                  ? "Owner statement"
+                  : item.attribution === "third_party"
+                    ? "Third-party statement"
+                    : "Uncertain attribution"}{" "}
+                ·{" "}
+                {item.sourceKind === "correction"
+                  ? "User interpretation source"
+                  : "Original capture source"}{" "}
+                · {new Date(item.capturedAt).toLocaleDateString()}
+              </p>
+              <button
+                className="text-button"
+                aria-label={"Inspect source " + (index + 1)}
+                onClick={() => onOpen(item.captureId)}
+              >
+                {item.sourceKind === "correction"
+                  ? "Inspect interpretation source →"
+                  : "Inspect original source →"}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {showEvidence && result.relationships.length > 0 && (
         <details className="intelligence-disclosure">
           <summary>Suggested connections</summary>
           {result.relationships.map((link) => (

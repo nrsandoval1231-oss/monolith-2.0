@@ -1,0 +1,102 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing.test.ts (20 tests) 1929ms
+ ✓ tests/retrieval-integration.test.ts (20 tests) 7575ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  487ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  373ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  402ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  379ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  430ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  405ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  420ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  473ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  362ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  430ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  532ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  320ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  323ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  518ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  391ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  545ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  335ms
+ ✓ tests/intelligence-api.test.ts (5 tests) 885ms
+   ✓ real API pipeline provides citations, review history and complete derived export  304ms
+ ✓ tests/lifecycle.test.ts (7 tests) 803ms
+ ✓ tests/processing-model.test.ts (7 tests) 270ms
+ ✓ tests/api.test.ts (9 tests) 394ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 569ms
+ ✓ tests/export.test.ts (3 tests) 909ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  667ms
+ ✓ tests/capture.test.ts (7 tests) 369ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 296ms
+ ✓ tests/processing-validation.test.ts (3 tests) 10ms
+ ✓ tests/least-privilege.test.ts (1 test) 322ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 96ms
+ ✓ tests/retrieval.test.ts (1 test) 5ms
+
+ Test Files  14 passed (14)
+      Tests  91 passed (91)
+   Start at  03:29:31
+   Duration  20.16s (transform 549ms, setup 0ms, collect 1.79s, tests 14.43s, environment 3ms, prepare 1.08s)
+
+
+> monolith@0.1.0 build
+> npm run build -w @monolith/web && npm run build -w @monolith/api && npm run build -w @monolith/worker
+
+
+> build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 36 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.58 kB │ gzip:  0.36 kB
+dist/assets/index-h03W-22r.css   11.60 kB │ gzip:  3.36 kB
+dist/assets/index-B6h3Kyd0.js   255.15 kB │ gzip: 78.96 kB
+✓ built in 1.87s
+
+> build
+> wrangler deploy --dry-run --outdir dist
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
+
+
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Total Upload: 1149.05 KiB / gzip: 206.42 KiB
+Your Worker has access to the following bindings:
+Binding                                    Resource        
+env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit      
+
+--dry-run: exiting now.
+
+Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
+
+> @monolith/worker@0.1.0 build
+> wrangler deploy --dry-run --outdir dist
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
+
+
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Total Upload: 233.70 KiB / gzip: 50.82 KiB
+No bindings found.
+--dry-run: exiting now.

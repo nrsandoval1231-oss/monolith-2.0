@@ -1,0 +1,49 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/review-order.test.ts (1 test) 847ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  724ms
+ ✓ tests/retrieval-integration.test.ts (39 tests) 16600ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  459ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  386ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  537ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  388ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  455ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  390ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  353ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  530ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  377ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  439ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  431ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  361ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  363ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  419ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  414ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  352ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  344ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  348ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  536ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  474ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  453ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  485ms
+   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  353ms
+   ✓ owner review decisions across reprocessing > reports no review origin until the owner reviews directly  323ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  480ms
+   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  413ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  675ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  564ms
+   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  563ms
+   ✓ owner review decisions across reprocessing > serializes a review behind the capture lock used by publication  364ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  786ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  564ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  486ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  421ms
+   ✓ owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change  336ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  392ms
+   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  381ms
+
+ Test Files  2 passed (2)
+      Tests  40 passed (40)
+   Start at  18:00:22
+   Duration  19.46s (transform 641ms, setup 0ms, collect 994ms, tests 17.45s, environment 2ms, prepare 223ms)
+

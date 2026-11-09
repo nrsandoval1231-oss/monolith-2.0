@@ -1,0 +1,68 @@
+{
+  "baseline": "c512206624dde4e5574850f52233951c0fd7d47b",
+  "expectedHeadMatches": true,
+  "localMemoryMode": "disabled",
+  "configurationPresence": {
+    "MODEL_API_KEY": {
+      "process": false,
+      "localFile": false
+    },
+    "MODEL_BASE_URL": {
+      "process": false,
+      "localFile": false
+    },
+    "EXTRACTION_MODEL": {
+      "process": false,
+      "localFile": false
+    },
+    "EMBEDDING_MODEL": {
+      "process": false,
+      "localFile": false
+    },
+    "EMBEDDING_DIMENSIONS": {
+      "process": false,
+      "localFile": false
+    },
+    "MODEL_DAILY_TOKENS": {
+      "process": false,
+      "localFile": false
+    },
+    "MODEL_DAILY_COST_MICROUSD": {
+      "process": false,
+      "localFile": false
+    },
+    "ACCESS_ISSUER": {
+      "process": false,
+      "localFile": false
+    },
+    "ACCESS_AUDIENCE": {
+      "process": false,
+      "localFile": false
+    },
+    "ACCESS_SUBJECT": {
+      "process": false,
+      "localFile": false
+    },
+    "CLOUDFLARE_API_TOKEN": {
+      "process": false,
+      "localFile": false
+    },
+    "CLOUDFLARE_ACCOUNT_ID": {
+      "process": false,
+      "localFile": false
+    }
+  },
+  "managedEnvironmentSecrets": [],
+  "managedEnvironmentRuntimeVariables": [],
+  "approvedAssetFiles": [],
+  "physicalDeviceAvailable": false,
+  "deviceInventory": {
+    "host": "Linux",
+    "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+    "xcrun": null,
+    "idevice_id": null,
+    "adb": null
+  },
+  "productionEnabled": false,
+  "externalModelCallsMade": false
+}

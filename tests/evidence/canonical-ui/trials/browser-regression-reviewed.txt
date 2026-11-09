@@ -1,0 +1,123 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+
+Running 32 tests using 1 worker
+
+(node:26360) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (11.1s)
+  ✓   2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (1.9s)
+  ✓   3 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (2.0s)
+  ✓   4 [desktop] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (4.7s)
+  ✓   5 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (1.6s)
+  ✓   6 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (2.1s)
+  ✓   7 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (2.6s)
+  ✘   8 [desktop] › tests/browser/explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore (7.7s)
+(node:27139) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   9 [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (9.0s)
+  ✓  10 [desktop] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (7.1s)
+  ✓  11 [desktop] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (2.3s)
+  ✓  12 [desktop] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (3.8s)
+  ✓  13 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (3.5s)
+  ✓  14 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (2.6s)
+  ✓  15 [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (3.1s)
+  ✓  16 [desktop] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (1.5s)
+(node:28172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  17 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (6.8s)
+  ✓  18 [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (2.1s)
+  ✓  19 [mobile] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (911ms)
+  ✓  20 [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (2.4s)
+  ✓  21 [mobile] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (984ms)
+  ✓  22 [mobile] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (1.1s)
+  ✓  23 [mobile] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (1.3s)
+  ✘  24 [mobile] › tests/browser/explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore (6.4s)
+(node:28728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  25 [mobile] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (5.0s)
+  ✓  26 [mobile] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (2.8s)
+  ✓  27 [mobile] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (968ms)
+  ✓  28 [mobile] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.5s)
+  ✓  29 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.6s)
+  ✓  30 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (1.5s)
+  ✓  31 [mobile] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.9s)
+  ✓  32 [mobile] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (939ms)
+
+
+  1) [desktop] › tests/browser/explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.explore-intro')
+    Expected substring: "1 matching"
+    Received string:    "EXPLOREThe Living MindYour memories, ideas, decisions, projects, and experiences — all connected.Search this projection⌕1 matches in this projection"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('.explore-intro') with timeout 5000ms
+      - waiting for locator('.explore-intro')
+        10 × locator resolved to <header class="explore-intro">…</header>
+           - unexpected value "EXPLOREThe Living MindYour memories, ideas, decisions, projects, and experiences — all connected.Search this projection⌕1 matches in this projection"
+
+
+      44 |       .getByLabel("Search this projection", { exact: true })
+      45 |       .fill(originalText);
+    > 46 |     await expect(page.locator(".explore-intro")).toContainText("1 matching");
+         |                                                  ^
+      47 |     await page.getByRole("button", { name: /List view/ }).click();
+      48 |     await expect(page.locator(".explore-access-list button")).toHaveCount(1);
+      49 |     await page.locator(".explore-access-list button").focus();
+        at /workspace/monolith-2.0/tests/browser/explore-originals.spec.ts:46:50
+
+    Error Context: test-results/standard/explore-originals-unproces-ee6c9-e-and-selectable-in-Explore-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/explore-originals-unproces-ee6c9-e-and-selectable-in-Explore-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/explore-originals-unproces-ee6c9-e-and-selectable-in-Explore-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('.explore-intro')
+    Expected substring: "1 matching"
+    Received string:    "EXPLOREThe Living MindYour memories, ideas, decisions, projects, and experiences — all connected.Search this projection⌕1 matches in this projection"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('.explore-intro') with timeout 5000ms
+      - waiting for locator('.explore-intro')
+        12 × locator resolved to <header class="explore-intro">…</header>
+           - unexpected value "EXPLOREThe Living MindYour memories, ideas, decisions, projects, and experiences — all connected.Search this projection⌕1 matches in this projection"
+
+
+      44 |       .getByLabel("Search this projection", { exact: true })
+      45 |       .fill(originalText);
+    > 46 |     await expect(page.locator(".explore-intro")).toContainText("1 match");
+         |                                                  ^
+      47 |     await page.getByRole("button", { name: /List view/ }).click();
+      48 |     await expect(page.locator(".explore-access-list button")).toHaveCount(1);
+      49 |     await page.locator(".explore-access-list button").focus();
+        at /workspace/monolith-2.0/tests/browser/explore-originals.spec.ts:46:50
+
+    Error Context: test-results/standard/explore-originals-unproces-ee6c9-e-and-selectable-in-Explore-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/explore-originals-unproces-ee6c9-e-and-selectable-in-Explore-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/explore-originals-unproces-ee6c9-e-and-selectable-in-Explore-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore 
+    [mobile] › tests/browser/explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore 
+  30 passed (1.8m)

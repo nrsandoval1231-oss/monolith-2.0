@@ -1,0 +1,44 @@
+{
+  "dataset": "Five invented project/decision/commitment memories; no personal data",
+  "mode": "disabled",
+  "realProviderValidated": false,
+  "productionEnabled": false,
+  "providerBlocker": "No approved endpoint/models/key/dimensions/prices/budgets or provider privacy approval configured",
+  "steps": {
+    "capture": {
+      "verified": true,
+      "count": 5,
+      "idempotentRetries": true,
+      "originalIntegrity": true
+    },
+    "realProcessing": {
+      "blocked": true,
+      "status": 409,
+      "noSimulatedSuccess": true
+    },
+    "remember": {
+      "originalKeywordRetrievalVerified": true,
+      "liveRecallAndFollowup": "blocked by provider; correctly abstains without processed evidence"
+    },
+    "originalSource": {
+      "verified": true
+    },
+    "explore": {
+      "originalProjectionVerified": true,
+      "noInventedRelationships": true,
+      "liveEvidenceHandoff": "blocked until real extraction; existing fixture browser proof remains separate"
+    },
+    "correction": {
+      "versionHistoryAndOriginalVerified": true,
+      "derivedReprocessing": "blocked; no live-model claim"
+    },
+    "deletion": {
+      "activeOriginalProjectionAndExportExclusionVerified": true
+    },
+    "restart": {
+      "survivingOriginalAndCorrectionVerified": true,
+      "deletedSourceStillAbsent": true
+    }
+  },
+  "independentLocalStepsPassed": true
+}

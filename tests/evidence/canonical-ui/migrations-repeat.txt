@@ -1,0 +1,5 @@
+
+> monolith@0.1.0 db:migrate
+> node --env-file=.env --import tsx packages/db/migrate.ts
+
+Database migrations applied.

@@ -1,12 +1,14 @@
 :root {
   color-scheme: dark;
-  --bg: #101112;
-  --surface: #191b1c;
-  --text: #e8e7e2;
-  --muted: #969994;
-  --faint: #858b80;
-  --line: rgba(226, 231, 222, 0.12);
-  --accent: #c7cfbb;
+  --bg: #050607;
+  --surface: #121418;
+  --text: #e5e7eb;
+  --muted: #8a8f98;
+  --faint: #8a8f98;
+  --line: #1f2328;
+  --accent: #e5e7eb;
+  --graphite: #1f2328;
+  --slate: #3a4048;
   --radius: 20px;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
   font-synthesis: none;
