@@ -390,9 +390,22 @@ test("review conflicts refresh versions while network and quota retries keep the
   }
 });
 
-test("a saved review keeps its confirmation and does not remount the panel from its own broadcast", async ({
+test("a saved review reuses the tab's one lifecycle channel and keeps its confirmation", async ({
   page,
 }) => {
+  // Count lifecycle channel objects: posting through throwaway channels, or
+  // re-creating the listener on unrelated state changes, would add to them.
+  await page.addInitScript(() => {
+    const Native = window.BroadcastChannel;
+    const w = window as unknown as { lifecycleChannels: number };
+    w.lifecycleChannels = 0;
+    window.BroadcastChannel = class extends Native {
+      constructor(name: string) {
+        super(name);
+        if (name.startsWith("monolith:lifecycle:")) w.lifecycleChannels++;
+      }
+    };
+  });
   await page.goto("/");
   const created = await page.request.post("/api/captures", {
     headers: { Origin: "http://localhost:5273" },
@@ -421,6 +434,14 @@ test("a saved review keeps its confirmation and does not remount the panel from 
     await expect(panel).toContainText("Unreviewed");
     // Let the initial load settle, then count only what the review itself causes.
     await page.waitForTimeout(500);
+    const channels = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { lifecycleChannels: number })
+            .lifecycleChannels,
+      );
+    const channelsBefore = await channels();
+    expect(channelsBefore).toBeGreaterThan(0);
     let detailReads = 0;
     page.on("request", (request) => {
       if (
@@ -437,11 +458,12 @@ test("a saved review keeps its confirmation and does not remount the panel from 
       .filter({ hasText: "Your interpretation review was saved." });
     await expect(saved).toBeVisible();
     await expect(panel).toContainText("Reviewed by you");
-    // A self-delivered broadcast used to remount the panel shortly afterwards,
-    // dropping this confirmation and fetching the detail a second time.
+    // The panel must not remount shortly afterwards, which would drop this
+    // confirmation and fetch the detail a second time.
     await page.waitForTimeout(1500);
     await expect(saved).toBeVisible();
     expect(detailReads).toBe(1);
+    expect(await channels()).toBe(channelsBefore);
   } finally {
     await page.request.delete(`/api/captures/${capture.id}`, {
       headers: { Origin: "http://localhost:5273" },
