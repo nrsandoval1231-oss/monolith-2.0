@@ -384,3 +384,62 @@ test("review conflicts refresh versions while network and quota retries keep the
     });
   }
 });
+
+test("a saved review keeps its confirmation and does not remount the panel from its own broadcast", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const created = await page.request.post("/api/captures", {
+    headers: { Origin: "http://localhost:5273" },
+    data: {
+      originalText: originals[2],
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { capture } = await created.json();
+  try {
+    await expect
+      .poll(
+        async () =>
+          (
+            await (
+              await page.request.get(`/api/captures/${capture.id}/intelligence`)
+            ).json()
+          ).current.length,
+        { timeout: 30000 },
+      )
+      .toBe(1);
+    await page.goto(`/#capture/${capture.id}`);
+    const panel = page.getByTestId("extracted-memory");
+    await expect(panel).toContainText("Unreviewed");
+    // Let the initial load settle, then count only what the review itself causes.
+    await page.waitForTimeout(500);
+    let detailReads = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "GET" &&
+        request.url().endsWith(`/api/captures/${capture.id}/intelligence`)
+      )
+        detailReads++;
+    });
+    await panel
+      .getByRole("button", { name: "Accept interpretation", exact: true })
+      .click();
+    const saved = page
+      .getByRole("status")
+      .filter({ hasText: "Your interpretation review was saved." });
+    await expect(saved).toBeVisible();
+    await expect(panel).toContainText("Reviewed by you");
+    // A self-delivered broadcast used to remount the panel shortly afterwards,
+    // dropping this confirmation and fetching the detail a second time.
+    await page.waitForTimeout(1500);
+    await expect(saved).toBeVisible();
+    expect(detailReads).toBe(1);
+  } finally {
+    await page.request.delete(`/api/captures/${capture.id}`, {
+      headers: { Origin: "http://localhost:5273" },
+    });
+  }
+});
