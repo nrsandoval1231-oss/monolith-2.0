@@ -6,6 +6,7 @@ export default defineConfig({
     "**/intelligence.spec.ts",
     "**/canonical-*.spec.ts",
     "**/pilot-explore.spec.ts",
+    "**/csp.spec.ts",
   ],
   fullyParallel: false,
   workers: 1,

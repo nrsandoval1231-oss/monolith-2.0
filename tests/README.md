@@ -41,3 +41,10 @@ tests, and a separate fixture browser journey (`npm run test:browser:canonical`)
 with actual WebGL and accessible-list verification, screenshots and measured timings.
 Development fixture quality is not live-provider quality; mobile emulation is not
 physical-device performance. See [canonical evidence](evidence/canonical-ui/README.md).
+
+`npm run test:browser:csp` (needs local Postgres and `.env`, like the other
+browser suites) builds the production web app and serves it with `wrangler pages dev`, so Pages'
+own header handling applies the shipped `apps/web/public/_headers`. It then runs capture, list,
+detail, export, Remember, the WebGL Explore scene and reload in Chromium and fails on any CSP violation, console message or page error,
+so a policy change that breaks the production build is caught by those violations. It does not cover
+the live Cloudflare origin, Cloudflare-injected scripts, or other browsers.
