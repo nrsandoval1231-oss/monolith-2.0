@@ -7,8 +7,14 @@ export default defineConfig({
   testMatch: "**/intelligence.spec.ts",
   use: { ...base.use, baseURL: "http://localhost:5273" },
   webServer: {
-    command:
-      "MEMORY_MODE=fixture DEV_USER_ID=intelligence-fixture API_PORT=8887 WEB_PORT=5273 APP_ORIGIN=http://localhost:5273 npm run dev:intelligence",
+    command: "npm run dev:intelligence",
+    env: {
+      MEMORY_MODE: "fixture",
+      DEV_USER_ID: "intelligence-fixture",
+      API_PORT: "8887",
+      WEB_PORT: "5273",
+      APP_ORIGIN: "http://localhost:5273",
+    },
     url: "http://localhost:5273",
     reuseExistingServer: !process.env.CI,
     timeout: 90000,
