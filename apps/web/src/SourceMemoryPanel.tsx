@@ -21,7 +21,8 @@ export function SourceMemoryPanel({
   const [detail, setDetail] = useState<CaptureIntelligence | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [stalled, setStalled] = useState(false);
   const requestKey = useRef(crypto.randomUUID());
   const [refresh, setRefresh] = useState(0);
   const reviewing = useRef<
@@ -50,10 +51,11 @@ export function SourceMemoryPanel({
         if (
           result.jobs.some(
             (j) => j.status === "pending" || j.status === "running",
-          ) &&
-          ++polls < 40
-        )
-          timer = setTimeout(() => void load(), 1500);
+          )
+        ) {
+          if (++polls < 40) timer = setTimeout(() => void load(), 1500);
+          else setStalled(true);
+        } else setStalled(false);
       } catch (e) {
         if (alive) setError((e as Error).message);
       }
@@ -147,10 +149,14 @@ export function SourceMemoryPanel({
           {latestJob.status === "completed"
             ? "Processing complete"
             : latestJob.status === "failed"
-              ? "Processing needs attention"
-              : latestJob.status === "running"
-                ? "Understanding this thought…"
-                : "Waiting to process…"}
+              ? latestJob.errorCode === "model_quota_exceeded"
+                ? "Daily model usage limit reached"
+                : "Processing needs attention"
+              : stalled
+                ? "Still processing — refresh to check"
+                : latestJob.status === "running"
+                  ? "Understanding this thought…"
+                  : "Waiting to process…"}
         </p>
       )}
       {detail?.current.map((memory) => (

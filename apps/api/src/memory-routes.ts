@@ -26,11 +26,12 @@ export function memoryRoutes(services: IntelligenceServices) {
         c.json(error("too_large", "This memory request is too large."), 413),
     }),
   );
-  app.get("/intelligence/status", (c) =>
+  app.get("/intelligence/status", async (c) =>
     c.json({
       mode: services.model?.mode ?? "disabled",
       processingEnabled: Boolean(services.processing),
       semanticRecall: Boolean(services.model),
+      queue: await services.queueHealth(c.get("user").id),
     }),
   );
   app.post("/recall", async (c) => {

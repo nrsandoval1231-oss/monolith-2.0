@@ -7,6 +7,7 @@ import type {
   DeletionReceipt,
   MemoryExportDocument,
   ModelMode,
+  QueueHealth,
   RecallResponse,
 } from "@monolith/contracts";
 import { RecallPanel } from "./RecallPanel";
@@ -109,6 +110,17 @@ function Modal({
     </dialog>
   );
 }
+/** Say plainly when thoughts are stuck, without ids or text; null when the queue is healthy. */
+function queueNotice(queue: QueueHealth | null): string | null {
+  if (!queue) return null;
+  if (queue.quotaFailed > 0)
+    return "Daily model usage limit reached; waiting thoughts will retry tomorrow.";
+  if (queue.waiting > 0 && queue.oldestWaitingSeconds > 600)
+    return `${queue.waiting} ${queue.waiting === 1 ? "thought has" : "thoughts have"} waited over 10 minutes to process — the processor may be stopped or set to a different model.`;
+  if (queue.failed > 0)
+    return `${queue.failed} ${queue.failed === 1 ? "thought needs" : "thoughts need"} processing attention.`;
+  return null;
+}
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionError, setSessionError] = useState("");
@@ -124,6 +136,7 @@ function App() {
   const [notice, setNotice] = useState("");
   const [question, setQuestion] = useState("");
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
+  const [queue, setQueue] = useState<QueueHealth | null>(null);
   const [recallResult, setRecallResult] = useState<RecallResponse | null>(null);
   const [intelligenceRevision, setIntelligenceRevision] = useState(0);
   const [search, setSearch] = useState("");
@@ -177,12 +190,14 @@ function App() {
         }
       }
       try {
-        const status = await api<{ mode: ModelMode }>(
+        const status = await api<{ mode: ModelMode; queue?: QueueHealth }>(
           "/api/intelligence/status",
         );
         setModelMode(status.mode);
+        setQueue(status.queue ?? null);
       } catch {
         setModelMode("disabled");
+        setQueue(null);
       }
       setDraft(recovered);
       setSession(s);
@@ -612,11 +627,12 @@ function App() {
                 </button>
               </form>
               <p className="retrieval-hint">
-                {modelMode === "fixture"
-                  ? "Deterministic fixture mode"
-                  : modelMode === "remote"
-                    ? "Recall with source evidence. Interpretations stay yours to review."
-                    : "Search your saved words. Memory processing is not configured."}
+                {queueNotice(queue) ??
+                  (modelMode === "fixture"
+                    ? "Deterministic fixture mode"
+                    : modelMode === "remote"
+                      ? "Recall with source evidence. Interpretations stay yours to review."
+                      : "Search your saved words. Memory processing is not configured.")}
               </p>
             </>
           )}

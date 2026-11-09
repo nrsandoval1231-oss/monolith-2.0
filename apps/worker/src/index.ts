@@ -1,5 +1,6 @@
 import { Pool } from "pg";
-import { runOwnerBatch } from "./runner";
+import { createOwnerModel } from "@monolith/db/model";
+import { runOwnerBatch, processingDisabledLine } from "./runner";
 interface Env {
   HYPERDRIVE: { connectionString: string };
   PROCESSOR_OWNER_ID: string;
@@ -27,7 +28,12 @@ export default {
     pool.on("error", () => console.error("memory_database_connection_failed"));
     try {
       const { HYPERDRIVE: _, ...settings } = env;
-      await runOwnerBatch(pool, { ...settings, NODE_ENV: "production" });
+      const config = { ...settings, NODE_ENV: "production" };
+      if (!createOwnerModel(pool, config)) {
+        console.error(processingDisabledLine);
+        return;
+      }
+      await runOwnerBatch(pool, config);
     } finally {
       await pool.end();
     }
