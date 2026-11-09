@@ -104,12 +104,28 @@ attribution anchor. Unsupported entity names and subjects are stripped. Question
 short-lived conversation, speculation and direct AI instructions are filtered;
 quoted/reporting context cannot silently become an owner assertion.
 
-Every new candidate is **unreviewed**, including high-confidence ones. Confidence
+Every new candidate is **unreviewed**, including high-confidence ones, except
+when reprocessing re-extracts a claim the owner already decided (below). Confidence
 is an uncalibrated ranking signal, not proof. Human accept/reject/current/superseded
 overrides are separate append-only, versioned, idempotent reviews. Original
 captures and user-authored correction history remain immutable. A latest user
 correction immediately invalidates older source revisions for current recall,
 even while its new processing job waits or fails.
+
+Reprocessing replaces a capture's current memories with new rows. When publishing,
+the owner's latest content decision (accepted/rejected) and latest temporal
+decision (active/superseded) on an earlier memory of the same capture are copied
+onto a new memory as `origin: "carried"` reviews (content at version 1, temporal
+next); direct owner reviews are `origin: "owner"`. A claim matches only on the
+same source kind (capture or correction) and the exact quote after Unicode NFKC
+and whitespace normalisation; similar or reworded text stays unreviewed. A
+rejection carries across source revisions because it only suppresses. An
+acceptance or temporal decision carries only from a memory of the same source
+revision, so a correction never inherits confirmation of text it replaced. If the
+latest decision of a kind is not eligible, an older one is not substituted.
+Identical quotes in one capture are one claim and share its latest decision. A
+carried memory's next review must use its `reviewVersion`. Only a current memory
+can be reviewed; a replaced one returns a review conflict.
 
 Relationships are lightweight PostgreSQL suggestions with two owner-preserving
 source endpoints. Shared entities require supporting quote text; conflict

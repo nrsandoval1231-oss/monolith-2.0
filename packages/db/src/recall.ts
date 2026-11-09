@@ -90,6 +90,7 @@ function reviewRow(r: any): MemoryReview {
     memoryId: r.memory_id,
     version: r.version,
     decision: r.decision,
+    origin: r.origin,
     createdAt: new Date(r.created_at).toISOString(),
   };
 }
@@ -433,7 +434,15 @@ export class RecallRepository {
       client.release();
     }
   }
-  /** Append an owner-authored review using optimistic versions and replay-safe keys without rewriting source content. */
+  /**
+   * Append a direct owner review (origin 'owner') using optimistic versions and
+   * replay-safe keys, without rewriting source content. Reprocessing may later copy
+   * qualifying decisions onto new memories as origin 'carried' rows; the new
+   * memory's version then starts after them, so callers must use its reviewVersion.
+   * Locks the capture before the memory, like publication, and refuses a memory
+   * that reprocessing has already replaced (is_current=false). A retry of an
+   * already-committed review is replayed first, so it still returns the original row.
+   */
   async review(
     owner: string,
     memoryId: string,
@@ -451,12 +460,27 @@ export class RecallRepository {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
-      const memory = (
+      // Same lock order as publication: capture row first, then memory row.
+      const owning = (
         await c.query(
-          "SELECT id FROM memories WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+          "SELECT capture_id FROM memories WHERE owner_id=$1 AND id=$2",
           [owner, memoryId],
         )
       ).rows[0];
+      const locked = owning
+        ? await c.query(
+            "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+            [owner, owning.capture_id],
+          )
+        : null;
+      const memory = locked?.rowCount
+        ? (
+            await c.query(
+              "SELECT id,is_current FROM memories WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+              [owner, memoryId],
+            )
+          ).rows[0]
+        : undefined;
       if (!memory) {
         await c.query("COMMIT");
         return null;
@@ -477,6 +501,8 @@ export class RecallRepository {
         await c.query("COMMIT");
         return reviewRow(replay);
       }
+      // Checked after the replay so a committed retry keeps returning its row.
+      if (!memory.is_current) throw new MemoryReviewConflictError();
       const version = Number(
         (
           await c.query(

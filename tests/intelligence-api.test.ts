@@ -93,10 +93,12 @@ test("real API pipeline provides citations, review history and complete derived 
     await app.request("/api/captures/" + captures[1].id + "/intelligence")
   ).json();
   expect(detail.reviews).toHaveLength(1);
+  expect(detail.reviews[0].origin).toBe("owner");
   const exported = await (await app.request("/api/export")).json();
   expect(exported.embeddings).toHaveLength(3);
   expect(exported.relationships.length).toBeGreaterThan(0);
   expect(exported.memoryReviews).toHaveLength(1);
+  expect(exported.memoryReviews[0].origin).toBe("owner");
   expect(exported.complete).toBe(true);
   expect(JSON.stringify(exported)).not.toContain("lease_token");
 });

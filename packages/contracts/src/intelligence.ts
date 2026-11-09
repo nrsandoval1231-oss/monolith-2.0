@@ -119,6 +119,8 @@ export interface MemoryReview {
   memoryId: string;
   version: number;
   decision: "accepted" | "rejected" | "active" | "superseded";
+  /** 'owner' for a direct review; 'carried' for a decision copied by reprocessing. */
+  origin: "owner" | "carried";
   createdAt: string;
 }
 export interface ReviewInput {
