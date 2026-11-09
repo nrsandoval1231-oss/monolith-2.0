@@ -2,6 +2,12 @@
 
 Runtime candidate: `ba2571242ed6e671f3f1144f988144731cc7d820`; test-only measured mobile watchdog update: `238e3e22298a828583337f491ecf2018ec37ac0d`. Initial integrated runtime was `904b2d77f7e6d63908d89febb1dc628e25d60fa7`. Main advanced to `e015e87f38e2548c3d946b62733ebe9ca9e081a3` (PR #6) before the authorized merge. Historical [105/74 receipts](../merge-acceptance/README.md) do not certify this integration. Final reviewed SHA and GitHub merge outcome will be recorded in PR #5.
 
+## Saved merge outcome
+
+[PR #5](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/5) merged at 2026-11-09 18:57:14 UTC as `b0d67e2695451aa3989fd43a0555174b8cc9c6fa`. Independent Astra confirmation extends to exact final head `6dc55f224df62605a96d9872d1e08e81f4b4f33d`, whose only changes after reviewed `ffbe2432c1843547138228611d43512142ea5f8c` are the review receipt and metrics disposition. Runtime, tests, execution evidence and all 33 screenshot hashes are unchanged. Fetched main’s tree matches that head. All 15 review threads were resolved; no protection rules or required checks were disabled or bypassed.
+
+Subsequent setup inventory and the documentation-only pause are recorded in the [private-pilot checkpoint](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md#saved-pilot-setup-checkpoint--2026-11-09). No deployment, production migration, real provider call or participant admission occurred. Historical test receipts below are retained unchanged; updating this index does not rerun or extend them.
+
 ## Verified
 
 - `verify-final.txt`: **127 tests across 18 files**, strict typecheck, production web build and both Worker dry runs passed on `238e3e2`. Earlier `verify.txt` binds initial integration only.

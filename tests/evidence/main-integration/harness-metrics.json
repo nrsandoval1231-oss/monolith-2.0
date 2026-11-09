@@ -31,12 +31,14 @@
   "realProviderValidated": false,
   "deployed": false,
   "modelUsageAndCost": "Unavailable; no telemetry invented",
-  "finalAcceptance": "Independent engineering merge recommendation at ffbe2432c1843547138228611d43512142ea5f8c; exact report-only descendant confirmation and remote merge pending; real-use gates remain open",
+  "finalAcceptance": "Independent engineering merge approved at exact head 6dc55f224df62605a96d9872d1e08e81f4b4f33d; merged as b0d67e2695451aa3989fd43a0555174b8cc9c6fa on 2026-11-09. Real-use gates remain open; subsequent pilot setup paused at owner documentation checkpoint.",
   "reportedCommandDurations": {
     "standardBrowser": "1.9 minutes",
     "pilotBrowser": "1.8 minutes",
     "intelligenceBrowser": "51.8 seconds",
     "mobileCanonicalRerun": "1.6 minutes",
     "scope": "command receipts; no invented overall orchestration duration"
-  }
+  },
+  "mergeCommit": "b0d67e2695451aa3989fd43a0555174b8cc9c6fa",
+  "reviewedHead": "6dc55f224df62605a96d9872d1e08e81f4b4f33d"
 }

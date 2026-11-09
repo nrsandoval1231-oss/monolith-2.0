@@ -55,8 +55,10 @@ R2 object cleanup still requires a verified consumer before enabling uploads.
 
 ## Memory processing rollout (not provisioned)
 
-Apply migrations 004/005 with workers stopped, then run matching API and worker
-code. Configure MEMORY_MODE=remote only after choosing and live-testing an
+Apply all migrations through 007 with older API/worker/CLI writers stopped, then
+run matching current API and processor code. Migration 007 requires explicit review
+ordering; older writers intentionally fail closed. See the coordinated-upgrade
+requirements in docs/MONOLITH_PRIVATE_PILOT_READINESS.md. Configure MEMORY_MODE=remote only after choosing and live-testing an
 approved model endpoint, explicit models/dimensions/prices/timeouts and owner
 budgets. Use secret MODEL_API_KEY, never a key in a URL. Fixture mode is rejected
 by both production entries. PROCESSOR_OWNER_ID must be the intended verified

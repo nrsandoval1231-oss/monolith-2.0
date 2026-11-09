@@ -5,6 +5,12 @@ keeps original text reliably and supports opt-in, source-grounded memory process
 Generated interpretations remain unreviewed until you review them.
 Canonical product direction lives in [docs/PRD.md](docs/PRD.md).
 
+## Current progress
+
+PR #5 is merged as `b0d67e2695451aa3989fd43a0555174b8cc9c6fa`. Home, Remember and genuine 3D Explore have retained local engineering verification: 127 automated tests, 78 browser cases across documented runs and independent review. [Current evidence](tests/evidence/main-integration/README.md) distinguishes fixture checks from live behavior.
+
+Private-pilot setup is paused at the [saved operator checkpoint](docs/MONOLITH_PRIVATE_PILOT_READINESS.md#saved-pilot-setup-checkpoint--2026-11-09). Cloudflare/provider configuration, physical-device performance, owner visual approval and live operational gates remain open. Nothing has been deployed or enabled for live processing.
+
 ## Run locally
 
 Requires Node 22.12+ (verified on Node 24), npm 11, and Docker Compose.
@@ -59,7 +65,7 @@ Use `npm run db:down` to stop the database while retaining its volume.
 
 Retained results, screenshots and independent review are indexed in
 [tests/evidence/intelligence/README.md](tests/evidence/intelligence/README.md). Canonical UI receipts are also indexed in [canonical evidence](tests/evidence/canonical-ui/README.md);
-current private-pilot acceptance is in [pilot evidence](tests/evidence/private-pilot/README.md).
+current merged acceptance is in [main-integration evidence](tests/evidence/main-integration/README.md). Earlier [pilot evidence](tests/evidence/private-pilot/README.md) is historical.
 No GitHub Actions or deployed
 resources are required by these commands. The Worker build is a dry run only.
 

@@ -1,8 +1,24 @@
 # Private pilot readiness — operator checklist
 
-Assessment date: 2026-11-08. Reviewed baseline: `c512206624dde4e5574850f52233951c0fd7d47b` (PR #5). **Real-provider pilot is blocked; production enablement is not approved.** This requested checklist consolidates operational gates from the existing PRD, architecture, intelligence and lifecycle contracts; it adds no product specification, runtime registry, service or policy decision. No merge, deployment, provisioning, provider call or Cloudflare login was performed for this inventory.
+Latest checkpoint: **2026-11-09, pilot setup paused after configuration inventory at the owner’s request to save progress.** PR #5 merged as `b0d67e2695451aa3989fd43a0555174b8cc9c6fa`; the merged tree matches independently reviewed head `6dc55f224df62605a96d9872d1e08e81f4b4f33d`. Local engineering acceptance is complete; real-use pilot gates remain open. The original 2026-11-08 inventory at `c512206624dde4e5574850f52233951c0fd7d47b` is historical. This checklist adds no product features or policy decisions.
 
 Status meanings: **Verified** = the stated local property has source/retained evidence; **Partially verified** = local proof exists but the live boundary remains untested; **Blocked** = a prerequisite or operator decision is absent; **Deferred** = outside this pilot and must stay unavailable. Checked boxes attest only their stated scope. Operators must replace role owners with named people and attach sanitized pass artifacts before closing unchecked boxes. Never put secrets, raw captures, JWTs or provider bodies in artifacts.
+
+## Saved pilot setup checkpoint — 2026-11-09
+
+- **Completed:** PR #5 merged through the normal expected-head GitHub API at 18:57:14 UTC. Fetched main was verified tree-identical to the independently reviewed head; all 15 review threads were resolved. Retained verification: 127 automated tests across 18 files, builds/typecheck/formatting, 78 browser cases across explicitly documented runs, actual local HTTP/lifecycle/restart checks and 33 screenshot hashes. These results were not rerun during the documentation checkpoint.
+- **Inspected after merge:** local/process configuration presence and managed environment bindings, committed Worker configuration, Cloudflare login configuration presence and local release artifacts. No Cloudflare API token/account ID or model-provider credentials/models were present in the process environment or local `.env`; managed environment secrets/runtime variables were empty. Local `.env` remains development configuration with `MEMORY_MODE=disabled`. No saved Cloudflare OAuth configuration was found at the checked standard paths; the Wrangler identity attempt returned exit 1 and did not establish authentication. This does not prove anything about resources in an unconnected remote account.
+- **Still missing:** selected Cloudflare account and private hostname; Access identity; private PostgreSQL/Hyperdrive configuration and effective grants; approved provider/models/privacy/spending settings; backup retention/restore reconciliation; physical-device sessions and final owner visual approval. None of the UNSET operator decisions below has been silently filled.
+- **Not performed:** provisioning, deployment, production migration, provider calls, live processing or participant admission. No credentials, private captures or identity tokens were saved in these docs.
+- **Resume point:** supply account/hostname/provider names, configure credentials through secure environment settings, and finish the operator decisions below. Then configure and validate the private disabled-processing boundary before any approved bounded provider run. This checkpoint does not authorize or claim a deployment.
+
+Local build integrity was inspected against the merged release. Aggregate SHA-256 hashes below cover sorted relative file paths, a NUL separator and each file’s SHA-256 digest. They describe local artifacts, not an uploaded or deployed release; no reproducible-build claim is made.
+
+| Local artifact directory | Files | Aggregate SHA-256 |
+| --- | --- | --- |
+| `apps/web/dist` | 64 | `375a109ab54d6061e8c14586372294b02271f5e8305e3b82558880bf20f4a041` |
+| `apps/api/dist` | 3 | `8046e4c6fe37ad0834f068f7dfdb6fa1645c1400d1551885ec22a5098baa9005` |
+| `apps/worker/dist` | 3 | `8c156ffbc7541c85fa2c17011c40eea40c5b0b8e73e983b9d8e070f6e7242ea5` |
 
 ## Inventory and gates
 
@@ -57,7 +73,7 @@ Do not substitute suggested budgets, retention periods or privacy approval for t
 
 ## Controlled launch order (requires later explicit deployment approval)
 
-1. Retain final-commit local verification and independent security/lifecycle/source-attribution review. Resolve visual acceptance separately and retain its disposition. Existing receipts are under `tests/evidence/canonical-ui/`; no fresh tests were run for this inventory because shared database verification was in progress.
+1. Retain final-commit local verification and independent security/lifecycle/source-attribution review. Resolve visual acceptance separately and retain its disposition. Current receipts are under `tests/evidence/main-integration/`; historical canonical receipts remain separately scoped. Engineering merge is complete; visual, physical-device and live operational acceptance remain open.
 2. Name owners and fill the decisions above. Approve the synthetic corpus and provider disclosure; no personal or connected-source data is allowed in this stage. Keep `MEMORY_MODE=disabled` until provider/spending gates pass.
 3. Under explicit later infrastructure/deployment authorization, configure private database, effective runtime grants, backup/restore reconciliation, Access, routes, Hyperdrive cache-off, bindings and secrets. Validate private disabled-mode identity, origin, headers, capture/reload/retry/export/delete and denial paths first. No scheduler is necessary if the approved existing CLI is selected.
 4. Validate configuration presence for both API and chosen processor, matching models/versions, owner and caps. Enable remote mode only for the approved bounded synthetic run; process at most the existing two-job batch per tick. Verify provider compatibility, source attribution, owner isolation, timeout/quota failures, pending/running deletion, restart/lease recovery and usage reconciliation. Stop provider work on a breached cap, privacy anomaly, unexpected disclosure or source-attribution failure; retain only sanitized evidence.
@@ -68,7 +84,7 @@ Canonical references: [PRD](PRD.md), [architecture](ARCHITECTURE.md), [Cloudflar
 
 ## Fresh acceptance evidence
 
-The pre-PR #6 merge continuation retained 105 automated tests/builds and 74 desktop/mobile browser checks; those receipts are historical. The final main integration passed 127 automated tests/builds and 78 browser cases (including explicitly split canonical runs), preserving prior assertions. It reruns the actual fixture intelligence/retrieval journey, the five-source disabled-provider HTTP journey, correction/deletion/export and PostgreSQL restarts. The actual production bundle/Pages-header smoke remains a local renderer test with explicit API stubs. Source-backed and 120/200 renderer-mock timings are separately scoped; adverse software frame intervals are reported, not called physical-device FPS. See [current receipts and independent review](../tests/evidence/merge-acceptance/README.md). Provider, device, aesthetic product approval and operational gates remain open. The owner separately authorized engineering merge continuation; no deployment or production processing follows from that authorization.
+The pre-PR #6 merge continuation retained 105 automated tests/builds and 74 desktop/mobile browser checks; those receipts are historical. The final main integration passed 127 automated tests/builds and 78 browser cases (including explicitly split canonical runs), preserving prior assertions. It reruns the actual fixture intelligence/retrieval journey, the five-source disabled-provider HTTP journey, correction/deletion/export and PostgreSQL restarts. The actual production bundle/Pages-header smoke remains a local renderer test with explicit API stubs. Source-backed and 120/200 renderer-mock timings are separately scoped; adverse software frame intervals are reported, not called physical-device FPS. See [current receipts and independent review](../tests/evidence/main-integration/README.md). Provider, device, aesthetic product approval and operational gates remain open. The owner separately authorized engineering merge continuation; no deployment or production processing follows from that authorization.
 
 ## Subsequent main integration
 

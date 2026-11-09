@@ -1,5 +1,11 @@
 # PR #5 acceptance and merge-continuation ledger
 
+## Saved outcome and resume point
+
+PR #5 **merged** on 2026-11-09 at 18:57:14 UTC as `b0d67e2695451aa3989fd43a0555174b8cc9c6fa`, from independently confirmed head `6dc55f224df62605a96d9872d1e08e81f4b4f33d`. Fetched main was tree-identical to that reviewed head. Verification/evidence is saved in [main-integration](../tests/evidence/main-integration/README.md); no new runtime changes were made afterward.
+
+The subsequent pilot setup inventory found no configured Cloudflare credentials/account binding or model credentials in this workspace; managed secret/variable bindings were empty and local processing remains disabled. Remote account resources, physical devices and real-provider behavior were not validated. The owner then requested saving progress and updating docs. Work is paused at the [saved operator checkpoint](MONOLITH_PRIVATE_PILOT_READINESS.md#saved-pilot-setup-checkpoint--2026-11-09); no provisioning, deployment, production migration or external model call occurred.
+
 ## Authority and boundaries
 
 The owner's latest instruction, “keep going until you can merge,” authorizes completing the remaining repairs and an engineering merge of PR #5 once checks and independent review pass. Earlier no-merge instructions applied to earlier delivery phases and are superseded for this PR only. Deployment, production processing, provisioning and real-use pilot admission remain unauthorized and separately gated.
