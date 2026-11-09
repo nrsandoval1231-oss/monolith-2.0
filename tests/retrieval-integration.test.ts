@@ -407,7 +407,7 @@ it("returns each displayed memory review version independently of the latest thi
   });
   // The replaced memory can no longer be reviewed through review(); seed its history directly.
   await pool.query(
-    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) SELECT gen_random_uuid(),$1,$2,v,'active',gen_random_uuid() FROM generate_series(1,32) v",
+    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order) SELECT gen_random_uuid(),$1,$2,v,'active',gen_random_uuid(),v FROM generate_series(1,32) v",
     [owner, historicalId],
   );
   const detail = (await repo.detail(owner, captureId))!;

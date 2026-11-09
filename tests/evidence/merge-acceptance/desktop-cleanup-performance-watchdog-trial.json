@@ -1,0 +1,20 @@
+{
+  "environment": "Chromium software WebGL; mobile emulation where named",
+  "fixtureOnly": true,
+  "project": "desktop",
+  "heapBytesAfterUnmount": [
+    12850832,
+    13159220,
+    13598064
+  ],
+  "note": "Heap samples include lazy-module warmup. Three cycles and removed canvases do not certify GPU or long-session leak freedom.",
+  "orbitFrameIntervals": {
+    "samples": 59,
+    "medianMs": 16.700000000000728,
+    "p95Ms": 600,
+    "maxMs": 1416.6000000000022
+  },
+  "contextLossFallback": true,
+  "canvasesAfterHome": 0,
+  "cleanupFailures": []
+}

@@ -1,0 +1,53 @@
+
+> monolith@0.1.0 test:browser:pilot
+> playwright test --config=playwright.pilot.config.ts
+
+
+Running 2 tests using 1 worker
+
+(node:87648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount (8.6s)
+(node:87849) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount (3.4s)
+
+
+  1) [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('.explore-page')
+    Expected substring: not "We changed direction. Monolith should focus on personal memory and continuity instead."
+    Received string: "EXPLOREThe Living MindYour memories, ideas, decisions, projects, and experiences — all connected.Search this projection⌕decisionWe decided to keep the interface simple and capture-first.MonolithWe changed direction. Monolith should focus on personal memory and continuity instead.decisionWe decided to keep the interface simple and capture-first.MonolithWe originally planned Monolith as a productivity dashboard.Some focused memories are no longer available. Showing your current world.YOUR WORLDYour WorldIn this projectionMemories4Projects0People0Connections1DiscoverDecisions4Showing a recent view of your world.Ask Monolith A readable view of your world+−◎ Recenter◈ 3D view"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('.explore-page') with timeout 5000ms
+      - waiting for locator('.explore-page')
+        14 × locator resolved to <section class="explore-page" aria-label="Explore your memories">…</section>
+           - unexpected value "EXPLOREThe Living MindYour memories, ideas, decisions, projects, and experiences — all connected.Search this projection⌕decisionWe decided to keep the interface simple and capture-first.MonolithWe changed direction. Monolith should focus on personal memory and continuity instead.decisionWe decided to keep the interface simple and capture-first.MonolithWe originally planned Monolith as a productivity dashboard.Some focused memories are no longer available. Showing your current world.YOUR WORLDYour WorldIn this projectionMemories4Projects0People0Connections1DiscoverDecisions4Showing a recent view of your world.Ask Monolith A readable view of your world+−◎ Recenter◈ 3D view"
+
+
+      106 |     ).toBeVisible();
+      107 |     await expect(page.locator(".explore-page [role=alert]")).toHaveCount(0);
+    > 108 |     await expect(page.locator(".explore-page")).not.toContainText(deletedText!);
+          |                                                     ^
+      109 |     const current = await (await page.request.get("/api/graph")).json();
+      110 |     expect(
+      111 |       current.nodes.some(
+        at /workspace/monolith-2.0/tests/browser/pilot-explore.spec.ts:108:53
+
+    Error Context: test-results/pilot/pilot-explore-fixture-hand-db640-source-deletion-and-remount-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pilot/pilot-explore-fixture-hand-db640-source-deletion-and-remount-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pilot/pilot-explore-fixture-hand-db640-source-deletion-and-remount-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/pilot-explore.spec.ts:14:1 › fixture handoff recovers after authenticated source deletion and remount 
+  1 passed (13.9s)

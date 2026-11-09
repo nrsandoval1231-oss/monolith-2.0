@@ -1,0 +1,66 @@
+{
+  "runtimeCommit": "5e5e0eeec3dc3e64f6529a2adfbd53f46618c02b",
+  "automated": {
+    "passed": 105,
+    "files": 17,
+    "originalPreserved": 102,
+    "newCleanupFaultCases": 3
+  },
+  "browser": {
+    "standard": 60,
+    "pilot": 4,
+    "canonical": 4,
+    "intelligence": 6,
+    "totalPassed": 74,
+    "originalPreserved": 42
+  },
+  "screenshotHashes": 33,
+  "independentReview": {
+    "status": "Engineering merge recommended with current remote/expected-head checks; real-use gates remain open",
+    "reviewedCandidate": "9c2c6e9c506ecb927ce0c0f8627023092298eca0",
+    "report": "independent-review.md",
+    "finalReceiptOnlyConfirmation": "Recorded in PR #5 after committing this report/metrics update"
+  },
+  "failedRunsRetained": [
+    "verify-timeout-trial.txt",
+    "browser-standard-trial.txt",
+    "browser-pilot-coordinate-trial.txt",
+    "browser-canonical-watchdog-trial.txt",
+    "restart-server-unavailable-trial.txt"
+  ],
+  "deliberateRedReproduction": "auth-recovery-red.txt",
+  "performanceCertification": false,
+  "realProviderValidated": false,
+  "physicalDeviceValidated": false,
+  "externalMonolithModelCallsMade": false,
+  "productionProcessingEnabled": false,
+  "deploymentPerformed": false,
+  "modelUsageTokens": null,
+  "modelCost": null,
+  "telemetryLimit": "Actual model/token/cost telemetry is not exposed; no values invented.",
+  "ownership": {
+    "coordinator": "root: integration, docs, checks and authorized merge",
+    "home": "pilot_home: capture/navigation/styles/Home+brand browser tests",
+    "atmosphereRenderer": "explore_builder: decorative atmosphere and edge batching",
+    "testCleanup": "pilot_readiness: acceptance helper/script and pure fault tests",
+    "rendererFixture": "pilot_explore: bounded mock and measurements",
+    "independentReviewer": "pilot_astra: no product implementation authorship"
+  },
+  "durationsFromReceipts": {
+    "verify-merge-candidate.txt": [
+      "Duration  22.41s (transform 596ms, setup 0ms, collect 2.25s, tests 15.28s, environment 5ms, prepare 1.44s)"
+    ],
+    "browser-standard-final.txt": [
+      "60 passed (2.2m)"
+    ],
+    "browser-pilot.txt": [
+      "4 passed (2.2m)"
+    ],
+    "browser-canonical.txt": [
+      "4 passed (6.1m)"
+    ],
+    "browser-intelligence.txt": [
+      "6 passed (33.9s)"
+    ]
+  }
+}

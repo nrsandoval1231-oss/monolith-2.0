@@ -1,0 +1,65 @@
+{
+  "expectedHead": "c512206624dde4e5574850f52233951c0fd7d47b",
+  "observedHead": "c512206624dde4e5574850f52233951c0fd7d47b",
+  "open": true,
+  "merged": false,
+  "reviewThreads": [
+    {
+      "id": "PRRT_kwDOVmaBb8609so-",
+      "path": "apps/web/src/main.tsx",
+      "finding": "Multiline source integrity during Home editing",
+      "disposition": "repair and targeted regression"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609spA",
+      "path": "apps/web/src/ExplorePage.tsx",
+      "finding": "Invalidated handoff recovery",
+      "disposition": "repair and authenticated fixture regression"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609vZG",
+      "path": "apps/web/src/main.tsx",
+      "finding": "Local review notice/focus remount",
+      "disposition": "repair with panel/global revision separation and cross-tab reconciliation coverage"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609vZI",
+      "path": "apps/web/src/main.tsx",
+      "finding": "Double navigation confirmation",
+      "disposition": "single guarded dismissal"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609vZK",
+      "path": "apps/web/src/main.tsx",
+      "finding": "Recent memory initial loading",
+      "disposition": "honest loading state"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609vZM",
+      "path": "docs/MONOLITH_UI_IMPLEMENTATION.md",
+      "finding": "Stale status and spacing",
+      "disposition": "clarify historical engineering acceptance vs open external gates"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609vZN",
+      "path": "tests/browser/canonical-performance.spec.ts",
+      "finding": "Unbounded cleanup can mask original error",
+      "disposition": "per-request timeout, per-item catch and retained cleanupFailures"
+    },
+    {
+      "id": "PRRT_kwDOVmaBb8609vZO",
+      "path": "tests/browser/canonical-ui.spec.ts",
+      "finding": "Unbounded cleanup can mask original error",
+      "disposition": "per-request timeout, per-item catch and retained cleanupFailures"
+    }
+  ],
+  "nitDispositions": {
+    "trialLogs": "preserved under explicit trials directory",
+    "reviewedRuntimeSHA": "recorded explicitly with historical evidence head",
+    "historicalReviewPendingText": "dated clarification added without altering historical review statements",
+    "reviewerModel": "gpt-6-astra was the explicit collaboration.spawn_agent model selected in the prior session, not inferred from role name",
+    "initialFocusRequest": "lazy initializer uses boundedFocusIds",
+    "verificationIndex": "current evidence link added to README",
+    "formatting": "missing spaces corrected in edited prose"
+  }
+}

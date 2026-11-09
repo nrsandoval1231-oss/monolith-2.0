@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "atmosphereComparison": [
+    {
+      "atmosphereHidden": false,
+      "reducedMotion": true,
+      "scrollY": 0,
+      "frames": {
+        "samples": 29,
+        "incomplete": false,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 566.7000000000007,
+        "maxMs": 1133.2999999999993
+      }
+    },
+    {
+      "atmosphereHidden": true,
+      "reducedMotion": true,
+      "scrollY": 0,
+      "frames": {
+        "samples": 29,
+        "incomplete": false,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 583.2999999999993,
+        "maxMs": 599.8999999999978
+      }
+    },
+    {
+      "atmosphereHidden": false,
+      "reducedMotion": true,
+      "scrollY": 0,
+      "frames": {
+        "samples": 29,
+        "incomplete": false,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 516.6999999999971,
+        "maxMs": 550
+      }
+    }
+  ],
+  "atmosphereComparisonComplete": true,
+  "atmosphereComparisonScope": "A/B/A compositor sample with reduced motion, pre-scrolled toolbar, one mocked original and identical camera actions; not general performance or physical-device certification",
+  "browser": "158.0.8127.18",
+  "headless": true,
+  "physicalDevice": false,
+  "servesViteProductionBundle": true,
+  "appliesActualPagesHeaders": true,
+  "apiData": "explicit synthetic renderer stubs; not authentication/provider/memory evidence",
+  "pages": [
+    "Home",
+    "Remember",
+    "Explore"
+  ],
+  "brandImages": [
+    {
+      "src": "/brand/monolith-2.0-logo-horizontal.svg",
+      "loaded": true
+    },
+    {
+      "src": "/brand/monolith-mark.svg",
+      "loaded": true
+    }
+  ],
+  "svgFaviconStatus": 200,
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false
+  },
+  "cspErrors": [],
+  "externalOrigins": [],
+  "headers": {
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+  }
+}

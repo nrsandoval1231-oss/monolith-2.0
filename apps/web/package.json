@@ -7,10 +7,15 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/sora": "^5.3.0",
+    "@monolith/contracts": "*",
+    "@monolith/ui": "*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@monolith/contracts": "*",
-    "@monolith/ui": "*"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "vite": "^7.1.0"

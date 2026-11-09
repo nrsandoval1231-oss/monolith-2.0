@@ -1,0 +1,257 @@
+import { beforeAll, beforeEach, afterAll, test, expect } from "vitest";
+import { testPool } from "./db";
+import { migrate } from "@monolith/db/migrate";
+import { CaptureRepository } from "@monolith/db";
+import { GraphRepository } from "@monolith/db/graph";
+import { createIntelligence } from "../apps/api/src/intelligence";
+import { createApp } from "../apps/api/src/app";
+import { parseConfig } from "@monolith/config";
+const pool = testPool();
+const services = createIntelligence(pool, {
+  MEMORY_MODE: "fixture",
+  NODE_ENV: "test",
+});
+const captures = new CaptureRepository(pool, {
+  processingVersion: services.model!.version,
+});
+const graph = new GraphRepository(pool, "fixture");
+const config = parseConfig({
+  NODE_ENV: "development",
+  AUTH_MODE: "development",
+  DEV_USER_ID: "alice",
+  APP_ORIGIN: "http://localhost:5173",
+  DATABASE_URL: "postgresql://unused/db",
+});
+const app = createApp(captures, config, undefined, services);
+beforeAll(() => migrate(pool));
+beforeEach(async () => {
+  await pool.query("TRUNCATE users CASCADE");
+});
+afterAll(() => pool.end());
+async function populate() {
+  const originals = [];
+  for (const originalText of [
+    "We originally planned Monolith as a productivity dashboard.",
+    "We changed direction. Monolith should focus on personal memory and continuity instead.",
+  ])
+    originals.push(
+      (
+        await captures.create("alice", {
+          originalText,
+          capturedAt: "2026-11-01T12:00:00.000Z",
+          idempotencyKey: crypto.randomUUID(),
+        })
+      ).capture,
+    );
+  await services.processing!.runBatch("alice", 4);
+  return originals;
+}
+test("graph returns only persisted edges and validated owner-scoped source evidence", async () => {
+  const originals = await populate();
+  const result = (await graph.projection("alice"))!;
+  expect(result.nodes.length).toBeGreaterThan(0);
+  expect(result.edges.length).toBeGreaterThan(0);
+  const persisted = (
+    await pool.query("SELECT id FROM memory_relationships WHERE owner_id=$1", [
+      "alice",
+    ])
+  ).rows.map((r) => r.id);
+  for (const edge of result.edges) {
+    expect(persisted).toContain(edge.id);
+    for (const id of [edge.fromMemoryId, edge.toMemoryId])
+      expect(result.nodes.map((n) => n.id)).toContain(id);
+  }
+  expect(
+    result.nodes.every((n) =>
+      originals.some((c) => c.id === n.evidence.captureId),
+    ),
+  ).toBe(true);
+  expect((await graph.projection("bob"))!.nodes).toEqual([]);
+  expect(
+    await graph.projection("bob", { focus: result.nodes[0].id }),
+  ).toBeNull();
+  const response = await app.request("/api/graph");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(JSON.stringify(await response.json())).not.toContain("owner_id");
+  expect((await app.request("/api/graph?ownerId=bob")).status).toBe(400);
+  expect((await app.request("/api/graph?focus=bad")).status).toBe(400);
+});
+test("reviews, source tampering, correction revisions and deletion remove graph evidence", async () => {
+  const originals = await populate();
+  const initial = (await graph.projection("alice"))!;
+  const node = initial.nodes[0];
+  await services.recall.review("alice", node.id, {
+    decision: "rejected",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(
+    (await graph.projection("alice"))!.nodes.map((n) => n.id),
+  ).not.toContain(node.id);
+  const remaining = (await graph.projection("alice"))!.nodes[0];
+  await pool.query(
+    "UPDATE memories SET source_sha256=$1 WHERE owner_id=$2 AND id=$3",
+    ["0".repeat(64), "alice", remaining.id],
+  );
+  expect(
+    (await graph.projection("alice"))!.nodes.map((n) => n.id),
+  ).not.toContain(remaining.id);
+  // Correcting the capture invalidates even a previously source-valid extraction immediately.
+  await pool.query(
+    "INSERT INTO corrections(id,owner_id,capture_id,version,text,base_version,idempotency_key) VALUES(gen_random_uuid(),'alice',$1,1,'A new interpretation',0,$2)",
+    [originals[0].id, crypto.randomUUID()],
+  );
+  expect(
+    (await graph.projection("alice"))!.nodes.some(
+      (n) => n.evidence.captureId === originals[0].id,
+    ),
+  ).toBe(false);
+  await pool.query("DELETE FROM captures WHERE owner_id=$1", ["alice"]);
+  const deleted = (await graph.projection("alice"))!;
+  expect(deleted.nodes).toEqual([]);
+  expect(deleted.edges).toEqual([]);
+  expect(deleted.captures).toEqual([]);
+});
+test("disabled processing exposes bounded originals without invented nodes or edges", async () => {
+  const raw = new CaptureRepository(pool);
+  for (let i = 0; i < 31; i++)
+    await raw.create("alice", {
+      originalText: `Original ${i}`,
+      capturedAt: "2026-11-01T12:00:00.000Z",
+      idempotencyKey: crypto.randomUUID(),
+    });
+  const result = (await new GraphRepository(pool).projection("alice"))!;
+  expect(result.mode).toBe("disabled");
+  expect(result.captures).toHaveLength(30);
+  expect(result.bounds.truncated).toBe(true);
+  expect(result.nodes).toEqual([]);
+  expect(result.edges).toEqual([]);
+  expect(result.clusters[0].id).toBe("captures");
+  expect(
+    (await graph.projection("alice", { cluster: "decision" }))!.captures,
+  ).toEqual([]);
+});
+
+test("node projection and focused neighborhoods obey their explicit bounds", async () => {
+  await populate();
+  const original = (await graph.projection("alice"))!.nodes[0];
+  // Copy a genuine source-valid interpretation with fresh record identity. Generated
+  // search_vector must remain database-generated, just as in real processing.
+  const columns = (
+    await pool.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='memories' AND is_generated='NEVER' ORDER BY ordinal_position",
+    )
+  ).rows.map((r) => r.column_name as string);
+  const fields = columns.map((column) => '"' + column + '"').join(",");
+  const values = columns
+    .map((column) =>
+      column === "id"
+        ? "gen_random_uuid()"
+        : column === "candidate_key"
+          ? "gen_random_uuid()::text"
+          : `m."${column}"`,
+    )
+    .join(",");
+  await pool.query(
+    `INSERT INTO memories(${fields}) SELECT ${values} FROM memories m CROSS JOIN generate_series(1,125) WHERE m.id=$1`,
+    [original.id],
+  );
+  const result = (await graph.projection("alice"))!;
+  expect(result.nodes).toHaveLength(120);
+  expect(result.bounds).toEqual({
+    nodeLimit: 120,
+    edgeLimit: 200,
+    truncated: true,
+  });
+  const focused = (await graph.projection("alice", { focus: original.id }))!;
+  expect(focused.nodes.some((n) => n.id === original.id)).toBe(true);
+  expect(focused.nodes.length).toBeLessThanOrEqual(120);
+  expect(focused.edges.length).toBeLessThanOrEqual(200);
+  const ids = result.nodes.map((n) => n.id);
+  await pool.query(
+    `INSERT INTO memory_relationships(id,owner_id,from_memory_id,to_memory_id,type,rationale,confidence,status)
+    SELECT gen_random_uuid(),'alice',a,b,'related','Persisted test evidence',0.5,'suggested'
+    FROM unnest($1::uuid[]) a CROSS JOIN unnest($1::uuid[]) b WHERE a<b LIMIT 250
+    ON CONFLICT DO NOTHING`,
+    [ids],
+  );
+  const boundedEdges = (await graph.projection("alice"))!;
+  expect(boundedEdges.edges).toHaveLength(200);
+  await pool.query(
+    "UPDATE memory_relationships SET status='rejected' WHERE owner_id='alice'",
+  );
+  expect((await graph.projection("alice"))!.edges).toEqual([]);
+});
+
+test("effective human rejection is filtered before the bounded projection", async () => {
+  await populate();
+  const original = (await graph.projection("alice"))!.nodes[0];
+  const columns = (
+    await pool.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='memories' AND is_generated='NEVER' ORDER BY ordinal_position",
+    )
+  ).rows.map((r) => r.column_name as string);
+  const fields = columns.map((column) => '"' + column + '"').join(",");
+  const values = columns
+    .map((column) =>
+      column === "id"
+        ? "('00000000-0000-4000-8000-'||lpad(g::text,12,'0'))::uuid"
+        : column === "candidate_key"
+          ? "gen_random_uuid()::text"
+          : `m."${column}"`,
+    )
+    .join(",");
+  await pool.query(
+    `INSERT INTO memories(${fields}) SELECT ${values} FROM memories m CROSS JOIN generate_series(1,121) g WHERE m.id=$1`,
+    [original.id],
+  );
+  await pool.query(`INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order)
+    SELECT gen_random_uuid(),'alice',id,1,'rejected',gen_random_uuid(),row_number() OVER (ORDER BY id) FROM memories WHERE owner_id='alice' AND id::text LIKE '00000000-%'`);
+  const result = (await graph.projection("alice"))!;
+  expect(result.nodes.map((n) => n.id)).toContain(original.id);
+  expect(result.nodes).toHaveLength(2);
+  expect(result.bounds.truncated).toBe(false);
+});
+
+test("explicit evidence lists preserve disconnected sources and enforce owner and query bounds", async () => {
+  await populate();
+  const original = (await graph.projection("alice"))!;
+  const ids = original.nodes.map((n) => n.id);
+  await pool.query("DELETE FROM memory_relationships WHERE owner_id='alice'");
+  const response = await app.request("/api/graph?ids=" + ids.join(","));
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  expect(new Set(result.nodes.map((n: { id: string }) => n.id))).toEqual(
+    new Set(ids),
+  );
+  expect(result.edges).toEqual([]);
+  expect(JSON.stringify(result)).not.toContain("owner_id");
+  const foreignApp = createApp(
+    captures,
+    { ...config, DEV_USER_ID: "bob" },
+    undefined,
+    services,
+  );
+  expect(
+    (await foreignApp.request("/api/graph?ids=" + ids.join(","))).status,
+  ).toBe(404);
+  expect(
+    (
+      await app.request(
+        "/api/graph?ids=" + [ids[0], crypto.randomUUID()].join(","),
+      )
+    ).status,
+  ).toBe(404);
+  for (const value of [
+    "",
+    "bad",
+    ids[0] + "," + ids[0],
+    Array.from({ length: 21 }, () => crypto.randomUUID()).join(","),
+  ])
+    expect((await app.request("/api/graph?ids=" + value)).status).toBe(400);
+  expect(
+    (await app.request("/api/graph?ids=" + ids.join(",") + "&focus=" + ids[0]))
+      .status,
+  ).toBe(400);
+});

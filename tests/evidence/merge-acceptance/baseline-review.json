@@ -1,0 +1,27 @@
+{
+  "baselineHead": "3d1c42e32c492f39b93ce5dce63e4c50241682b2",
+  "totalThreads": 12,
+  "unresolved": [
+    {
+      "id": "PRRT_kwDOVmaBb860-NDN",
+      "path": "tests/private-pilot-acceptance.ts",
+      "line": 206
+    },
+    {
+      "id": "PRRT_kwDOVmaBb861IGzZ",
+      "path": "tests/evidence/canonical-ui/README.md",
+      "line": 9
+    },
+    {
+      "id": "PRRT_kwDOVmaBb861Vg74",
+      "path": "apps/web/src/style.css",
+      "line": 1529
+    }
+  ],
+  "branchProtectionInspection": {
+    "status": 403,
+    "reason": "Resource not accessible by integration; requirements must remain enforced by normal GitHub merge endpoint. No admin override or rule changes."
+  },
+  "localVerificationPolicy": "D006: local receipts and independent review; no new GitHub Actions required.",
+  "mergeAuthorization": "Owner: keep going until you can merge. Does not authorize deployment."
+}

@@ -1,0 +1,98 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+[WebServer] (node:10209) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 30 tests using 1 worker
+
+(node:10357) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (30.2s)
+(node:11513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (1.2s)
+  ✓   3 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (994ms)
+  ✓   4 [desktop] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (3.5s)
+  ✓   5 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (1.6s)
+  ✓   6 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (1.7s)
+  ✓   7 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (1.3s)
+  ✘   8 [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (30.2s)
+(node:12404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   9 [desktop] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (3.3s)
+  ✓  10 [desktop] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (874ms)
+  ✓  11 [desktop] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.8s)
+  ✓  12 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.7s)
+  ✓  13 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (1.6s)
+  ✓  14 [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.9s)
+  ✓  15 [desktop] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (973ms)
+(node:12790) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  16 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (10.1s)
+
+
+  1) [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete 
+
+    Test timeout of 30000ms exceeded.
+
+    Error Context: test-results/standard/lifecycle-capture-correct--1d335-rt-and-intentionally-delete-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/lifecycle-capture-correct--1d335-rt-and-intentionally-delete-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/lifecycle-capture-correct--1d335-rt-and-intentionally-delete-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+
+    Test was interrupted.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('button', { name: 'Saved thoughts', exact: true })
+
+
+      56 |   await page
+      57 |     .getByRole("button", { name: "Saved thoughts", exact: true })
+    > 58 |     .click();
+         |      ^
+      59 |   await page
+      60 |     .getByRole("button", {
+      61 |       name: new RegExp(`A synthetic ${info.project.name} thought`),
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:58:6
+
+    Error Context: test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+    [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete 
+  1 interrupted
+    [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+  14 did not run
+  13 passed (1.7m)

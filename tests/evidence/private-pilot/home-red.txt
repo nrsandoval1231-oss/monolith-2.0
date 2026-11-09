@@ -1,0 +1,155 @@
+[WebServer] (node:72090) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:72189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/pilot-home.spec.ts:24:1 › multiline Write draft survives Home editing and frozen reload retry exactly (6.5s)
+(node:72366) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [desktop] › tests/browser/pilot-home.spec.ts:52:1 › Recent Memories reports loading before its first response (5.6s)
+(node:72556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [desktop] › tests/browser/pilot-home.spec.ts:62:1 › source processing preserves its local completion notice (6.5s)
+(node:72711) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  4 [desktop] › tests/browser/pilot-home.spec.ts:69:1 › dirty navigation asks once and cancellation keeps the detail and page (993ms)
+
+
+  1) [desktop] › tests/browser/pilot-home.spec.ts:24:1 › multiline Write draft survives Home editing and frozen reload retry exactly 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByLabel('Capture a thought', { exact: true })
+    Timeout: 5000ms
+    - Expected  - 3
+    + Received  + 1
+
+    - Synthetic pilot multiline
+    -   second line  
+    - third line
+    + Synthetic pilot multiline  second line  third line
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Capture a thought', { exact: true }) with timeout 5000ms
+      - waiting for getByLabel('Capture a thought', { exact: true })
+        14 × locator resolved to <input id="home-thought" maxlength="10000" placeholder="Capture a thought, decision, or experience…" value="Synthetic pilot multiline↵  second line  ↵third line"/>
+           - unexpected value "Synthetic pilot multiline  second line  third line"
+
+
+      30 |   await page.getByRole("button", { name: "Close", exact: true }).click();
+      31 |   const home = page.getByLabel("Capture a thought", { exact: true });
+    > 32 |   await expect(home).toHaveValue(text);
+         |                      ^
+      33 |   await home.press("End");
+      34 |   await home.press("!");
+      35 |   const edited = await home.inputValue();
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:32:22
+
+    Error Context: test-results/standard/pilot-home-multiline-Write-a6574-frozen-reload-retry-exactly-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-multiline-Write-a6574-frozen-reload-retry-exactly-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-multiline-Write-a6574-frozen-reload-retry-exactly-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/pilot-home.spec.ts:52:1 › Recent Memories reports loading before its first response 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Loading recent memories…', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Loading recent memories…', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Loading recent memories…', { exact: true })
+
+
+      54 |   await page.goto("/");
+      55 |   try {
+    > 56 |     await expect(page.getByText("Loading recent memories…", { exact: true })).toBeVisible();
+         |                                                                               ^
+      57 |     await expect(page.getByText(/Your world begins with a thought/)).toHaveCount(0);
+      58 |   } finally { release(); }
+      59 |   await expect(page.getByRole("button", { name: /Synthetic pilot home source/ })).toBeVisible();
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:56:79
+
+    Error Context: test-results/standard/pilot-home-Recent-Memories-b09b4-g-before-its-first-response-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-Recent-Memories-b09b4-g-before-its-first-response-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-Recent-Memories-b09b4-g-before-its-first-response-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › tests/browser/pilot-home.spec.ts:62:1 › source processing preserves its local completion notice 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Processing queued. Your original stays unchanged.', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Processing queued. Your original stays unchanged.', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Processing queued. Your original stays unchanged.', { exact: true })
+
+
+      64 |   await page.goto("/#capture/" + capture.id);
+      65 |   await page.getByRole("button", { name: "Process this thought", exact: true }).click();
+    > 66 |   await expect(page.getByText("Processing queued. Your original stays unchanged.", { exact: true })).toBeVisible();
+         |                                                                                                      ^
+      67 | });
+      68 |
+      69 | test("dirty navigation asks once and cancellation keeps the detail and page", async ({ page }) => {
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:66:102
+
+    Error Context: test-results/standard/pilot-home-source-processi-1c1dd-its-local-completion-notice-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-source-processi-1c1dd-its-local-completion-notice-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-source-processi-1c1dd-its-local-completion-notice-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [desktop] › tests/browser/pilot-home.spec.ts:69:1 › dirty navigation asks once and cancellation keeps the detail and page 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 3
+
+      81 |   await page.locator('header nav button').filter({ hasText: "Remember" }).evaluate((node: HTMLElement) => node.click());
+      82 |   await expect(page.getByRole("dialog")).toHaveCount(0);
+    > 83 |   expect(prompts).toBe(2);
+         |                   ^
+      84 | });
+      85 |
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:83:19
+
+    Error Context: test-results/standard/pilot-home-dirty-navigatio-8f5f1-n-keeps-the-detail-and-page-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-dirty-navigatio-8f5f1-n-keeps-the-detail-and-page-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-dirty-navigatio-8f5f1-n-keeps-the-detail-and-page-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [desktop] › tests/browser/pilot-home.spec.ts:24:1 › multiline Write draft survives Home editing and frozen reload retry exactly 
+    [desktop] › tests/browser/pilot-home.spec.ts:52:1 › Recent Memories reports loading before its first response 
+    [desktop] › tests/browser/pilot-home.spec.ts:62:1 › source processing preserves its local completion notice 
+    [desktop] › tests/browser/pilot-home.spec.ts:69:1 › dirty navigation asks once and cancellation keeps the detail and page 
