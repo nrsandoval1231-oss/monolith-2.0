@@ -17,7 +17,23 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:5173", trace: "retain-on-failure" },
-  projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Same software-WebGL flags as playwright.canonical.config.ts, so the
+        // Explore scene can initialise in headless Chromium without a GPU.
+        launchOptions: {
+          args: [
+            "--enable-webgl",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+          ],
+        },
+      },
+    },
+  ],
   webServer: [
     {
       command: "npm run dev -w @monolith/api",

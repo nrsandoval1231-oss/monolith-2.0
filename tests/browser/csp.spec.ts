@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 // Proves the SHIPPED apps/web/public/_headers is applied to the production
@@ -13,6 +13,17 @@ async function shippedHeaders() {
     if (m) headers.set(m[1].toLowerCase(), m[2]);
   }
   return headers;
+}
+
+async function destination(page: Page, name: string) {
+  const desktop = page.getByRole("navigation", {
+    name: "Main navigation",
+    exact: true,
+  });
+  const nav = (await desktop.isVisible())
+    ? desktop
+    : page.getByRole("navigation", { name: "Mobile navigation", exact: true });
+  await nav.getByRole("button", { name, exact: true }).click();
 }
 
 test("shipped CSP is applied and the production build runs under it", async ({
@@ -97,6 +108,43 @@ test("shipped CSP is applied and the production build runs under it", async ({
       .click();
     expect((await download).suggestedFilename()).toBe(
       "monolith-memories-v1.json",
+    );
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    // Remember and Explore (lazy three.js scene) are the newest CSP risks.
+    await destination(page, "Remember");
+    await expect(
+      page.getByRole("heading", { name: /What would you like/ }),
+    ).toBeVisible();
+    await page
+      .locator(".remember-page input")
+      .fill("What did I write about Synthetic CSP?");
+    await page
+      .locator(".remember-page form")
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    await expect(
+      page.locator('.remember-page [data-testid="recall-answer"]'),
+    ).toBeVisible();
+    await destination(page, "Explore");
+    await expect(
+      page.getByRole("heading", { name: /The Living/ }),
+    ).toBeVisible();
+    const scene = page.locator(".explore-page canvas");
+    const fallback = page.locator(".explore-fallback");
+    await expect(scene.or(fallback).first()).toBeVisible({ timeout: 20000 });
+    const renderPath = (await scene.count()) ? "webgl-canvas" : "list-fallback";
+    info.annotations.push({
+      type: "explore-render-path",
+      description: renderPath,
+    });
+    console.log(`Explore render path: ${renderPath}`);
+    // Let the scene draw a few frames so texture/shader setup is exercised.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          let n = 0;
+          const tick = () => (++n < 20 ? requestAnimationFrame(tick) : done());
+          requestAnimationFrame(tick);
+        }),
     );
     await page.reload();
     await expect(write).toBeVisible();
