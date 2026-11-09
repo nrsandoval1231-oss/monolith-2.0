@@ -9,7 +9,7 @@ Authority: the user's Master UI Experience Implementation specification and thre
 - C — Explore: locked final organic neural constellation, left editorial introduction, central 3D universe, contextual glass panel, floating camera controls.
 - Six-screen composite: explicitly rejected. Existing regression screenshots are evidence of earlier behavior, never design authority.
 
-The original three approved JPEG references are now retained, individually identified and hashed in [the reference register](design-reference/README.md), supplied by the owner in commit `fd29595a28697351837254a08365945712302ed4`. The earlier reference-binary gate is closed. The owner subsequently supplied a 951 × 356 brand-sheet PNG screenshot in commit `a86a82f6892c42c8ffbeef1fc9e18981d8105499`, registered with its hash in the same reference register. It confirms the metallic M variations, lockups, palette and Sora/Inter typography. Standalone transparent metallic M / wordmark exports remain absent. Text branding remains an honest temporary boundary, **not approval of a substitute identity**. Full visual fidelity remains open until approved brand artwork is integrated and remaining visual differences are resolved. Do not reconstruct a production logo from the screenshots.
+The original three approved JPEG references are now retained, individually identified and hashed in [the reference register](design-reference/README.md), supplied by the owner in commit `fd29595a28697351837254a08365945712302ed4`. The earlier reference-binary gate is closed. The owner subsequently supplied a 951 × 356 brand-sheet PNG screenshot in commit `a86a82f6892c42c8ffbeef1fc9e18981d8105499`, registered with its hash in the same reference register. It confirms the metallic M variations, lockups, palette and Sora/Inter typography. The owner then supplied 12 standalone vector logos in commit `69535599214d17b9cad9d9f083e272eec2ab4df0`. Exact supplied metallic M, Monolith 2.0 horizontal lockup and primary icon are now integrated; originals, transparent PNG renders and hashes are retained in the reference register. The standalone-brand-file gate is closed. Full composition/surface fidelity and product approval remain separate; no artwork was reconstructed from screenshots.
 
 ## Tokens and component rules
 
@@ -37,7 +37,7 @@ No photos, permanent sidebar, generic AI dashboard, analytics-first Home, decora
 
 ## Visual acceptance
 
-Retain desktop/mobile Home, Remember ready/active, Explore universe/focused cluster, memory detail and mobile Explore screenshots. Compare layout, spacing, brand, typography, color, hierarchy and responsive interaction with the individual references. Functional tests alone cannot certify visual fidelity. Missing standalone approved brand artwork is an explicit fidelity gate; the three original reference binaries are now available. Sparse real accounts must remain sparse even when the reference depicts a rich universe.
+Retain desktop/mobile Home, Remember ready/active, Explore universe/focused cluster, memory detail and mobile Explore screenshots. Compare layout, spacing, brand, typography, color, hierarchy and responsive interaction with the individual references. Functional tests alone cannot certify visual fidelity. Standalone supplied vector artwork and all three original reference binaries are now available; asset availability alone does not certify visual fidelity. Sparse real accounts must remain sparse even when the reference depicts a rich universe.
 
 ## Integration decisions
 

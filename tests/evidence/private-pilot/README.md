@@ -2,6 +2,10 @@
 
 Assessment: 2026-11-08. Expected remote head `c512206624dde4e5574850f52233951c0fd7d47b` matched at baseline. Reviewed runtime repair commit: `1fd18cd4c15b2272718c527629defcd21f578885`. The exact final integrated/evidence head and final independent confirmation are recorded in PR #5; no merge or deployment is authorized.
 
+## Subsequent standalone-brand intake
+
+Owner upload `69535599214d17b9cad9d9f083e272eec2ab4df0` supplies 12 real standalone SVGs, now integrated without alteration. The missing-brand-file statements in this historical pass are superseded by [brand-integration evidence](../brand-integration/README.md) and the [current asset register](../../../docs/design-reference/README.md). Actual visual approval, provider/device and operational gates remain open. Original receipts below remain bound to their stated prior runtime.
+
 ## Verified
 
 - Original 102 automated tests and all web/API/processor production dry-run builds pass: `verify-final.txt` (earlier pass also in `verify.txt`); strict final typecheck: `typecheck-final.txt`; fresh builds: `build.txt`.

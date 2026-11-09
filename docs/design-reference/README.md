@@ -16,8 +16,17 @@ The owner subsequently supplied [Screenshot 2026-11-09 084852.png](<Screenshot 2
 
 No runtime code changed for this intake. The previous 102 automated and 58 browser checks remain historical receipts at runtime `4bf8aed6c0fb119945fef39d28198304a9513ead`; they were not rerun for an image/reference-documentation upload. Full visual, provider, physical-device and operational gates remain open. No merge or deployment occurred.
 
-## Remaining brand asset gap
+## Standalone logo assets — received
 
-No standalone metallic M or horizontal wordmark/lockup was included in either upload. The logo visible inside the screenshots is not a separate transparent production asset. Do not reconstruct, generate or silently substitute it.
+The owner supplied `monolith-logo-svgs.zip` in commit `69535599214d17b9cad9d9f083e272eec2ab4df0`, containing 12 standalone path-based SVGs. All entries were safely extracted under [logo-originals/](logo-originals/) with byte-for-byte archive verification. XML inspection found no scripts, external resources, raster images, font-dependent text or event handlers. The standalone-brand-file intake gate is closed.
 
-Upload the approved transparent originals here on the same PR branch as `monolith-mark.svg` / `monolith-mark.png` and `monolith-wordmark.svg` / `monolith-wordmark.png`. The brand sheet is already received; it does not need re-uploading. Preserve the original artwork and transparency; do not rename a JPEG to SVG/PNG. See [canonical UI](../MONOLITH_UI_CANONICAL.md) and [visual acceptance](../MONOLITH_UI_VISUAL_ACCEPTANCE.md).
+Runtime uses the supplied `monolith-mark.svg`, `monolith-2.0-logo-horizontal.svg` and primary app icon. Copies in `apps/web/public/brand/` preserve the exact supplied bytes. No mark was redrawn, traced, cropped or generated. The supplied vectors establish this owner's integration artwork; the page screenshots remain canonical for composition, not proof that every material/sheen detail matches.
+
+- [Complete SVG + transparent PNG package](monolith-logo-assets.zip)
+- Metallic M: [SVG](logo-originals/monolith-mark.svg) · [transparent PNG](logo-png/monolith-mark.png)
+- Monolith 2.0 horizontal lockup: [SVG](logo-originals/monolith-2.0-logo-horizontal.svg) · [transparent PNG](logo-png/monolith-2.0-logo-horizontal.png)
+- All source/export hashes and PNG dimensions: [manifest](logo-assets-manifest.json)
+
+The PNGs are transparent browser-rendered exports at twice each SVG's intrinsic size, not additional source originals. Reproduce via `node tests/evidence/brand-integration/export-logos.mjs`. SVG is the scalable source format. The combined package retains all 12 SVG variants and their 12 PNG exports.
+
+Final composition/surface approval, real-provider validation, physical-device acceptance and private operational gates remain separate. No merge, deployment or processing enablement is implied by asset intake.

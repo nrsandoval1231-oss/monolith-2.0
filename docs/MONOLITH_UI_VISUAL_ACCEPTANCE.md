@@ -2,6 +2,10 @@
 
 Status: **partially verified; product visual approval remains open.** This acceptance record supplements, rather than replaces, [the canonical design authority](MONOLITH_UI_CANONICAL.md). The user explicitly requested retained desktop/mobile comparisons and brand-asset status; the canonical document records design rules, while this document records observed evidence and unresolved acceptance gates.
 
+## Standalone vector integration update
+
+Owner upload `69535599214d17b9cad9d9f083e272eec2ab4df0` supplies 12 real standalone SVG assets. Exact supplied M, 2.0 horizontal lockup and primary icon are now integrated, replacing temporary text identity. [Originals, PNG exports and hashes](design-reference/README.md) are registered. Earlier missing-logo observations below are historical and are superseded for this integration; they do not describe the new runtime. Fresh evidence belongs under [brand-integration](../tests/evidence/brand-integration/README.md). Surface/ribbon/mobile composition, rich actual-data graph, live-provider and physical-device fidelity remain separate open gates.
+
 ## Original reference intake and subsequent repair
 
 The owner upload `fd29595a28697351837254a08365945712302ed4` closes the missing page-reference-binary gate. All three originals have been directly inspected and are registered with hashes in [design-reference/README.md](design-reference/README.md). It does not supply standalone production brand artwork.

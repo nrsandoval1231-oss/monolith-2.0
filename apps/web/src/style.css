@@ -824,7 +824,7 @@ textarea::placeholder {
 .intelligence-disclosure {
   margin: 12px 0;
 }
-/* Canonical capture-first shell. The metallic brand asset remains an integration dependency. */
+/* Canonical capture-first shell with original owner-supplied metallic artwork. */
 h1,
 h2,
 h3,
@@ -1530,4 +1530,48 @@ footer {
   padding: 0;
   border-radius: 0;
   line-height: 1.5;
+}
+
+/* Preserve the supplied artwork's aspect ratio and reserve its layout before loading. */
+.brand-lockup {
+  display: block;
+  width: 220px;
+  height: auto;
+}
+.brand-hero {
+  align-items: center;
+  gap: 5px;
+}
+.brand-mark {
+  display: block;
+  width: 112px;
+  height: auto;
+}
+.brand-hero-name {
+  display: none;
+}
+@media (max-width: 650px) {
+  .brand-lockup {
+    width: 185px;
+  }
+  .brand-mark {
+    width: 82px;
+  }
+  .brand-hero-name {
+    display: block;
+    font-size: 7px;
+    letter-spacing: 3px;
+    color: #e5e7eb;
+  }
+}
+@media (min-width: 651px) and (max-width: 850px) {
+  .brand-lockup {
+    width: 150px;
+  }
+  .desktop-nav {
+    gap: 8px;
+  }
+  .desktop-nav button {
+    padding-inline: 12px;
+  }
 }
