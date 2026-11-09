@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import type {
+  CaptureIntelligence,
+  GraphResponse,
+  RecallResponse,
+} from "@monolith/contracts";
 const originals = [
   "We originally planned Monolith as a productivity dashboard.",
   "We changed direction. Monolith should focus on personal memory and continuity instead.",
@@ -382,5 +387,234 @@ test("review conflicts refresh versions while network and quota retries keep the
     await page.request.delete(`/api/captures/${capture.id}`, {
       headers: { Origin: "http://localhost:5273" },
     });
+  }
+});
+
+test("owner acceptance and rejection remain visible and effective after real reprocessing", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const headers = { Origin: "http://localhost:5273" };
+  const captures: Array<{
+    id: string;
+    originalText: string;
+    decision: "accepted" | "rejected";
+    beforeId?: string;
+    afterId?: string;
+  }> = [];
+  async function intelligence(id: string): Promise<CaptureIntelligence> {
+    const response = await page.request.get(`/api/captures/${id}/intelligence`);
+    expect(response.status()).toBe(200);
+    return response.json();
+  }
+  async function recall(): Promise<RecallResponse> {
+    const response = await page.request.post("/api/recall", {
+      headers,
+      data: { question: "What did we decide Monolith should become, and why?" },
+    });
+    expect(response.status()).toBe(200);
+    return response.json();
+  }
+  async function graph(): Promise<GraphResponse> {
+    const response = await page.request.get("/api/graph");
+    expect(response.status()).toBe(200);
+    return response.json();
+  }
+  await page.goto("/");
+  await expect(
+    page.getByText("Deterministic fixture mode", { exact: true }),
+  ).toBeVisible();
+  try {
+    for (const [index, decision] of (
+      ["accepted", "rejected"] as const
+    ).entries()) {
+      const response = await page.request.post("/api/captures", {
+        headers,
+        data: {
+          originalText: originals[index + 1],
+          capturedAt: new Date().toISOString(),
+          idempotencyKey: crypto.randomUUID(),
+        },
+      });
+      expect(response.status()).toBe(201);
+      const { capture } = await response.json();
+      captures.push({ ...capture, decision });
+    }
+    for (const capture of captures) {
+      await expect
+        .poll(async () => (await intelligence(capture.id)).current.length, {
+          timeout: 30000,
+        })
+        .toBe(1);
+      capture.beforeId = (await intelligence(capture.id)).current[0].id;
+      await page.goto(`/#capture/${capture.id}`);
+      const panel = page.getByTestId("extracted-memory");
+      await expect(panel).toContainText("Unreviewed");
+      await panel
+        .getByRole("button", {
+          name:
+            capture.decision === "accepted"
+              ? "Accept interpretation"
+              : "Reject interpretation",
+          exact: true,
+        })
+        .click();
+      await expect(panel).toContainText(
+        capture.decision === "accepted" ? "Reviewed by you" : "Rejected by you",
+      );
+      expect((await intelligence(capture.id)).current[0]).toMatchObject({
+        id: capture.beforeId,
+        reviewState: capture.decision,
+        reviewOrigin: "owner",
+      });
+      await page
+        .getByRole("button", { name: "Process again", exact: true })
+        .click();
+      // This assertion waits for the actual refreshed React view, not merely a
+      // server-side poll: the new extraction must visibly retain the owner's choice.
+      await expect(panel).toContainText(
+        `${capture.decision === "accepted" ? "Accepted" : "Rejected"} · carried from your earlier review`,
+        { timeout: 30000 },
+      );
+      const after = await intelligence(capture.id);
+      expect(after.current).toHaveLength(1);
+      capture.afterId = after.current[0].id;
+      expect(capture.afterId).not.toBe(capture.beforeId);
+      expect(after.current[0]).toMatchObject({
+        reviewState: capture.decision,
+        reviewOrigin: "carried",
+        reviewVersion: 1,
+      });
+      await expect(page.getByTestId("original-text")).toHaveText(
+        capture.originalText,
+      );
+      const original = await page.request.get(`/api/captures/${capture.id}`);
+      expect(original.status()).toBe(200);
+      expect((await original.json()).capture.originalText).toBe(
+        capture.originalText,
+      );
+      await page.getByText("Interpretation history", { exact: true }).click();
+      await expect(
+        page.getByText(`Your review #1: ${capture.decision}`, { exact: false }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          `Carried from your earlier review (reprocessing) #1: ${capture.decision}`,
+          { exact: false },
+        ),
+      ).toBeVisible();
+    }
+    const [accepted, rejected] = captures;
+    const recalled = await recall();
+    expect(
+      recalled.evidence.find((item) => item.id === accepted.afterId),
+    ).toMatchObject({
+      captureId: accepted.id,
+      reviewState: "accepted",
+      reviewOrigin: "carried",
+    });
+    expect(
+      recalled.evidence.some((item) => item.captureId === rejected.id),
+    ).toBe(false);
+    const projected = await graph();
+    expect(
+      projected.nodes.find((node) => node.id === accepted.afterId)?.evidence,
+    ).toMatchObject({
+      captureId: accepted.id,
+      reviewState: "accepted",
+      reviewOrigin: "carried",
+    });
+    expect(
+      projected.nodes.some((node) => node.evidence.captureId === rejected.id),
+    ).toBe(false);
+    expect(
+      projected.nodes.some((node) =>
+        captures.some((capture) => capture.beforeId === node.id),
+      ),
+    ).toBe(false);
+    await page.goto("/");
+    await page
+      .getByLabel("Ask Monolith")
+      .fill("What did we decide Monolith should become, and why?");
+    await page
+      .getByRole("button", { name: "Recall your memories", exact: true })
+      .click();
+    await expect(page.getByTestId("recall-answer")).toContainText(
+      accepted.originalText,
+    );
+    await expect(page.getByTestId("recall-answer")).not.toContainText(
+      rejected.originalText,
+    );
+    await expect(page.locator(".recall-evidence")).toContainText(
+      "Accepted · carried from your earlier review",
+    );
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    const desktopNav = page.getByRole("navigation", {
+      name: "Main navigation",
+      exact: true,
+    });
+    const mobileNav = page.getByRole("navigation", {
+      name: "Mobile navigation",
+      exact: true,
+    });
+    await ((await desktopNav.isVisible()) ? desktopNav : mobileNav)
+      .getByRole("button", { name: "Remember", exact: true })
+      .click();
+    const remember = page.locator(".remember-page");
+    await remember
+      .getByLabel("Your memory question", { exact: true })
+      .fill("What did we decide Monolith should become, and why?");
+    await remember
+      .getByRole("button", {
+        name: "Submit memory question",
+        exact: true,
+      })
+      .click();
+    await expect(remember.getByTestId("recall-answer")).toContainText(
+      accepted.originalText,
+    );
+    await expect(remember.getByTestId("recall-answer")).not.toContainText(
+      rejected.originalText,
+    );
+    const sources = remember.locator(".remember-context-panel");
+    if ((await sources.getAttribute("open")) === null)
+      await sources.locator("summary").click();
+    const acceptedSource = sources.locator(".remember-source").filter({
+      hasText: accepted.originalText,
+    });
+    await expect(acceptedSource).toBeVisible();
+    await expect(acceptedSource).toContainText(
+      "Accepted · carried from your earlier review",
+    );
+    await expect(
+      sources.locator(".remember-source").filter({
+        hasText: rejected.originalText,
+      }),
+    ).toHaveCount(0);
+    for (const capture of captures) {
+      expect(
+        (
+          await page.request.delete(`/api/captures/${capture.id}`, { headers })
+        ).status(),
+      ).toBe(200);
+      expect(
+        (await page.request.get(`/api/captures/${capture.id}`)).status(),
+      ).toBe(404);
+    }
+    const afterDelete = await recall();
+    expect(
+      afterDelete.evidence.some((item) =>
+        captures.some((capture) => capture.id === item.captureId),
+      ),
+    ).toBe(false);
+    const graphAfterDelete = await graph();
+    expect(
+      graphAfterDelete.nodes.some((node) =>
+        captures.some((capture) => capture.id === node.evidence.captureId),
+      ),
+    ).toBe(false);
+  } finally {
+    for (const capture of captures)
+      await page.request.delete(`/api/captures/${capture.id}`, { headers });
   }
 });

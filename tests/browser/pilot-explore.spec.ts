@@ -210,6 +210,7 @@ function rendererLimitFixture(): GraphResponse {
           confidence: 1,
           attribution: "owner",
           reviewVersion: 1,
+          reviewOrigin: "owner",
           reviewState: "accepted",
           temporalState: "current",
           model: "renderer-fixture-only",

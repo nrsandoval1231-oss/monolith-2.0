@@ -16,7 +16,7 @@ export { MemoryReviewConflictError as ReviewConflictError };
 // The latest correction invalidates all older extraction generations immediately.
 export const eligibleSql = `m.is_current AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
 export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
-export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
+export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
 /** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
 export async function evidence(row: any): Promise<MemoryEvidence | null> {
   const source =
@@ -59,6 +59,7 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
     confidence: Number(row.confidence),
     attribution: row.attribution,
     reviewVersion: Number(row.review_version ?? 0),
+    reviewOrigin: row.content_origin ?? null,
     reviewState:
       row.content_decision === "accepted"
         ? "accepted"
@@ -90,6 +91,7 @@ function reviewRow(r: any): MemoryReview {
     memoryId: r.memory_id,
     version: r.version,
     decision: r.decision,
+    origin: r.origin,
     createdAt: new Date(r.created_at).toISOString(),
   };
 }
@@ -433,7 +435,15 @@ export class RecallRepository {
       client.release();
     }
   }
-  /** Append an owner-authored review using optimistic versions and replay-safe keys without rewriting source content. */
+  /**
+   * Append a direct owner review (origin 'owner') using optimistic versions and
+   * replay-safe keys, without rewriting source content. Reprocessing may later copy
+   * qualifying decisions onto new memories as origin 'carried' rows; the new
+   * memory's version then starts after them, so callers must use its reviewVersion.
+   * Locks the capture before the memory, like publication, and refuses a memory
+   * that reprocessing has already replaced (is_current=false). A retry of an
+   * already-committed review is replayed first, so it still returns the original row.
+   */
   async review(
     owner: string,
     memoryId: string,
@@ -451,12 +461,27 @@ export class RecallRepository {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
-      const memory = (
+      // Same lock order as publication: capture row first, then memory row.
+      const owning = (
         await c.query(
-          "SELECT id FROM memories WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+          "SELECT capture_id FROM memories WHERE owner_id=$1 AND id=$2",
           [owner, memoryId],
         )
       ).rows[0];
+      const locked = owning
+        ? await c.query(
+            "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+            [owner, owning.capture_id],
+          )
+        : null;
+      const memory = locked?.rowCount
+        ? (
+            await c.query(
+              "SELECT id,is_current FROM memories WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+              [owner, memoryId],
+            )
+          ).rows[0]
+        : undefined;
       if (!memory) {
         await c.query("COMMIT");
         return null;
@@ -477,6 +502,8 @@ export class RecallRepository {
         await c.query("COMMIT");
         return reviewRow(replay);
       }
+      // Checked after the replay so a committed retry keeps returning its row.
+      if (!memory.is_current) throw new MemoryReviewConflictError();
       const version = Number(
         (
           await c.query(
@@ -489,8 +516,18 @@ export class RecallRepository {
         throw new MemoryReviewConflictError();
       const row = (
         await c.query(
-          "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5) RETURNING *",
-          [owner, memoryId, version + 1, input.decision, input.idempotencyKey],
+          `INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order)
+           SELECT gen_random_uuid(),$1,$2,$3,$4,$5,COALESCE(MAX(r.review_order),0)+1
+           FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id
+           WHERE r.owner_id=$1 AND m.capture_id=$6 RETURNING *`,
+          [
+            owner,
+            memoryId,
+            version + 1,
+            input.decision,
+            input.idempotencyKey,
+            owning.capture_id,
+          ],
         )
       ).rows[0];
       await c.query("COMMIT");

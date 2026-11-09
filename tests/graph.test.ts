@@ -206,8 +206,8 @@ test("effective human rejection is filtered before the bounded projection", asyn
     `INSERT INTO memories(${fields}) SELECT ${values} FROM memories m CROSS JOIN generate_series(1,121) g WHERE m.id=$1`,
     [original.id],
   );
-  await pool.query(`INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key)
-    SELECT gen_random_uuid(),'alice',id,1,'rejected',gen_random_uuid() FROM memories WHERE owner_id='alice' AND id::text LIKE '00000000-%'`);
+  await pool.query(`INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order)
+    SELECT gen_random_uuid(),'alice',id,1,'rejected',gen_random_uuid(),row_number() OVER (ORDER BY id) FROM memories WHERE owner_id='alice' AND id::text LIKE '00000000-%'`);
   const result = (await graph.projection("alice"))!;
   expect(result.nodes.map((n) => n.id)).toContain(original.id);
   expect(result.nodes).toHaveLength(2);

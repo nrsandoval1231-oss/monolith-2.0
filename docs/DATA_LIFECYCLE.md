@@ -146,7 +146,15 @@ SQL names shown in migrations (timestamps carry timezone offsets):
   the unchanged 8 MiB portability budget. Original sources, exact supporting spans,
   extraction versions and relationships remain exported; embeddings can be rebuilt
   using the recorded model/dimensions (provider availability remains external).
-- `memoryReviews`: all human interpretation-review versions and timestamps.
+- `memoryReviews`: all interpretation-review versions, decisions, timestamps and
+  `origin`: `owner` for a direct human review, `carried` for an owner decision
+  copied onto a re-extracted memory by reprocessing (exact source kind and quote
+  match; rejections across source revisions, other decisions only within the same
+  revision and only when the new memory's interpretation is unchanged; a rejection
+  carries on source kind and quote alone, even if the quote is later read
+  differently, and the owner overrides it by accepting the new memory). Carried
+  acceptances may need re-confirmation after an extractor or model change that
+  rewords subject or predicate. Carried rows are not new human actions.
 - `modelUsage`: content-free reservation/actual-usage metadata. Failed/missing
   actual usage remains unknown, never an invented zero charge.
 
@@ -179,3 +187,7 @@ the new tables; actual database TLS/encryption; operator-selected backup period 
 restoration/deletion reconciliation; large-account export procedure; physical
 mobile/accessibility testing. Before future uploads, add verified R2 cleanup.
 No merge, deployment or production infrastructure change is authorized by this PR.
+
+### Capture-local review order
+
+Direct and carried review decisions remain immutable owner history. Their internal positive `review_order` is assigned while holding the capture lock, so carry uses serialized event order rather than transaction-start timestamps. Migration 007 backfills ordering metadata without changing original review fields, and restores the immutable-update trigger in the same migration transaction. Prior commit order cannot be recovered from old timestamps; that historical limit is explicit. The ordering value is local to an owner's capture and may appear in that owner's machine-readable export; it is not a global activity counter or new user-approval version. Deletion still cascades through the existing memory-review foreign keys. API/processor upgrades must be coordinated with migrations 006/007 because omitted order values fail closed.

@@ -1,5 +1,7 @@
 # PR #5 engineering merge acceptance
 
+**Historical pre-PR #6 receipt:** before this candidate could merge, main advanced to `e015e87f38e2548c3d946b62733ebe9ca9e081a3`. The following 105/74 results remain bound to their original runtime. Current conflict resolution, review-carry ordering repair, fresh verification and final merge disposition are recorded in [main-integration](../main-integration/README.md). This file does not certify the subsequent main integration.
+
 The owner authorized continuation through engineering merge after required checks/review. That authorization does not permit deployment, production processing or real-use pilot admission. Final exact head, independent receipt-only confirmation and merge outcome are recorded in PR #5. Product/test source is frozen at `5e5e0eeec3dc3e64f6529a2adfbd53f46618c02b`; later commits retain documentation/evidence/review only.
 
 ## Verified

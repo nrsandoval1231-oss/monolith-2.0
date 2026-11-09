@@ -178,7 +178,9 @@ export function RememberPage({
                 <span>{item.quote}</span>
                 <span className="remember-muted">
                   {item.reviewState === "accepted"
-                    ? "Reviewed by you"
+                    ? item.reviewOrigin === "carried"
+                      ? "Accepted · carried from your earlier review"
+                      : "Reviewed by you"
                     : "Extracted interpretation · unreviewed"}{" "}
                   ·{" "}
                   {item.attribution === "owner"

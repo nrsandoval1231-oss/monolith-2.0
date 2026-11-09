@@ -215,6 +215,82 @@ export class ProcessingRepository {
           [owner, job.capture_id, job.source_revision, job.generation],
         );
         if (newer.rowCount) throw new Error("generation_superseded");
+        // Carry owner decisions onto re-extracted memories. A claim is the exact
+        // (source_kind, NFKC/whitespace-normalised quote) pair; matching is not
+        // semantic. For each claim, the latest content decision (accepted/rejected)
+        // and latest temporal decision (active/superseded) across all earlier
+        // memories of this capture are considered in capture-lock review order.
+        // Transaction start timestamps cannot represent concurrent commit order.
+        //  - rejected carries across source revisions and by quote alone, even if a
+        //    later extraction reads the same quote differently: it only suppresses,
+        //    and the owner overrides it by accepting the new memory.
+        //  - accepted, active and superseded carry only when that latest decision
+        //    was made on a memory of the same source_revision as this job, so a
+        //    correction never inherits confirmation of text it replaced.
+        //  - they also carry only when the new memory has the same interpretation
+        //    (kind, attribution, subject, predicate, value; an accepted decision
+        //    also needs the same extracted temporal state). For these decisions, a
+        //    reworded or reattributed reading of an identical quote is a new claim
+        //    to review; a temporal decision still carries if only the extracted
+        //    temporal state differs.
+        //  - a latest decision that does not qualify is not skipped back to an
+        //    older one (an owner who reversed a rejection is not re-rejected).
+        // Identical quotes within one capture share one claim and collapse to the
+        // latest decision. Copied rows are marked origin='carried'.
+        const prior = (
+          await c.query(
+            // All writers assign monotonic orders under the same capture lock.
+            `SELECT m.source_kind,m.text,m.source_revision,m.memory_type,m.attribution,m.subject,m.predicate,m.value,m.temporal_state,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.review_order`,
+            [owner, job.capture_id],
+          )
+        ).rows;
+        const claimKey = (kind: string, text: string) =>
+          kind + "\u0000" + text.normalize("NFKC").replace(/\s+/g, " ").trim();
+        type Latest = {
+          decision: string;
+          sameRevision: boolean;
+          reading: string;
+          temporalState: string;
+        };
+        const reading = (
+          kind: string,
+          attribution: string,
+          subject: string,
+          predicate: string,
+          value: string,
+        ) =>
+          JSON.stringify([
+            kind,
+            attribution,
+            subject,
+            predicate,
+            value.normalize("NFKC").replace(/\s+/g, " ").trim(),
+          ]);
+        const latest = new Map<
+          string,
+          { content?: Latest; temporal?: Latest }
+        >();
+        for (const r of prior) {
+          const key = claimKey(r.source_kind, r.text);
+          const entry = latest.get(key) ?? {};
+          const seen = {
+            decision: r.decision as string,
+            sameRevision: r.source_revision === job.source_revision,
+            reading: reading(
+              r.memory_type,
+              r.attribution,
+              r.subject,
+              r.predicate,
+              r.value,
+            ),
+            temporalState: r.temporal_state as string,
+          };
+          if (["accepted", "rejected"].includes(r.decision))
+            entry.content = seen;
+          else if (["active", "superseded"].includes(r.decision))
+            entry.temporal = seen;
+          latest.set(key, entry);
+        }
         await c.query(
           "UPDATE memories SET is_current=false WHERE owner_id=$1 AND capture_id=$2",
           [owner, job.capture_id],
@@ -262,6 +338,40 @@ export class ProcessingRepository {
               this.model.dimensions,
             ],
           );
+          // Re-apply the qualifying decisions for this exact claim (rules above):
+          // content decision at version 1, temporal decision next.
+          const found = latest.get(claimKey(v.source, v.quote));
+          const now = reading(
+            v.kind,
+            v.attribution,
+            v.subject,
+            v.predicate,
+            v.value,
+          );
+          const content =
+            found?.content &&
+            (found.content.decision === "rejected" ||
+              (found.content.sameRevision &&
+                found.content.reading === now &&
+                found.content.temporalState === v.temporal))
+              ? found.content.decision
+              : undefined;
+          const temporal =
+            found?.temporal?.sameRevision &&
+            found.temporal.reading === now &&
+            ["active", "superseded"].includes(found.temporal.decision)
+              ? found.temporal.decision
+              : undefined;
+          let reviewVersion = 0;
+          for (const decision of [content, temporal])
+            if (decision)
+              await c.query(
+                `INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,origin,review_order)
+                 SELECT gen_random_uuid(),$1,$2,$3,$4,gen_random_uuid(),'carried',COALESCE(MAX(r.review_order),0)+1
+                 FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id
+                 WHERE r.owner_id=$1 AND m.capture_id=$5`,
+                [owner, id, ++reviewVersion, decision, job.capture_id],
+              );
         }
         await reconcile(c, owner, job.capture_id);
         await c.query(
