@@ -15,6 +15,9 @@ export class MemoryReviewConflictError extends Error {
 export { MemoryReviewConflictError as ReviewConflictError };
 // The latest correction invalidates all older extraction generations immediately.
 export const eligibleSql = `m.is_current AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
+// memories.review_state is never updated after insert; the owner's latest content
+// decision lives only in memory_reviews, so rejection must be filtered from there.
+export const notRejectedSql = `COALESCE((SELECT r.decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND r.decision IN ('accepted','rejected') ORDER BY r.version DESC LIMIT 1),'')<>'rejected'`;
 export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
 export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
 /** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
@@ -189,7 +192,7 @@ export class RecallRepository {
    CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic
    FROM memories m ${sourceJoin}
    LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
-   WHERE m.owner_id=$1 AND ${eligibleSql} AND m.review_state<>'rejected'
+   WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql}
    ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END) DESC,m.id LIMIT 200`,
           [
             owner,

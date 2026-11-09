@@ -1,5 +1,7 @@
 import { beforeAll, beforeEach, afterAll, describe, it, expect } from "vitest";
+import { createHash } from "node:crypto";
 import { migrate } from "../packages/db/src/migrate";
+import { CaptureRepository } from "../packages/db/src/captures";
 import {
   RecallRepository,
   ReviewConflictError,
@@ -486,6 +488,42 @@ it("keeps intentional quota enforcement instead of silently bypassing it during 
   await expect(
     new RecallRepository(pool, exhausted).recall(owner, "Monolith"),
   ).rejects.toThrow("model_quota_exceeded");
+});
+
+it("does not let rejected memories fill the candidate limit and hide valid evidence", async () => {
+  const owner = "rejection-owner";
+  const text = "quokka quokka quokka quokka quokka. A single quokka.";
+  const { capture } = await new CaptureRepository(pool, {
+    processingVersion: "fixture-v1",
+  }).create(owner, {
+    originalText: text,
+    capturedAt: "2026-01-01T00:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const hash = createHash("sha256").update(text).digest("hex");
+  const insert = (quote: string, copies: number) =>
+    pool.query(
+      `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,is_current)
+       SELECT gen_random_uuid(),$1,$2,'claim',$3,'quotation',$4,$5,$6,'synthetic','test-v1',1,1,'unreviewed',true FROM generate_series(1,$7::int)`,
+      [
+        owner,
+        capture.id,
+        quote,
+        text.indexOf(quote),
+        text.indexOf(quote) + quote.length,
+        hash,
+        copies,
+      ],
+    );
+  // More strongly matching memories than the 200-row candidate window, all rejected.
+  await insert("quokka quokka quokka quokka quokka", 210);
+  await pool.query(
+    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) SELECT gen_random_uuid(),owner_id,id,1,'rejected',gen_random_uuid() FROM memories WHERE owner_id=$1",
+    [owner],
+  );
+  await insert("A single quokka", 1);
+  const result = await new RecallRepository(pool, null).recall(owner, "quokka");
+  expect(result.evidence.map((x) => x.quote)).toEqual(["A single quokka"]);
 });
 
 describe("owner review decisions across reprocessing", () => {

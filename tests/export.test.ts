@@ -138,3 +138,39 @@ test("one repeatable-read snapshot excludes writes committed during export", asy
   ).toEqual(["Before snapshot"]);
   expect(JSON.parse(await exporter.snapshot("alice")).captures).toHaveLength(2);
 });
+test.each(["57014", "25P03"])(
+  "maps database timeout %s to an export limit and leaves other failures unchanged",
+  async (code) => {
+    await captures.create("alice", input("Timeout subject"));
+    // Fail the first cursor declaration on a real client, as a timeout would.
+    const failing = (failure: { code: string }) =>
+      ({
+        async connect() {
+          const client = await pool.connect();
+          const query = client.query.bind(client) as (
+            ...args: unknown[]
+          ) => Promise<unknown>;
+          (client as unknown as { query: unknown }).query = (
+            ...args: unknown[]
+          ) =>
+            String(args[0]).startsWith("DECLARE")
+              ? Promise.reject(Object.assign(new Error("db failure"), failure))
+              : query(...args);
+          // Pool clients are reused, so undo the patch when the client is released.
+          const release = client.release.bind(client);
+          client.release = (error?: boolean | Error) => {
+            delete (client as unknown as { query?: unknown }).query;
+            release(error);
+          };
+          return client;
+        },
+      }) as unknown as typeof pool;
+    await expect(
+      new ExportRepository(failing({ code })).snapshot("alice"),
+    ).rejects.toMatchObject({ name: "ExportLimitError" });
+    await expect(
+      new ExportRepository(failing({ code: "08006" })).snapshot("alice"),
+    ).rejects.toThrow("db failure");
+    expect(JSON.parse(await exporter.snapshot("alice")).complete).toBe(true);
+  },
+);

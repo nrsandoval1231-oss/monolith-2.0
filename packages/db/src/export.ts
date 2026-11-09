@@ -119,7 +119,12 @@ export class ExportRepository {
       await c.query("COMMIT");
       return output;
     } catch (e) {
-      await c.query("ROLLBACK");
+      // An idle timeout ends the session, so rollback may itself fail; keep the cause.
+      await c.query("ROLLBACK").catch(() => undefined);
+      // statement_timeout (57014) and idle_in_transaction_session_timeout (25P03)
+      // are deterministic size/time limits; retrying the same export will not help.
+      const code = (e as { code?: string }).code;
+      if (code === "57014" || code === "25P03") throw new ExportLimitError();
       throw e;
     } finally {
       c.release();
