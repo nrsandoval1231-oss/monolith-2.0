@@ -28,7 +28,8 @@
     "dev:intelligence": "concurrently -k -n app,processor \"npm run dev\" \"npm run worker\"",
     "test:browser:intelligence": "playwright test --config=playwright.intelligence.config.ts",
     "test:intelligence:acceptance": "tsx tests/intelligence-acceptance.ts",
-    "test:retrieval": "tsx tests/evaluate-retrieval.ts"
+    "test:retrieval": "tsx tests/evaluate-retrieval.ts",
+    "test:browser:csp": "playwright test --config=playwright.csp.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

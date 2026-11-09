@@ -42,6 +42,11 @@ Before any production use, an operator must:
    logging, browser sign-in/session expiry, owner isolation, capture/reload,
    duplicate retry, database recovery and desktop/mobile behavior on the live
    configured origin. These checks are **not yet performed**.
+   The CSP (`script-src 'self'`, `connect-src 'self'`) blocks scripts and requests Cloudflare
+   can inject, so keep Web Analytics auto-injection, Rocket Loader, Zaraz, Email
+   Obfuscation and Bot Fight Mode JavaScript detections **off** for the Pages hostname.
+   `npm run test:browser:csp` checks the policy against a local Pages emulation only; fetch
+   the headers from the live origin after the first deploy and confirm the app still loads.
 
 The Worker pins production Access mode regardless of environment variables.
 Build with `npm run build`; its Worker command uses `--dry-run` and never deploys.
