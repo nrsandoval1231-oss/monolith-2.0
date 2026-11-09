@@ -389,7 +389,7 @@ export class RecallRepository {
       }
       const relatedRows = (
         await client.query(
-          `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) LIMIT 60`,
+          `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) ORDER BY m.created_at DESC,m.id LIMIT 60`,
           [owner, current.map((m) => m.id)],
         )
       ).rows;

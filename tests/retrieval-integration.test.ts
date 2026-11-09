@@ -526,6 +526,45 @@ it("does not let rejected memories fill the candidate limit and hide valid evide
   expect(result.evidence.map((x) => x.quote)).toEqual(["A single quokka"]);
 });
 
+it("does not let rejected related memories take detail slots from valid ones", async () => {
+  const { owner, model, captures } = await seedRetrieval(pool);
+  const repo = new RecallRepository(pool, model);
+  const anchor = (await repo.detail(owner, captures[0]!.id))!.current[0]!.id;
+  const text = "Related candidate.";
+  const { capture } = await new CaptureRepository(pool, {
+    processingVersion: "fixture-v1",
+  }).create(owner, {
+    originalText: text,
+    capturedAt: "2026-01-01T00:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const hash = createHash("sha256").update(text).digest("hex");
+  // Insert the valid memory first (older), then more rejected ones than the detail limit (newer).
+  const insert = async (copies: number) =>
+    (
+      await pool.query(
+        `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,is_current)
+         SELECT gen_random_uuid(),$1,$2,'claim',$3,'quotation',0,$4,$5,'synthetic','test-v1',1,1,'unreviewed',true FROM generate_series(1,$6::int) RETURNING id`,
+        [owner, capture.id, text, text.length, hash, copies],
+      )
+    ).rows.map((r) => r.id as string);
+  const [valid] = await insert(1);
+  const rejected = await insert(61);
+  await pool.query(
+    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) SELECT gen_random_uuid(),$1,unnest($2::uuid[]),1,'rejected',gen_random_uuid()",
+    [owner, rejected],
+  );
+  await pool.query(
+    "INSERT INTO memory_relationships(id,owner_id,from_memory_id,to_memory_id,type,rationale,confidence,status) SELECT gen_random_uuid(),$1,$2,unnest($3::uuid[]),'related','synthetic',0.5,'suggested'",
+    [owner, anchor, [valid, ...rejected]],
+  );
+  const linked = (await repo.detail(owner, captures[0]!.id))!.relationships.map(
+    (x) => x.toMemoryId,
+  );
+  expect(linked).toContain(valid);
+  expect(rejected.some((id) => linked.includes(id!))).toBe(false);
+});
+
 describe("owner review decisions across reprocessing", () => {
   it("keeps rejected claims out of recall and accepted claims accepted after reprocessing", async () => {
     const { owner, model, captures } = await seedRetrieval(pool);
