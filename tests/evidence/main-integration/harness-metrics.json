@@ -31,5 +31,12 @@
   "realProviderValidated": false,
   "deployed": false,
   "modelUsageAndCost": "Unavailable; no telemetry invented",
-  "finalAcceptance": "Independent evidence-commit review pending; real-use gates open"
+  "finalAcceptance": "Independent engineering merge recommendation at ffbe2432c1843547138228611d43512142ea5f8c; exact report-only descendant confirmation and remote merge pending; real-use gates remain open",
+  "reportedCommandDurations": {
+    "standardBrowser": "1.9 minutes",
+    "pilotBrowser": "1.8 minutes",
+    "intelligenceBrowser": "51.8 seconds",
+    "mobileCanonicalRerun": "1.6 minutes",
+    "scope": "command receipts; no invented overall orchestration duration"
+  }
 }
