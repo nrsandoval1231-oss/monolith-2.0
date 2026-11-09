@@ -28,7 +28,9 @@ export function createApp(
   allowWrite: (owner: string) => Promise<boolean> = async () => true,
   intelligence?: IntelligenceServices,
 ) {
-  const lifecycle = new LifecycleRepository(repository.pool);
+  const lifecycle = new LifecycleRepository(repository.pool, {
+    processingVersion: repository.options.processingVersion,
+  });
   const exporter = new ExportRepository(repository.pool);
   const app = new Hono<{ Variables: { user: Session } }>();
   const error = (code: string, message: string) => ({
