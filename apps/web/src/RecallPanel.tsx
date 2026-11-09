@@ -42,7 +42,9 @@ export function RecallPanel({
             <blockquote>{item.quote}</blockquote>
             <p className="small-note">
               {item.reviewState === "accepted"
-                ? "Reviewed by you"
+                ? item.reviewOrigin === "carried"
+                  ? "Accepted · carried from your earlier review"
+                  : "Reviewed by you"
                 : "Extracted interpretation · unreviewed"}{" "}
               ·{" "}
               {item.attribution === "owner"

@@ -16,7 +16,7 @@ export { MemoryReviewConflictError as ReviewConflictError };
 // The latest correction invalidates all older extraction generations immediately.
 export const eligibleSql = `m.is_current AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
 export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
-export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
+export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
 /** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
 export async function evidence(row: any): Promise<MemoryEvidence | null> {
   const source =
@@ -59,6 +59,7 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
     confidence: Number(row.confidence),
     attribution: row.attribution,
     reviewVersion: Number(row.review_version ?? 0),
+    reviewOrigin: row.content_origin ?? null,
     reviewState:
       row.content_decision === "accepted"
         ? "accepted"

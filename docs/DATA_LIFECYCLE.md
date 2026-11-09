@@ -150,7 +150,8 @@ SQL names shown in migrations (timestamps carry timezone offsets):
   `origin`: `owner` for a direct human review, `carried` for an owner decision
   copied onto a re-extracted memory by reprocessing (exact source kind and quote
   match; rejections across source revisions, other decisions only within the same
-  revision). Carried rows are not new human actions.
+  revision and only when the new memory's interpretation is unchanged). Carried
+  rows are not new human actions.
 - `modelUsage`: content-free reservation/actual-usage metadata. Failed/missing
   actual usage remains unknown, never an invented zero charge.
 

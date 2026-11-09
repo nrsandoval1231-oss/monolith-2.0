@@ -8,6 +8,7 @@ import { LifecycleRepository } from "../packages/db/src/lifecycle";
 import { ExportRepository } from "../packages/db/src/export";
 import { ProcessingRepository } from "../packages/db/src/processing";
 import { seedRetrieval, fixtureSources } from "./retrieval-fixtures";
+import type { OwnerModel } from "@monolith/contracts";
 import { testPool } from "./db";
 const pool = testPool();
 beforeAll(() => migrate(pool));
@@ -805,9 +806,9 @@ describe("owner review decisions across reprocessing", () => {
         blocked =
           (
             await pool.query(
-              "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FROM captures%FOR UPDATE%'",
+              "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FROM captures%FOR UPDATE%' AND pid<>pg_backend_pid()",
             )
-          ).rowCount === 1;
+          ).rowCount! >= 1;
         if (!blocked) await new Promise((r) => setTimeout(r, 25));
       }
       expect(blocked).toBe(true);
@@ -840,5 +841,81 @@ describe("owner review decisions across reprocessing", () => {
     expect(untouched.reviewState).toBe("unreviewed");
     expect(untouched.reviewVersion).toBe(0);
     expect(await repo.detail("owner-a", other)).toBeNull();
+  });
+
+  /** Same model and quote, but the extracted reading of it changes. */
+  const reread = (model: OwnerModel, change: Record<string, unknown>) => ({
+    ...model,
+    async extract(
+      owner: string,
+      source: Parameters<OwnerModel["extract"]>[1],
+    ): ReturnType<OwnerModel["extract"]> {
+      const result = await model.extract(owner, source);
+      return {
+        ...result,
+        candidates: result.candidates.map((c) => ({ ...c, ...change })),
+      };
+    },
+  });
+
+  it.each([
+    ["attribution", { attribution: "third_party" }],
+    ["kind", { kind: "goal" }],
+    ["predicate", { predicate: "a-different-predicate" }],
+  ])(
+    "carries a rejection but not an acceptance or temporal decision when the %s of the same quote changes",
+    async (_name, change) => {
+      const { owner, model, captures } = await seedRetrieval(pool);
+      const repo = new RecallRepository(pool, model);
+      const processor = new ProcessingRepository(pool, reread(model, change));
+      const rejectedCapture = captures[3]!.id,
+        acceptedCapture = captures[4]!.id;
+      const rejected = await only(repo, owner, rejectedCapture);
+      const accepted = await only(repo, owner, acceptedCapture);
+      await decide(repo, owner, rejected.id, "rejected", 0);
+      await decide(repo, owner, accepted.id, "accepted", 0);
+      await decide(repo, owner, accepted.id, "superseded", 1);
+      await reprocess(processor, owner, rejectedCapture);
+      await reprocess(processor, owner, acceptedCapture);
+      const afterRejected = await only(repo, owner, rejectedCapture);
+      expect(afterRejected.quote).toBe(rejected.quote);
+      expect(afterRejected.reviewState).toBe("rejected");
+      expect(await reviewsOf(afterRejected.id)).toEqual([
+        { version: 1, decision: "rejected", origin: "carried" },
+      ]);
+      const afterAccepted = await only(repo, owner, acceptedCapture);
+      expect(afterAccepted.id).not.toBe(accepted.id);
+      expect(afterAccepted.quote).toBe(accepted.quote);
+      expect(afterAccepted.reviewState).toBe("unreviewed");
+      expect(afterAccepted.temporalState).not.toBe("superseded");
+      expect(afterAccepted.reviewVersion).toBe(0);
+      expect(await reviewsOf(afterAccepted.id)).toEqual([]);
+    },
+  );
+
+  it("still carries decisions when only fields outside the interpretation change", async () => {
+    const { owner, model, captures } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    const capture = captures[3]!.id;
+    const first = await only(repo, owner, capture);
+    await decide(repo, owner, first.id, "accepted", 0);
+    await decide(repo, owner, first.id, "superseded", 1);
+    await reprocess(
+      new ProcessingRepository(
+        pool,
+        reread(model, { entities: ["Different entity"], confidence: 0.5 }),
+      ),
+      owner,
+      capture,
+    );
+    const next = await only(repo, owner, capture);
+    expect(next.id).not.toBe(first.id);
+    expect(next.reviewState).toBe("accepted");
+    expect(next.temporalState).toBe("superseded");
+    expect(next.reviewVersion).toBe(2);
+    expect(await reviewsOf(next.id)).toEqual([
+      { version: 1, decision: "accepted", origin: "carried" },
+      { version: 2, decision: "superseded", origin: "carried" },
+    ]);
   });
 });

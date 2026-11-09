@@ -121,11 +121,17 @@ same source kind (capture or correction) and the exact quote after Unicode NFKC
 and whitespace normalisation; similar or reworded text stays unreviewed. A
 rejection carries across source revisions because it only suppresses. An
 acceptance or temporal decision carries only from a memory of the same source
-revision, so a correction never inherits confirmation of text it replaced. If the
-latest decision of a kind is not eligible, an older one is not substituted.
+revision, so a correction never inherits confirmation of text it replaced, and
+only when the new memory has the same interpretation (kind, attribution,
+subject, predicate and value; an acceptance also needs the same extracted
+temporal state), so an identical quote read differently is left for review. If
+the latest decision of a kind is not eligible, an older one is not substituted.
 Identical quotes in one capture are one claim and share its latest decision. A
 carried memory's next review must use its `reviewVersion`. Only a current memory
-can be reviewed; a replaced one returns a review conflict.
+can be reviewed; a replaced one returns a review conflict, except that an exact
+retry of an already-committed review is replayed even if its memory has since
+been replaced. The interface labels carried decisions as carried from an earlier
+review, not as new reviews.
 
 Relationships are lightweight PostgreSQL suggestions with two owner-preserving
 source endpoints. Shared entities require supporting quote text; conflict

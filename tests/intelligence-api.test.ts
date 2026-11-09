@@ -242,3 +242,29 @@ test("recall API degrades provider failures but preserves owner budget HTTP 429"
     services.model!.embed = originalEmbed;
   }
 });
+test("reviewing a memory replaced by reprocessing returns a review conflict", async () => {
+  const captures = await populate();
+  const detail = await (
+    await app.request("/api/captures/" + captures[1].id + "/intelligence")
+  ).json();
+  const old = detail.current[0];
+  expect(
+    (
+      await post("/api/captures/" + captures[1].id + "/reprocess", {
+        idempotencyKey: crypto.randomUUID(),
+      })
+    ).status,
+  ).toBeLessThan(300);
+  await services.processing!.runBatch("alice", 2);
+  const fresh = await (
+    await app.request("/api/captures/" + captures[1].id + "/intelligence")
+  ).json();
+  expect(fresh.current[0].id).not.toBe(old.id);
+  const response = await post("/api/memories/" + old.id + "/review", {
+    decision: "accepted",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(response.status).toBe(409);
+  expect((await response.json()).error.code).toBe("review_conflict");
+});

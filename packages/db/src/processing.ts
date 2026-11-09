@@ -225,19 +225,37 @@ export class ProcessingRepository {
         //  - accepted, active and superseded carry only when that latest decision
         //    was made on a memory of the same source_revision as this job, so a
         //    correction never inherits confirmation of text it replaced.
+        //  - they also carry only when the new memory has the same interpretation
+        //    (kind, attribution, subject, predicate, value; an accepted decision
+        //    also needs the same extracted temporal state). A reworded or
+        //    reattributed reading of an identical quote is a new claim to review.
         //  - a latest decision that does not qualify is not skipped back to an
         //    older one (an owner who reversed a rejection is not re-rejected).
         // Identical quotes within one capture share one claim and collapse to the
         // latest decision. Copied rows are marked origin='carried'.
         const prior = (
           await c.query(
-            `SELECT m.source_kind,m.text,m.source_revision,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.created_at,r.version,r.memory_id`,
+            // memory_reviews.created_at is the transaction start time, so rows written
+            // by one publish tie; version and memory_id make the order deterministic.
+            `SELECT m.source_kind,m.text,m.source_revision,m.memory_type,m.attribution,m.subject,m.predicate,m.value,m.temporal_state,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.created_at,r.version,r.memory_id`,
             [owner, job.capture_id],
           )
         ).rows;
         const claimKey = (kind: string, text: string) =>
           kind + "\u0000" + text.normalize("NFKC").replace(/\s+/g, " ").trim();
-        type Latest = { decision: string; sameRevision: boolean };
+        type Latest = {
+          decision: string;
+          sameRevision: boolean;
+          reading: string;
+          temporalState: string;
+        };
+        const reading = (
+          kind: string,
+          attribution: string,
+          subject: string,
+          predicate: string,
+          value: string,
+        ) => JSON.stringify([kind, attribution, subject, predicate, value]);
         const latest = new Map<
           string,
           { content?: Latest; temporal?: Latest }
@@ -248,6 +266,14 @@ export class ProcessingRepository {
           const seen = {
             decision: r.decision as string,
             sameRevision: r.source_revision === job.source_revision,
+            reading: reading(
+              r.memory_type,
+              r.attribution,
+              r.subject,
+              r.predicate,
+              r.value,
+            ),
+            temporalState: r.temporal_state as string,
           };
           if (["accepted", "rejected"].includes(r.decision))
             entry.content = seen;
@@ -305,14 +331,24 @@ export class ProcessingRepository {
           // Re-apply the qualifying decisions for this exact claim (rules above):
           // content decision at version 1, temporal decision next.
           const found = latest.get(claimKey(v.source, v.quote));
+          const now = reading(
+            v.kind,
+            v.attribution,
+            v.subject,
+            v.predicate,
+            v.value,
+          );
           const content =
             found?.content &&
             (found.content.decision === "rejected" ||
-              found.content.sameRevision)
+              (found.content.sameRevision &&
+                found.content.reading === now &&
+                found.content.temporalState === v.temporal))
               ? found.content.decision
               : undefined;
           const temporal =
             found?.temporal?.sameRevision &&
+            found.temporal.reading === now &&
             ["active", "superseded"].includes(found.temporal.decision)
               ? found.temporal.decision
               : undefined;

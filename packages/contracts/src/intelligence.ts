@@ -76,6 +76,8 @@ export interface MemoryEvidence {
   attribution: "owner" | "third_party" | "uncertain";
   /** Latest persisted review version, independent of bounded review history. */
   reviewVersion: number;
+  /** Origin of the latest accepted/rejected review, or null if there is none. */
+  reviewOrigin: "owner" | "carried" | null;
   reviewState: "unreviewed" | "accepted" | "rejected" | "corrected";
   temporalState: "current" | "historical" | "uncertain" | "superseded";
   model: string;

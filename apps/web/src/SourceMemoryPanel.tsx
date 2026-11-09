@@ -165,9 +165,13 @@ export function SourceMemoryPanel({
           <p className="memory-quote">{memory.text}</p>
           <p className="small-note">
             {memory.reviewState === "accepted"
-              ? "Reviewed by you"
+              ? memory.reviewOrigin === "carried"
+                ? "Accepted · carried from your earlier review"
+                : "Reviewed by you"
               : memory.reviewState === "rejected"
-                ? "Rejected by you"
+                ? memory.reviewOrigin === "carried"
+                  ? "Rejected · carried from your earlier review"
+                  : "Rejected by you"
                 : "Unreviewed"}{" "}
             ·{" "}
             {memory.attribution === "owner"
@@ -257,7 +261,10 @@ export function SourceMemoryPanel({
           ))}
           {detail.reviews.map((review) => (
             <p className="small-note" key={review.id}>
-              Your review #{review.version}: {review.decision} ·{" "}
+              {review.origin === "carried"
+                ? "Carried from your earlier review (reprocessing) #"
+                : "Your review #"}
+              {review.version}: {review.decision} ·{" "}
               {new Date(review.createdAt).toLocaleString()}
             </p>
           ))}
