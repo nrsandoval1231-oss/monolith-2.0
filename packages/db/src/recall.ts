@@ -189,6 +189,7 @@ export class RecallRepository {
       const rows = (
         await client.query(
           `SELECT ${sourceFields},ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
+   (e.memory_id IS NULL) AS no_embedding,
    CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic
    FROM memories m ${sourceJoin}
    LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
@@ -204,6 +205,8 @@ export class RecallRepository {
         )
       ).rows;
       const candidates: MemoryEvidence[] = [];
+      // Memories with no embedding row for the API's current model and dimensions.
+      const noEmbedding = new Set<string>();
       const words = new Set(q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
       for (const row of rows) {
         const m = await evidence(row);
@@ -229,6 +232,7 @@ export class RecallRepository {
                 ),
               ) * 0.05
             : 0;
+        if (row.no_embedding) noEmbedding.add(m.id);
         m.relevance = { semantic, keyword, entity, recency };
         // Confidence is an uncalibrated interpretation signal, never verification.
         const confidenceFactor =
@@ -273,6 +277,11 @@ export class RecallRepository {
             "Semantic matching was unavailable; results use keyword and entity matching only.",
           ]
         : [];
+      // A successful query embedding cannot match memories embedded by another model/dimensions (or never embedded).
+      if (vector !== null && selected.some((m) => noEmbedding.has(m.id)))
+        uncertainties.push(
+          "Semantic matching was unavailable for some of these memories (they were processed with a different embedding model, or have no embedding); they match on keywords and entities only.",
+        );
       if (specificity > 0 && selected.some((m) => m.entities.length === 0))
         uncertainties.push(
           "Some supporting sources do not explicitly name the requested entity; their project association is uncertain.",
