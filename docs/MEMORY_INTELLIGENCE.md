@@ -246,6 +246,11 @@ If query embedding fails, recall continues with keyword/entity signals and an
 explicit semantic-unavailable uncertainty. Application `model_quota_exceeded`
 continues to return 429; API admission rate limits are unchanged. No missing
 semantic evidence is fabricated and no degraded quality is claimed equivalent.
+When the query embedding succeeds but some returned memories have no embedding
+for the API's current embedding model and dimensions (for example a worker used a
+different `EMBEDDING_MODEL`, or the embedding is missing), those memories match on
+keywords and entities only and recall adds one uncertainty saying so; the note
+never names memories or quotes text.
 Integer model settings accept only decimal digit strings and safe in-range values;
 empty, whitespace, signs, hexadecimal, exponent and fractional forms fail closed.
 

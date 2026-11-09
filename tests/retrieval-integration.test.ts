@@ -10,6 +10,7 @@ import { LifecycleRepository } from "../packages/db/src/lifecycle";
 import { ExportRepository } from "../packages/db/src/export";
 import { ProcessingRepository } from "../packages/db/src/processing";
 import { seedRetrieval, fixtureSources } from "./retrieval-fixtures";
+import { fixtureVector } from "../packages/memory/src/fixtures";
 import type { OwnerModel } from "@monolith/contracts";
 import { testPool } from "./db";
 const pool = testPool();
@@ -1059,5 +1060,135 @@ describe("owner review decisions across reprocessing", () => {
     expect(next.quote).toBe(first.quote);
     expect(next.reviewState).toBe("accepted");
     expect(next.reviewOrigin).toBe("carried");
+  });
+});
+
+describe("per-memory embedding model/dimension mismatch note", () => {
+  const note =
+    "Semantic matching was unavailable for some of these memories (they were processed with a different embedding model, or have no embedding); they match on keywords and entities only.";
+  const unavailableNote =
+    "Semantic matching was unavailable; results use keyword and entity matching only.";
+  /** Same deterministic embedder, reported under a different model name and/or dimensions. */
+  const variant = (
+    base: OwnerModel,
+    overrides: { embeddingModel?: string; dimensions?: number },
+  ): OwnerModel => ({
+    ...base,
+    ...overrides,
+    async embed(owner, texts) {
+      const dimensions = overrides.dimensions ?? base.dimensions;
+      return {
+        vectors: texts.map((t) => fixtureVector(t, dimensions)),
+        usage: (await base.embed(owner, [])).usage,
+      };
+    },
+  });
+
+  it.each([
+    ["a different embedding model name", { embeddingModel: "worker-model-b" }],
+    ["different dimensions", { dimensions: 16 }],
+  ])(
+    "keeps keyword results and flags memories embedded with %s",
+    async (_label, overrides) => {
+      const { owner, model } = await seedRetrieval(pool);
+      const result = await new RecallRepository(
+        pool,
+        variant(model, overrides),
+      ).recall(owner, "Monolith");
+      expect(result.evidence.map((m) => m.quote)).toEqual(
+        expect.arrayContaining(fixtureSources.slice(0, 2)),
+      );
+      expect(result.evidence.every((m) => m.relevance.semantic === 0)).toBe(
+        true,
+      );
+      expect(result.uncertainties.filter((u) => u === note)).toHaveLength(1);
+      expect(result.uncertainties).not.toContain(unavailableNote);
+    },
+  );
+
+  it("does not flag memories embedded with the current model and dimensions", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const result = await new RecallRepository(pool, model).recall(
+      owner,
+      "Monolith",
+    );
+    expect(result.evidence.length).toBeGreaterThan(0);
+    expect(result.uncertainties).not.toContain(note);
+    expect(result.uncertainties).not.toContain(unavailableNote);
+  });
+
+  it("flags only when a selected memory lacks a matching embedding (mixed and missing rows)", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    // Cedar memories were embedded by a different worker model.
+    await pool.query(
+      "UPDATE memory_embeddings e SET model='worker-model-b' FROM memories m WHERE m.owner_id=e.owner_id AND m.id=e.memory_id AND m.owner_id=$1 AND m.subject='Cedar'",
+      [owner],
+    );
+    const monolith = await repo.recall(owner, "Monolith");
+    expect(monolith.evidence.length).toBeGreaterThan(0);
+    expect(monolith.evidence.some((m) => m.relevance.semantic > 0)).toBe(true);
+    expect(monolith.uncertainties).not.toContain(note);
+    const cedar = await repo.recall(owner, "Cedar");
+    expect(cedar.evidence.length).toBeGreaterThan(0);
+    expect(cedar.evidence.every((m) => m.relevance.semantic === 0)).toBe(true);
+    expect(cedar.uncertainties.filter((u) => u === note)).toHaveLength(1);
+    // A missing embedding row (never embedded) behaves the same way.
+    await pool.query(
+      "DELETE FROM memory_embeddings e USING memories m WHERE m.owner_id=e.owner_id AND m.id=e.memory_id AND m.owner_id=$1 AND m.subject='Monolith'",
+      [owner],
+    );
+    const missing = await repo.recall(owner, "Monolith");
+    expect(missing.evidence.length).toBeGreaterThan(0);
+    expect(missing.uncertainties.filter((u) => u === note)).toHaveLength(1);
+  });
+
+  it("only considers the selected (returned) evidence when deciding to flag", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    await pool.query(
+      "UPDATE memory_embeddings e SET model='worker-model-b' FROM memories m WHERE m.owner_id=e.owner_id AND m.id=e.memory_id AND m.owner_id=$1 AND m.subject<>'Monolith'",
+      [owner],
+    );
+    const result = await repo.recall(owner, "Monolith", 2);
+    expect(result.evidence).toHaveLength(2);
+    expect(result.evidence.every((m) => m.relevance.semantic > 0)).toBe(true);
+    expect(result.uncertainties).not.toContain(note);
+  });
+
+  it("emits only the existing note, not this one, when the query embedding fails", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const failing: OwnerModel = {
+      ...variant(model, { embeddingModel: "worker-model-b" }),
+      async embed(): ReturnType<typeof model.embed> {
+        throw new Error("model_http_error");
+      },
+    };
+    const result = await new RecallRepository(pool, failing).recall(
+      owner,
+      "Monolith",
+    );
+    expect(result.evidence.length).toBeGreaterThan(0);
+    expect(result.uncertainties.filter((u) => u.includes("Semantic"))).toEqual([
+      unavailableNote,
+    ]);
+  });
+
+  it("never puts memory ids or text in the note", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const result = await new RecallRepository(
+      pool,
+      variant(model, { embeddingModel: "worker-model-b" }),
+    ).recall(owner, "Monolith");
+    const found = result.uncertainties.find((u) => u === note)!;
+    expect(found).toBe(note);
+    for (const m of result.evidence) {
+      expect(found).not.toContain(m.id);
+      expect(found).not.toContain(m.captureId);
+      expect(found).not.toContain(m.quote);
+      expect(found).not.toContain(m.text);
+    }
+    expect(found).not.toContain("worker-model-b");
+    expect(found).not.toContain("Monolith");
   });
 });
