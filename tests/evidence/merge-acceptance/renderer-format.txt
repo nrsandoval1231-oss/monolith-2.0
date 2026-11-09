@@ -1,0 +1,3 @@
+apps/web/src/ExploreScene.tsx 215ms (unchanged)
+playwright.pilot.config.ts 7ms (unchanged)
+tests/browser/pilot-explore.spec.ts 101ms (unchanged)

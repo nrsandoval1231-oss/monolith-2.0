@@ -1,0 +1,14 @@
+Test-only fixture isolation correction
+
+The integrated pilot run recorded in browser-pilot.txt failed the deleted-text
+assertion because a prior fixture run retained another capture with the same exact
+synthetic original. The deleted captureId was absent from the API projection.
+This was a fixture-data collision, not evidence of source resurrection.
+
+pilot-explore.spec.ts now verifies the intelligence-fixture owner, removes only
+prior captures matching its two exact known synthetic original strings, then
+seeds its own records. Setup deletions have 5-second request limits. Final cleanup
+uses Promise.allSettled with the same limits so cleanup cannot mask a test failure.
+Strong UI deleted-text and API target-captureId exclusion assertions remain.
+No runtime behavior changed for this correction. Fixtures do not establish live
+provider quality. See explore-green.txt for the resulting desktop/mobile run.

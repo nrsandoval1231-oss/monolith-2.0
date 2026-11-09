@@ -1,0 +1,50 @@
+
+> monolith@0.1.0 test:browser:canonical
+> playwright test --config=playwright.canonical.config.ts
+
+[WebServer] (node:96943) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:97117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (51.3s)
+  ✓  2 [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (1.9m)
+(node:99029) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (25.5s)
+  ✘  4 [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (3.1m)
+
+
+  1) [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+
+    Test timeout of 180000ms exceeded.
+
+    Error: locator.click: Test timeout of 180000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Delete permanently', exact: true })
+
+
+      285 |     await page
+      286 |       .getByRole("button", { name: "Delete permanently", exact: true })
+    > 287 |       .click();
+          |        ^
+      288 |     await expect(page.getByTestId("original-text")).toHaveCount(0);
+      289 |     const after = await (await page.request.get("/api/graph")).json();
+      290 |     expect(after.nodes.length).toBeLessThan(projection.nodes.length);
+        at /workspace/monolith-2.0/tests/browser/canonical-ui.spec.ts:287:8
+
+    Error Context: test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+  3 passed (6.7m)

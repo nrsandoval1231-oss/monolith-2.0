@@ -1,0 +1,131 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (20 tests | 4 failed) 44943ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  1170ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  402ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  467ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  422ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  579ms
+   × degrades invalid query embeddings and serializes competing review versions 7308ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   × retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 5695ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  3913ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  2203ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  958ms
+   ✓ never presents clipped third-party speech as the owners own preference 168ms
+   ✓ bounds recency even when the capture device clock is far in the future 138ms
+   × returns each displayed memory review version independently of the latest thirty reviews 6224ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   × preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error 8499ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  3663ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  693ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  393ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  401ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  372ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  611ms
+ ✓ tests/processing.test.ts (20 tests) 2348ms
+ ✓ tests/graph.test.ts (6 tests) 1378ms
+ ✓ tests/intelligence-api.test.ts (5 tests) 1360ms
+   ✓ real API pipeline provides citations, review history and complete derived export  397ms
+ ✓ tests/export.test.ts (3 tests) 1139ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  780ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 11482ms
+   ✓ complete authenticated lifecycle exposes version history and excludes deleted data  10550ms
+ ✓ tests/lifecycle.test.ts (7 tests) 15021ms
+   ✓ owner deletion cascades derivatives, retains content-free audit and forbids resurrection  358ms
+   ✓ failed deletion rolls back source, tombstone, tasks and audit together  3384ms
+   ✓ history pagination preserves every correction version  10872ms
+ ✓ tests/api.test.ts (9 tests) 2058ms
+   ✓ creates, lists, retrieves and replays a capture through HTTP  308ms
+   ✓ validates input and rejects unknown fields, empty text, oversized bodies and key conflicts  379ms
+   ✓ paginates without losing captures created within the same millisecond  323ms
+ ✓ tests/capture.test.ts (7 tests) 575ms
+ ✓ tests/processing-model.test.ts (7 tests) 4068ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 401ms
+   ✓ restricted runtime role processes, corrects, reviews, exports and deletes without original write grants  362ms
+ ✓ tests/least-privilege.test.ts (1 test) 212ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 84ms
+ ✓ tests/processing-validation.test.ts (3 tests) 13ms
+ ✓ tests/graph-layout.test.ts (5 tests) 10ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 6ms
+ ✓ tests/retrieval.test.ts (1 test) 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/retrieval-integration.test.ts > degrades invalid query embeddings and serializes competing review versions
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/retrieval-integration.test.ts:120:1
+    118| });
+    119| 
+    120| it("degrades invalid query embeddings and serializes competing review …
+       | ^
+    121|   const { owner, model, captures } = await seedRetrieval(pool);
+    122|   const bad = {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/retrieval-integration.test.ts:161:1
+    159| });
+    160| 
+    161| it("retrieves a paraphrase with semantic evidence when no entity or ke…
+       | ^
+    162|   const { owner, model } = await seedRetrieval(pool);
+    163|   const response = await new RecallRepository(pool, model).recall(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > returns each displayed memory review version independently of the latest thirty reviews
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/retrieval-integration.test.ts:387:1
+    385| });
+    386| 
+    387| it("returns each displayed memory review version independently of the …
+       | ^
+    388|   const { owner, model, captures } = await seedRetrieval(pool);
+    389|   const { ProcessingRepository } =
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/retrieval-integration.test.ts:443:2
+    441|   "model_timeout",
+    442|   "timeout-dom",
+    443| ])(
+       |  ^
+    444|   "preserves keyword/entity evidence and uncertainty when semantic rec…
+    445|   async (failure) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed | 16 passed (17)
+      Tests  4 failed | 101 passed (105)
+   Start at  16:38:40
+   Duration  99.23s (transform 756ms, setup 0ms, collect 4.04s, tests 85.11s, environment 4ms, prepare 2.08s)
+

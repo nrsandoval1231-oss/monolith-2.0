@@ -1,0 +1,86 @@
+[
+  {
+    "source": "docs/design-reference/logo-originals/monolith-2.0-logo-horizontal.svg",
+    "output": "docs/design-reference/logo-png/monolith-2.0-logo-horizontal.png",
+    "width": 1708,
+    "height": 360,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-app-icon-dark.svg",
+    "output": "docs/design-reference/logo-png/monolith-app-icon-dark.png",
+    "width": 2048,
+    "height": 2048,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-app-icon-light.svg",
+    "output": "docs/design-reference/logo-png/monolith-app-icon-light.png",
+    "width": 2048,
+    "height": 2048,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-app-icon-outline.svg",
+    "output": "docs/design-reference/logo-png/monolith-app-icon-outline.png",
+    "width": 2048,
+    "height": 2048,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-app-icon-primary.svg",
+    "output": "docs/design-reference/logo-png/monolith-app-icon-primary.png",
+    "width": 2048,
+    "height": 2048,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-logo-horizontal-black.svg",
+    "output": "docs/design-reference/logo-png/monolith-logo-horizontal-black.png",
+    "width": 1366,
+    "height": 360,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-logo-horizontal-white.svg",
+    "output": "docs/design-reference/logo-png/monolith-logo-horizontal-white.png",
+    "width": 1366,
+    "height": 360,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-logo-horizontal.svg",
+    "output": "docs/design-reference/logo-png/monolith-logo-horizontal.png",
+    "width": 1366,
+    "height": 360,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-logo-stacked.svg",
+    "output": "docs/design-reference/logo-png/monolith-logo-stacked.png",
+    "width": 1240,
+    "height": 910,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-mark-black.svg",
+    "output": "docs/design-reference/logo-png/monolith-mark-black.png",
+    "width": 288,
+    "height": 264,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-mark-white.svg",
+    "output": "docs/design-reference/logo-png/monolith-mark-white.png",
+    "width": 288,
+    "height": 264,
+    "transparent": true
+  },
+  {
+    "source": "docs/design-reference/logo-originals/monolith-mark.svg",
+    "output": "docs/design-reference/logo-png/monolith-mark.png",
+    "width": 288,
+    "height": 264,
+    "transparent": true
+  }
+]

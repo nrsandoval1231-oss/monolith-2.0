@@ -1,0 +1,1 @@
+PASS: production bundle, actual Pages CSP/security headers, local fonts and lazy WebGL startup; synthetic API stubs only.

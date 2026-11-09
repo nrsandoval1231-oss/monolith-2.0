@@ -1,0 +1,1 @@
+Removed exact synthetic restart captures: 2

@@ -1,0 +1,50 @@
+{
+  "project": "desktop",
+  "environment": "Headless Chromium software WebGL; emulated mobile where named",
+  "mockedRendererOnly": true,
+  "limits": {
+    "nodes": 120,
+    "edges": 200
+  },
+  "limitation": "Synthetic network projection exercises renderer capacity only; no graph API, persisted provenance, live provider, physical device, long-session GPU leak or FPS certification.",
+  "startupToCanvasAndLabelsMs": 4866,
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "WebKit WebGL",
+    "lost": false
+  },
+  "overviewLabelPosition": {
+    "x": 771.7109375,
+    "y": 278.859375,
+    "viewportX": 771.7109375,
+    "viewportY": 355.21875,
+    "canvasViewportX": 0,
+    "canvasViewportY": 76.359375,
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "renderedAccessibleNodeCount": 120,
+  "recenterLabelPosition": {
+    "x": 771.7109375,
+    "y": 278.859375,
+    "viewportX": 771.7109375,
+    "viewportY": 219.21875,
+    "canvasViewportX": 0,
+    "canvasViewportY": -59.640625,
+    "scrollX": 0,
+    "scrollY": 136
+  },
+  "recenterLabelDriftLimitCssPx": 2,
+  "searchChangesCanvasPixels": true,
+  "heapBytesBeforeShortInteraction": 30218756,
+  "shortInteractionFrameIntervals": {
+    "samples": 29,
+    "medianMs": 16.700000000000728,
+    "p95Ms": 116.59999999999854,
+    "maxMs": 133.29999999999927
+  },
+  "heapBytesAfterShortInteraction": 49964736,
+  "contextLossFallbackAccessible": true,
+  "passed": true,
+  "pageErrors": []
+}

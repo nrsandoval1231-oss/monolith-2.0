@@ -1,0 +1,138 @@
+{
+  "ownerUploadCommit": "69535599214d17b9cad9d9f083e272eec2ab4df0",
+  "originalZipSHA256": "f5b50959daf07210c1d567283edb3b852707dccf24719de322e96691000f6ccc",
+  "files": {
+    "logo-originals/monolith-2.0-logo-horizontal.svg": {
+      "sha256": "052dda2e4fd446f9d1586f58bf34fb58b35c9ce64741310fd543cb4844637844",
+      "bytes": 21043
+    },
+    "logo-originals/monolith-app-icon-dark.svg": {
+      "sha256": "8d23f38a55c13eedeb78008497d4b79b80794fbf088ab2e486243fa66ad1031e",
+      "bytes": 1846
+    },
+    "logo-originals/monolith-app-icon-light.svg": {
+      "sha256": "9af185dc366b203789c96db246428a917c5b0304e2facafa2bacd6649bee4995",
+      "bytes": 483
+    },
+    "logo-originals/monolith-app-icon-outline.svg": {
+      "sha256": "55c390892e0d3a6ae032e771c8269a3e682e4f82a011e998d7e72030c7da1bd4",
+      "bytes": 544
+    },
+    "logo-originals/monolith-app-icon-primary.svg": {
+      "sha256": "ab6435c1b8c6f179c2a5fae4ff9483bbbbaacc49a23bbfe3042526b68b21b29a",
+      "bytes": 2324
+    },
+    "logo-originals/monolith-logo-horizontal-black.svg": {
+      "sha256": "a08afd6750f4e118f812ad1edb93f0a9d27bc414b1ecaa725725d9b0e83222b5",
+      "bytes": 17248
+    },
+    "logo-originals/monolith-logo-horizontal-white.svg": {
+      "sha256": "a7469a5432cdc9a2816d68667739ad28c3adfc7c0d47dc14ce56bafca19d7c1c",
+      "bytes": 17266
+    },
+    "logo-originals/monolith-logo-horizontal.svg": {
+      "sha256": "0e129fbea44e1e22a11d56be08142241d0c9072326fd0847f5784006747d67e0",
+      "bytes": 18613
+    },
+    "logo-originals/monolith-logo-stacked.svg": {
+      "sha256": "5ff63651ee525f535b3833f26dc016f68ac33609dfc2e48a2b194fb969fd2492",
+      "bytes": 18735
+    },
+    "logo-originals/monolith-mark-black.svg": {
+      "sha256": "e78400376a643fa874aaf3f5b1c329016e32debbb2c393196c2f796e2d8cf0f6",
+      "bytes": 411
+    },
+    "logo-originals/monolith-mark-white.svg": {
+      "sha256": "16b82ce76978a10a50e64ebc25cbb9ef606146e122c70519e89f44d820597703",
+      "bytes": 411
+    },
+    "logo-originals/monolith-mark.svg": {
+      "sha256": "a0a56d94bfc04233c0333c7b3ead1fedc24900e3955c4657ceea8749bc2cc170",
+      "bytes": 1764
+    },
+    "logo-png/monolith-2.0-logo-horizontal.png": {
+      "sha256": "caff111c2786ffd614bfad0c5d180e88f8f44080374d06d0c7dda1bec52b5754",
+      "bytes": 61741,
+      "width": 1708,
+      "height": 360,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-app-icon-dark.png": {
+      "sha256": "ad2ea1d3d7f1484b869e1a1e800b6384ed4810927a9bfa3dd149a4246c39ace6",
+      "bytes": 398773,
+      "width": 2048,
+      "height": 2048,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-app-icon-light.png": {
+      "sha256": "4aa425587656e41e098442a547596d8471d29a562d09ca778da1844a1f0503cc",
+      "bytes": 63641,
+      "width": 2048,
+      "height": 2048,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-app-icon-outline.png": {
+      "sha256": "b679e1696de735d831273fb44831ee4d2a4c12d7ec00ddd3195f38b99b3f9eca",
+      "bytes": 87680,
+      "width": 2048,
+      "height": 2048,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-app-icon-primary.png": {
+      "sha256": "9e468eb4e831c798bf23bf904f0a9215fe00a4fd42a8b7041b5c28a38b4fd2cf",
+      "bytes": 1497382,
+      "width": 2048,
+      "height": 2048,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-logo-horizontal-black.png": {
+      "sha256": "98791b369e51777af00f25eece8060cc5569124ac102017edef1dc5caaa73fd7",
+      "bytes": 30124,
+      "width": 1366,
+      "height": 360,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-logo-horizontal-white.png": {
+      "sha256": "9ac79e9fda6cb9f4a72987b9a3d99aa1921b05ff066e706394fab8272ee7d61c",
+      "bytes": 23348,
+      "width": 1366,
+      "height": 360,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-logo-horizontal.png": {
+      "sha256": "2a1953900d358de307e819ee984720230224afb0b5a21456b42a1bf9bc53aac9",
+      "bytes": 55516,
+      "width": 1366,
+      "height": 360,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-logo-stacked.png": {
+      "sha256": "5afa8e11a8d9d143b5c3d8f6251d53ac5ed955e4600d552af11fa0814d389a1f",
+      "bytes": 88193,
+      "width": 1240,
+      "height": 910,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-mark-black.png": {
+      "sha256": "c454c32d4a0243b71398da87d83cafde51a2a591ad889dd5b9e11edebbb7db25",
+      "bytes": 3136,
+      "width": 288,
+      "height": 264,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-mark-white.png": {
+      "sha256": "df79cca7d6640c4f588860f0043332567bae7f2e775127a01b44d4d71d4144b7",
+      "bytes": 3071,
+      "width": 288,
+      "height": 264,
+      "pngColorType": 6
+    },
+    "logo-png/monolith-mark.png": {
+      "sha256": "cdb4c777ce7784ebc77f4b198306dfff5c69305fb49cac03b32e24c09947f213",
+      "bytes": 21408,
+      "width": 288,
+      "height": 264,
+      "pngColorType": 6
+    }
+  }
+}

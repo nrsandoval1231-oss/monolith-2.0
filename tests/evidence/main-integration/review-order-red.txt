@@ -1,0 +1,34 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/review-order.test.ts (1 test | 1 failed) 663ms
+   × carrying a claim uses capture-lock commit order even when an earlier transaction starts first 581ms
+     → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/review-order.test.ts > carrying a claim uses capture-lock commit order even when an earlier transaction starts first
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/review-order.test.ts:81:72
+     79|   const current = (await repo.detail(owner, captures[0]!.id))!.current;
+     80|   expect(current.length).toBeGreaterThan(0);
+     81|   expect(current.every((memory) => memory.reviewState === "rejected"))…
+       |                                                                        ^
+     82|     true,
+     83|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  17:59:44
+   Duration  2.01s (transform 720ms, setup 0ms, collect 919ms, tests 663ms, environment 4ms, prepare 156ms)
+

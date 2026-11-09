@@ -1,0 +1,13 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/graph.test.ts (6 tests) 1706ms
+   ✓ disabled processing exposes bounded originals without invented nodes or edges  312ms
+   ✓ node projection and focused neighborhoods obey their explicit bounds  397ms
+ ✓ tests/graph-layout.test.ts (5 tests) 18ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  03:52:18
+   Duration  3.23s (transform 364ms, setup 0ms, collect 785ms, tests 1.72s, environment 0ms, prepare 225ms)
+

@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/graph.test.ts (6 tests) 933ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  03:46:52
+   Duration  1.79s (transform 288ms, setup 0ms, collect 555ms, tests 933ms, environment 0ms, prepare 95ms)
+

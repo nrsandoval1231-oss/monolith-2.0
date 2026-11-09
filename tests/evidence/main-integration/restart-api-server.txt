@@ -1,0 +1,2 @@
+Monolith API listening on http://127.0.0.1:8787
+Database connection interrupted; reconnecting on next request.

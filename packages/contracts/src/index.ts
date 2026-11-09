@@ -135,3 +135,5 @@ export interface MemoryExportDocument {
 }
 
 export type * from "./intelligence";
+
+export type * from "./graph";

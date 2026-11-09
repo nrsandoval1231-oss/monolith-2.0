@@ -1,0 +1,25 @@
+[WebServer] (node:84688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 14 tests using 1 worker
+
+(node:84784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/pilot-home.spec.ts:43:1 › multiline Write draft survives Home editing and frozen reload retry exactly (3.7s)
+  ✓   2 [desktop] › tests/browser/pilot-home.spec.ts:76:1 › Recent Memories reports loading before its first response (1.1s)
+  ✓   3 [desktop] › tests/browser/pilot-home.spec.ts:96:1 › source processing preserves its local completion notice (2.1s)
+  ✓   4 [desktop] › tests/browser/pilot-home.spec.ts:111:1 › interpretation review keeps its notice and source evidence focus (3.0s)
+  ✓   5 [desktop] › tests/browser/pilot-home.spec.ts:168:1 › dirty navigation asks once and cancellation keeps the detail and page (2.4s)
+  ✓   6 [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (1.6s)
+  ✓   7 [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (1.1s)
+(node:85128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [mobile] › tests/browser/pilot-home.spec.ts:43:1 › multiline Write draft survives Home editing and frozen reload retry exactly (2.5s)
+  ✓   9 [mobile] › tests/browser/pilot-home.spec.ts:76:1 › Recent Memories reports loading before its first response (908ms)
+  ✓  10 [mobile] › tests/browser/pilot-home.spec.ts:96:1 › source processing preserves its local completion notice (1.2s)
+  ✓  11 [mobile] › tests/browser/pilot-home.spec.ts:111:1 › interpretation review keeps its notice and source evidence focus (1.5s)
+  ✓  12 [mobile] › tests/browser/pilot-home.spec.ts:168:1 › dirty navigation asks once and cancellation keeps the detail and page (1.3s)
+  ✓  13 [mobile] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (1.0s)
+  ✓  14 [mobile] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (1.5s)
+
+  14 passed (30.0s)
