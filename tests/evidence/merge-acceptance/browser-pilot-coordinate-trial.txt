@@ -1,0 +1,81 @@
+
+> monolith@0.1.0 test:browser:pilot
+> playwright test --config=playwright.pilot.config.ts
+
+[WebServer] (node:34979) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:35117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/pilot-explore.spec.ts:16:1 › fixture handoff recovers after authenticated source deletion and remount (5.4s)
+  ✘  2 [desktop] › tests/browser/pilot-explore.spec.ts:264:1 › mocked contract-limit renderer retains focus, search and accessible context-loss fallback (11.8s)
+(node:35403) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/browser/pilot-explore.spec.ts:16:1 › fixture handoff recovers after authenticated source deletion and remount (5.1s)
+  ✘  4 [mobile] › tests/browser/pilot-explore.spec.ts:264:1 › mocked contract-limit renderer retains focus, search and accessible context-loss fallback (11.3s)
+
+
+  1) [desktop] › tests/browser/pilot-explore.spec.ts:264:1 › mocked contract-limit renderer retains focus, search and accessible context-loss fallback 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 2
+    Received:   136
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      343 |           : Infinity;
+      344 |       })
+    > 345 |       .toBeLessThan(2);
+          |        ^
+      346 |     measurements.recenterLabelDriftLimitCssPx = 2;
+      347 |     // Synthetic renderer composition only; not canonical actual-data or provider evidence.
+      348 |     await page.screenshot({
+        at /workspace/monolith-2.0/tests/browser/pilot-explore.spec.ts:345:8
+
+    Error Context: test-results/pilot/pilot-explore-mocked-contr-8d442-sible-context-loss-fallback-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pilot/pilot-explore-mocked-contr-8d442-sible-context-loss-fallback-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pilot/pilot-explore-mocked-contr-8d442-sible-context-loss-fallback-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/pilot-explore.spec.ts:264:1 › mocked contract-limit renderer retains focus, search and accessible context-loss fallback 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 2
+    Received:   472.99998474121094
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      343 |           : Infinity;
+      344 |       })
+    > 345 |       .toBeLessThan(2);
+          |        ^
+      346 |     measurements.recenterLabelDriftLimitCssPx = 2;
+      347 |     // Synthetic renderer composition only; not canonical actual-data or provider evidence.
+      348 |     await page.screenshot({
+        at /workspace/monolith-2.0/tests/browser/pilot-explore.spec.ts:345:8
+
+    Error Context: test-results/pilot/pilot-explore-mocked-contr-8d442-sible-context-loss-fallback-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/pilot/pilot-explore-mocked-contr-8d442-sible-context-loss-fallback-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/pilot/pilot-explore-mocked-contr-8d442-sible-context-loss-fallback-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/pilot-explore.spec.ts:264:1 › mocked contract-limit renderer retains focus, search and accessible context-loss fallback 
+    [mobile] › tests/browser/pilot-explore.spec.ts:264:1 › mocked contract-limit renderer retains focus, search and accessible context-loss fallback 
+  2 passed (37.8s)

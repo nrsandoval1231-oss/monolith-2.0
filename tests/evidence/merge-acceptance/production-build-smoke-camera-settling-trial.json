@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "atmosphereComparison": [
+    {
+      "atmosphereHidden": false,
+      "frames": {
+        "samples": 29,
+        "incomplete": false,
+        "medianMs": 749.9000000000015,
+        "p95Ms": 2033.199999999997,
+        "maxMs": 2249.899999999998
+      }
+    },
+    {
+      "atmosphereHidden": true,
+      "frames": {
+        "samples": 29,
+        "incomplete": false,
+        "medianMs": 16.69999999999709,
+        "p95Ms": 866.7000000000044,
+        "maxMs": 1399.7999999999956
+      }
+    },
+    {
+      "atmosphereHidden": false,
+      "frames": {
+        "samples": 29,
+        "incomplete": false,
+        "medianMs": 16.69999999999709,
+        "p95Ms": 1066.5999999999985,
+        "maxMs": 1100
+      }
+    }
+  ],
+  "atmosphereComparisonComplete": true,
+  "atmosphereComparisonScope": "A/B/A compositor sample with one mocked original; not causal/general performance or physical-device certification",
+  "browser": "158.0.8127.18",
+  "headless": true,
+  "physicalDevice": false,
+  "servesViteProductionBundle": true,
+  "appliesActualPagesHeaders": true,
+  "apiData": "explicit synthetic renderer stubs; not authentication/provider/memory evidence",
+  "pages": [
+    "Home",
+    "Remember",
+    "Explore"
+  ],
+  "brandImages": [
+    {
+      "src": "/brand/monolith-2.0-logo-horizontal.svg",
+      "loaded": true
+    },
+    {
+      "src": "/brand/monolith-mark.svg",
+      "loaded": true
+    }
+  ],
+  "svgFaviconStatus": 200,
+  "webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false
+  },
+  "cspErrors": [],
+  "externalOrigins": [],
+  "headers": {
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+  }
+}

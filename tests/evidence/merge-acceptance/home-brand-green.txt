@@ -1,0 +1,37 @@
+[WebServer] (node:29862) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 26 tests using 1 worker
+
+(node:29956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/brand.spec.ts:3:1 › supplied vector branding loads and header controls stay separate across breakpoints (1.5s)
+  ✓   2 [desktop] › tests/browser/pilot-home.spec.ts:43:1 › multiline Write draft survives Home editing and frozen reload retry exactly (2.1s)
+  ✓   3 [desktop] › tests/browser/pilot-home.spec.ts:76:1 › Recent Memories reports loading before its first response (685ms)
+  ✓   4 [desktop] › tests/browser/pilot-home.spec.ts:96:1 › source processing preserves its local completion notice (1.1s)
+  ✓   5 [desktop] › tests/browser/pilot-home.spec.ts:111:1 › interpretation review keeps its notice and source evidence focus (1.1s)
+  ✓   6 [desktop] › tests/browser/pilot-home.spec.ts:168:1 › dirty navigation asks once and cancellation keeps the detail and page (1.0s)
+  ✓   7 [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (674ms)
+  ✓   8 [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (818ms)
+  ✓   9 [desktop] › tests/browser/pilot-home.spec.ts:252:1 › focused Home draft exposes multiple lines and keeps long originals on blur and reload (1.4s)
+  ✓  10 [desktop] › tests/browser/pilot-home.spec.ts:298:1 › Home visual hierarchy matches the desktop and mobile capture order (751ms)
+  ✓  11 [desktop] › tests/browser/pilot-home.spec.ts:343:3 › multiline Home focused save keeps its pointer target stable and submits exact text (872ms)
+  ✓  12 [desktop] › tests/browser/pilot-home.spec.ts:343:3 › multiline Home compact recovered save keeps its pointer target stable and submits exact text (1.5s)
+  ✓  13 [desktop] › tests/browser/pilot-home.spec.ts:379:1 › Home keyboard order matches responsive capture order and resizing preserves its draft node (1.0s)
+(node:30360) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  14 [mobile] › tests/browser/brand.spec.ts:3:1 › supplied vector branding loads and header controls stay separate across breakpoints (1.7s)
+  ✓  15 [mobile] › tests/browser/pilot-home.spec.ts:43:1 › multiline Write draft survives Home editing and frozen reload retry exactly (1.9s)
+  ✓  16 [mobile] › tests/browser/pilot-home.spec.ts:76:1 › Recent Memories reports loading before its first response (587ms)
+  ✓  17 [mobile] › tests/browser/pilot-home.spec.ts:96:1 › source processing preserves its local completion notice (962ms)
+  ✓  18 [mobile] › tests/browser/pilot-home.spec.ts:111:1 › interpretation review keeps its notice and source evidence focus (939ms)
+  ✓  19 [mobile] › tests/browser/pilot-home.spec.ts:168:1 › dirty navigation asks once and cancellation keeps the detail and page (904ms)
+  ✓  20 [mobile] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (846ms)
+  ✓  21 [mobile] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (731ms)
+  ✓  22 [mobile] › tests/browser/pilot-home.spec.ts:252:1 › focused Home draft exposes multiple lines and keeps long originals on blur and reload (1.3s)
+  ✓  23 [mobile] › tests/browser/pilot-home.spec.ts:298:1 › Home visual hierarchy matches the desktop and mobile capture order (788ms)
+  ✓  24 [mobile] › tests/browser/pilot-home.spec.ts:343:3 › multiline Home focused save keeps its pointer target stable and submits exact text (873ms)
+  ✓  25 [mobile] › tests/browser/pilot-home.spec.ts:343:3 › multiline Home compact recovered save keeps its pointer target stable and submits exact text (1.3s)
+  ✓  26 [mobile] › tests/browser/pilot-home.spec.ts:379:1 › Home keyboard order matches responsive capture order and resizing preserves its draft node (932ms)
+
+  26 passed (33.3s)

@@ -1,0 +1,13 @@
+[WebServer] (node:49724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:49817) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation (1.6s)
+(node:49922) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/browser/pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation (1.6s)
+
+  2 passed (7.2s)

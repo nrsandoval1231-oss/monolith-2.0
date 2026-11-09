@@ -246,3 +246,11 @@ empty, whitespace, signs, hexadecimal, exponent and fractional forms fail closed
 Standard export uses metadata-only embeddings (`capabilities.embeddings:
 "metadata"`); full vectors are regenerable and excluded. Source/provenance and
 relationships remain included, with unchanged 8 MiB / 100,000-record limits.
+
+## Review carry ordering and upgrade boundary
+
+PR #6's carried-review contract is preserved. A capture-local positive `memory_reviews.review_order` now records the serialized review-write order under the existing owner-scoped capture lock. Both direct owner reviews and carried rows allocate `MAX(review_order)+1` while holding that lock; publication selects the latest content/temporal decisions by this order, not transaction-start timestamps. Idempotent replay returns the existing event without allocating another order. This prevents an earlier-started transaction that commits last from having its rejection replaced by an older acceptance during reprocessing.
+
+Migration `007_capture_review_order.sql` adds only ordering metadata. It transactionally backfills legacy rows using the previous deterministic timestamp/version/memory-ID policy plus a UUID tie-break, then reinstates the immutable review trigger and positive NOT NULL constraint. Historical commit order was not stored and cannot be reconstructed; the backfill does not claim to repair an unknowable past race. Original review fields and capture content are unchanged. Standard owner export includes the new capture-local ordering metadata; public review DTOs keep their existing per-memory version and carried/owner origin fields.
+
+**Coordinated upgrade required:** stop prior API and processor binaries before applying migrations 006/007 to a selected private runtime, then start matching current API/processor code and run synthetic lifecycle/carry checks before admission. There is intentionally no review-order default: older writers must fail closed rather than silently insert unordered events. Existing full-table SELECT/INSERT grants already cover the added column; no new sequence, service or broader privilege is introduced. No production migration or deployment is authorized by local validation.

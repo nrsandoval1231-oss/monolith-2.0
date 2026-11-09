@@ -1,0 +1,39 @@
+
+> monolith@0.1.0 test:browser:canonical
+> playwright test --config=playwright.canonical.config.ts
+
+
+Running 4 tests using 1 worker
+
+(node:83769) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (758ms)
+
+
+  1) [desktop] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access 
+
+    Test was interrupted.
+
+    Error: apiRequestContext.get: Test ended.
+
+      50 |             (
+      51 |               await (
+    > 52 |                 await page.request.get(`/api/captures/${id}/intelligence`)
+         |                                    ^
+      53 |               ).json()
+      54 |             ).jobs.some(
+      55 |               (job: { status: string }) => job.status === "completed",
+        at expect.poll.timeout (/workspace/monolith-2.0/tests/browser/canonical-performance.spec.ts:52:36)
+        at /workspace/monolith-2.0/tests/browser/canonical-performance.spec.ts:47:7
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/canonical/canonical-performance-scen-5281b-L-loss-retain-source-access-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/canonical/canonical-performance-scen-5281b-L-loss-retain-source-access-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 interrupted
+    [desktop] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access 
+  3 did not run

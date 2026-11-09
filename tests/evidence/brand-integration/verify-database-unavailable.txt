@@ -1,0 +1,201 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/retrieval-integration.test.ts (20 tests | 20 skipped) 14ms
+   ↓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale
+   ↓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans
+   ↓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes
+   ↓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline
+   ↓ meets the documented deterministic fixture relevance and attribution gates
+   ↓ degrades invalid query embeddings and serializes competing review versions
+   ↓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches
+   ↓ never infers a conflict from empty or unsupported subject/property metadata
+   ↓ uses bounded interpretation confidence when relevance signals are identical
+   ↓ keeps content acceptance and temporal overrides independent throughout review history
+   ↓ never presents clipped third-party speech as the owners own preference
+   ↓ bounds recency even when the capture device clock is far in the future
+   ↓ returns each displayed memory review version independently of the latest thirty reviews
+   ↓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error
+   ↓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response
+   ↓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large
+   ↓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices
+   ↓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout
+   ↓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom
+   ↓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall
+ ❯ tests/processing.test.ts (20 tests | 20 skipped) 17ms
+   ↓ atomic enqueue, isolated claims, idempotent reprocess and retained generations
+   ↓ deletion while extracting cannot resurrect source
+   ↓ correction race invalidates old lease and enqueues latest revision
+   ↓ malformed provenance fails safely and expired leases retry with attempt bound
+   ↓ concurrent runners retain two global owner leases and never double-complete
+   ↓ new processor version wins over blocked older lease and corrections follow desired version
+   ↓ upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests
+   ↓ superseded jobs terminate before model calls and stale failures do not retry
+   ↓ compatible predecessor configuration requires a bounded explicit version list
+   ↓ expired publication lease is terminal without falsifying attempts
+   ↓ replaced lease cannot overwrite successful recovery state
+   ↓ late obsolete claim preserves newer ready capture (correction=false)
+   ↓ late obsolete claim preserves newer ready capture (correction=true)
+   ↓ final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls
+   ↓ below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts
+   ↓ obsolete expired final attempt preserves newer pending state
+   ↓ obsolete expired final attempt preserves newer running state
+   ↓ obsolete expired final attempt preserves newer completed state
+   ↓ obsolete expired final attempt preserves newer corrected state
+   ↓ lease recovery skips a locked source and observes concurrently committed newer work
+ ❯ tests/intelligence-api.test.ts (5 tests | 5 skipped) 11ms
+   ↓ real API pipeline provides citations, review history and complete derived export
+   ↓ deleted evidence cannot be retrieved, reprocessed or exported through new APIs
+   ↓ new routes preserve owner isolation, request validation and origin admission
+   ↓ standard export retains embedding metadata without regenerable vector payloads
+   ↓ recall API degrades provider failures but preserves owner budget HTTP 429
+ ❯ tests/graph.test.ts (6 tests | 6 skipped) 11ms
+   ↓ graph returns only persisted edges and validated owner-scoped source evidence
+   ↓ reviews, source tampering, correction revisions and deletion remove graph evidence
+   ↓ disabled processing exposes bounded originals without invented nodes or edges
+   ↓ node projection and focused neighborhoods obey their explicit bounds
+   ↓ effective human rejection is filtered before the bounded projection
+   ↓ explicit evidence lists preserve disconnected sources and enforce owner and query bounds
+ ❯ tests/export.test.ts (3 tests | 3 skipped) 12ms
+   ↓ export includes exact originals, all correction versions, metadata and no foreign records
+   ↓ cursor batches export every record and enforce budgets before returning any document
+   ↓ one repeatable-read snapshot excludes writes committed during export
+ ❯ tests/lifecycle.test.ts (7 tests | 7 skipped) 12ms
+   ↓ owner deletion cascades derivatives, retains content-free audit and forbids resurrection
+   ↓ foreign and unknown deletion/history/correction disclose no existence
+   ↓ corrections append versioned history, retry safely, reject stale writes and preserve original
+   ↓ simultaneous delete and capture replay never recreate deleted content
+   ↓ concurrent correction and deletion leave no active versions
+   ↓ failed deletion rolls back source, tombstone, tasks and audit together
+   ↓ history pagination preserves every correction version
+ ❯ tests/lifecycle-api.test.ts (6 tests | 6 skipped) 12ms
+   ↓ complete authenticated lifecycle exposes version history and excludes deleted data
+   ↓ foreign lifecycle requests are denied, export is isolated and writes require Origin
+   ↓ corrections validate shape and bound bodies; stale updates get a recoverable conflict
+   ↓ submission reconciliation reveals only owner-scoped deleted status
+   ↓ all lifecycle routes require verified authentication
+   ↓ deleted captures are absent from old pagination cursors and export
+ ❯ tests/api.test.ts (9 tests | 9 skipped) 11ms
+   ↓ creates, lists, retrieves and replays a capture through HTTP
+   ↓ validates input and rejects unknown fields, empty text, oversized bodies and key conflicts
+   ↓ rejects cross-origin and missing-origin writes; reads are private and uncached
+   ↓ reports persistence outage without exposing SQL, content or credentials
+   ↓ fails closed for invalid production configuration
+   ↓ validates signed Access identity, expiry, issuer, audience and allowed subject
+   ↓ paginates without losing captures created within the same millisecond
+   ↓ HTTP owner scope denies another user detail and search
+   ↓ rate-limited writes are rejected before persistence
+ ❯ tests/capture.test.ts (7 tests | 7 skipped) 15ms
+   ↓ preserves exact original and timestamps across a new database connection
+   ↓ concurrent duplicate submissions persist exactly one capture and one audit event
+   ↓ rejects reuse of a key for different text or timestamp
+   ↓ isolates detail, lists, search and idempotency keys by owner
+   ↓ database rejects mutations to originals
+   ↓ an audit write failure rolls back the capture and idempotency reservation
+   ↓ derived data cannot cite a capture owned by another user
+ ❯ tests/intelligence-grants.test.ts (1 test | 1 skipped) 11ms
+   ↓ restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+ ❯ tests/processing-model.test.ts (7 tests | 7 skipped) 11ms
+   ↓ disabled default and production fixture rejection
+   ↓ persistent quotas isolate owners and reserve failures without personal payload
+   ↓ missing provider usage fails with unknown actual cost retained
+   ↓ embedding response indices must cover source positions exactly
+   ↓ model endpoint rejects malformed or credential-bearing URLs without exposing input
+   ↓ integer settings require nonempty plain decimal safe integers
+   ↓ embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds
+ ❯ tests/least-privilege.test.ts (1 test | 1 skipped) 12ms
+   ↓ documented restricted runtime grants support the complete lifecycle without original updates
+ ❯ tests/evaluation-cleanup.test.ts (1 test | 1 failed) 14ms
+   × evaluation cleans its owner and partial captures if fixture setup fails 13ms
+     → connect ECONNREFUSED 127.0.0.1:5432
+ ✓ tests/graph-layout.test.ts (5 tests) 9ms
+ ✓ tests/processing-validation.test.ts (3 tests) 9ms
+ ✓ tests/retrieval.test.ts (1 test) 6ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 12 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/api.test.ts [ tests/api.test.ts ]
+Error: connect ECONNREFUSED 127.0.0.1:5432
+ ❯ node_modules/pg-pool/index.js:45:11
+ ❯ migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+ ❯ tests/api.test.ts:32:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  tests/capture.test.ts [ tests/capture.test.ts ]
+Error: connect ECONNREFUSED 127.0.0.1:5432
+ ❯ node_modules/pg-pool/index.js:45:11
+ ❯ migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+ ❯ tests/capture.test.ts:16:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  tests/export.test.ts [ tests/export.test.ts ]
+ FAIL  tests/graph.test.ts [ tests/graph.test.ts ]
+ FAIL  tests/intelligence-api.test.ts [ tests/intelligence-api.test.ts ]
+ FAIL  tests/intelligence-grants.test.ts [ tests/intelligence-grants.test.ts ]
+ FAIL  tests/least-privilege.test.ts [ tests/least-privilege.test.ts ]
+ FAIL  tests/lifecycle-api.test.ts [ tests/lifecycle-api.test.ts ]
+ FAIL  tests/lifecycle.test.ts [ tests/lifecycle.test.ts ]
+ FAIL  tests/processing-model.test.ts [ tests/processing-model.test.ts ]
+ FAIL  tests/processing.test.ts [ tests/processing.test.ts ]
+ FAIL  tests/retrieval-integration.test.ts [ tests/retrieval-integration.test.ts ]
+Error: connect ECONNREFUSED 127.0.0.1:5432
+ ❯ node_modules/pg-pool/index.js:45:11
+ ❯ migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/evaluation-cleanup.test.ts > evaluation cleans its owner and partial captures if fixture setup fails
+Error: connect ECONNREFUSED 127.0.0.1:5432
+ ❯ node_modules/pg-pool/index.js:45:11
+ ❯ migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+ ❯ tests/evaluation-cleanup.test.ts:10:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+
+ Test Files  13 failed | 3 passed (16)
+      Tests  1 failed | 9 passed | 92 skipped (102)
+   Start at  16:06:33
+   Duration  7.00s (transform 512ms, setup 0ms, collect 2.20s, tests 186ms, environment 4ms, prepare 1.39s)
+

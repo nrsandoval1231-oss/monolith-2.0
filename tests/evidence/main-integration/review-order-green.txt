@@ -1,0 +1,47 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (39 tests) 18462ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  394ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  362ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  378ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  352ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  468ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  387ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  323ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  374ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  383ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  554ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  499ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  369ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  316ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  342ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  490ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  1003ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  702ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  706ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  647ms
+   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  506ms
+   ✓ owner review decisions across reprocessing > reports no review origin until the owner reviews directly  370ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  439ms
+   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  495ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  1147ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  980ms
+   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  582ms
+   ✓ owner review decisions across reprocessing > serializes a review behind the capture lock used by publication  361ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  762ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  500ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  491ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  455ms
+   ✓ owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change  394ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  365ms
+   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  406ms
+ ✓ tests/graph.test.ts (6 tests) 1051ms
+ ✓ tests/review-order.test.ts (2 tests) 550ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  465ms
+
+ Test Files  3 passed (3)
+      Tests  47 passed (47)
+   Start at  18:01:09
+   Duration  21.82s (transform 407ms, setup 0ms, collect 888ms, tests 20.06s, environment 1ms, prepare 266ms)
+

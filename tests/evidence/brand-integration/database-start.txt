@@ -1,0 +1,8 @@
+
+> monolith@0.1.0 db:up
+> docker compose up -d --wait db
+
+ Container monolith-20-db-1  Starting
+ Container monolith-20-db-1  Started
+ Container monolith-20-db-1  Waiting
+ Container monolith-20-db-1  Healthy

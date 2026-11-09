@@ -1,0 +1,41 @@
+[WebServer] (node:102145) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:102257) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/explore-loading.spec.ts:75:1 › Explore retains the pending projection but removes all source data after session failure (30.6s)
+(node:102517) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/browser/explore-loading.spec.ts:75:1 › Explore retains the pending projection but removes all source data after session failure (5.4s)
+
+
+  1) [desktop] › tests/browser/explore-loading.spec.ts:75:1 › Explore retains the pending projection but removes all source data after session failure 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Target page, context or browser has been closed
+
+      132 |     await handoff.click();
+      133 |     const explore = page.getByRole("region", { name: "Explore your memories" });
+    > 134 |     await page.getByRole("button", { name: /List view/ }).click();
+          |                                                           ^
+      135 |     const sources = explore.locator(".explore-access-list button");
+      136 |     await expect(sources).toHaveCount(1);
+      137 |     await expect(sources.first()).toHaveText(originalText);
+        at /workspace/monolith-2.0/tests/browser/explore-loading.spec.ts:134:59
+
+    Error Context: test-results/standard/explore-loading-Explore-re-5ec24--data-after-session-failure-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/explore-loading-Explore-re-5ec24--data-after-session-failure-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/explore-loading-Explore-re-5ec24--data-after-session-failure-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/explore-loading.spec.ts:75:1 › Explore retains the pending projection but removes all source data after session failure 
+  1 passed (48.2s)

@@ -1,0 +1,169 @@
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+[WebServer] (node:13711) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 30 tests using 1 worker
+
+(node:13910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (5.5s)
+(node:14344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [desktop] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (1.2s)
+  ✓   3 [desktop] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (1.4s)
+  ✓   4 [desktop] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (2.8s)
+  ✓   5 [desktop] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (896ms)
+  ✓   6 [desktop] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (1.3s)
+  ✓   7 [desktop] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (1.5s)
+  ✓   8 [desktop] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (3.7s)
+  ✓   9 [desktop] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (3.0s)
+  ✓  10 [desktop] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (896ms)
+  ✓  11 [desktop] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.7s)
+  ✓  12 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (2.1s)
+  ✓  13 [desktop] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (2.2s)
+  ✘  14 [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.1s)
+(node:15081) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  15 [desktop] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (1.6s)
+(node:15189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  16 [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (30.2s)
+(node:15648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  17 [mobile] › tests/browser/capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (2.4s)
+  ✓  18 [mobile] › tests/browser/capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (1.2s)
+  ✓  19 [mobile] › tests/browser/capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (3.3s)
+  ✓  20 [mobile] › tests/browser/capture.spec.ts:168:1 › can save when browser draft storage is denied (1.0s)
+  ✓  21 [mobile] › tests/browser/capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (1.1s)
+  ✓  22 [mobile] › tests/browser/capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (1.4s)
+  ✘  23 [mobile] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (30.4s)
+(node:16666) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [mobile] › tests/browser/lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (4.6s)
+  ✓  25 [mobile] › tests/browser/lifecycle.spec.ts:190:1 › failed export never starts a download (5.8s)
+  ✓  26 [mobile] › tests/browser/lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (1.7s)
+  ✓  27 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.8s)
+  ✓  28 [mobile] › tests/browser/lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (1.7s)
+  ✓  29 [mobile] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (1.9s)
+  ✓  30 [mobile] › tests/browser/lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (960ms)
+
+
+  1) [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+
+    Error: locator.fill: Error: strict mode violation: getByLabel('Ask Monolith') resolved to 3 elements:
+        1) <input value="" maxlength="500" aria-label="Ask Monolith" placeholder="Ask something from your world…"/> aka getByRole('textbox', { name: 'Ask Monolith' })
+        2) <input value="" maxlength="500" aria-label="Ask Monolith anything" placeholder="Ask Monolith anything"/> aka getByPlaceholder('Ask Monolith anything')
+        3) <button disabled type="submit" title="Ask Monolith" aria-label="Ask Monolith">↑</button> aka getByText('↑')
+
+    Call log:
+      - waiting for getByLabel('Ask Monolith')
+
+
+      74 |   await expect(returned.getByTestId("original-text")).toHaveText(text);
+      75 |   await returned.getByRole("button", { name: "Close", exact: true }).click();
+    > 76 |   await returned.getByLabel("Ask Monolith").fill(text.split("\n")[0]);
+         |                                             ^
+      77 |   await returned.getByRole("button", { name: "Search your captures" }).click();
+      78 |   await expect(returned.getByText("Basic text search")).toBeVisible();
+      79 |   await expect(
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:76:45
+
+    Error Context: test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation 
+
+    SyntaxError: Unexpected end of JSON input
+
+      333 |   const create = async (text: string) =>
+      334 |     (
+    > 335 |       await (
+          |       ^
+      336 |         await page.request.post("/api/captures", {
+      337 |           headers: { Origin: "http://localhost:5173" },
+      338 |           data: {
+        at create (/workspace/monolith-2.0/tests/browser/lifecycle.spec.ts:335:7)
+        at /workspace/monolith-2.0/tests/browser/lifecycle.spec.ts:346:17
+
+    Error Context: test-results/standard/lifecycle-unsaved-interpre-4002b--reload-and-hash-navigation-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/lifecycle-unsaved-interpre-4002b--reload-and-hash-navigation-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/lifecycle-unsaved-interpre-4002b--reload-and-hash-navigation-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Saved thoughts', exact: true })
+
+
+      56 |   await page
+      57 |     .getByRole("button", { name: "Saved thoughts", exact: true })
+    > 58 |     .click();
+         |      ^
+      59 |   await page
+      60 |     .getByRole("button", {
+      61 |       name: new RegExp(`A synthetic ${info.project.name} thought`),
+        at /workspace/monolith-2.0/tests/browser/capture.spec.ts:58:6
+
+    Error Context: test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/capture-captures-survives--bee80--in-a-fresh-browser-session-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [mobile] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Saved thoughts', exact: true })
+
+
+      46 |   await page
+      47 |     .getByRole("button", { name: "Saved thoughts", exact: true })
+    > 48 |     .click();
+         |      ^
+      49 |   const download = page.waitForEvent("download");
+      50 |   await page
+      51 |     .getByRole("button", { name: "Export my memories", exact: true })
+        at /workspace/monolith-2.0/tests/browser/lifecycle.spec.ts:48:6
+
+    Error Context: test-results/standard/lifecycle-capture-correct--1d335-rt-and-intentionally-delete-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/lifecycle-capture-correct--1d335-rt-and-intentionally-delete-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/lifecycle-capture-correct--1d335-rt-and-intentionally-delete-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [desktop] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+    [desktop] › tests/browser/lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation 
+    [mobile] › tests/browser/capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session 
+    [mobile] › tests/browser/lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete 
+  26 passed (2.2m)

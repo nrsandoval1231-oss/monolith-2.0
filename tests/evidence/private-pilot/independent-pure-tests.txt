@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/processing-validation.test.ts (3 tests) 8ms
+ ✓ tests/graph-layout.test.ts (5 tests) 21ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  05:13:35
+   Duration  1.06s (transform 127ms, setup 0ms, collect 159ms, tests 29ms, environment 2ms, prepare 291ms)
+

@@ -1,0 +1,83 @@
+
+> monolith@0.1.0 test:browser:canonical
+> playwright test --config=playwright.canonical.config.ts
+
+
+Running 4 tests using 1 worker
+
+(node:26392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (24.3s)
+  ✘  2 [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (1.5m)
+(node:29228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/browser/canonical-performance.spec.ts:17:1 › scene cleanup, reduced motion and actual WebGL loss retain source access (11.1s)
+  ✘  4 [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation (54.1s)
+
+
+  1) [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: apiRequestContext.delete: Test timeout of 90000ms exceeded.
+
+      266 |     );
+      267 |     for (const id of created)
+    > 268 |       await page.request.delete(`/api/captures/${id}`, {
+          |                                ^
+      269 |         headers: { Origin: origin },
+      270 |       });
+      271 |   }
+        at /workspace/monolith-2.0/tests/browser/canonical-ui.spec.ts:268:32
+
+    Error Context: test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+
+    Test was interrupted.
+
+    Error: page.waitForResponse: Test ended.
+
+      145 |     if (!(await handoff.isVisible()))
+      146 |       await page.locator(".remember-context-panel summary").first().click();
+    > 147 |     const handoffResponse = page.waitForResponse(
+          |                                  ^
+      148 |       (response) =>
+      149 |         response.url().includes("/api/graph?") &&
+      150 |         /(?:ids|focus)=/.test(response.url()) &&
+        at /workspace/monolith-2.0/tests/browser/canonical-ui.spec.ts:147:34
+
+    Error: apiRequestContext.delete: Test ended.
+
+      266 |     );
+      267 |     for (const id of created)
+    > 268 |       await page.request.delete(`/api/captures/${id}`, {
+          |                                ^
+      269 |         headers: { Origin: origin },
+      270 |       });
+      271 |   }
+        at /workspace/monolith-2.0/tests/browser/canonical-ui.spec.ts:268:32
+
+    Error Context: test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/canonical/canonical-ui-canonical-pag-0c1e4-nd-lifecycle-reconciliation-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+  1 interrupted
+    [mobile] › tests/browser/canonical-ui.spec.ts:25:1 › canonical pages use persisted evidence, accessible exploration and lifecycle reconciliation 
+  2 passed (3.1m)

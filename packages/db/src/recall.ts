@@ -516,8 +516,18 @@ export class RecallRepository {
         throw new MemoryReviewConflictError();
       const row = (
         await c.query(
-          "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5) RETURNING *",
-          [owner, memoryId, version + 1, input.decision, input.idempotencyKey],
+          `INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order)
+           SELECT gen_random_uuid(),$1,$2,$3,$4,$5,COALESCE(MAX(r.review_order),0)+1
+           FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id
+           WHERE r.owner_id=$1 AND m.capture_id=$6 RETURNING *`,
+          [
+            owner,
+            memoryId,
+            version + 1,
+            input.decision,
+            input.idempotencyKey,
+            owning.capture_id,
+          ],
         )
       ).rows[0];
       await c.query("COMMIT");

@@ -1,0 +1,14 @@
+
+> dev
+> tsx watch --env-file=../../.env src/dev.ts
+
+Monolith API listening on http://127.0.0.1:8787
+Database connection interrupted; reconnecting on next request.
+Database connection interrupted; reconnecting on next request.
+npm error Lifecycle script `dev` failed with error:
+npm error code 143
+npm error path /workspace/monolith-2.0/apps/api
+npm error workspace @monolith/api
+npm error location /workspace/monolith-2.0/apps/api
+npm error command failed
+npm error command sh -c tsx watch --env-file=../../.env src/dev.ts

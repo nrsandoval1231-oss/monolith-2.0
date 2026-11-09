@@ -187,3 +187,7 @@ the new tables; actual database TLS/encryption; operator-selected backup period 
 restoration/deletion reconciliation; large-account export procedure; physical
 mobile/accessibility testing. Before future uploads, add verified R2 cleanup.
 No merge, deployment or production infrastructure change is authorized by this PR.
+
+### Capture-local review order
+
+Direct and carried review decisions remain immutable owner history. Their internal positive `review_order` is assigned while holding the capture lock, so carry uses serialized event order rather than transaction-start timestamps. Migration 007 backfills ordering metadata without changing original review fields, and restores the immutable-update trigger in the same migration transaction. Prior commit order cannot be recovered from old timestamps; that historical limit is explicit. The ordering value is local to an owner's capture and may appear in that owner's machine-readable export; it is not a global activity counter or new user-approval version. Deletion still cascades through the existing memory-review foreign keys. API/processor upgrades must be coordinated with migrations 006/007 because omitted order values fail closed.

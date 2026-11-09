@@ -1,0 +1,165 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/lifecycle.test.ts (7 tests) 713ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 592ms
+ ✓ tests/retrieval-integration.test.ts (20 tests) 7415ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  482ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  493ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  521ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  382ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  480ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  344ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  346ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  350ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  399ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  505ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  532ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  322ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  320ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  315ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  321ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  360ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  348ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  400ms
+ ✓ tests/processing-model.test.ts (7 tests) 278ms
+ ✓ tests/processing.test.ts (20 tests) 1958ms
+ ✓ tests/api.test.ts (9 tests) 441ms
+ ✓ tests/graph.test.ts (6 tests) 1051ms
+ ✓ tests/intelligence-api.test.ts (5 tests) 1064ms
+ ✓ tests/export.test.ts (3 tests) 938ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  646ms
+ ✓ tests/capture.test.ts (7 tests) 340ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 323ms
+ ✓ tests/least-privilege.test.ts (1 test) 177ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 59ms
+ ✓ tests/retrieval.test.ts (1 test) 5ms
+ ✓ tests/processing-validation.test.ts (3 tests) 11ms
+ ✓ tests/graph-layout.test.ts (5 tests) 7ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 11ms
+
+ Test Files  17 passed (17)
+      Tests  105 passed (105)
+   Start at  16:41:45
+   Duration  22.44s (transform 623ms, setup 0ms, collect 2.26s, tests 15.38s, environment 4ms, prepare 1.43s)
+
+
+> monolith@0.1.0 build
+> npm run build -w @monolith/web && npm run build -w @monolith/api && npm run build -w @monolith/worker
+
+
+> build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 610 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                             0.71 kB │ gzip:   0.42 kB
+dist/assets/inter-vietnamese-400-normal-DMkecbls.woff2      4.97 kB
+dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2      5.10 kB
+dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2      5.11 kB
+dist/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2       5.26 kB
+dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2       5.43 kB
+dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2       5.43 kB
+dist/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff       6.50 kB
+dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff       6.60 kB
+dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff       6.64 kB
+dist/assets/inter-greek-ext-400-normal-KugGGMne.woff        7.06 kB
+dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff        7.19 kB
+dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff        7.21 kB
+dist/assets/sora-latin-ext-400-normal-Twk1CgKs.woff2        7.34 kB
+dist/assets/sora-latin-ext-500-normal-B5KKQIFO.woff2        7.48 kB
+dist/assets/sora-latin-ext-600-normal-Cue1zdhl.woff2        7.54 kB
+dist/assets/inter-cyrillic-400-normal-obahsSVq.woff2        7.71 kB
+dist/assets/inter-greek-400-normal-B4URO6DV.woff2           7.78 kB
+dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2        7.90 kB
+dist/assets/inter-greek-500-normal-BIZE56-Y.woff2           7.92 kB
+dist/assets/inter-greek-600-normal-plRanbMR.woff2           7.94 kB
+dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2        7.97 kB
+dist/assets/sora-latin-ext-400-normal-BmhJC382.woff         9.67 kB
+dist/assets/sora-latin-ext-500-normal-DwxUJRqY.woff         9.76 kB
+dist/assets/inter-cyrillic-400-normal-HOLc17fK.woff         9.78 kB
+dist/assets/sora-latin-ext-600-normal-DLOJK0Ta.woff         9.82 kB
+dist/assets/inter-greek-400-normal-q2sYcFCs.woff            9.92 kB
+dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff         9.94 kB
+dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff         9.94 kB
+dist/assets/inter-greek-500-normal-Xzm54t5V.woff            9.98 kB
+dist/assets/inter-greek-600-normal-BZpKdvQh.woff           10.03 kB
+dist/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2   10.23 kB
+dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2   10.43 kB
+dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2   10.48 kB
+dist/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff    13.34 kB
+dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff    13.45 kB
+dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff    13.46 kB
+dist/assets/sora-latin-400-normal-CRt88UEn.woff2           14.72 kB
+dist/assets/sora-latin-600-normal-Cdg4DaK0.woff2           15.00 kB
+dist/assets/sora-latin-500-normal-01eiPEn0.woff2           15.06 kB
+dist/assets/sora-latin-400-normal-OW7qkl5a.woff            18.54 kB
+dist/assets/sora-latin-600-normal-1_7fyUAY.woff            18.86 kB
+dist/assets/sora-latin-500-normal-w58xtEt9.woff            18.88 kB
+dist/assets/inter-latin-400-normal-C38fXH4l.woff2          23.66 kB
+dist/assets/inter-latin-500-normal-Cerq10X2.woff2          24.27 kB
+dist/assets/inter-latin-600-normal-LgqL8muc.woff2          24.45 kB
+dist/assets/inter-latin-400-normal-CyCys3Eg.woff           30.70 kB
+dist/assets/inter-latin-600-normal-CiBQ2DWP.woff           31.26 kB
+dist/assets/inter-latin-500-normal-BL9OpVg8.woff           31.28 kB
+dist/assets/inter-latin-ext-400-normal-C1nco2VV.woff2      35.00 kB
+dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2      36.02 kB
+dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2      36.26 kB
+dist/assets/inter-latin-ext-400-normal-77YHD8bZ.woff       47.56 kB
+dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff       48.49 kB
+dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff       48.67 kB
+dist/assets/ExplorePage-BktEiJLA.css                       10.82 kB │ gzip:   2.92 kB
+dist/assets/index-CqNFXkNi.css                             39.80 kB │ gzip:   8.56 kB
+dist/assets/ExplorePage-CgeyLlKL.js                        11.43 kB │ gzip:   4.23 kB
+dist/assets/index-Z0o_eFdD.js                             270.07 kB │ gzip:  83.77 kB
+dist/assets/ExploreScene-CpFds9JI.js                      980.28 kB │ gzip: 264.27 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.14s
+
+> build
+> wrangler deploy --dry-run --outdir dist
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
+
+
+
+ ⛅️ wrangler 4.158.0 (update available 4.159.0)
+───────────────────────────────────────────────
+Total Upload: 1150.17 KiB / gzip: 206.71 KiB
+Your Worker has access to the following bindings:
+Binding                                    Resource        
+env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit      
+
+--dry-run: exiting now.
+
+> @monolith/worker@0.1.0 build
+> wrangler deploy --dry-run --outdir dist
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
+
+
+
+ ⛅️ wrangler 4.158.0 (update available 4.159.0)
+───────────────────────────────────────────────
+Total Upload: 233.70 KiB / gzip: 50.82 KiB
+No bindings found.
+--dry-run: exiting now.

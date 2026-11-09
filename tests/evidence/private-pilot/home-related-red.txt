@@ -1,0 +1,74 @@
+[WebServer] (node:84113) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:84208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (5.8s)
+(node:84353) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (5.8s)
+
+
+  1) [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 2
+    Received:   2
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      245 |       channel.close();
+      246 |     }, event);
+    > 247 |     await expect.poll(() => reads).toBeGreaterThan(before);
+          |                                    ^
+      248 |     await expect(page.getByTestId("original-text")).toHaveText(original);
+      249 |   });
+      250 | }
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:247:36
+
+    Error Context: test-results/standard/pilot-home-related-source--61949-elected-detail-intelligence-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-related-source--61949-elected-detail-intelligence-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-related-source--61949-elected-detail-intelligence-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 2
+    Received:   2
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      245 |       channel.close();
+      246 |     }, event);
+    > 247 |     await expect.poll(() => reads).toBeGreaterThan(before);
+          |                                    ^
+      248 |     await expect(page.getByTestId("original-text")).toHaveText(original);
+      249 |   });
+      250 | }
+        at /workspace/monolith-2.0/tests/browser/pilot-home.spec.ts:247:36
+
+    Error Context: test-results/standard/pilot-home-related-source--f307d-elected-detail-intelligence-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/pilot-home-related-source--f307d-elected-detail-intelligence-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/pilot-home-related-source--f307d-elected-detail-intelligence-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence 
+    [desktop] › tests/browser/pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence 

@@ -1,0 +1,28 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/retrieval-integration.test.ts (20 tests) 8486ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  745ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  649ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  581ms
+   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  505ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  423ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  545ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  376ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  416ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  408ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  516ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  638ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  353ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  321ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  328ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  368ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  347ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  336ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  368ms
+
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Start at  16:40:52
+   Duration  9.24s (transform 258ms, setup 0ms, collect 425ms, tests 8.49s, environment 0ms, prepare 81ms)
+
