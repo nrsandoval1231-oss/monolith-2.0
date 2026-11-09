@@ -81,11 +81,16 @@ function Modal({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const mounted = useRef(false);
   useEffect(() => {
     const dialog = ref.current!;
+    mounted.current = true;
     dialog.showModal();
     dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
-    return () => dialog.close();
+    return () => {
+      mounted.current = false;
+      dialog.close();
+    };
   }, []);
   return (
     <dialog
@@ -94,6 +99,12 @@ function Modal({
       onCancel={(e) => {
         e.preventDefault();
         close();
+      }}
+      // Browsers only let a cancel event be prevented once per user activation, so
+      // a repeated Escape closes the dialog natively. The parent alone decides
+      // when to close (by unmounting), so reopen it while it is still mounted.
+      onClose={() => {
+        if (mounted.current && !ref.current?.open) ref.current?.showModal();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();

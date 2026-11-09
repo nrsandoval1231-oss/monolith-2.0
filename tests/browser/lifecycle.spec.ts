@@ -422,3 +422,54 @@ test("recovering a failed initial interpretation load shows saved text without d
   await page.getByRole("button", { name: "Close", exact: true }).click();
   expect(dialogs).toEqual([]);
 });
+
+test("repeated Escape never closes the dialog behind the app's back", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const created = await page.request.post("/api/captures", {
+    headers: { Origin: "http://localhost:5173" },
+    data: {
+      originalText: "Synthetic repeated escape source",
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    },
+  });
+  const { capture } = (await created.json()) as { capture: { id: string } };
+  await page.goto("/#capture/" + capture.id);
+  const note = page.getByLabel("Your interpretation");
+  await note.fill("This unsaved interpretation must stay open.");
+  let accept = false;
+  const dialogs: string[] = [];
+  page.on("dialog", async (dialog) => {
+    dialogs.push(dialog.type());
+    if (accept) await dialog.accept();
+    else await dialog.dismiss();
+  });
+  const open = page.locator("dialog[open]");
+  // Browsers only allow the first Escape to be prevented; later ones close the
+  // dialog natively unless the app reopens it.
+  for (let press = 1; press <= 3; press++) {
+    await page.keyboard.press("Escape");
+    await expect.poll(() => dialogs.length).toBe(press);
+    await expect(open).toBeVisible();
+    await expect(note).toHaveValue(
+      "This unsaved interpretation must stay open.",
+    );
+  }
+  // The app still controls the dialog: a button works and a confirmed close ends it.
+  await expect(
+    page.getByRole("button", { name: "Save interpretation", exact: true }),
+  ).toBeEnabled();
+  accept = true;
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(open).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await page
+    .getByRole("button", { name: "Saved thoughts", exact: true })
+    .click();
+  await expect(open).toBeVisible();
+  await page.request.delete("/api/captures/" + capture.id, {
+    headers: { Origin: "http://localhost:5173" },
+  });
+});
