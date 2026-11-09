@@ -518,7 +518,7 @@ it("does not let rejected memories fill the candidate limit and hide valid evide
   // More strongly matching memories than the 200-row candidate window, all rejected.
   await insert("quokka quokka quokka quokka quokka", 210);
   await pool.query(
-    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) SELECT gen_random_uuid(),owner_id,id,1,'rejected',gen_random_uuid() FROM memories WHERE owner_id=$1",
+    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order) SELECT gen_random_uuid(),owner_id,id,1,'rejected',gen_random_uuid(),row_number() OVER (ORDER BY id) FROM memories WHERE owner_id=$1",
     [owner],
   );
   await insert("A single quokka", 1);
@@ -551,7 +551,7 @@ it("does not let rejected related memories take detail slots from valid ones", a
   const [valid] = await insert(1);
   const rejected = await insert(61);
   await pool.query(
-    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key) SELECT gen_random_uuid(),$1,unnest($2::uuid[]),1,'rejected',gen_random_uuid()",
+    "INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order) SELECT gen_random_uuid(),$1,id,1,'rejected',gen_random_uuid(),row_number() OVER (ORDER BY id) FROM unnest($2::uuid[]) AS id",
     [owner, rejected],
   );
   await pool.query(
