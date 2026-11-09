@@ -581,6 +581,7 @@ describe("owner review decisions across reprocessing", () => {
     expect(next.reviewState).toBe("accepted");
     expect(next.temporalState).toBe("superseded");
     expect(next.reviewVersion).toBe(2);
+    expect(next.reviewOrigin).toBe("carried");
     expect(await reviewsOf(first.id)).toEqual([
       { version: 1, decision: "accepted", origin: "owner" },
       { version: 2, decision: "superseded", origin: "owner" },
@@ -661,12 +662,26 @@ describe("owner review decisions across reprocessing", () => {
     await reprocess(new ProcessingRepository(pool, model), owner, capture);
     const next = await only(repo, owner, capture);
     expect(next.reviewVersion).toBe(1);
+    expect(next.reviewOrigin).toBe("carried");
     await expect(
       decide(repo, owner, next.id, "accepted", 0),
     ).rejects.toBeInstanceOf(ReviewConflictError);
     const review = await decide(repo, owner, next.id, "accepted", 1);
     expect(review).toMatchObject({ version: 2, origin: "owner" });
-    expect((await only(repo, owner, capture)).reviewState).toBe("accepted");
+    const overridden = await only(repo, owner, capture);
+    expect(overridden.reviewState).toBe("accepted");
+    expect(overridden.reviewOrigin).toBe("owner");
+  });
+
+  it("reports no review origin until the owner reviews directly", async () => {
+    const { owner, model, captures } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    const capture = captures[3]!.id;
+    const first = await only(repo, owner, capture);
+    expect(first.reviewOrigin).toBeNull();
+    await decide(repo, owner, first.id, "accepted", 0);
+    const reviewed = await only(repo, owner, capture);
+    expect(reviewed.reviewOrigin).toBe("owner");
   });
 
   it("leaves a claim with a different quote unreviewed", async () => {
@@ -726,12 +741,14 @@ describe("owner review decisions across reprocessing", () => {
     const afterRejected = await only(repo, owner, rejectedCapture);
     expect(afterRejected.id).not.toBe(rejected.id);
     expect(afterRejected.reviewState).toBe("rejected");
+    expect(afterRejected.reviewOrigin).toBe("carried");
     expect(await reviewsOf(afterRejected.id)).toEqual([
       { version: 1, decision: "rejected", origin: "carried" },
     ]);
     const afterAccepted = await only(repo, owner, acceptedCapture);
     expect(afterAccepted.id).not.toBe(accepted.id);
     expect(afterAccepted.reviewState).toBe("unreviewed");
+    expect(afterAccepted.reviewOrigin).toBeNull();
     expect(afterAccepted.temporalState).not.toBe("superseded");
     expect(afterAccepted.reviewVersion).toBe(0);
     expect(await reviewsOf(afterAccepted.id)).toEqual([]);
@@ -880,6 +897,7 @@ describe("owner review decisions across reprocessing", () => {
       const afterRejected = await only(repo, owner, rejectedCapture);
       expect(afterRejected.quote).toBe(rejected.quote);
       expect(afterRejected.reviewState).toBe("rejected");
+      expect(afterRejected.reviewOrigin).toBe("carried");
       expect(await reviewsOf(afterRejected.id)).toEqual([
         { version: 1, decision: "rejected", origin: "carried" },
       ]);
@@ -913,9 +931,56 @@ describe("owner review decisions across reprocessing", () => {
     expect(next.reviewState).toBe("accepted");
     expect(next.temporalState).toBe("superseded");
     expect(next.reviewVersion).toBe(2);
+    expect(next.reviewOrigin).toBe("carried");
     expect(await reviewsOf(next.id)).toEqual([
       { version: 1, decision: "accepted", origin: "carried" },
       { version: 2, decision: "superseded", origin: "carried" },
     ]);
+  });
+
+  it("carries a temporal decision but not an acceptance when only the extracted temporal state differs", async () => {
+    const { owner, model, captures } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    const capture = captures[3]!.id;
+    const first = await only(repo, owner, capture);
+    await decide(repo, owner, first.id, "accepted", 0);
+    await decide(repo, owner, first.id, "superseded", 1);
+    await reprocess(
+      new ProcessingRepository(
+        pool,
+        reread(model, { temporal: "historical" as const }),
+      ),
+      owner,
+      capture,
+    );
+    const next = await only(repo, owner, capture);
+    expect(next.id).not.toBe(first.id);
+    expect(next.reviewState).toBe("unreviewed");
+    expect(next.temporalState).toBe("superseded");
+    expect(next.reviewVersion).toBe(1);
+    expect(next.reviewOrigin).toBeNull();
+    expect(await reviewsOf(next.id)).toEqual([
+      { version: 1, decision: "superseded", origin: "carried" },
+    ]);
+  });
+
+  it("carries an acceptance when a prior value differs only by whitespace", async () => {
+    const { owner, model, captures } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    const capture = captures[3]!.id;
+    const first = await only(repo, owner, capture);
+    await decide(repo, owner, first.id, "accepted", 0);
+    // The fixture model always emits value === quote, so seed the whitespace
+    // variant on the earlier row; the quote and claim key are unchanged.
+    await pool.query(
+      "UPDATE memories SET value=' ' || replace(value,' ','  ') || ' ' WHERE id=$1",
+      [first.id],
+    );
+    await reprocess(new ProcessingRepository(pool, model), owner, capture);
+    const next = await only(repo, owner, capture);
+    expect(next.id).not.toBe(first.id);
+    expect(next.quote).toBe(first.quote);
+    expect(next.reviewState).toBe("accepted");
+    expect(next.reviewOrigin).toBe("carried");
   });
 });

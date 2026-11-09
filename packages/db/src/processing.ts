@@ -221,14 +221,18 @@ export class ProcessingRepository {
         // and latest temporal decision (active/superseded) across all earlier
         // memories of this capture are considered, ordered by time, version and
         // memory id so rows that share one publish timestamp are deterministic.
-        //  - rejected carries across source revisions: it only suppresses.
+        //  - rejected carries across source revisions and by quote alone, even if a
+        //    later extraction reads the same quote differently: it only suppresses,
+        //    and the owner overrides it by accepting the new memory.
         //  - accepted, active and superseded carry only when that latest decision
         //    was made on a memory of the same source_revision as this job, so a
         //    correction never inherits confirmation of text it replaced.
         //  - they also carry only when the new memory has the same interpretation
         //    (kind, attribution, subject, predicate, value; an accepted decision
-        //    also needs the same extracted temporal state). A reworded or
-        //    reattributed reading of an identical quote is a new claim to review.
+        //    also needs the same extracted temporal state). For these decisions, a
+        //    reworded or reattributed reading of an identical quote is a new claim
+        //    to review; a temporal decision still carries if only the extracted
+        //    temporal state differs.
         //  - a latest decision that does not qualify is not skipped back to an
         //    older one (an owner who reversed a rejection is not re-rejected).
         // Identical quotes within one capture share one claim and collapse to the
@@ -255,7 +259,14 @@ export class ProcessingRepository {
           subject: string,
           predicate: string,
           value: string,
-        ) => JSON.stringify([kind, attribution, subject, predicate, value]);
+        ) =>
+          JSON.stringify([
+            kind,
+            attribution,
+            subject,
+            predicate,
+            value.normalize("NFKC").replace(/\s+/g, " ").trim(),
+          ]);
         const latest = new Map<
           string,
           { content?: Latest; temporal?: Latest }
