@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import type { GraphResponse } from "@monolith/contracts";
 
 async function destination(page: Page, name: string) {
   const desktop = page.getByRole("navigation", {
@@ -180,6 +182,251 @@ test("fixture handoff recovers after authenticated source deletion and remount",
           timeout: 5000,
         }),
       ),
+    );
+  }
+});
+
+function rendererLimitFixture(): GraphResponse {
+  const kinds = ["project", "person", "decision", "fact", "event"] as const;
+  const nodes: GraphResponse["nodes"] = Array.from(
+    { length: 120 },
+    (_, index) => {
+      const id = `renderer-memory-${index}`;
+      const quote = `Synthetic renderer source ${index}; never persisted.`;
+      return {
+        id,
+        clusterId: kinds[index % kinds.length],
+        evidence: {
+          id,
+          captureId: `renderer-capture-${index}`,
+          sourceKind: "capture",
+          correctionId: null,
+          quote,
+          spanStart: 0,
+          spanEnd: quote.length,
+          sourceSha256: "0".repeat(64),
+          text: `Synthetic renderer interpretation ${index}`,
+          kind: kinds[index % kinds.length],
+          confidence: 1,
+          attribution: "owner",
+          reviewVersion: 1,
+          reviewState: "accepted",
+          temporalState: "current",
+          model: "renderer-fixture-only",
+          processingVersion: "renderer-fixture-only",
+          extractedAt: "2026-11-08T00:00:00.000Z",
+          capturedAt: "2026-11-08T00:00:00.000Z",
+          entities: [],
+          subject: `Renderer subject ${index}`,
+          predicate: "fixture",
+          value: String(index),
+          score: 1,
+          relevance: { semantic: 1, keyword: 1, entity: 0, recency: 1 },
+        },
+      };
+    },
+  );
+  return {
+    mode: "fixture",
+    nodes,
+    captures: [],
+    clusters: kinds.map((kind) => ({
+      id: kind,
+      label: `Renderer ${kind}`,
+      memoryIds: nodes
+        .filter((node) => node.clusterId === kind)
+        .map((node) => node.id),
+      captureCount: 24,
+    })),
+    edges: Array.from({ length: 200 }, (_, index) => {
+      const from = nodes[index % nodes.length];
+      const to = nodes[(index + (index < 120 ? 1 : 2)) % nodes.length];
+      return {
+        id: `renderer-edge-${index}`,
+        fromMemoryId: from.id,
+        toMemoryId: to.id,
+        type: "related",
+        status: "accepted",
+        confidence: 1,
+        rationale:
+          "Synthetic renderer-only link; not API-validated provenance.",
+        evidence: [from, to].map((node) => ({
+          memoryId: node.id,
+          captureId: node.evidence.captureId,
+          quote: node.evidence.quote,
+        })),
+      };
+    }),
+    bounds: { nodeLimit: 120, edgeLimit: 200, truncated: false },
+  };
+}
+
+test("mocked contract-limit renderer retains focus, search and accessible context-loss fallback", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  const graph = rendererLimitFixture();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const measurements: Record<string, unknown> = {
+    project: info.project.name,
+    environment:
+      "Headless Chromium software WebGL; emulated mobile where named",
+    mockedRendererOnly: true,
+    limits: { nodes: graph.nodes.length, edges: graph.edges.length },
+    limitation:
+      "Synthetic network projection exercises renderer capacity only; no graph API, persisted provenance, live provider, physical device, long-session GPU leak or FPS certification.",
+  };
+  await mkdir("tests/evidence/merge-acceptance", { recursive: true });
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/api/graph*", (route) =>
+      route.fulfill({ json: graph }),
+    );
+    await page.goto("/");
+    const started = performance.now();
+    await destination(page, "Explore");
+    const canvas = page.locator(".explore-page canvas");
+    await expect(canvas).toBeVisible({ timeout: 20000 });
+    const projectLabel = page
+      .locator(".explore-cluster")
+      .filter({ hasText: "Renderer project" });
+    await expect(projectLabel).toHaveCount(1);
+    measurements.startupToCanvasAndLabelsMs = Math.round(
+      performance.now() - started,
+    );
+    measurements.webgl = await canvas.evaluate((element: HTMLCanvasElement) => {
+      const gl = element.getContext("webgl2") ?? element.getContext("webgl");
+      return gl
+        ? {
+            version: gl.getParameter(gl.VERSION),
+            renderer: gl.getParameter(gl.RENDERER),
+            lost: gl.isContextLost(),
+          }
+        : null;
+    });
+    expect(measurements.webgl).not.toBeNull();
+    const overviewLabelBounds = await projectLabel.boundingBox();
+    expect(overviewLabelBounds).not.toBeNull();
+
+    await page.getByRole("button", { name: /List view/ }).click();
+    await expect(page.locator(".explore-access-list button")).toHaveCount(120);
+    measurements.renderedAccessibleNodeCount = 120;
+    await page.locator(".explore-access-list button").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.locator(".explore-context blockquote").first(),
+    ).toContainText(graph.nodes[0].evidence.quote);
+    await page.getByRole("button", { name: /3D view/ }).click();
+    await expect(canvas).toBeVisible();
+    await expect(page.locator(".explore-node-label")).toContainText(
+      "Renderer subject 0",
+    );
+    await page
+      .getByRole("button", { name: "Close memory", exact: true })
+      .click();
+    const cluster = page
+      .locator(".explore-context nav button")
+      .filter({ hasText: "Renderer project" });
+    await cluster.click();
+    await expect(cluster).toHaveClass(/active/);
+    await page.getByRole("button", { name: "Recenter constellation" }).click();
+    await expect(cluster).not.toHaveClass(/active/);
+    await expect
+      .poll(async () => {
+        const current = await projectLabel.boundingBox();
+        return current
+          ? Math.max(
+              Math.abs(current.x - overviewLabelBounds!.x),
+              Math.abs(current.y - overviewLabelBounds!.y),
+            )
+          : Infinity;
+      })
+      .toBeLessThan(2);
+    measurements.recenterLabelDriftLimitCssPx = 2;
+    // Synthetic renderer composition only; not canonical actual-data or provider evidence.
+    await page.screenshot({
+      path: `tests/evidence/merge-acceptance/${info.project.name}-mocked-limit-renderer.png`,
+      fullPage: true,
+    });
+
+    const beforeSearch = await canvas.screenshot();
+    await page
+      .getByLabel("Search this projection", { exact: true })
+      .fill("Renderer subject 119");
+    await expect(page.locator(".explore-intro")).toContainText(
+      "1 matches in this projection",
+    );
+    const afterSearch = await canvas.screenshot();
+    expect(beforeSearch.equals(afterSearch)).toBe(false);
+    measurements.searchChangesCanvasPixels = true;
+    await page.getByLabel("Search this projection", { exact: true }).fill("");
+    const cdp = await page.context().newCDPSession(page);
+    measurements.heapBytesBeforeShortInteraction = (
+      await cdp.send("Runtime.getHeapUsage")
+    ).usedSize;
+    const [frames] = await Promise.all([
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const samples: number[] = [];
+            let previous = performance.now();
+            function next(now: number) {
+              samples.push(now - previous);
+              previous = now;
+              if (samples.length < 30) requestAnimationFrame(next);
+              else {
+                const sorted = samples.slice(1).sort((a, b) => a - b);
+                resolve({
+                  samples: sorted.length,
+                  medianMs: sorted[Math.floor(sorted.length / 2)],
+                  p95Ms: sorted[Math.floor(sorted.length * 0.95)],
+                  maxMs: Math.max(...sorted),
+                });
+              }
+            }
+            requestAnimationFrame(next);
+          }),
+      ),
+      (async () => {
+        await page
+          .getByRole("button", { name: "Zoom in", exact: true })
+          .click();
+        await page
+          .getByRole("button", { name: "Zoom out", exact: true })
+          .click();
+        await page
+          .getByRole("button", { name: "Recenter constellation" })
+          .click();
+      })(),
+    ]);
+    measurements.shortInteractionFrameIntervals = frames;
+    measurements.heapBytesAfterShortInteraction = (
+      await cdp.send("Runtime.getHeapUsage")
+    ).usedSize;
+    await cdp.detach();
+    const lost = await canvas.evaluate((element: HTMLCanvasElement) => {
+      const gl = element.getContext("webgl2") ?? element.getContext("webgl");
+      const extension = gl?.getExtension("WEBGL_lose_context");
+      extension?.loseContext();
+      return !!extension;
+    });
+    expect(lost).toBe(true);
+    await expect(canvas).toHaveCount(0);
+    await expect(page.locator(".explore-access-list button")).toHaveCount(120);
+    await page.locator(".explore-access-list button").last().focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.locator(".explore-context blockquote").first(),
+    ).toContainText(graph.nodes[119].evidence.quote);
+    measurements.contextLossFallbackAccessible = true;
+    expect(errors).toEqual([]);
+    measurements.passed = true;
+  } finally {
+    measurements.pageErrors = errors;
+    await writeFile(
+      `tests/evidence/merge-acceptance/${info.project.name}-mocked-limit-renderer.json`,
+      JSON.stringify(measurements, null, 2),
     );
   }
 });

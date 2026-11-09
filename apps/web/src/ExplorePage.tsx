@@ -11,6 +11,7 @@ import {
 import type { GraphResponse } from "@monolith/contracts";
 import "./explore.css";
 import { LinkArrow } from "./LinkArrow";
+import { Atmosphere } from "./Atmosphere";
 import {
   mergeProjection,
   boundedFocusIds,
@@ -225,7 +226,9 @@ export default function ExplorePage({
   );
   return (
     <section className="explore-page" aria-label="Explore your memories">
-      <div className="explore-sky" aria-hidden="true" />
+      <div className="explore-sky" aria-hidden="true">
+        <Atmosphere />
+      </div>
       <header className="explore-intro">
         <span className="explore-eyebrow">EXPLORE</span>
         <h1>The Living Mind</h1>

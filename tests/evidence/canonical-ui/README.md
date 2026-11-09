@@ -6,7 +6,7 @@ These receipts use synthetic development/test data only. No real personal captur
 
 ## Reproduction
 
-Node 24.22.1, npm 11.9.0, PostgreSQL17/pgvector in the existing Docker Compose service. `npm ci`; copy `.env.example` to ignored `.env`; `npm run db:up`; `npm run db:migrate`; create disposable `monolith_test` database; `npx playwright install chromium`. Standard browser uses disabled processing on localhost5173; intelligence/canonical browser uses fixture mode on localhost5273. Never point the destructive unit tests at personal storage.
+Node 24.22.1, npm 11.9.0, PostgreSQL 17/pgvector in the existing Docker Compose service. `npm ci`; copy `.env.example` to ignored `.env`; `npm run db:up`; `npm run db:migrate`; create disposable `monolith_test` database; `npx playwright install chromium`. Standard browser uses disabled processing on localhost:5173; intelligence/canonical browser uses fixture mode on localhost:5273. Never point the destructive unit tests at personal storage.
 
 Run the final commands sequentially when measuring performance. Unit/retrieval/HTTP acceptance share `_test` and must not run concurrently; HTTP acceptance and restart checks restart the Docker database, so do not run them during browser checks.
 

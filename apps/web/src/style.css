@@ -1575,3 +1575,46 @@ footer {
     padding-inline: 12px;
   }
 }
+
+/* A focused draft exposes multiple original lines while keeping long captures bounded. */
+.home-composer {
+  align-items: flex-start;
+}
+.home-composer > svg {
+  margin-top: 7px;
+}
+.home-composer textarea {
+  overflow-y: auto;
+  margin-top: 7px;
+}
+.home-composer:focus-within textarea {
+  height: 6em;
+}
+.home-composer:focus-within {
+  border-radius: 24px;
+}
+@media (max-width: 650px) {
+  /* Home uses its central brand once; account and memory controls stay available. */
+  .app-header.home-header {
+    justify-content: flex-end;
+    min-height: 52px;
+    padding: 4px 22px;
+  }
+  .app-header.home-header .wordmark {
+    display: none;
+  }
+  .home .capture-actions {
+    width: 100%;
+    margin: 24px auto 12px;
+  }
+  .home .home-composer {
+    margin-top: 8px;
+  }
+  .home .home-recall {
+    width: min(420px, 100%);
+    margin-top: 18px;
+  }
+  .home .recent-section {
+    width: 100%;
+  }
+}

@@ -1,10 +1,10 @@
 import type { GraphNode, MemoryConnection } from "@monolith/contracts";
 export type Point3 = [number, number, number];
 export const clusterColors: Record<string, string> = {
-  fact: "#a9a1ed",
+  fact: "#71c9c1",
   preference: "#bf96cf",
-  person: "#71c9c1",
-  project: "#7a9ee3",
+  person: "#b79adf",
+  project: "#dfbb86",
   decision: "#d8ad71",
   goal: "#b6be86",
   commitment: "#b88cbd",

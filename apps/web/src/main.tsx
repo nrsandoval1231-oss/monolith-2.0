@@ -128,6 +128,16 @@ function Modal({
   );
 }
 function App() {
+  const [mobileHome, setMobileHome] = useState(
+    () => window.matchMedia("(max-width: 650px)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 650px)");
+    const update = () => setMobileHome(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const [focusIds, setFocusIds] = useState<string[]>([]);
   const lifecycleSender = useRef(crypto.randomUUID());
   const [initialQuestion, setInitialQuestion] = useState("");
@@ -574,10 +584,75 @@ function App() {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(value));
+  const captureModes = [
+    { label: "Speak", view: "speak", icon: "speak" },
+    { label: "Write", view: "write", icon: "write" },
+    { label: "Capture", view: "see", icon: "see" },
+    { label: "Add File", view: "file", icon: "archive" },
+  ] as const;
+  const homeComposer = (
+    <form
+      key="home-composer"
+      className="home-composer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <label className="sr-only" htmlFor="home-thought">
+        Capture a thought
+      </label>
+      <Icon name="write" />
+      <textarea
+        rows={1}
+        id="home-thought"
+        placeholder="Capture a thought, decision, or experience…"
+        value={draft.originalText}
+        readOnly={saving || draft.pending}
+        maxLength={10000}
+        onChange={(event) => updateDraft(editDraft(draft, event.target.value))}
+      />
+      <button
+        className="home-save"
+        aria-label="Save capture"
+        disabled={saving || !draft.originalText.trim()}
+      >
+        <Icon name="arrow" />
+      </button>
+    </form>
+  );
+  const captureActions = (
+    <div
+      key="capture-actions"
+      className="capture-actions"
+      aria-label="Capture a moment"
+    >
+      {(mobileHome
+        ? [captureModes[2], captureModes[0], captureModes[1], captureModes[3]]
+        : captureModes
+      ).map((action) => (
+        <button
+          key={action.label}
+          className={"capture-action capture-" + action.view}
+          aria-label={action.label}
+          onClick={() => {
+            setNotice("");
+            setView(action.view);
+          }}
+        >
+          <Icon name={action.icon} />
+          <span>{action.label}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div className="shell">
       <Atmosphere />
-      <header className="app-header" aria-hidden={!!view}>
+      <header
+        className={"app-header" + (page === "home" ? " home-header" : "")}
+        aria-hidden={!!view}
+      >
         <a
           className="wordmark"
           href="/"
@@ -645,36 +720,9 @@ function App() {
               </div>
             ) : (
               <>
-                <form
-                  className="home-composer"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void save();
-                  }}
-                >
-                  <label className="sr-only" htmlFor="home-thought">
-                    Capture a thought
-                  </label>
-                  <Icon name="write" />
-                  <textarea
-                    rows={1}
-                    id="home-thought"
-                    placeholder="Capture a thought, decision, or experience…"
-                    value={draft.originalText}
-                    readOnly={saving || draft.pending}
-                    maxLength={10000}
-                    onChange={(event) =>
-                      updateDraft(editDraft(draft, event.target.value))
-                    }
-                  />
-                  <button
-                    className="home-save"
-                    aria-label="Save capture"
-                    disabled={saving || !draft.originalText.trim()}
-                  >
-                    <Icon name="arrow" />
-                  </button>
-                </form>
+                {mobileHome
+                  ? [captureActions, homeComposer]
+                  : [homeComposer, captureActions]}
                 {!storageOk && view !== "write" && (
                   <p role="alert" className="error">
                     Browser draft storage is unavailable. Keep this page open
@@ -697,29 +745,6 @@ function App() {
                     Retry to confirm this submission before editing.
                   </p>
                 )}
-                <div className="capture-actions" aria-label="Capture a moment">
-                  {(
-                    [
-                      { label: "Speak", view: "speak", icon: "speak" },
-                      { label: "Write", view: "write", icon: "write" },
-                      { label: "Capture", view: "see", icon: "see" },
-                      { label: "Add File", view: "file", icon: "archive" },
-                    ] as const
-                  ).map((action) => (
-                    <button
-                      key={action.label}
-                      className={"capture-action capture-" + action.view}
-                      aria-label={action.label}
-                      onClick={() => {
-                        setNotice("");
-                        setView(action.view);
-                      }}
-                    >
-                      <Icon name={action.icon} />
-                      <span>{action.label}</span>
-                    </button>
-                  ))}
-                </div>
                 <form
                   className="question-field home-recall"
                   onSubmit={(event) => {

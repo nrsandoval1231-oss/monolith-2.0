@@ -746,3 +746,12 @@
     padding: 7px 16px;
   }
 }
+
+/* Shared decorative fabric stays beneath the real, source-backed constellation. */
+.explore-sky .atmosphere {
+  background: none;
+}
+.explore-sky .atmosphere svg {
+  min-height: 100%;
+  opacity: 0.4;
+}

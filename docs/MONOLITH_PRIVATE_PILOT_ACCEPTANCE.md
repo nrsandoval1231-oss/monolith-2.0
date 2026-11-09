@@ -40,3 +40,9 @@ Runtime repairs are retained at 1fd18cd4c15b2272718c527629defcd21f578885. Fresh 
 The branch has not been merged or deployed. The owner has been given the exact GitHub artwork intake location. The original packaging lacked approved binaries; the subsequent upload supplies all three page reference JPEGs, while standalone brand artwork and provider/device configuration remain unavailable; complete visual/private-pilot approval is not claimed. Exact final independent review and final SHA are recorded with PR #5.
 
 Independent Astra review accepted the exact integrated candidate b8279460d0a7dcb25a3fe8ee3ca67daa4084c6f0 for local engineering scope. It checked all 29 screenshot hashes, 102 automated and 58 browser receipts, empty cleanup failure arrays and explicit test limitations. This does not grant visual, real-provider, physical-device, production or deployment acceptance. The descendant evidence-only final head is confirmed separately in PR #5.
+
+## Merge continuation authorized by the owner
+
+The owner's subsequent instruction, “keep going until you can merge,” authorizes completing remaining engineering/visual repairs and merging PR #5 after required checks and independent review pass. This supersedes earlier merge-only prohibitions for this PR; it does not authorize deployment, production processing, infrastructure provisioning or a real-use pilot.
+
+The merge pass verifies the three outstanding review threads (acceptance cleanup/receipt integrity, reproduction addresses, focused multiline draft readability), fixes canonical mobile ordering and ribbon rendering, retains all prior functionality, and adds explicit bounded renderer fixture evidence. Local/fixture engineering proof remains distinct from live-provider quality, physical-device acceptance, final owner aesthetic sign-off and operational readiness. Those gates must remain documented after an engineering merge.

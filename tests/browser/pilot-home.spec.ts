@@ -248,3 +248,187 @@ for (const event of ["source_changed", "deletion"] as const) {
     await expect(page.getByTestId("original-text")).toHaveText(original);
   });
 }
+
+test("focused Home draft exposes multiple lines and keeps long originals on blur and reload", async ({
+  page,
+}) => {
+  await mock(page);
+  await page.goto("/");
+  const home = page.getByLabel("Capture a thought", { exact: true });
+  const text = Array.from(
+    { length: 12 },
+    (_, index) => `  Synthetic original line ${index + 1}  `,
+  ).join("\n");
+  await home.fill(text);
+  const expanded = await home.evaluate((element: HTMLTextAreaElement) => ({
+    lines:
+      element.clientHeight / parseFloat(getComputedStyle(element).lineHeight),
+    scrollable: element.scrollHeight > element.clientHeight,
+    overflow: getComputedStyle(element).overflowY,
+  }));
+  expect(expanded.lines).toBeGreaterThanOrEqual(3);
+  expect(expanded.lines).toBeLessThanOrEqual(5);
+  expect(expanded.scrollable).toBe(true);
+  expect(expanded.overflow).toBe("auto");
+  await home.press("ControlOrMeta+End");
+  await expect
+    .poll(() => home.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await page
+    .getByRole("heading", { name: "Recent Memories", exact: true })
+    .click();
+  await expect(home).toHaveValue(text);
+  const compact = await home.evaluate(
+    (element) =>
+      element.clientHeight / parseFloat(getComputedStyle(element).lineHeight),
+  );
+  expect(compact).toBeLessThan(2);
+  await page.reload();
+  await expect(home).toHaveValue(text);
+  await home.focus();
+  expect(
+    await home.evaluate(
+      (element) =>
+        element.clientHeight / parseFloat(getComputedStyle(element).lineHeight),
+    ),
+  ).toBeGreaterThanOrEqual(3);
+  await expect(home).toHaveValue(text);
+});
+
+test("Home visual hierarchy matches the desktop and mobile capture order", async ({
+  page,
+}, info) => {
+  await mock(page);
+  await page.goto("/");
+  const home = page.getByLabel("Capture a thought", { exact: true });
+  await expect(home).toBeVisible();
+  const positions = await page.evaluate(() => {
+    const box = (selector: string) => {
+      const rect = document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      };
+    };
+    return {
+      actions: box(".capture-actions"),
+      speak: box(".capture-speak"),
+      capture: box(".capture-see"),
+      write: box(".capture-write"),
+      draft: box(".home-composer"),
+      recall: box(".home-recall"),
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    };
+  });
+  if (info.project.name === "mobile") {
+    expect(positions.actions.bottom).toBeLessThanOrEqual(positions.draft.top);
+    expect(positions.speak.height).toBeGreaterThan(positions.capture.height);
+    expect(positions.speak.height).toBeGreaterThan(positions.write.height);
+  } else {
+    expect(positions.draft.bottom).toBeLessThanOrEqual(positions.actions.top);
+  }
+  expect(positions.draft.bottom).toBeLessThanOrEqual(positions.recall.top);
+  expect(positions.overflow).toBe(false);
+  await expect(page.locator(".hero-brand .brand-mark")).toBeVisible();
+  if (info.project.name === "mobile")
+    await expect(page.locator(".app-header .wordmark")).toBeHidden();
+  else await expect(page.locator(".app-header .wordmark")).toBeVisible();
+  for (const name of ["Capture", "Speak", "Write", "Add File"])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+});
+
+for (const draftState of ["focused", "compact recovered"] as const) {
+  test(`multiline Home ${draftState} save keeps its pointer target stable and submits exact text`, async ({
+    page,
+  }) => {
+    await mock(page);
+    let submitted: { originalText: string } | undefined;
+    await page.route("**/api/captures", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      submitted = route.request().postDataJSON();
+      await route.fulfill({ status: 201, json: { capture } });
+    });
+    await page.goto("/");
+    const text = "  Synthetic pointer save\nsecond original line\nlast line  ";
+    const home = page.getByLabel("Capture a thought", { exact: true });
+    await home.fill(text);
+    if (draftState === "compact recovered") {
+      await page.reload();
+      await expect(home).toHaveValue(text);
+    }
+    const save = page.getByRole("button", {
+      name: "Save capture",
+      exact: true,
+    });
+    const before = await save.boundingBox();
+    await page.mouse.move(
+      before!.x + before!.width / 2,
+      before!.y + before!.height / 2,
+    );
+    await page.mouse.down();
+    const during = await save.boundingBox();
+    expect(during).toEqual(before);
+    await page.mouse.up();
+    await expect.poll(() => submitted?.originalText).toBe(text);
+    await expect(page.getByRole("status")).toContainText("Thought saved");
+  });
+}
+
+test("Home keyboard order matches responsive capture order and resizing preserves its draft node", async ({
+  page,
+}, info) => {
+  await mock(page);
+  await page.goto("/");
+  const home = page.getByLabel("Capture a thought", { exact: true });
+  await expect(home).toBeVisible();
+  const saved = page.getByRole("button", {
+    name: "Saved thoughts",
+    exact: true,
+  });
+  await saved.focus();
+  if (info.project.name === "mobile") {
+    for (const name of ["Capture", "Speak", "Write", "Add File"]) {
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name, exact: true }),
+      ).toBeFocused();
+    }
+  }
+  await page.keyboard.press("Tab");
+  await expect(home).toBeFocused();
+  if (info.project.name !== "mobile") {
+    // An empty draft's Save button is disabled, so Tab continues to the actions.
+    for (const name of ["Speak", "Write", "Capture", "Add File"]) {
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name, exact: true }),
+      ).toBeFocused();
+    }
+  }
+  const text = "Synthetic resize\n  original spacing  ";
+  await home.fill(text);
+  await home.evaluate((element) =>
+    element.setAttribute("data-original-node", "preserved"),
+  );
+  await page.setViewportSize({
+    width: info.project.name === "mobile" ? 1000 : 390,
+    height: 900,
+  });
+  await expect(home).toHaveValue(text);
+  await expect(home).toHaveAttribute("data-original-node", "preserved");
+  await expect
+    .poll(() =>
+      page
+        .locator(".capture-actions")
+        .evaluate((actions) =>
+          Boolean(
+            actions.compareDocumentPosition(
+              document.querySelector(".home-composer")!,
+            ) & Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        ),
+    )
+    .toBe(info.project.name !== "mobile");
+});
