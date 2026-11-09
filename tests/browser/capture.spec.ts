@@ -243,3 +243,13 @@ test("recovers failed text when session storage alone is denied", async ({
     "Synthetic local recovery without tab storage.",
   );
 });
+
+test("a failed read does not claim a save could not be confirmed", async ({
+  page,
+}) => {
+  await page.route("**/api/session", (route) => route.abort("failed"));
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Could not reach the server. Please try again.",
+  );
+});

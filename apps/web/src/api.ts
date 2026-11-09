@@ -25,7 +25,9 @@ export async function api<T>(
         ? "Could not prepare your export. No file was created; please retry."
         : init?.method === "DELETE"
           ? "Could not confirm deletion. Please retry."
-          : "Could not confirm the save. Your text is still here; please retry.",
+          : !init?.method || init.method === "GET" || path === "/api/recall"
+            ? "Could not reach the server. Please try again."
+            : "Could not confirm the save. Your text is still here; please retry.",
       0,
     );
   }
