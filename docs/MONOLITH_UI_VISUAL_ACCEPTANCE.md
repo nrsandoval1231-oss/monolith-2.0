@@ -2,6 +2,12 @@
 
 Status: **partially verified; product visual approval remains open.** This acceptance record supplements, rather than replaces, [the canonical design authority](MONOLITH_UI_CANONICAL.md). The user explicitly requested retained desktop/mobile comparisons and brand-asset status; the canonical document records design rules, while this document records observed evidence and unresolved acceptance gates.
 
+## Original reference intake and subsequent repair
+
+The owner upload `fd29595a28697351837254a08365945712302ed4` closes the missing page-reference-binary gate. All three originals have been directly inspected and are registered with hashes in [design-reference/README.md](design-reference/README.md). It does not supply standalone production brand artwork.
+
+Runtime `4bf8aed6c0fb119945fef39d28198304a9513ead` makes bounded CSS repairs: a silver active navigation pill, brighter desktop capture rim, a question-led mobile Home heading, stronger central Speak rim, and more visible existing ribbons. The historical comparison and screenshots below describe the previous private-pilot runtime and remain retained as such; new screenshots and final disposition belong to [the reference-intake evidence](../tests/evidence/reference-intake/README.md). Changes do not imply exact visual approval. The central metallic M is still absent; mobile text capture remains ahead of voice; procedural ribbon geometry differs from the approved flowing silver fabric. No memories or relationships were added to imitate reference density.
+
 ## Authority and comparison limits
 
 The three individually approved conversation images govern Home (A), Remember (B), and the final organic Living Mind (C). The brand sheet confirms the metallic M and wordmark. The rejected six-screen composite has not been used. The owner subsequently supplied all three original approved reference JPEGs in commit `fd29595a28697351837254a08365945712302ed4`; each has been visually inspected and its dimensions/hash recorded in [the reference register](design-reference/README.md). Reference-image intake is complete. Standalone transparent brand artwork remains absent. Existing application screenshots are implementation evidence, never replacement references.
