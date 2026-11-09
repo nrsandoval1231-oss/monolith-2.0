@@ -15,7 +15,12 @@
     "originalPreserved": 42
   },
   "screenshotHashes": 33,
-  "independentReview": "Pending final committed candidate; report retained separately before merge",
+  "independentReview": {
+    "status": "Engineering merge recommended with current remote/expected-head checks; real-use gates remain open",
+    "reviewedCandidate": "9c2c6e9c506ecb927ce0c0f8627023092298eca0",
+    "report": "independent-review.md",
+    "finalReceiptOnlyConfirmation": "Recorded in PR #5 after committing this report/metrics update"
+  },
   "failedRunsRetained": [
     "verify-timeout-trial.txt",
     "browser-standard-trial.txt",
