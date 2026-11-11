@@ -1,5 +1,5 @@
 
- RUN  v3.2.7 C:/Users/nrsan/Nucleus/02_Projects/Monolith 2.0
+ RUN  v3.2.7 <REPO>
 
 stdout | tests/intelligence-grants.test.ts
 [diag:admin] START BEGIN

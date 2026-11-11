@@ -1,5 +1,24 @@
 # Bounded implementation sequence
 
+## Validate and merge — 2026-11-11
+
+Owner explicitly authorized validation and merge. Code candidate
+`2bbbb7ced989165bdb7e612617052512432fecd3` is one commit ahead of fetched
+`origin/main` at `21507f781b5676a7642184c28e38c56ad5f0d594`, with no base drift.
+Working branch: `deploy/monolith-private-staging-20261111`.
+
+- [x] Fresh typecheck, build, format and production audit (zero vulnerabilities).
+- [x] Fresh isolated browser suite: 72/72; Pages CSP: 1/1.
+- [x] Read-only live check: signed owner, exact CSP, deployed bundle hash, API
+  access, processing disabled and protected alternate hostnames; no memories read.
+- [x] Independent source/security/artifact audit; qualify retained RED evidence,
+  redact remaining local paths and distinguish checkout-byte/Git-blob hashes.
+- [x] Full database/API suite: 160/160 across 20 files, with explicit remote-DB
+  test/hook timeouts of 60 seconds; no application deadlines changed.
+- [x] Final independent review and fresh sanitized receipts retained. The owner
+  authorized merge; GitHub records the authoritative PR/merge result. No GitHub
+  Actions or new deployment is part of this integration.
+
 ## Private staging deployment — 2026-11-11
 
 Objective: inspect the repository, repair deployment blockers and deploy private
@@ -10,7 +29,8 @@ Baseline `21507f781b5676a7642184c28e38c56ad5f0d594`; branch
 - [x] Preserve the interrupted deployment receipts; use dedicated synthetic Neon
   databases without changing the unavailable Docker installation or other apps.
 - [x] Prevent duplicate StrictMode session initialization from resetting an open
-  composer. Retain a failing original/passing repaired browser regression.
+  composer. Retain the passing regression and reviewed source hashes; the dedicated
+  unguarded reproduction was local, not a committed RED test receipt.
 - [x] Repair temporary-role membership and pooled-connection identity in the
   PostgreSQL tests; check actual permission denials and preserve the concurrent
   processing assertion with bounded condition polling.

@@ -3,6 +3,6 @@
 > vitest run --testTimeout=60000 --hookTimeout=60000
 
 
- RUN  v3.2.7 C:/Users/nrsan/Nucleus/02_Projects/Monolith 2.0
+ RUN  v3.2.7 <REPO>
 
 Run stopped after approximately 10 minutes without completed-file results; one idle-in-transaction session observed. No test success claimed. Rerun with verbose reporter.

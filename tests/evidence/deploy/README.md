@@ -1,5 +1,19 @@
 # Private staging deployed: 2026-11-11
 
+## Merge validation: 2026-11-11
+
+Owner explicitly authorized validation and merge. Fresh full database/API testing
+passes **160/160 tests across 20 files**, using explicit 60-second remote-DB test
+and hook timeouts. Browser **72/72**, Pages CSP **1/1**, typecheck, build, format
+and production audit (zero vulnerabilities) pass. Read-only live checks confirm
+the signed owner, deployed JavaScript hash, exact CSP, protected alternate hosts
+and disabled processing, without reading or changing memory content.
+
+Application/test code is unchanged from the reviewed deployment commit. Follow-up
+changes redact local paths and clarify evidence/hash scope. Current receipts:
+[merge-validation.json](merge-validation.json), [full suite](merge-full-tests.txt),
+[live check](merge-live-readonly.json), and [merge review](merge-review.md).
+
 ## Resumed deployment: 2026-11-11
 
 Owner requested deployment and selected `monolith.sabrathena.com`; baseline commit was

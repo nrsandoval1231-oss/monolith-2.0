@@ -1,0 +1,38 @@
+Isolated source copy; synthetic database only. Command: npm run test:browser:csp; CI=1
+
+> monolith@0.1.0 test:browser:csp
+> playwright test --config=playwright.csp.config.ts
+
+[WebServer] (node:42116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:33788) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:51672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[WebServer] (node:25752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ [WARNING] No compatibility_date was specified. Using the default compatibility date: 2026-11-04.
+[WebServer] 
+[WebServer]   ❯❯ Add one to your Wrangler configuration file: compatibility_date = "2026-11-04", or
+[WebServer]   ❯❯ Pass it in your terminal: wrangler pages dev [<DIRECTORY>] --compatibility-date=2026-11-04
+[WebServer]   
+[WebServer]   See https://developers.cloudflare.com/workers/platform/compatibility-dates/ for more information.
+[WebServer] 
+[WebServer] 
+[WebServer] (node:38804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:33416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Explore render path: webgl-canvas
+  ok 1 [desktop] › tests\browser\csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it (13.9s)
+
+  1 passed (22.7s)
+EXIT_CODE=0

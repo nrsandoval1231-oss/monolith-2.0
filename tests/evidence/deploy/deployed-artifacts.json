@@ -80,5 +80,15 @@
     "apps/web/dist/brand/monolith-mark.svg": "a0a56d94bfc04233c0333c7b3ead1fedc24900e3955c4657ceea8749bc2cc170",
     "apps/web/dist/index.html": "0485ec60822f3a23fb827da38fef391dc51286eeadc29f8664a15fb848d988f4"
   },
-  "bootstrapSha256": "6c62a7564a9b4e92f330e1c411a0f91ff503612441a1511d05f168158924ea19"
+  "bootstrapSha256": "6c62a7564a9b4e92f330e1c411a0f91ff503612441a1511d05f168158924ea19",
+  "sourceHashScope": "Deployment checkout bytes; Git blob line endings may differ without changing policy text.",
+  "gitBlobSha256": {
+    "apps/web/src/main.tsx": "0add57af8bda32846e25aa1507c521d4286dfc232e8f1de677dcf08baa37bbf7",
+    "tests/browser/route-state.spec.ts": "3ab7964305585b34f8e5bdeacd8382af1950cd64f8cdd28206970d167f9a9747",
+    "tests/intelligence-grants.test.ts": "807d9891995ffcbd690aed8b2059ede7ee521c54525c87f92a6e4208b64949e6",
+    "tests/least-privilege.test.ts": "3a3d5791da29f77e11660af8e139fb7c995d88324685d4dbccc02bcd7c62de90",
+    "tests/processing.test.ts": "d88a4375757bf8ba6b467009d40655df89c6fc4a4f913be8937b224e39db67a5",
+    "package-lock.json": "d8804e0af728508a9e8bb106a2ab9fbaee2073a30a49afa3228e77e6e6c585c2",
+    "apps/web/public/_headers": "52fc196f4321b2448f56dafe688d4abd6fa71ec3f75d2601c03acf5bb47f296b"
+  }
 }

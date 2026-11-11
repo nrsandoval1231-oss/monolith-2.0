@@ -1,5 +1,5 @@
 
- RUN  v3.2.7 C:/Users/nrsan/Nucleus/02_Projects/Monolith 2.0
+ RUN  v3.2.7 <REPO>
 
  ✓ tests/least-privilege.test.ts > documented restricted runtime grants support the complete lifecycle without original updates 3570ms
  × tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants 6189ms

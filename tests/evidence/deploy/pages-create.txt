@@ -9,4 +9,4 @@ Delegating to the latest version of Cloudflare Pages, now part of Cloudflare Wor
 X [ERROR] The Cloudflare application detection logic has been run in the root of a workspace instead of targeting a specific project. Change your working directory to one of the applications in the workspace and try again.
 
 
-🪵  Logs were written to "C:\Users\nrsan\AppData\Roaming\xdg.config\.wrangler\logs\wrangler-2026-11-11_17-39-49_043.log"
+🪵  Logs were written to "<USERPROFILE>\AppData\Roaming\xdg.config\.wrangler\logs\wrangler-2026-11-11_17-39-49_043.log"

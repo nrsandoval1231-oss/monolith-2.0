@@ -3,7 +3,7 @@
 > vitest run tests/export.test.ts --testTimeout=60000 --hookTimeout=60000
 
 
- RUN  v3.2.7 C:/Users/nrsan/Nucleus/02_Projects/Monolith 2.0
+ RUN  v3.2.7 <REPO>
 
  ✓ tests/export.test.ts (7 tests) 51999ms
    ✓ export includes exact originals, all correction versions, metadata and no foreign records  4663ms
