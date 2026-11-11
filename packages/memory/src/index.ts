@@ -24,6 +24,7 @@ export { createModel } from "./model";
 export { fixtureModel, fixtureSources, fixtureVector } from "./fixtures";
 export {
   validateCandidates,
+  anchorCandidates,
   validateVectors,
   sourceHash,
   sourceText,
