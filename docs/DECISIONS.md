@@ -10,3 +10,6 @@
 Open choices are tracked in the PRD, not silently treated as settled.
 - D009: Durable memory work uses owner-scoped PostgreSQL jobs/leases, not a new queue service; defaults disable provider calls.
 - D010: The first recall answers are extractive and cited. Deterministic fixture measurements do not establish live-model quality; missing rationale is stated, not invented.
+- D011: The supporting documents in docs/ (data lifecycle, memory intelligence, retrieval evaluation, UI canon/implementation/acceptance, pilot readiness/acceptance, build plan) are operational or acceptance records subordinate to the PRD and this file; they may not redefine product scope. New specification documents require a decision entry here.
+- D012: Single-owner identity (one allowlisted Access subject) is an MVP constraint. Multi-user requires a new decision covering subject provisioning and cross-user tests before any second user. GET endpoints are not rate limited (writes and export are); accepted for the single-owner pilot behind Access.
+- D013: tests/evidence/ is retained as proof for acceptance claims. Screenshots are large (about 76 MB); do not add more binaries without need, and consider moving them out of git history only with explicit approval.
