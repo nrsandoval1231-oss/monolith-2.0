@@ -81,8 +81,8 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     async extract(_owner, source: ProcessingSource) {
       const data = await request("/chat/completions", {
         model: c.model,
-        temperature: 0,
-        max_tokens: 2048,
+        reasoning_effort: "low",
+        max_completion_tokens: 8192,
         response_format: { type: "json_object" },
         messages: [
           {
