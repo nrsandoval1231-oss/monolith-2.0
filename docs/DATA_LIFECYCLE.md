@@ -32,6 +32,8 @@ endpoints, then inserts a metadata-only audit event. If
 any step fails, all steps roll back. Originals and histories are absent from
 subsequent detail/search/pages/exports whose snapshot starts after deletion.
 An already-running export may reflect its earlier snapshot.
+Metadata-only audit events (action, timestamp, capture UUID) intentionally survive
+deletion; they hold no text, hash or interpretation.
 
 Repeating an owned deletion returns the same receipt. Unknown and foreign IDs
 both return 404. Concurrent deletes and old capture retries serialize by owner

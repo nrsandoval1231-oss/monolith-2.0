@@ -26,6 +26,15 @@ export function memoryRoutes(services: IntelligenceServices) {
         c.json(error("too_large", "This memory request is too large."), 413),
     }),
   );
+  // Same JSON-only contract as the capture routes; Origin checks remain the CSRF control.
+  app.use("*", async (c, next) => {
+    if (
+      c.req.method === "POST" &&
+      !c.req.header("Content-Type")?.startsWith("application/json")
+    )
+      return c.json(error("invalid_input", "Send a JSON request."), 400);
+    await next();
+  });
   app.get("/intelligence/status", async (c) => {
     // Queue numbers are advisory: never let them hide the configured mode.
     const queue = await services

@@ -180,6 +180,15 @@ test("new routes preserve owner isolation, request validation and origin admissi
       })
     ).status,
   ).toBe(403);
+  expect(
+    (
+      await app.request("/api/recall", {
+        method: "POST",
+        headers: { Origin: config.APP_ORIGIN },
+        body: JSON.stringify({ question }),
+      })
+    ).status,
+  ).toBe(400);
 });
 
 test("standard export retains embedding metadata without regenerable vector payloads", async () => {

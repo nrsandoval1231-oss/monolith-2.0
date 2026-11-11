@@ -1,6 +1,6 @@
 # Monolith 2.0 — Canonical Product Requirements
-Status: Approved direction for implementation planning; implementation not yet validated.
-Version: 0.1 | 2026-11-07
+Status: Approved direction. Private-pilot implementation exists with retained local evidence (see ARCHITECTURE.md and tests/evidence); production infrastructure, live model quality and the 100-capture pilot remain unverified.
+Version: 0.2 | 2026-11-11
 
 ## 1. Vision
 Monolith is a personal intelligence system that turns a person's thoughts, experiences, ideas, and decisions into a living, interconnected, user-controlled memory. Its purpose is to help people think with the context of their own lives, not to think on their behalf.
