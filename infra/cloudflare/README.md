@@ -91,3 +91,124 @@ provider's invoice. Do not confuse fixture retrieval metrics with live quality.
 Backup retention remains unset; restoration/deletion reconciliation and the
 8 MiB/100,000-record export boundary remain production gates. See
 MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
+
+---
+
+# Deployment runbook (private single-owner pilot)
+
+Ordered steps with a gate after each. **Nothing here has been executed**; every
+gate is unverified until you record its evidence under `tests/evidence/deploy/`
+(text output, no real memories, no screenshots of private content). Never deploy,
+merge or run a destructive command without explicit owner approval (AGENTS.md).
+Use a **staging** copy first: separate Postgres database, Worker names, Access
+application and hostname, loaded only with synthetic data.
+
+## 0. Preconditions (local, before any account change)
+
+1. `npm ci && npm run db:up && npm run db:migrate && npm run verify` on a machine
+   with Docker. Keep the output. The database-backed tests must actually run
+   (not skip); a run without Postgres proves nothing about isolation or deletion.
+2. `npm run test:retrieval`, `npm run test:browser`, `npm run test:browser:csp`,
+   `npm run format:check`, `npm audit --omit=dev`.
+   Gate: all pass; outputs saved.
+
+## 1. Database
+
+1. Create Postgres with pgvector, enforced TLS, encryption at rest and
+   point-in-time recovery, in a region near the Worker.
+2. Run migrations 001-007 as an **admin role**, with workers stopped
+   (`npm run db:migrate` with `DATABASE_URL` set for that run only).
+3. Create the **runtime role** with exactly the grants listed above (usage on the
+   public schema only; no CREATE; column-level UPDATE only where listed). Keep the
+   admin credential off the Workers.
+4. Set the backup retention period explicitly (DATA_LIFECYCLE.md: currently
+   UNSET) and write the chosen value in that document.
+   Gate: the restricted-role test passes against this database
+   (`TEST_DATABASE_URL` must end in `_test`; use a scratch database, never the
+   live one), and a manual attempt by the runtime role to UPDATE a capture's
+   `original_text` is refused.
+
+## 2. Identity
+
+1. Create one Cloudflare Access self-hosted application over the **whole**
+   hostname (including `/api/*`). Policy: only you, via passkey or one-time PIN,
+   short session.
+2. Record issuer (team URL), application audience and your immutable subject.
+   Gate: a request without a valid token is rejected; a token for another
+   subject returns 401 (the auth tests cover this locally; repeat on the live
+   origin).
+
+## 3. Hyperdrive
+
+Create two Hyperdrive configs (API, processor) pointing at the runtime role,
+**query caching disabled**. Bind each as `HYPERDRIVE` in the matching
+`wrangler.jsonc` using the real configuration ID (do not commit account IDs if
+they are private to you; keep local overrides uncommitted).
+Gate: write a capture then read it back immediately (read-after-write).
+
+## 4. Secrets and vars
+
+- Vars on the API Worker: `APP_ORIGIN` (exact HTTPS origin), `ACCESS_ISSUER`,
+  `ACCESS_AUDIENCE`, `ACCESS_SUBJECT`.
+- Secrets via `wrangler secret put` only (never files, URLs or the repo):
+  `MODEL_API_KEY` if and only if remote processing is being enabled.
+- Leave `MEMORY_MODE` unset for the first deploy: capture, keyword search,
+  correction, delete and export work with no provider calls.
+
+## 5. Deploy order
+
+1. API Worker: `npm run build -w @monolith/api` (dry-run bundle), then
+   `npx wrangler deploy` from `apps/api` after owner approval. Keep `workers_dev`
+   and preview URLs off (already set in `wrangler.jsonc`).
+2. Web: `npm run build -w @monolith/web`, then publish `apps/web/dist` to
+   Cloudflare Pages on the same hostname. `_headers` ships CSP, HSTS and no-store.
+3. Route the Worker at `/api/*` on that hostname.
+   Gate (live origin): `curl -I` shows the CSP, HSTS, `Cache-Control: no-store`;
+   the page loads with Cloudflare analytics/Rocket Loader/Zaraz off; the
+   alternative `*.pages.dev` and `workers.dev` hostnames are blocked or behind
+   the same Access policy.
+
+## 6. Live acceptance (staging first, then production with one test capture)
+
+1. Capture text; reload; confirm it persists. Resubmit the same draft; confirm no
+   duplicate.
+2. Correct the interpretation; confirm history and version conflict handling.
+3. Export; confirm the file is complete (`"complete":true`) and contains no
+   `owner_id`.
+4. Delete; confirm it disappears from list, search, graph and a **new** export,
+   and the receipt reports `backups: operator_retention`.
+5. Second identity (staging only): confirm it cannot read the first's data.
+6. Confirm logs contain no capture text, tokens or SQL.
+
+## 7. Enabling processing (separate, later change)
+
+Only after steps 1-6 pass. Choose a provider with a no-training/zero-retention
+agreement you have actually read. Set the model vars and budgets from
+`.env.example`, the processor Hyperdrive and `PROCESSOR_OWNER_ID`, apply the
+processor grants, then add a cron trigger at a conservative frequency.
+Gates: one synthetic capture processes end to end; the daily token/cost cap
+rejects the next call when set artificially low; a stuck job becomes visible in
+`/api/intelligence/status`. Measure real latency and cost on the 100-capture
+pilot before trusting quality (fixture numbers are not live quality).
+
+## 8. Backups and restore drill (do before real memories, then quarterly)
+
+1. Take a snapshot; restore it to a **scratch** database (never over live).
+2. Reapply every deletion made since the snapshot. The repo has no automated
+   deletion journal: keep a manual list of deleted capture IDs (tombstones in the
+   live database show them) and delete those rows in the scratch copy.
+3. Verify none of those captures, memories or embeddings exist; only then may a
+   restored database be exposed.
+   Gate: written result in `tests/evidence/deploy/restore-drill.txt`.
+
+## 9. Operations
+
+- Monitoring (content-free only): HTTP 5xx rate, `/api/intelligence/status` queue
+  `waiting`/`failed`, oldest waiting age, model spend vs cap. Alert on stuck jobs.
+- Releases: one change at a time; run migrations with workers stopped; deploy
+  matching API and worker versions together (see MEMORY_INTELLIGENCE.md).
+- Rollback: redeploy the previous Worker version with
+  `npx wrangler rollback`; migrations are forward-only, so take a snapshot before
+  each migration and do not roll back schema without the restore drill steps.
+- Rotate `MODEL_API_KEY` and database credentials on exposure or yearly.
+- Single owner: a second user needs a new decision (D012) before access.
