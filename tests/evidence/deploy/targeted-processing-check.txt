@@ -1,0 +1,39 @@
+
+ RUN  v3.2.7 C:/Users/nrsan/Nucleus/02_Projects/Monolith 2.0
+
+ ✓ tests/processing.test.ts > atomic enqueue, isolated claims, idempotent reprocess and retained generations 3628ms
+ ✓ tests/processing.test.ts > deletion while extracting cannot resurrect source 1666ms
+ ✓ tests/processing.test.ts > correction race invalidates old lease and enqueues latest revision 2706ms
+ ✓ tests/processing.test.ts > malformed provenance fails safely and expired leases retry with attempt bound 2544ms
+ ✓ tests/processing.test.ts > concurrent runners retain two global owner leases and never double-complete 3861ms
+ ✓ tests/processing.test.ts > new processor version wins over blocked older lease and corrections follow desired version 3036ms
+ ✓ tests/processing.test.ts > upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 5840ms
+ ✓ tests/processing.test.ts > superseded jobs terminate before model calls and stale failures do not retry 2405ms
+ ✓ tests/processing.test.ts > compatible predecessor configuration requires a bounded explicit version list 46ms
+ ✓ tests/processing.test.ts > expired publication lease is terminal without falsifying attempts 1399ms
+ ✓ tests/processing.test.ts > replaced lease cannot overwrite successful recovery state 2133ms
+ ✓ tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=false) 2780ms
+ ✓ tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=true) 3213ms
+ ✓ tests/processing.test.ts > final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls 1789ms
+ ✓ tests/processing.test.ts > below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts 2204ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer pending state 1424ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer running state 1492ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer completed state 2513ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer corrected state 3176ms
+ ✓ tests/processing.test.ts > lease recovery skips a locked source and observes concurrently committed newer work 1637ms
+ ✓ tests/processing.test.ts > a job for another processor version is not claimed and queue health reports it waiting 2408ms
+ ✓ tests/processing.test.ts > a correction after a version change is reported as waiting for the other version 2072ms
+ ✓ tests/processing.test.ts > an exhausted daily quota defers the job without burning attempts or failing the capture 5459ms
+ ✓ tests/processing.test.ts > other failures still terminate after three attempts and mark the capture failed 2785ms
+ ✓ tests/processing.test.ts > a running job with an expired lease counts as waiting, a live lease does not 584ms
+ ✓ tests/processing.test.ts > an old terminal quota failure counts as failed, not as deferred quota 553ms
+ ✓ tests/processing.test.ts > only the newest request per capture is reported as unclaimable 549ms
+ ✓ tests/processing.test.ts > a request larger than the daily budget fails with its own code and is never deferred 3010ms
+ ✓ tests/processing.test.ts > a genuinely exhausted daily budget is still deferred 1341ms
+
+ Test Files  1 passed (1)
+      Tests  29 passed (29)
+   Start at  11:12:23
+   Duration  69.22s (transform 90ms, setup 0ms, collect 151ms, tests 68.88s, environment 0ms, prepare 62ms)
+
+EXIT_CODE=0

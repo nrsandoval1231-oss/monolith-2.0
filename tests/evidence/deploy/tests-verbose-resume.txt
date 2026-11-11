@@ -1,0 +1,226 @@
+
+> monolith@0.1.0 test
+> vitest run --testTimeout=60000 --hookTimeout=60000 --reporter=verbose
+
+
+ RUN  v3.2.7 C:/Users/nrsan/Nucleus/02_Projects/Monolith 2.0
+
+ ✓ tests/retrieval-integration.test.ts > persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 12440ms
+ ✓ tests/retrieval-integration.test.ts > persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 16661ms
+ ✓ tests/retrieval-integration.test.ts > persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 14259ms
+ ✓ tests/retrieval-integration.test.ts > persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 12846ms
+ ✓ tests/retrieval-integration.test.ts > meets the documented deterministic fixture relevance and attribution gates 13996ms
+ ✓ tests/retrieval-integration.test.ts > degrades invalid query embeddings and serializes competing review versions 13386ms
+ ✓ tests/retrieval-integration.test.ts > retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 12430ms
+ ✓ tests/retrieval-integration.test.ts > never infers a conflict from empty or unsupported subject/property metadata 13206ms
+ ✓ tests/retrieval-integration.test.ts > uses bounded interpretation confidence when relevance signals are identical 14100ms
+ ✓ tests/retrieval-integration.test.ts > keeps content acceptance and temporal overrides independent throughout review history 16162ms
+ ✓ tests/retrieval-integration.test.ts > never presents clipped third-party speech as the owners own preference 1685ms
+ ✓ tests/retrieval-integration.test.ts > bounds recency even when the capture device clock is far in the future 1691ms
+ ✓ tests/retrieval-integration.test.ts > returns each displayed memory review version independently of the latest thirty reviews 15442ms
+ ✓ tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error 12388ms
+ ✓ tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response 12417ms
+ ✓ tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large 12415ms
+ ✓ tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices 12404ms
+ ✓ tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout 12427ms
+ ✓ tests/retrieval-integration.test.ts > preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom 12415ms
+ ✓ tests/retrieval-integration.test.ts > keeps intentional quota enforcement instead of silently bypassing it during degraded recall 12265ms
+ ✓ tests/retrieval-integration.test.ts > does not let rejected memories fill the candidate limit and hide valid evidence 726ms
+ ✓ tests/retrieval-integration.test.ts > does not let rejected related memories take detail slots from valid ones 13289ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing 16397ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin 17504ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a temporal-only decision at review version 1 15351ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > uses the latest decision after a second reprocess 17964ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > requires the carried review version for a follow-up review 15945ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > reports no review origin until the owner reviews directly 13023ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > leaves a claim with a different quote unreviewed 18576ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text 15644ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions 29169ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance 18517ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one 15463ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > serializes a review behind the capture lock used by publication 13310ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > never carries another owner's decisions 29909ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes 18566ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes 18597ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes 18656ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change 15569ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs 15539ms
+ ✓ tests/retrieval-integration.test.ts > owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace 15246ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with a different embedding model name 12326ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with different dimensions 12410ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > does not flag memories embedded with the current model and dimensions 12383ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > flags only when a selected memory lacks a matching embedding (mixed and missing rows) 12802ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag 12475ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails 12450ms
+ ✓ tests/retrieval-integration.test.ts > per-memory embedding model/dimension mismatch note > never puts memory ids or text in the note 12494ms
+ ✓ tests/capture.test.ts > preserves exact original and timestamps across a new database connection 544ms
+ ✓ tests/capture.test.ts > concurrent duplicate submissions persist exactly one capture and one audit event 1464ms
+ ✓ tests/capture.test.ts > rejects reuse of a key for different text or timestamp 798ms
+ ✓ tests/capture.test.ts > isolates detail, lists, search and idempotency keys by owner 668ms
+ ✓ tests/capture.test.ts > database rejects mutations to originals 354ms
+ ✓ tests/capture.test.ts > an audit write failure rolls back the capture and idempotency reservation 754ms
+ ✓ tests/capture.test.ts > derived data cannot cite a capture owned by another user 428ms
+ × tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants 60009ms
+   → Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ✓ tests/processing.test.ts > atomic enqueue, isolated claims, idempotent reprocess and retained generations 3503ms
+ ✓ tests/processing.test.ts > deletion while extracting cannot resurrect source 1655ms
+ ✓ tests/processing.test.ts > correction race invalidates old lease and enqueues latest revision 2633ms
+ ✓ tests/processing.test.ts > malformed provenance fails safely and expired leases retry with attempt bound 2614ms
+ × tests/processing.test.ts > concurrent runners retain two global owner leases and never double-complete 2278ms
+   → expected 1 to be 2 // Object.is equality
+ ✓ tests/processing.test.ts > new processor version wins over blocked older lease and corrections follow desired version 3487ms
+ ✓ tests/processing.test.ts > upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 6337ms
+ ✓ tests/processing.test.ts > superseded jobs terminate before model calls and stale failures do not retry 2474ms
+ ✓ tests/processing.test.ts > compatible predecessor configuration requires a bounded explicit version list 43ms
+ ✓ tests/processing.test.ts > expired publication lease is terminal without falsifying attempts 1420ms
+ ✓ tests/processing.test.ts > replaced lease cannot overwrite successful recovery state 2240ms
+ ✓ tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=false) 2924ms
+ ✓ tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=true) 3380ms
+ ✓ tests/processing.test.ts > final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls 1611ms
+ ✓ tests/processing.test.ts > below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts 2312ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer pending state 1437ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer running state 1566ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer completed state 2517ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer corrected state 3247ms
+ ✓ tests/processing.test.ts > lease recovery skips a locked source and observes concurrently committed newer work 1435ms
+ ✓ tests/processing.test.ts > a job for another processor version is not claimed and queue health reports it waiting 2402ms
+ ✓ tests/processing.test.ts > a correction after a version change is reported as waiting for the other version 2177ms
+ ✓ tests/processing.test.ts > an exhausted daily quota defers the job without burning attempts or failing the capture 5508ms
+ ✓ tests/processing.test.ts > other failures still terminate after three attempts and mark the capture failed 2795ms
+ ✓ tests/processing.test.ts > a running job with an expired lease counts as waiting, a live lease does not 594ms
+ ✓ tests/processing.test.ts > an old terminal quota failure counts as failed, not as deferred quota 559ms
+ ✓ tests/processing.test.ts > only the newest request per capture is reported as unclaimable 561ms
+ ✓ tests/processing.test.ts > a request larger than the daily budget fails with its own code and is never deferred 2972ms
+ ✓ tests/processing.test.ts > a genuinely exhausted daily budget is still deferred 1354ms
+ ✓ tests/evaluation-cleanup.test.ts > evaluation cleans its owner and partial captures if fixture setup fails 952ms
+ ✓ tests/lifecycle.test.ts > owner deletion cascades derivatives, retains content-free audit and forbids resurrection 1808ms
+ ✓ tests/lifecycle.test.ts > foreign and unknown deletion/history/correction disclose no existence 647ms
+ ✓ tests/lifecycle.test.ts > corrections append versioned history, retry safely, reject stale writes and preserve original 1311ms
+ ✓ tests/lifecycle.test.ts > simultaneous delete and capture replay never recreate deleted content 1280ms
+ ✓ tests/lifecycle.test.ts > concurrent correction and deletion leave no active versions 849ms
+ ✓ tests/lifecycle.test.ts > failed deletion rolls back source, tombstone, tasks and audit together 1488ms
+ ✓ tests/lifecycle.test.ts > history pagination preserves every correction version 8131ms
+ ✓ tests/worker.test.ts > worker with processing disabled logs once and exits non-zero (["--once"]) 213ms
+ ✓ tests/worker.test.ts > worker with processing disabled logs once and exits non-zero ([]) 177ms
+ ✓ tests/worker.test.ts > an idle worker reports jobs it cannot claim at most once a minute, content-free 882ms
+ ✓ tests/api.test.ts > creates, lists, retrieves and replays a capture through HTTP 657ms
+ ✓ tests/api.test.ts > validates input and rejects unknown fields, empty text, oversized bodies and key conflicts 516ms
+ ✓ tests/api.test.ts > rejects cross-origin and missing-origin writes; reads are private and uncached 42ms
+ ✓ tests/api.test.ts > reports persistence outage without exposing SQL, content or credentials 45ms
+ ✓ tests/api.test.ts > fails closed for invalid production configuration 43ms
+ ✓ tests/api.test.ts > validates signed Access identity, expiry, issuer, audience and allowed subject 60ms
+ ✓ tests/api.test.ts > paginates without losing captures created within the same millisecond 1333ms
+ ✓ tests/api.test.ts > HTTP owner scope denies another user detail and search 345ms
+ ✓ tests/api.test.ts > rate-limited writes are rejected before persistence 77ms
+ ✓ tests/intelligence-api.test.ts > real API pipeline provides citations, review history and complete derived export 6940ms
+ ✓ tests/intelligence-api.test.ts > deleted evidence cannot be retrieved, reprocessed or exported through new APIs 6659ms
+ ✓ tests/intelligence-api.test.ts > new routes preserve owner isolation, request validation and origin admission 4823ms
+ ✓ tests/intelligence-api.test.ts > standard export retains embedding metadata without regenerable vector payloads 7223ms
+ ✓ tests/intelligence-api.test.ts > recall API degrades provider failures but preserves owner budget HTTP 429 4444ms
+ ✓ tests/intelligence-api.test.ts > reviewing a memory replaced by reprocessing returns a review conflict 6409ms
+ ✓ tests/intelligence-api.test.ts > status reports owner-scoped content-free queue health 1770ms
+ ✓ tests/intelligence-api.test.ts > status keeps the configured mode when queue health cannot be read 48ms
+ × tests/least-privilege.test.ts > documented restricted runtime grants support the complete lifecycle without original updates 60081ms
+   → Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ✓ tests/review-order.test.ts > carrying a claim uses capture-lock commit order even when an earlier transaction starts first 14747ms
+ ✓ tests/review-order.test.ts > review order has no implicit default and legacy migration preserves contents and immutability 608ms
+ ✓ tests/graph.test.ts > graph returns only persisted edges and validated owner-scoped source evidence 3274ms
+ ✓ tests/graph.test.ts > reviews, source tampering, correction revisions and deletion remove graph evidence 3912ms
+ ✓ tests/graph.test.ts > disabled processing exposes bounded originals without invented nodes or edges 7465ms
+ ✓ tests/graph.test.ts > node projection and focused neighborhoods obey their explicit bounds 3653ms
+ ✓ tests/graph.test.ts > effective human rejection is filtered before the bounded projection 3002ms
+ ✓ tests/graph.test.ts > explicit evidence lists preserve disconnected sources and enforce owner and query bounds 3259ms
+ ✓ tests/processing-model.test.ts > disabled default and production fixture rejection 100ms
+ ✓ tests/processing-model.test.ts > persistent quotas isolate owners and reserve failures without personal payload 773ms
+ ✓ tests/processing-model.test.ts > missing provider usage fails with unknown actual cost retained 304ms
+ ✓ tests/processing-model.test.ts > embedding response indices must cover source positions exactly 78ms
+ ✓ tests/processing-model.test.ts > model endpoint rejects malformed or credential-bearing URLs without exposing input 76ms
+ ✓ tests/processing-model.test.ts > integer settings require nonempty plain decimal safe integers 75ms
+ ✓ tests/processing-model.test.ts > embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds 92ms
+ ✓ tests/correction-version.test.ts > a correction is queued under the API's current version so a v2 worker processes it and recall stays eligible 3072ms
+ ✓ tests/correction-version.test.ts > without a configured processing version the trigger keeps the old version, which a v2 worker cannot claim 1969ms
+ ✓ tests/correction-version.test.ts > an idempotent replay of a correction neither creates nor alters jobs 1950ms
+ ✓ tests/correction-version.test.ts > a capture that never had a job gets none from a correction 588ms
+ ✓ tests/correction-version.test.ts > a correction never touches another owner's jobs 3409ms
+ ✓ tests/correction-version.test.ts > the API wires its processing version into corrections 1787ms
+ ✓ tests/lifecycle-api.test.ts > complete authenticated lifecycle exposes version history and excludes deleted data 4385ms
+ ✓ tests/lifecycle-api.test.ts > foreign lifecycle requests are denied, export is isolated and writes require Origin 1870ms
+ ✓ tests/lifecycle-api.test.ts > corrections validate shape and bound bodies; stale updates get a recoverable conflict 664ms
+ ✓ tests/lifecycle-api.test.ts > submission reconciliation reveals only owner-scoped deleted status 736ms
+ ✓ tests/lifecycle-api.test.ts > all lifecycle routes require verified authentication 42ms
+ ✓ tests/lifecycle-api.test.ts > deleted captures are absent from old pagination cursors and export 9995ms
+ ✓ tests/export.test.ts > export includes exact originals, all correction versions, metadata and no foreign records 4576ms
+ ✓ tests/export.test.ts > cursor batches export every record and enforce budgets before returning any document 28984ms
+ ✓ tests/export.test.ts > one repeatable-read snapshot excludes writes committed during export 3705ms
+ ✓ tests/export.test.ts > maps database timeout 57014 to an export limit and leaves other failures unchanged 2518ms
+ ✓ tests/export.test.ts > maps database timeout 25P03 to an export limit and leaves other failures unchanged 2970ms
+ ✓ tests/export.test.ts > destroys the client when rollback fails after a timeout, and reuses it otherwise 2748ms
+ ✓ tests/export.test.ts > a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit 4559ms
+ ✓ tests/processing-validation.test.ts > rejects out-of-source Unicode evidence and unsupported vectors 2ms
+ ✓ tests/processing-validation.test.ts > exact Unicode quote controls normalized text and prevents unsupported model prose 1ms
+ ✓ tests/processing-validation.test.ts > surrounding reported speech and AI directives cannot be hidden by clipped spans 1ms
+ ✓ tests/graph-layout.test.ts > bounded graph projection layout > keeps identity stable through additions and filters 1ms
+ ✓ tests/graph-layout.test.ts > bounded graph projection layout > only draws persisted visible non-rejected relationships 0ms
+ ✓ tests/graph-layout.test.ts > bounds progressive expansion and retains background without inventing edges 1ms
+ ✓ tests/graph-layout.test.ts > retains distinct recalled identities within the API handoff limit 0ms
+ ✓ tests/graph-layout.test.ts > matches only actual source captures and memories in the projection 0ms
+ ✓ tests/acceptance-run.test.ts > failed journey retains the original failure, attempts every cleanup and preserves the previous receipt 1ms
+ ✓ tests/acceptance-run.test.ts > cleanup failure prevents a passing receipt even after a successful journey 1ms
+ ✓ tests/acceptance-run.test.ts > publishes once after all cleanup succeeds and propagates publication failure 0ms
+ ✓ tests/retrieval.test.ts > recall input boundary > rejects empty and oversized queries before provider or database work 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/intelligence-grants.test.ts:14:1
+     12| beforeAll(() => migrate(admin));
+     13| afterAll(() => admin.end());
+     14| test("restricted runtime role processes, corrects, reviews, exports an…
+       | ^
+     15|   const role = "intelligence_test_" + crypto.randomUUID().replaceAll("…
+     16|   const owner = "restricted-" + crypto.randomUUID();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/least-privilege.test.ts > documented restricted runtime grants support the complete lifecycle without original updates
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/least-privilege.test.ts:14:1
+     12| });
+     13| afterAll(() => admin.end());
+     14| test("documented restricted runtime grants support the complete lifecy…
+       | ^
+     15|   const role = "lifecycle_test_" + crypto.randomUUID().replaceAll("-",…
+     16|   const restricted = new Pool({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/processing.test.ts > concurrent runners retain two global owner leases and never double-complete
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ tests/processing.test.ts:160:5
+    158|       { timeout: 30000, interval: 100 },
+    159|     )
+    160|     .toBe(2);
+       |     ^
+    161|   release();
+    162|   await Promise.all(pending);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 17 passed (20)
+      Tests  3 failed | 157 passed (160)
+   Start at  10:51:45
+   Duration  1074.23s (transform 322ms, setup 0ms, collect 1.67s, tests 1068.53s, environment 2ms, prepare 1.24s)
+

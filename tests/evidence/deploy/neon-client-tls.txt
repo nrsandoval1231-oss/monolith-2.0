@@ -1,0 +1,1 @@
+{"clientTls":{"encrypted":true,"authorized":true,"protocol":"TLSv1.3"},"database":"monolith_preflight_test"}

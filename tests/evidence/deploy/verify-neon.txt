@@ -1,0 +1,278 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 <REPO>
+
+ Γ¥» tests/retrieval-integration.test.ts (48 tests | 45 failed) 245240ms
+   ├ù persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale 5121ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans 5728ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes 5169ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline 5543ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù meets the documented deterministic fixture relevance and attribution gates 5256ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù degrades invalid query embeddings and serializes competing review versions 5199ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches 5178ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù never infers a conflict from empty or unsupported subject/property metadata 5504ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù uses bounded interpretation confidence when relevance signals are identical 5104ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù keeps content acceptance and temporal overrides independent throughout review history 5511ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô never presents clipped third-party speech as the owners own preference  1790ms
+   Γ£ô bounds recency even when the capture device clock is far in the future  1764ms
+   ├ù returns each displayed memory review version independently of the latest thirty reviews 5088ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error 5556ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response 5109ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large 5550ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices 5097ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout 5521ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom 5096ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù keeps intentional quota enforcement instead of silently bypassing it during degraded recall 5508ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô does not let rejected memories fill the candidate limit and hide valid evidence  805ms
+   ├ù does not let rejected related memories take detail slots from valid ones 5099ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing 5549ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin 5094ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a temporal-only decision at review version 1 5534ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > uses the latest decision after a second reprocess 5115ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > requires the carried review version for a follow-up review 5517ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > reports no review origin until the owner reviews directly 5161ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > leaves a claim with a different quote unreviewed 5517ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text 5181ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions 5510ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance 5181ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one 5098ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > serializes a review behind the capture lock used by publication 5194ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > never carries another owner's decisions 5562ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes 5160ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes 5534ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes 5157ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change 5544ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs 5209ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace 5536ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with a different embedding model name 5173ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with different dimensions 5508ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > does not flag memories embedded with the current model and dimensions 5199ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > flags only when a selected memory lacks a matching embedding (mixed and missing rows) 5106ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag 5183ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails 5499ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù per-memory embedding model/dimension mismatch note > never puts memory ids or text in the note 5190ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ Γ£ô tests/capture.test.ts (7 tests) 5983ms
+   Γ£ô preserves exact original and timestamps across a new database connection  592ms
+   Γ£ô concurrent duplicate submissions persist exactly one capture and one audit event  1437ms
+   Γ£ô rejects reuse of a key for different text or timestamp  849ms
+   Γ£ô isolates detail, lists, search and idempotency keys by owner  738ms
+   Γ£ô database rejects mutations to originals  438ms
+   Γ£ô an audit write failure rolls back the capture and idempotency reservation  762ms
+   Γ£ô derived data cannot cite a capture owned by another user  490ms
+ Γ¥» tests/intelligence-grants.test.ts (1 test | 1 failed) 5608ms
+   ├ù restricted runtime role processes, corrects, reviews, exports and deletes without original write grants 5014ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ Γ¥» tests/processing.test.ts (29 tests | 2 failed) 70656ms
+   Γ£ô atomic enqueue, isolated claims, idempotent reprocess and retained generations  3743ms
+   Γ£ô deletion while extracting cannot resurrect source  1779ms
+   Γ£ô correction race invalidates old lease and enqueues latest revision  2873ms
+   Γ£ô malformed provenance fails safely and expired leases retry with attempt bound  2664ms
+   Γ£ô concurrent runners retain two global owner leases and never double-complete  4038ms
+   Γ£ô new processor version wins over blocked older lease and corrections follow desired version  3265ms
+   ├ù upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 5104ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô superseded jobs terminate before model calls and stale failures do not retry  2879ms
+   Γ£ô compatible predecessor configuration requires a bounded explicit version list 85ms
+   Γ£ô expired publication lease is terminal without falsifying attempts  1455ms
+   Γ£ô replaced lease cannot overwrite successful recovery state  2196ms
+   Γ£ô late obsolete claim preserves newer ready capture (correction=false)  2845ms
+   Γ£ô late obsolete claim preserves newer ready capture (correction=true)  3272ms
+   Γ£ô final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls  1575ms
+   Γ£ô below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts  2260ms
+   Γ£ô obsolete expired final attempt preserves newer pending state  1482ms
+   Γ£ô obsolete expired final attempt preserves newer running state  1542ms
+   Γ£ô obsolete expired final attempt preserves newer completed state  2563ms
+   Γ£ô obsolete expired final attempt preserves newer corrected state  3244ms
+   Γ£ô lease recovery skips a locked source and observes concurrently committed newer work  1701ms
+   Γ£ô a job for another processor version is not claimed and queue health reports it waiting  2437ms
+   Γ£ô a correction after a version change is reported as waiting for the other version  2129ms
+   ├ù an exhausted daily quota defers the job without burning attempts or failing the capture 5080ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô other failures still terminate after three attempts and mark the capture failed  3264ms
+   Γ£ô a running job with an expired lease counts as waiting, a live lease does not  672ms
+   Γ£ô an old terminal quota failure counts as failed, not as deferred quota  626ms
+   Γ£ô only the newest request per capture is reported as unclaimable  640ms
+   Γ£ô a request larger than the daily budget fails with its own code and is never deferred  3129ms
+   Γ£ô a genuinely exhausted daily budget is still deferred  1469ms
+ Γ¥» tests/export.test.ts (7 tests | 2 failed) 27218ms
+   Γ£ô export includes exact originals, all correction versions, metadata and no foreign records  4700ms
+   ├ù cursor batches export every record and enforce budgets before returning any document 5088ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù one repeatable-read snapshot excludes writes committed during export 2711ms
+     ΓåÆ expected [ 'Synthetic 23', ΓÇª(3) ] to deeply equal [ 'Before snapshot' ]
+   Γ£ô maps database timeout 57014 to an export limit and leaves other failures unchanged  2925ms
+   Γ£ô maps database timeout 25P03 to an export limit and leaves other failures unchanged  3318ms
+   Γ£ô destroys the client when rollback fails after a timeout, and reuses it otherwise  2869ms
+   Γ£ô a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  4763ms
+ Γ£ô tests/evaluation-cleanup.test.ts (1 test) 1028ms
+   Γ£ô evaluation cleans its owner and partial captures if fixture setup fails  1028ms
+ Γ¥» tests/lifecycle.test.ts (7 tests | 1 failed) 13927ms
+   Γ£ô owner deletion cascades derivatives, retains content-free audit and forbids resurrection  1993ms
+   Γ£ô foreign and unknown deletion/history/correction disclose no existence  734ms
+   Γ£ô corrections append versioned history, retry safely, reject stale writes and preserve original  1433ms
+   Γ£ô simultaneous delete and capture replay never recreate deleted content  1373ms
+   Γ£ô concurrent correction and deletion leave no active versions  926ms
+   Γ£ô failed deletion rolls back source, tombstone, tasks and audit together  1566ms
+   ├ù history pagination preserves every correction version 5093ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ Γ£ô tests/worker.test.ts (3 tests) 2383ms
+   Γ£ô worker with processing disabled logs once and exits non-zero (["--once"])  610ms
+   Γ£ô an idle worker reports jobs it cannot claim at most once a minute, content-free  960ms
+ Γ£ô tests/api.test.ts (9 tests) 4225ms
+   Γ£ô creates, lists, retrieves and replays a capture through HTTP  698ms
+   Γ£ô validates input and rejects unknown fields, empty text, oversized bodies and key conflicts  572ms
+   Γ£ô paginates without losing captures created within the same millisecond  1466ms
+   Γ£ô HTTP owner scope denies another user detail and search  410ms
+ Γ¥» tests/intelligence-api.test.ts (8 tests | 5 failed) 33992ms
+   ├ù real API pipeline provides citations, review history and complete derived export 5101ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù deleted evidence cannot be retrieved, reprocessed or exported through new APIs 5324ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù new routes preserve owner isolation, request validation and origin admission 5126ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ├ù standard export retains embedding metadata without regenerable vector payloads 5084ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô recall API degrades provider failures but preserves owner budget HTTP 429  5783ms
+   ├ù reviewing a memory replaced by reprocessing returns a review conflict 5095ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô status reports owner-scoped content-free queue health  1773ms
+   Γ£ô status keeps the configured mode when queue health cannot be read 79ms
+ Γ¥» tests/least-privilege.test.ts (1 test | 1 failed) 5715ms
+   ├ù documented restricted runtime grants support the complete lifecycle without original updates 5091ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ Γ¥» tests/review-order.test.ts (2 tests | 1 failed) 7103ms
+   ├ù carrying a claim uses capture-lock commit order even when an earlier transaction starts first 5092ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô review order has no implicit default and legacy migration preserves contents and immutability  1381ms
+ Γ¥» tests/graph.test.ts (6 tests | 1 failed) 24373ms
+   Γ£ô graph returns only persisted edges and validated owner-scoped source evidence  3411ms
+   Γ£ô reviews, source tampering, correction revisions and deletion remove graph evidence  4103ms
+   ├ù disabled processing exposes bounded originals without invented nodes or edges 5103ms
+     ΓåÆ Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   Γ£ô node projection and focused neighborhoods obey their explicit bounds  4329ms
+   Γ£ô effective human rejection is filtered before the bounded projection  3288ms
+   Γ£ô explicit evidence lists preserve disconnected sources and enforce owner and query bounds  3544ms
+ Γ£ô tests/processing-model.test.ts (7 tests) 2399ms
+   Γ£ô persistent quotas isolate owners and reserve failures without personal payload  834ms
+   Γ£ô missing provider usage fails with unknown actual cost retained  366ms
+ Γ£ô tests/correction-version.test.ts (6 tests) 14933ms
+   Γ£ô a correction is queued under the API's current version so a v2 worker processes it and recall stays eligible  3406ms
+   Γ£ô without a configured processing version the trigger keeps the old version, which a v2 worker cannot claim  2196ms
+   Γ£ô an idempotent replay of a correction neither creates nor alters jobs  2179ms
+   Γ£ô a capture that never had a job gets none from a correction  701ms
+   Γ£ô a correction never touches another owner's jobs  3801ms
+   Γ£ô the API wires its processing version into corrections  2024ms

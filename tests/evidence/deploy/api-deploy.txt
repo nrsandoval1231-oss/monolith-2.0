@@ -1,0 +1,19 @@
+
+ ⛅️ wrangler 4.158.0 (update available 4.160.1)
+───────────────────────────────────────────────
+Total Upload: 1157.77 KiB / gzip: 208.59 KiB
+Worker Startup Time: 27 ms
+Your Worker has access to the following bindings:
+Binding                                                               Resource                  
+env.HYPERDRIVE (d80c4a9125414ca1ada73d46e9c2c1d4)                     Hyperdrive Config         
+env.CAPTURE_LIMITER (30 requests/60s)                                 Rate Limit                
+env.APP_ORIGIN ("https://monolith.sabrathena.com")                    Environment Variable      
+env.ACCESS_ISSUER ("https://rapid-mud-ff47.cloudflareacce...")        Environment Variable      
+env.ACCESS_AUDIENCE ("1eecf81fd8ad3d218ca5a4b4ef59941b0e44a...")      Environment Variable      
+env.ACCESS_SUBJECT ("[OWNER_SUBJECT]")           Environment Variable      
+env.MEMORY_MODE ("disabled")                                          Environment Variable      
+
+Uploaded monolith-staging-api (1.87 sec)
+Deployed monolith-staging-api triggers (1.89 sec)
+  monolith.sabrathena.com/api/* (zone name: sabrathena.com)
+Current Version ID: 6d02131b-01b5-4bb9-8457-e99bb409f400

@@ -174,6 +174,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionError, setSessionError] = useState("");
   const [loadingSession, setLoadingSession] = useState(true);
+  const initialSignInStarted = useRef(false);
   const [draft, setDraft] = useState<Draft>(newDraft);
   const [storageOk, setStorageOk] = useState(true);
   const [view, setView] = useState<
@@ -263,6 +264,8 @@ function App() {
     }
   }
   useEffect(() => {
+    if (initialSignInStarted.current) return;
+    initialSignInStarted.current = true;
     void signIn();
   }, []);
   useEffect(() => {

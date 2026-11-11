@@ -6,6 +6,19 @@ import { CaptureRepository } from "@monolith/db";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
 import { ExportRepository } from "../packages/db/src/export";
 const admin = testPool();
+function restrictedPool(role: string) {
+  const url = new URL(testDatabaseUrl);
+  const options = url.searchParams.get("options")?.trim();
+  url.searchParams.set(
+    "options",
+    [options, `-c role=${role}`].filter(Boolean).join(" "),
+  );
+  return new Pool({
+    connectionString: url.toString(),
+    max: 1,
+    idleTimeoutMillis: 0,
+  });
+}
 beforeAll(() => migrate(admin));
 beforeEach(async () => {
   await admin.query("TRUNCATE users CASCADE");
@@ -13,13 +26,12 @@ beforeEach(async () => {
 afterAll(() => admin.end());
 test("documented restricted runtime grants support the complete lifecycle without original updates", async () => {
   const role = "lifecycle_test_" + crypto.randomUUID().replaceAll("-", "");
-  const restricted = new Pool({
-    connectionString: testDatabaseUrl,
-    max: 1,
-    idleTimeoutMillis: 0,
-  });
+  const restricted = restrictedPool(role);
   await admin.query(`CREATE ROLE ${role} NOLOGIN`);
   try {
+    await admin.query(
+      `GRANT ${role} TO CURRENT_USER WITH SET TRUE, INHERIT FALSE`,
+    );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
       `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role}`,
@@ -29,9 +41,17 @@ test("documented restricted runtime grants support the complete lifecycle withou
     );
     await admin.query(`GRANT DELETE ON captures TO ${role}`);
     await admin.query(`GRANT UPDATE(state) ON captures TO ${role}`);
-    const client = await restricted.connect();
-    await client.query(`SET ROLE ${role}`);
-    client.release();
+    expect(
+      (
+        await admin.query(
+          "SELECT has_column_privilege($1,'captures','original_text','UPDATE') AS original_update, has_column_privilege($1,'corrections','text','UPDATE') AS correction_update",
+          [role],
+        )
+      ).rows[0],
+    ).toEqual({ original_update: false, correction_update: false });
+    expect(
+      (await restricted.query("SELECT current_user AS role")).rows[0].role,
+    ).toBe(role);
     const captures = new CaptureRepository(restricted),
       lifecycle = new LifecycleRepository(restricted),
       exporter = new ExportRepository(restricted);
@@ -53,14 +73,21 @@ test("documented restricted runtime grants support the complete lifecycle withou
         "UPDATE captures SET original_text='rewrite' WHERE id=$1",
         [capture.id],
       ),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "42501" });
+    expect(
+      (await restricted.query("SELECT current_user AS role")).rows[0].role,
+    ).toBe(role);
     expect(
       (await lifecycle.delete("least-privilege-owner", capture.id))
         ?.activeDataDeleted,
     ).toBe(true);
   } finally {
     await restricted.end();
+    await admin.query(
+      `GRANT ${role} TO CURRENT_USER WITH SET TRUE, INHERIT TRUE`,
+    );
     await admin.query(`DROP OWNED BY ${role}`);
+    await admin.query(`REVOKE ${role} FROM CURRENT_USER`);
     await admin.query(`DROP ROLE ${role}`);
   }
 });

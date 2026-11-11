@@ -1,0 +1,6 @@
+
+ ⛅️ wrangler 4.158.0 (update available 4.160.1)
+───────────────────────────────────────────────
+✨ Successfully created the 'monolith-private-staging' project. It will be available at https://monolith-private-staging.pages.dev/ once you create your first deployment.
+To deploy a folder of assets, run 'wrangler pages deploy [directory]'.
+Notice to agents: this project was created directly on Cloudflare Pages because --force was set, bypassing delegation to Cloudflare Workers. This is the only time you need --force: this project now exists, so subsequent commands will run directly against Cloudflare Pages and will not be delegated to Cloudflare Workers. Do not pass --force on future commands.
