@@ -1,0 +1,21 @@
+
+> monolith@0.1.0 test
+> vitest run tests/export.test.ts --testTimeout=60000 --hookTimeout=60000
+
+
+ RUN  v3.2.7 <REPO>
+
+ ✓ tests/export.test.ts (7 tests) 51999ms
+   ✓ export includes exact originals, all correction versions, metadata and no foreign records  4663ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  29173ms
+   ✓ one repeatable-read snapshot excludes writes committed during export  3803ms
+   ✓ maps database timeout 57014 to an export limit and leaves other failures unchanged  2608ms
+   ✓ maps database timeout 25P03 to an export limit and leaves other failures unchanged  3009ms
+   ✓ destroys the client when rollback fails after a timeout, and reuses it otherwise  2540ms
+   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  4471ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  10:37:58
+   Duration  52.30s (transform 56ms, setup 0ms, collect 98ms, tests 52.00s, environment 0ms, prepare 71ms)
+

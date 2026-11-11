@@ -135,11 +135,9 @@ test("concurrent runners retain two global owner leases and never double-complet
   await create();
   let release!: () => void;
   const gate = new Promise<void>((r) => (release = r));
-  let started = 0;
   const slow = {
     ...model,
     async extract(owner: string, source: Parameters<typeof model.extract>[1]) {
-      started++;
       await gate;
       return model.extract(owner, source);
     },
@@ -149,17 +147,22 @@ test("concurrent runners retain two global owner leases and never double-complet
     () => new ProcessingRepository(pool, slow),
   );
   const pending = repos.map((r) => r.runBatch("alice", 1));
-  for (let i = 0; i < 50 && started < 2; i++)
-    await new Promise((r) => setTimeout(r, 10));
-  expect(
-    (
-      await pool.query(
-        "SELECT count(*)::int n FROM processing_jobs WHERE owner_id='alice' AND status='running'",
+  try {
+    await expect
+      .poll(
+        async () =>
+          (
+            await pool.query(
+              "SELECT count(*)::int n FROM processing_jobs WHERE owner_id='alice' AND status='running'",
+            )
+          ).rows[0].n,
+        { timeout: 30000, interval: 100 },
       )
-    ).rows[0].n,
-  ).toBe(2);
-  release();
-  await Promise.all(pending);
+      .toBe(2);
+  } finally {
+    release();
+    await Promise.all(pending);
+  }
   await jobs.runBatch("alice");
   expect((await pool.query("SELECT * FROM memories")).rowCount).toBe(3);
 });

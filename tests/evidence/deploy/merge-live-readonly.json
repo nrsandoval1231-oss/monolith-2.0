@@ -1,0 +1,30 @@
+{
+  "result": "pass",
+  "target": "https://monolith.sabrathena.com",
+  "readOnly": true,
+  "checkedAt": "2026-11-11T20:03:07.231Z",
+  "checks": {
+    "signed_owner_subject": true,
+    "session_lifetime_at_most_30m": true,
+    "owner_html": true,
+    "html_no_store": true,
+    "html_hsts": true,
+    "exact_csp": true,
+    "script_reference_present": true,
+    "script_access": true,
+    "live_script_matches_validated_bundle": true,
+    "owner_api": true,
+    "api_no_store": true,
+    "api_subject": true,
+    "status_access": true,
+    "processing_disabled": true,
+    "unauth_host_0_root": true,
+    "unauth_host_0_api": true,
+    "unauth_host_1_root": true,
+    "unauth_host_1_api": true,
+    "unauth_host_2_root": true,
+    "unauth_host_2_api": true,
+    "workers_dev_404": true,
+    "receipt_omits_token": true
+  }
+}

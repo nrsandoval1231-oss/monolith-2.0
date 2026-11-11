@@ -1,0 +1,1 @@
+Staging bootstrap failed during database identity and migrations; cleanup or recovery may be required.

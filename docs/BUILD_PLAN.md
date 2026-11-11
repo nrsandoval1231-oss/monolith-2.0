@@ -1,5 +1,60 @@
 # Bounded implementation sequence
 
+## Validate and merge — 2026-11-11
+
+Owner explicitly authorized validation and merge. Code candidate
+`2bbbb7ced989165bdb7e612617052512432fecd3` is one commit ahead of fetched
+`origin/main` at `21507f781b5676a7642184c28e38c56ad5f0d594`, with no base drift.
+Working branch: `deploy/monolith-private-staging-20261111`.
+
+- [x] Fresh typecheck, build, format and production audit (zero vulnerabilities).
+- [x] Fresh isolated browser suite: 72/72; Pages CSP: 1/1.
+- [x] Read-only live check: signed owner, exact CSP, deployed bundle hash, API
+  access, processing disabled and protected alternate hostnames; no memories read.
+- [x] Independent source/security/artifact audit; qualify retained RED evidence,
+  redact remaining local paths and distinguish checkout-byte/Git-blob hashes.
+- [x] Full database/API suite: 160/160 across 20 files, with explicit remote-DB
+  test/hook timeouts of 60 seconds; no application deadlines changed.
+- [x] Final independent review and fresh sanitized receipts retained. The owner
+  authorized merge; GitHub records the authoritative PR/merge result. No GitHub
+  Actions or new deployment is part of this integration.
+
+## Private staging deployment — 2026-11-11
+
+Objective: inspect the repository, repair deployment blockers and deploy private
+single-owner staging at the owner's selected `monolith.sabrathena.com` hostname.
+Baseline `21507f781b5676a7642184c28e38c56ad5f0d594`; branch
+`deploy/monolith-private-staging-20261111`.
+
+- [x] Preserve the interrupted deployment receipts; use dedicated synthetic Neon
+  databases without changing the unavailable Docker installation or other apps.
+- [x] Prevent duplicate StrictMode session initialization from resetting an open
+  composer. Retain the passing regression and reviewed source hashes; the dedicated
+  unguarded reproduction was local, not a committed RED test receipt.
+- [x] Repair temporary-role membership and pooled-connection identity in the
+  PostgreSQL tests; check actual permission denials and preserve the concurrent
+  processing assertion with bounded condition polling.
+- [x] Verify typecheck/build/format, zero production audit vulnerabilities,
+  retrieval fixtures, 72 browser cases, one Pages CSP case and 31 focused runtime
+  cases. The earlier full run was 157 passed/3 failed; those three failures were
+  repaired and covered by the focused final run, not relabeled a full-suite pass.
+- [x] Independently review security, source preservation and lifecycle; create
+  owner-only Access over the custom/default/wildcard Pages hosts, restricted
+  runtime LOGIN, TLS-verified/cache-disabled Hyperdrive, Pages and API routing.
+- [x] Verify live headers, owner access, origin/bypass denial and synthetic
+  capture/reload/retry/correction/export/delete/tombstone behavior. Remove test
+  captures; retain sanitized receipts, source/asset hashes and review.
+
+Deployed Pages `050931bd`; API `6d02131b-01b5-4bb9-8457-e99bb409f400`.
+Processing remains disabled; no provider key, processor cron or uploads enabled.
+No merge or GitHub Actions run. Details: [deployment checkpoint and evidence](../tests/evidence/deploy/README.md).
+
+Next action before real memories: choose production backup retention, verify a
+scratch restore with deletion-tombstone reconciliation, then obtain the separate
+real-data/provider pilot decisions. Physical-device/WebKit acceptance and live
+second-signed-identity testing remain unperformed. Current acceptance is private
+synthetic staging, not the 100-capture quality pilot.
+
 0. Scaffold package manifests, TypeScript configs, local development, environment examples, database migration framework and basic smoke checks.
 1. Implement identity, tenant-scoped capture and original storage; test idempotency.
 2. Add processing queue, versioned extraction and source spans; test retries.

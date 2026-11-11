@@ -1,0 +1,22 @@
+
+> monolith@0.1.0 test:retrieval
+> tsx tests/evaluate-retrieval.ts
+
+<REPO>\node_modules\pg-pool\index.js:45
+    Error.captureStackTrace(err)
+          ^
+
+Error: connect ECONNREFUSED 127.0.0.1:55437
+    at <REPO>\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async migrate (<REPO>\packages\db\src\migrate.ts:6:18)
+    at async <anonymous> (<REPO>\tests\evaluate-retrieval.ts:7:3) {
+  errno: -4078,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 55437
+}
+
+Node.js v24.21.0
+EXIT_CODE=1

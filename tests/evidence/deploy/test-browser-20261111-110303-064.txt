@@ -1,0 +1,290 @@
+Isolated source copy; synthetic database only. Command: npm run test:browser; CI=1
+
+> monolith@0.1.0 test:browser
+> playwright test
+
+[WebServer] (node:10712) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 70 tests using 1 worker
+
+(node:43564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\brand.spec.ts:3:1 › supplied vector branding loads and header controls stay separate across breakpoints (459ms)
+  ok  2 [desktop] › tests\browser\capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (3.7s)
+  x   3 [desktop] › tests\browser\capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (5.3s)
+(node:2040) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  4 [desktop] › tests\browser\capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (887ms)
+  x   5 [desktop] › tests\browser\capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (30.1s)
+(node:39000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  6 [desktop] › tests\browser\capture.spec.ts:168:1 › can save when browser draft storage is denied (1.2s)
+  ok  7 [desktop] › tests\browser\capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (1.1s)
+  ok  8 [desktop] › tests\browser\capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (823ms)
+  ok  9 [desktop] › tests\browser\capture.spec.ts:247:1 › a failed read does not claim a save could not be confirmed (187ms)
+  ok 10 [desktop] › tests\browser\capture.spec.ts:263:1 › closing a tab whose draft was replaced in the shared recovery copy asks first (693ms)
+  ok 11 [desktop] › tests\browser\capture.spec.ts:294:1 › closing a single tab whose draft is the stored one does not prompt (332ms)
+  ok 12 [desktop] › tests\browser\explore-loading.spec.ts:75:1 › Explore retains the pending projection but removes all source data after session failure (1.2s)
+  ok 13 [desktop] › tests\browser\explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore (1.9s)
+  ok 14 [desktop] › tests\browser\lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (5.9s)
+  ok 15 [desktop] › tests\browser\lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (3.2s)
+  x  16 [desktop] › tests\browser\lifecycle.spec.ts:190:1 › failed export never starts a download (30.1s)
+(node:38424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 17 [desktop] › tests\browser\lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (3.0s)
+  ok 18 [desktop] › tests\browser\lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (2.1s)
+  ok 19 [desktop] › tests\browser\lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (2.0s)
+  ok 20 [desktop] › tests\browser\lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (2.1s)
+  ok 21 [desktop] › tests\browser\lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (1.2s)
+  ok 22 [desktop] › tests\browser\lifecycle.spec.ts:426:1 › repeated Escape never closes the dialog behind the app's back (1.5s)
+  ok 23 [desktop] › tests\browser\pilot-home.spec.ts:43:1 › multiline Write draft survives Home editing and frozen reload retry exactly (899ms)
+  ok 24 [desktop] › tests\browser\pilot-home.spec.ts:76:1 › Recent Memories reports loading before its first response (257ms)
+  ok 25 [desktop] › tests\browser\pilot-home.spec.ts:96:1 › source processing preserves its local completion notice (555ms)
+  ok 26 [desktop] › tests\browser\pilot-home.spec.ts:111:1 › interpretation review keeps its notice and source evidence focus (619ms)
+  ok 27 [desktop] › tests\browser\pilot-home.spec.ts:168:1 › dirty navigation asks once and cancellation keeps the detail and page (372ms)
+  ok 28 [desktop] › tests\browser\pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (394ms)
+  ok 29 [desktop] › tests\browser\pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (396ms)
+  ok 30 [desktop] › tests\browser\pilot-home.spec.ts:252:1 › focused Home draft exposes multiple lines and keeps long originals on blur and reload (529ms)
+  ok 31 [desktop] › tests\browser\pilot-home.spec.ts:298:1 › Home visual hierarchy matches the desktop and mobile capture order (268ms)
+  ok 32 [desktop] › tests\browser\pilot-home.spec.ts:343:3 › multiline Home focused save keeps its pointer target stable and submits exact text (327ms)
+  ok 33 [desktop] › tests\browser\pilot-home.spec.ts:343:3 › multiline Home compact recovered save keeps its pointer target stable and submits exact text (483ms)
+  ok 34 [desktop] › tests\browser\pilot-home.spec.ts:379:1 › Home keyboard order matches responsive capture order and resizing preserves its draft node (383ms)
+  ok 35 [desktop] › tests\browser\pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation (830ms)
+(node:23188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 36 [mobile] › tests\browser\brand.spec.ts:3:1 › supplied vector branding loads and header controls stay separate across breakpoints (679ms)
+  ok 37 [mobile] › tests\browser\capture.spec.ts:2:1 › captures, survives failure/reload, and retrieves original in a fresh browser session (4.7s)
+  x  38 [mobile] › tests\browser\capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport (30.0s)
+(node:45888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 39 [mobile] › tests\browser\capture.spec.ts:125:1 › timestamps the first writing action rather than an idle page (1.1s)
+  ok 40 [mobile] › tests\browser\capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently (1.9s)
+  ok 41 [mobile] › tests\browser\capture.spec.ts:168:1 › can save when browser draft storage is denied (889ms)
+  ok 42 [mobile] › tests\browser\capture.spec.ts:188:1 › allows explicit recovery from a conflicting submission without losing text (1.0s)
+  ok 43 [mobile] › tests\browser\capture.spec.ts:220:1 › recovers failed text when session storage alone is denied (913ms)
+  ok 44 [mobile] › tests\browser\capture.spec.ts:247:1 › a failed read does not claim a save could not be confirmed (201ms)
+  ok 45 [mobile] › tests\browser\capture.spec.ts:263:1 › closing a tab whose draft was replaced in the shared recovery copy asks first (685ms)
+  ok 46 [mobile] › tests\browser\capture.spec.ts:294:1 › closing a single tab whose draft is the stored one does not prompt (321ms)
+  ok 47 [mobile] › tests\browser\explore-loading.spec.ts:75:1 › Explore retains the pending projection but removes all source data after session failure (1.5s)
+  ok 48 [mobile] › tests\browser\explore-originals.spec.ts:2:1 › unprocessed originals remain searchable and selectable in Explore (1.8s)
+  ok 49 [mobile] › tests\browser\lifecycle.spec.ts:4:1 › capture, correct, inspect history, export and intentionally delete (6.1s)
+  x  50 [mobile] › tests\browser\lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content (6.3s)
+(node:33988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  51 [mobile] › tests\browser\lifecycle.spec.ts:190:1 › failed export never starts a download (30.1s)
+(node:39132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 52 [mobile] › tests\browser\lifecycle.spec.ts:218:1 › correction failures retain text and retries do not duplicate history (2.2s)
+  ok 53 [mobile] › tests\browser\lifecycle.spec.ts:264:3 › deletion invalidates a delayed list read (1.9s)
+  ok 54 [mobile] › tests\browser\lifecycle.spec.ts:264:3 › deletion invalidates a delayed detail read (2.0s)
+  ok 55 [mobile] › tests\browser\lifecycle.spec.ts:329:1 › unsaved interpretations ask before reload and hash navigation (2.3s)
+  ok 56 [mobile] › tests\browser\lifecycle.spec.ts:372:1 › recovering a failed initial interpretation load shows saved text without dirty state (1.2s)
+  ok 57 [mobile] › tests\browser\lifecycle.spec.ts:426:1 › repeated Escape never closes the dialog behind the app's back (1.7s)
+  ok 58 [mobile] › tests\browser\pilot-home.spec.ts:43:1 › multiline Write draft survives Home editing and frozen reload retry exactly (1.1s)
+  ok 59 [mobile] › tests\browser\pilot-home.spec.ts:76:1 › Recent Memories reports loading before its first response (293ms)
+  ok 60 [mobile] › tests\browser\pilot-home.spec.ts:96:1 › source processing preserves its local completion notice (621ms)
+  ok 61 [mobile] › tests\browser\pilot-home.spec.ts:111:1 › interpretation review keeps its notice and source evidence focus (711ms)
+  ok 62 [mobile] › tests\browser\pilot-home.spec.ts:168:1 › dirty navigation asks once and cancellation keeps the detail and page (436ms)
+  ok 63 [mobile] › tests\browser\pilot-home.spec.ts:202:3 › related source source_changed refreshes the selected detail intelligence (449ms)
+  ok 64 [mobile] › tests\browser\pilot-home.spec.ts:202:3 › related source deletion refreshes the selected detail intelligence (448ms)
+  ok 65 [mobile] › tests\browser\pilot-home.spec.ts:252:1 › focused Home draft exposes multiple lines and keeps long originals on blur and reload (513ms)
+  ok 66 [mobile] › tests\browser\pilot-home.spec.ts:298:1 › Home visual hierarchy matches the desktop and mobile capture order (268ms)
+  ok 67 [mobile] › tests\browser\pilot-home.spec.ts:343:3 › multiline Home focused save keeps its pointer target stable and submits exact text (322ms)
+  ok 68 [mobile] › tests\browser\pilot-home.spec.ts:343:3 › multiline Home compact recovered save keeps its pointer target stable and submits exact text (459ms)
+  ok 69 [mobile] › tests\browser\pilot-home.spec.ts:379:1 › Home keyboard order matches responsive capture order and resizing preserves its draft node (362ms)
+  ok 70 [mobile] › tests\browser\pilot-home.spec.ts:436:1 › initial session failure keeps Home recovery available and retry restores navigation (803ms)
+
+
+  1) [desktop] › tests\browser\capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator: getByLabel('Your thought')
+    Expected: focused
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeFocused" getByLabel('Your thought') with timeout 5000ms
+      - waiting for getByLabel('Your thought')
+
+
+      106 |   await page.keyboard.press("Enter");
+      107 |   const thought = page.getByLabel("Your thought");
+    > 108 |   await expect(thought).toBeFocused();
+          |                         ^
+      109 |   await thought.fill("An unsaved synthetic thought.");
+      110 |   await page.keyboard.press("Escape");
+      111 |   await expect(page.getByRole("dialog")).not.toBeVisible();
+        at <REPO>\.tmp\browser-preflight-20261111-110303-064\tests\browser\capture.spec.ts:108:25
+
+    Error Context: test-results\standard\capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-desktop\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\standard\capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\standard\capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests\browser\capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Save thought', exact: true })
+
+
+      161 |   await second
+      162 |     .getByRole("button", { name: "Save thought", exact: true })
+    > 163 |     .click();
+          |      ^
+      164 |   await expect(second.getByRole("status")).toContainText("Thought saved");
+      165 |   await second.close();
+      166 | });
+        at <REPO>\.tmp\browser-preflight-20261111-110303-064\tests\browser\capture.spec.ts:163:6
+
+    Error Context: test-results\standard\capture-saving-one-tab-pre-bc97c-both-can-save-independently-desktop\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\standard\capture-saving-one-tab-pre-bc97c-both-can-save-independently-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\standard\capture-saving-one-tab-pre-bc97c-both-can-save-independently-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › tests\browser\lifecycle.spec.ts:190:1 › failed export never starts a download ─────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Export my memories', exact: true })
+
+
+      209 |   await page
+      210 |     .getByRole("button", { name: "Export my memories", exact: true })
+    > 211 |     .click();
+          |      ^
+      212 |   await expect(page.getByRole("alert")).toContainText(
+      213 |     "Export could not be prepared",
+      214 |   );
+        at <REPO>\.tmp\browser-preflight-20261111-110303-064\tests\browser\lifecycle.spec.ts:211:6
+
+    Error Context: test-results\standard\lifecycle-failed-export-never-starts-a-download-desktop\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\standard\lifecycle-failed-export-never-starts-a-download-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\standard\lifecycle-failed-export-never-starts-a-download-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [mobile] › tests\browser\capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Your thought')
+        - locator resolved to <textarea id="thought" maxlength="10000" data-initial-focus="true" placeholder="What’s on your mind?"></textarea>
+        - fill("An unsaved synthetic thought.")
+      - attempting fill action
+        - waiting for element to be visible, enabled and editable
+      - element was detached from the DOM, retrying
+
+
+      107 |   const thought = page.getByLabel("Your thought");
+      108 |   await expect(thought).toBeFocused();
+    > 109 |   await thought.fill("An unsaved synthetic thought.");
+          |                 ^
+      110 |   await page.keyboard.press("Escape");
+      111 |   await expect(page.getByRole("dialog")).not.toBeVisible();
+      112 |   await write.click();
+        at <REPO>\.tmp\browser-preflight-20261111-110303-064\tests\browser\capture.spec.ts:109:17
+
+    Error Context: test-results\standard\capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-mobile\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\standard\capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\standard\capture-keyboard-capture-k-3e0e3--works-at-a-narrow-viewport-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [mobile] › tests\browser\lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByLabel('Your thought')
+    Expected: "Synthetic pending draft to forget."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Your thought') with timeout 5000ms
+      - waiting for getByLabel('Your thought')
+
+
+      139 |   await other.reload();
+      140 |   await other.getByRole("button", { name: "Write", exact: true }).click();
+    > 141 |   await expect(other.getByLabel("Your thought")).toHaveValue(
+          |                                                  ^
+      142 |     input.originalText,
+      143 |   );
+      144 |   await page.goto("/#capture/" + capture.id);
+        at <REPO>\.tmp\browser-preflight-20261111-110303-064\tests\browser\lifecycle.spec.ts:141:50
+
+    Error Context: test-results\standard\lifecycle-deletion-retry-c-8fd7b-ys-cannot-resurrect-content-mobile\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\standard\lifecycle-deletion-retry-c-8fd7b-ys-cannot-resurrect-content-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\standard\lifecycle-deletion-retry-c-8fd7b-ys-cannot-resurrect-content-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [mobile] › tests\browser\lifecycle.spec.ts:190:1 › failed export never starts a download ──────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Export my memories', exact: true })
+
+
+      209 |   await page
+      210 |     .getByRole("button", { name: "Export my memories", exact: true })
+    > 211 |     .click();
+          |      ^
+      212 |   await expect(page.getByRole("alert")).toContainText(
+      213 |     "Export could not be prepared",
+      214 |   );
+        at <REPO>\.tmp\browser-preflight-20261111-110303-064\tests\browser\lifecycle.spec.ts:211:6
+
+    Error Context: test-results\standard\lifecycle-failed-export-never-starts-a-download-mobile\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\standard\lifecycle-failed-export-never-starts-a-download-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\standard\lifecycle-failed-export-never-starts-a-download-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [desktop] › tests\browser\capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport 
+    [desktop] › tests\browser\capture.spec.ts:143:1 › saving one tab preserves another tab draft and both can save independently 
+    [desktop] › tests\browser\lifecycle.spec.ts:190:1 › failed export never starts a download ──────
+    [mobile] › tests\browser\capture.spec.ts:99:1 › keyboard capture keeps an unsaved draft and works at a narrow viewport 
+    [mobile] › tests\browser\lifecycle.spec.ts:109:1 › deletion retry clears matching browser drafts and old keys cannot resurrect content 
+    [mobile] › tests\browser\lifecycle.spec.ts:190:1 › failed export never starts a download ───────
+  64 passed (3.7m)
+EXIT_CODE=1

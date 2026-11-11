@@ -1,0 +1,1 @@
+Staging bootstrap verified: Hyperdrive d80c4a9125414ca1ada73d46e9c2c1d4; TLS, caching disabled, restricted LOGIN, synthetic lifecycle, denied writes. Bootstrap data removed.

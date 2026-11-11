@@ -1,0 +1,264 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 <REPO>
+
+ Γ¥» tests/retrieval-integration.test.ts (48 tests | 48 skipped) 145ms
+   Γåô persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale
+   Γåô persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans
+   Γåô persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes
+   Γåô persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline
+   Γåô meets the documented deterministic fixture relevance and attribution gates
+   Γåô degrades invalid query embeddings and serializes competing review versions
+   Γåô retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches
+   Γåô never infers a conflict from empty or unsupported subject/property metadata
+   Γåô uses bounded interpretation confidence when relevance signals are identical
+   Γåô keeps content acceptance and temporal overrides independent throughout review history
+   Γåô never presents clipped third-party speech as the owners own preference
+   Γåô bounds recency even when the capture device clock is far in the future
+   Γåô returns each displayed memory review version independently of the latest thirty reviews
+   Γåô preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error
+   Γåô preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response
+   Γåô preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large
+   Γåô preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices
+   Γåô preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout
+   Γåô preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom
+   Γåô keeps intentional quota enforcement instead of silently bypassing it during degraded recall
+   Γåô does not let rejected memories fill the candidate limit and hide valid evidence
+   Γåô does not let rejected related memories take detail slots from valid ones
+   Γåô owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing
+   Γåô owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin
+   Γåô owner review decisions across reprocessing > carries a temporal-only decision at review version 1
+   Γåô owner review decisions across reprocessing > uses the latest decision after a second reprocess
+   Γåô owner review decisions across reprocessing > requires the carried review version for a follow-up review
+   Γåô owner review decisions across reprocessing > reports no review origin until the owner reviews directly
+   Γåô owner review decisions across reprocessing > leaves a claim with a different quote unreviewed
+   Γåô owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text
+   Γåô owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions
+   Γåô owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance
+   Γåô owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one
+   Γåô owner review decisions across reprocessing > serializes a review behind the capture lock used by publication
+   Γåô owner review decisions across reprocessing > never carries another owner's decisions
+   Γåô owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes
+   Γåô owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes
+   Γåô owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes
+   Γåô owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change
+   Γåô owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs
+   Γåô owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace
+   Γåô per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with a different embedding model name
+   Γåô per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with different dimensions
+   Γåô per-memory embedding model/dimension mismatch note > does not flag memories embedded with the current model and dimensions
+   Γåô per-memory embedding model/dimension mismatch note > flags only when a selected memory lacks a matching embedding (mixed and missing rows)
+   Γåô per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag
+   Γåô per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails
+   Γåô per-memory embedding model/dimension mismatch note > never puts memory ids or text in the note
+ Γ¥» tests/processing.test.ts (29 tests | 29 skipped) 33ms
+   Γåô atomic enqueue, isolated claims, idempotent reprocess and retained generations
+   Γåô deletion while extracting cannot resurrect source
+   Γåô correction race invalidates old lease and enqueues latest revision
+   Γåô malformed provenance fails safely and expired leases retry with attempt bound
+   Γåô concurrent runners retain two global owner leases and never double-complete
+   Γåô new processor version wins over blocked older lease and corrections follow desired version
+   Γåô upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests
+   Γåô superseded jobs terminate before model calls and stale failures do not retry
+   Γåô compatible predecessor configuration requires a bounded explicit version list
+   Γåô expired publication lease is terminal without falsifying attempts
+   Γåô replaced lease cannot overwrite successful recovery state
+   Γåô late obsolete claim preserves newer ready capture (correction=false)
+   Γåô late obsolete claim preserves newer ready capture (correction=true)
+   Γåô final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls
+   Γåô below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts
+   Γåô obsolete expired final attempt preserves newer pending state
+   Γåô obsolete expired final attempt preserves newer running state
+   Γåô obsolete expired final attempt preserves newer completed state
+   Γåô obsolete expired final attempt preserves newer corrected state
+   Γåô lease recovery skips a locked source and observes concurrently committed newer work
+   Γåô a job for another processor version is not claimed and queue health reports it waiting
+   Γåô a correction after a version change is reported as waiting for the other version
+   Γåô an exhausted daily quota defers the job without burning attempts or failing the capture
+   Γåô other failures still terminate after three attempts and mark the capture failed
+   Γåô a running job with an expired lease counts as waiting, a live lease does not
+   Γåô an old terminal quota failure counts as failed, not as deferred quota
+   Γåô only the newest request per capture is reported as unclaimable
+   Γåô a request larger than the daily budget fails with its own code and is never deferred
+   Γåô a genuinely exhausted daily budget is still deferred
+ Γ¥» tests/intelligence-api.test.ts (8 tests | 8 skipped) 28ms
+   Γåô real API pipeline provides citations, review history and complete derived export
+   Γåô deleted evidence cannot be retrieved, reprocessed or exported through new APIs
+   Γåô new routes preserve owner isolation, request validation and origin admission
+   Γåô standard export retains embedding metadata without regenerable vector payloads
+   Γåô recall API degrades provider failures but preserves owner budget HTTP 429
+   Γåô reviewing a memory replaced by reprocessing returns a review conflict
+   Γåô status reports owner-scoped content-free queue health
+   Γåô status keeps the configured mode when queue health cannot be read
+ Γ¥» tests/graph.test.ts (6 tests | 6 skipped) 28ms
+   Γåô graph returns only persisted edges and validated owner-scoped source evidence
+   Γåô reviews, source tampering, correction revisions and deletion remove graph evidence
+   Γåô disabled processing exposes bounded originals without invented nodes or edges
+   Γåô node projection and focused neighborhoods obey their explicit bounds
+   Γåô effective human rejection is filtered before the bounded projection
+   Γåô explicit evidence lists preserve disconnected sources and enforce owner and query bounds
+ Γ¥» tests/export.test.ts (7 tests | 7 skipped) 31ms
+   Γåô export includes exact originals, all correction versions, metadata and no foreign records
+   Γåô cursor batches export every record and enforce budgets before returning any document
+   Γåô one repeatable-read snapshot excludes writes committed during export
+   Γåô maps database timeout 57014 to an export limit and leaves other failures unchanged
+   Γåô maps database timeout 25P03 to an export limit and leaves other failures unchanged
+   Γåô destroys the client when rollback fails after a timeout, and reuses it otherwise
+   Γåô a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit
+ Γ¥» tests/lifecycle.test.ts (7 tests | 7 skipped) 29ms
+   Γåô owner deletion cascades derivatives, retains content-free audit and forbids resurrection
+   Γåô foreign and unknown deletion/history/correction disclose no existence
+   Γåô corrections append versioned history, retry safely, reject stale writes and preserve original
+   Γåô simultaneous delete and capture replay never recreate deleted content
+   Γåô concurrent correction and deletion leave no active versions
+   Γåô failed deletion rolls back source, tombstone, tasks and audit together
+   Γåô history pagination preserves every correction version
+ Γ¥» tests/processing-model.test.ts (7 tests | 7 skipped) 28ms
+   Γåô disabled default and production fixture rejection
+   Γåô persistent quotas isolate owners and reserve failures without personal payload
+   Γåô missing provider usage fails with unknown actual cost retained
+   Γåô embedding response indices must cover source positions exactly
+   Γåô model endpoint rejects malformed or credential-bearing URLs without exposing input
+   Γåô integer settings require nonempty plain decimal safe integers
+   Γåô embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds
+ Γ¥» tests/api.test.ts (9 tests | 9 skipped) 28ms
+   Γåô creates, lists, retrieves and replays a capture through HTTP
+   Γåô validates input and rejects unknown fields, empty text, oversized bodies and key conflicts
+   Γåô rejects cross-origin and missing-origin writes; reads are private and uncached
+   Γåô reports persistence outage without exposing SQL, content or credentials
+   Γåô fails closed for invalid production configuration
+   Γåô validates signed Access identity, expiry, issuer, audience and allowed subject
+   Γåô paginates without losing captures created within the same millisecond
+   Γåô HTTP owner scope denies another user detail and search
+   Γåô rate-limited writes are rejected before persistence
+ Γ¥» tests/lifecycle-api.test.ts (6 tests | 6 skipped) 27ms
+   Γåô complete authenticated lifecycle exposes version history and excludes deleted data
+   Γåô foreign lifecycle requests are denied, export is isolated and writes require Origin
+   Γåô corrections validate shape and bound bodies; stale updates get a recoverable conflict
+   Γåô submission reconciliation reveals only owner-scoped deleted status
+   Γåô all lifecycle routes require verified authentication
+   Γåô deleted captures are absent from old pagination cursors and export
+ Γ¥» tests/correction-version.test.ts (6 tests | 6 skipped) 27ms
+   Γåô a correction is queued under the API's current version so a v2 worker processes it and recall stays eligible
+   Γåô without a configured processing version the trigger keeps the old version, which a v2 worker cannot claim
+   Γåô an idempotent replay of a correction neither creates nor alters jobs
+   Γåô a capture that never had a job gets none from a correction
+   Γåô a correction never touches another owner's jobs
+   Γåô the API wires its processing version into corrections
+ Γ¥» tests/review-order.test.ts (2 tests | 2 skipped) 28ms
+   Γåô carrying a claim uses capture-lock commit order even when an earlier transaction starts first
+   Γåô review order has no implicit default and legacy migration preserves contents and immutability
+ Γ¥» tests/capture.test.ts (7 tests | 7 skipped) 140ms
+   Γåô preserves exact original and timestamps across a new database connection
+   Γåô concurrent duplicate submissions persist exactly one capture and one audit event
+   Γåô rejects reuse of a key for different text or timestamp
+   Γåô isolates detail, lists, search and idempotency keys by owner
+   Γåô database rejects mutations to originals
+   Γåô an audit write failure rolls back the capture and idempotency reservation
+   Γåô derived data cannot cite a capture owned by another user
+ Γ¥» tests/intelligence-grants.test.ts (1 test | 1 skipped) 139ms
+   Γåô restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+ Γ£ô tests/graph-layout.test.ts (5 tests) 3ms
+ Γ£ô tests/processing-validation.test.ts (3 tests) 4ms
+ Γ£ô tests/acceptance-run.test.ts (3 tests) 3ms
+ Γ¥» tests/least-privilege.test.ts (1 test | 1 skipped) 28ms
+   Γåô documented restricted runtime grants support the complete lifecycle without original updates
+ Γ¥» tests/worker.test.ts (3 tests | 3 skipped) 29ms
+   Γåô worker with processing disabled logs once and exits non-zero (["--once"])
+   Γåô worker with processing disabled logs once and exits non-zero ([])
+   Γåô an idle worker reports jobs it cannot claim at most once a minute, content-free
+ Γ¥» tests/evaluation-cleanup.test.ts (1 test | 1 failed) 30ms
+   ├ù evaluation cleans its owner and partial captures if fixture setup fails 30ms
+     ΓåÆ password authentication failed for user "monolith"
+ Γ£ô tests/retrieval.test.ts (1 test) 2ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Suites 15 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/api.test.ts [ tests/api.test.ts ]
+error: password authentication failed for user "monolith"
+ Γ¥» node_modules/pg-pool/index.js:45:11
+ Γ¥» migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+ Γ¥» tests/api.test.ts:32:3
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/16]ΓÄ»
+
+ FAIL  tests/capture.test.ts [ tests/capture.test.ts ]
+error: password authentication failed for user "monolith"
+ Γ¥» node_modules/pg-pool/index.js:45:11
+ Γ¥» migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+ Γ¥» tests/capture.test.ts:16:3
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/16]ΓÄ»
+
+ FAIL  tests/correction-version.test.ts [ tests/correction-version.test.ts ]
+ FAIL  tests/export.test.ts [ tests/export.test.ts ]
+ FAIL  tests/graph.test.ts [ tests/graph.test.ts ]
+ FAIL  tests/intelligence-api.test.ts [ tests/intelligence-api.test.ts ]
+ FAIL  tests/intelligence-grants.test.ts [ tests/intelligence-grants.test.ts ]
+ FAIL  tests/least-privilege.test.ts [ tests/least-privilege.test.ts ]
+ FAIL  tests/lifecycle-api.test.ts [ tests/lifecycle-api.test.ts ]
+ FAIL  tests/lifecycle.test.ts [ tests/lifecycle.test.ts ]
+ FAIL  tests/processing-model.test.ts [ tests/processing-model.test.ts ]
+ FAIL  tests/processing.test.ts [ tests/processing.test.ts ]
+ FAIL  tests/retrieval-integration.test.ts [ tests/retrieval-integration.test.ts ]
+ FAIL  tests/review-order.test.ts [ tests/review-order.test.ts ]
+ FAIL  tests/worker.test.ts [ tests/worker.test.ts ]
+error: password authentication failed for user "monolith"
+ Γ¥» node_modules/pg-pool/index.js:45:11
+ Γ¥» migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/16]ΓÄ»
+
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  tests/evaluation-cleanup.test.ts > evaluation cleans its owner and partial captures if fixture setup fails
+error: password authentication failed for user "monolith"
+ Γ¥» node_modules/pg-pool/index.js:45:11
+ Γ¥» migrate packages/db/src/migrate.ts:6:18
+      4| 
+      5| export async function migrate(pool: Pool) {
+      6|   const client = await pool.connect();
+       |                  ^
+      7|   try {
+      8|     await client.query("BEGIN");
+ Γ¥» tests/evaluation-cleanup.test.ts:10:5
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/16]ΓÄ»
+
+
+ Test Files  16 failed | 4 passed (20)
+      Tests  1 failed | 12 passed | 147 skipped (160)
+   Start at  09:52:54
+   Duration  6.62s (transform 284ms, setup 0ms, collect 2.21s, tests 812ms, environment 2ms, prepare 1.16s)
+
+EXIT_CODE=1

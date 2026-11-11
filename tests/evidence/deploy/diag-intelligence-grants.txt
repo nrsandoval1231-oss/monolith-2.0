@@ -1,0 +1,102 @@
+
+ RUN  v3.2.7 <REPO>
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START BEGIN
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE BEGIN
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT pg_advisory_xact_lock(2091107)
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT pg_advisory_xact_lock(2091107)
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START CREATE TABLE IF NOT
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE CREATE TABLE IF NOT
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE SELECT 1 FROM schema_migrations
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] START COMMIT
+
+stdout | tests/intelligence-grants.test.ts
+[diag:admin] DONE COMMIT
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START CREATE ROLE [TEST_ROLE] NOLOGIN
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT USAGE ON SCHEMA
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT DELETE ON captures,memory_relationships
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT UPDATE(state) ON captures
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT UPDATE(processor_version,status,attempts,lease_token,lease_expires_at,available_at,error_code,finished_at) ON processing_jobs
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT UPDATE(is_current,review_state) ON memories
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:admin] START GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd) ON model_usage
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:runtime] START SET ROLE [TEST_ROLE]
+
+stdout | tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+[diag:runtime] ERROR SET ROLE [TEST_ROLE] 42501
+

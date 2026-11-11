@@ -1,0 +1,1 @@
+{"browserDatabaseMigrated":true,"result":[{"database":"monolith_browser_test","vector_version":"0.8.0"}]}

@@ -1,0 +1,34 @@
+{
+  "result": "pass",
+  "target": "https://monolith.sabrathena.com",
+  "browser": "Chrome",
+  "checks": {
+    "authenticated_owner_home": true,
+    "synthetic_capture_saved": true,
+    "reload_persistence": true,
+    "exact_original_inspected": true,
+    "user_correction_saved": true,
+    "version_one_history_visible": true,
+    "synthetic_capture_deleted": true,
+    "empty_home_after_cleanup": true,
+    "mobile_navigation_and_write_composer": true,
+    "no_horizontal_overflow": true,
+    "viewport_restored": true
+  },
+  "mobileViewport": {
+    "webkit": false,
+    "width": 390,
+    "physicalDevice": false,
+    "height": 844
+  },
+  "screenshots": {
+    "mobile": {
+      "path": ".tmp/monolith-live-mobile.jpg",
+      "sha256": "f1ca2065c2e191b8f36092b11b7377e75c90aba035738ceb9afd43d29b3f852e"
+    },
+    "desktop": {
+      "path": ".tmp/monolith-live-desktop.jpg",
+      "sha256": "9d642a693f07979148307851bb68713fc14fa9054bc015a9e659674eab7325ad"
+    }
+  }
+}

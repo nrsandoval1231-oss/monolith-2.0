@@ -1,8 +1,11 @@
-# Cloudflare boundary — not deployed
+# Cloudflare boundary — private staging deployed
 
 The repository builds the API as a Worker and web as a Pages static bundle.
-No account IDs, managed resources or credentials are committed. Local verification
-does not require a Cloudflare account.
+Private synthetic staging is deployed at https://monolith.sabrathena.com with
+processing disabled. Resource bindings and the owner subject stay in ignored
+local deployment configuration; credentials are not committed. Local verification
+does not require a Cloudflare account. Current results, resource/version IDs and
+remaining real-data gates: [deployment receipts](../../tests/evidence/deploy/README.md).
 
 Before any production use, an operator must:
 
@@ -96,8 +99,10 @@ MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
 
 # Deployment runbook (private single-owner pilot)
 
-Ordered steps with a gate after each. **Nothing here has been executed**; every
-gate is unverified until you record its evidence under `tests/evidence/deploy/`
+Ordered steps with a gate after each. Private synthetic staging execution is
+recorded under `tests/evidence/deploy/`; this does not approve real personal data.
+Production retention and the restore/deletion-reconciliation drill remain open.
+Each gate needs its own evidence under `tests/evidence/deploy/`
 (text output, no real memories, no screenshots of private content). Never deploy,
 merge or run a destructive command without explicit owner approval (AGENTS.md).
 Use a **staging** copy first: separate Postgres database, Worker names, Access

@@ -1,0 +1,30 @@
+{
+  "result": "pass",
+  "codeCandidate": "2bbbb7ced989165bdb7e612617052512432fecd3",
+  "baseAtValidation": "21507f781b5676a7642184c28e38c56ad5f0d594",
+  "branch": "deploy/monolith-private-staging-20261111",
+  "checkedAt": "2026-11-11T20:16:12.346Z",
+  "fullSuite": {
+    "command": "npm test -- --testTimeout=60000 --hookTimeout=60000 --reporter=verbose",
+    "database": "isolated synthetic PostgreSQL",
+    "passed": 160,
+    "failed": 0,
+    "files": 20,
+    "exitCode": 0
+  },
+  "browser": {
+    "passed": 72,
+    "cspPassed": 1,
+    "exitCode": 0,
+    "receipt": "browser-summary-20261111-135910-122.txt"
+  },
+  "typecheck": true,
+  "build": true,
+  "format": true,
+  "productionAuditVulnerabilities": 0,
+  "liveReadOnly": "pass",
+  "applicationSourceChangedDuringValidation": false,
+  "followupChanges": "documentation clarity, local-path redaction and verification receipts only",
+  "githubActionsRun": false,
+  "redeployed": false
+}

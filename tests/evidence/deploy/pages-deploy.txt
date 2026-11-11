@@ -1,0 +1,12 @@
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Uploading... (0/63)
+Uploading... (21/63)
+Uploading... (42/63)
+Uploading... (63/63)
+✨ Success! Uploaded 63 files (2.31 sec)
+
+✨ Uploading _headers
+🌎 Deploying...
+✨ Deployment complete! Take a peek over at https://050931bd.monolith-private-staging.pages.dev

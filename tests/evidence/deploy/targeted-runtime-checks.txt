@@ -1,0 +1,69 @@
+
+ RUN  v3.2.7 <REPO>
+
+ ✓ tests/least-privilege.test.ts > documented restricted runtime grants support the complete lifecycle without original updates 3570ms
+ × tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants 6189ms
+   → expected error: correction versions are immutable { …(15) } to match object { code: '42501' }
+(17 matching properties omitted from actual)
+ ✓ tests/processing.test.ts > atomic enqueue, isolated claims, idempotent reprocess and retained generations 3626ms
+ ✓ tests/processing.test.ts > deletion while extracting cannot resurrect source 1700ms
+ ✓ tests/processing.test.ts > correction race invalidates old lease and enqueues latest revision 2731ms
+ ✓ tests/processing.test.ts > malformed provenance fails safely and expired leases retry with attempt bound 2545ms
+ ✓ tests/processing.test.ts > concurrent runners retain two global owner leases and never double-complete 3990ms
+ ✓ tests/processing.test.ts > new processor version wins over blocked older lease and corrections follow desired version 3258ms
+ ✓ tests/processing.test.ts > upgraded worker adopts explicitly compatible pending and corrected jobs, never newer requests 6141ms
+ ✓ tests/processing.test.ts > superseded jobs terminate before model calls and stale failures do not retry 2547ms
+ ✓ tests/processing.test.ts > compatible predecessor configuration requires a bounded explicit version list 46ms
+ ✓ tests/processing.test.ts > expired publication lease is terminal without falsifying attempts 1470ms
+ ✓ tests/processing.test.ts > replaced lease cannot overwrite successful recovery state 2269ms
+ ✓ tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=false) 2952ms
+ ✓ tests/processing.test.ts > late obsolete claim preserves newer ready capture (correction=true) 3415ms
+ ✓ tests/processing.test.ts > final-attempt lease recovery is terminal, owner-scoped and idempotent without model calls 1611ms
+ ✓ tests/processing.test.ts > below-cap lease recovery clears stale lease metadata and stays retryable without resetting attempts 2346ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer pending state 1513ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer running state 1579ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer completed state 2675ms
+ ✓ tests/processing.test.ts > obsolete expired final attempt preserves newer corrected state 3362ms
+ ✓ tests/processing.test.ts > lease recovery skips a locked source and observes concurrently committed newer work 1720ms
+ ✓ tests/processing.test.ts > a job for another processor version is not claimed and queue health reports it waiting 2561ms
+ ✓ tests/processing.test.ts > a correction after a version change is reported as waiting for the other version 2190ms
+ ✓ tests/processing.test.ts > an exhausted daily quota defers the job without burning attempts or failing the capture 5737ms
+ ✓ tests/processing.test.ts > other failures still terminate after three attempts and mark the capture failed 2926ms
+ ✓ tests/processing.test.ts > a running job with an expired lease counts as waiting, a live lease does not 613ms
+ ✓ tests/processing.test.ts > an old terminal quota failure counts as failed, not as deferred quota 592ms
+ ✓ tests/processing.test.ts > only the newest request per capture is reported as unclaimable 583ms
+ ✓ tests/processing.test.ts > a request larger than the daily budget fails with its own code and is never deferred 3068ms
+ ✓ tests/processing.test.ts > a genuinely exhausted daily budget is still deferred 1394ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/intelligence-grants.test.ts > restricted runtime role processes, corrects, reviews, exports and deletes without original write grants
+AssertionError: expected error: correction versions are immutable { …(15) } to match object { code: '42501' }
+(17 matching properties omitted from actual)
+
+- Expected
++ Received
+
+- {
+-   "code": "42501",
++ DatabaseError {
++   "code": "P0001",
+  }
+
+ ❯ tests/intelligence-grants.test.ts:91:5
+     89|       ),
+     90|     ).rejects.toMatchObject({ code: "42501" });
+     91|     await expect(
+       |     ^
+     92|       pool.query("UPDATE corrections SET text='overwrite' WHERE owner_…
+     93|         owner,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 30 passed (31)
+   Start at  11:22:02
+   Duration  83.62s (transform 110ms, setup 0ms, collect 253ms, tests 82.84s, environment 0ms, prepare 175ms)
+
+EXIT_CODE=1

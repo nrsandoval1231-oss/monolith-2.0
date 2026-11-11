@@ -9,18 +9,30 @@ import { RecallRepository } from "@monolith/db/recall";
 import { ExportRepository } from "@monolith/db/export";
 import { fixtureModel, fixtureSources } from "@monolith/memory";
 const admin = testPool();
+function restrictedPool(role: string) {
+  const url = new URL(testDatabaseUrl);
+  const options = url.searchParams.get("options")?.trim();
+  url.searchParams.set(
+    "options",
+    [options, `-c role=${role}`].filter(Boolean).join(" "),
+  );
+  return new Pool({
+    connectionString: url.toString(),
+    max: 1,
+    idleTimeoutMillis: 0,
+  });
+}
 beforeAll(() => migrate(admin));
 afterAll(() => admin.end());
 test("restricted runtime role processes, corrects, reviews, exports and deletes without original write grants", async () => {
   const role = "intelligence_test_" + crypto.randomUUID().replaceAll("-", "");
   const owner = "restricted-" + crypto.randomUUID();
-  const pool = new Pool({
-    connectionString: testDatabaseUrl,
-    max: 1,
-    idleTimeoutMillis: 0,
-  });
+  const pool = restrictedPool(role);
   await admin.query(`CREATE ROLE ${role} NOLOGIN`);
   try {
+    await admin.query(
+      `GRANT ${role} TO CURRENT_USER WITH SET TRUE, INHERIT FALSE`,
+    );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
       `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role}`,
@@ -41,9 +53,17 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     await admin.query(
       `GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd) ON model_usage TO ${role}`,
     );
-    const client = await pool.connect();
-    await client.query(`SET ROLE ${role}`);
-    client.release();
+    expect(
+      (
+        await admin.query(
+          "SELECT has_column_privilege($1,'captures','original_text','UPDATE') AS original_update, has_column_privilege($1,'corrections','text','UPDATE') AS correction_update",
+          [role],
+        )
+      ).rows[0],
+    ).toEqual({ original_update: false, correction_update: false });
+    expect((await pool.query("SELECT current_user AS role")).rows[0].role).toBe(
+      role,
+    );
     const model = fixtureModel(),
       captures = new CaptureRepository(pool, {
         processingVersion: model.version,
@@ -81,12 +101,21 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
         "UPDATE captures SET original_text='overwrite' WHERE owner_id=$1",
         [owner],
       ),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "42501" });
+    expect((await pool.query("SELECT current_user AS role")).rows[0].role).toBe(
+      role,
+    );
     await expect(
       pool.query("UPDATE corrections SET text='overwrite' WHERE owner_id=$1", [
         owner,
       ]),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "42501" });
+    expect((await pool.query("SELECT current_user AS role")).rows[0].role).toBe(
+      role,
+    );
+    expect((await pool.query("SELECT current_user AS role")).rows[0].role).toBe(
+      role,
+    );
     expect((await life.delete(owner, capture.id))?.activeDataDeleted).toBe(
       true,
     );
@@ -94,7 +123,11 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
   } finally {
     await pool.end();
     await admin.query("DELETE FROM users WHERE id=$1", [owner]);
+    await admin.query(
+      `GRANT ${role} TO CURRENT_USER WITH SET TRUE, INHERIT TRUE`,
+    );
     await admin.query(`DROP OWNED BY ${role}`);
+    await admin.query(`REVOKE ${role} FROM CURRENT_USER`);
     await admin.query(`DROP ROLE ${role}`);
   }
 });
