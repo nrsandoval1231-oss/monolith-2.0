@@ -1,0 +1,8 @@
+Docker read-only diagnosis and bounded restart, 2026-11-11:
+Socket: <USERPROFILE>\AppData\Local\Docker\run\sailor-ingest.sock.
+Metadata: length 0; Archive, ReparsePoint; creation UTC 2026-11-03 20:07:49; last write UTC 2026-11-09 15:54:47. LinkType/Target empty. Parent run directory is an ordinary Directory.
+Read-only fsutil reparsepoint query returns Error 1920: The file cannot be accessed by the system. Exact socket subtype cannot be established from that failed query. This file predates today's assistant startup.
+All Docker processes descended from assistant-started PID 40552 (local 09:52:27). Linux engine never became available; backend reported all local engines stopped.
+Normal docker desktop stop --timeout 20 failed/timed out. Verified exact original process IDs, executable paths, and creation time window, then stopped only that instance's seven processes. Started installed Docker Desktop hidden once, new PID 37228 at local 09:56:46.
+Restart outcome: same backend crash at UTC 15:56:49, same sailor-ingest.sock file-access error; Linux engine remains unavailable. Simple restart did not unblock.
+No socket removal/move, data deletion/reset, permission/security/network settings, or unrelated services touched. No further repair attempted. Broader filesystem/installation repair requires separately scoped approval and a safe data-preserving plan; factory reset is not justified.

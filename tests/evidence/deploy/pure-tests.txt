@@ -1,0 +1,14 @@
+
+ RUN  v3.2.7 <REPO>
+
+ Γ£ô tests/processing-validation.test.ts (3 tests) 4ms
+ Γ£ô tests/graph-layout.test.ts (5 tests) 3ms
+ Γ£ô tests/acceptance-run.test.ts (3 tests) 3ms
+ Γ£ô tests/retrieval.test.ts (1 test) 2ms
+
+ Test Files  4 passed (4)
+      Tests  12 passed (12)
+   Start at  09:54:14
+   Duration  904ms (transform 62ms, setup 0ms, collect 116ms, tests 13ms, environment 0ms, prepare 243ms)
+
+EXIT_CODE=0
