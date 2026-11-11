@@ -193,12 +193,23 @@ pilot before trusting quality (fixture numbers are not live quality).
 
 ## 8. Backups and restore drill (do before real memories, then quarterly)
 
-1. Take a snapshot; restore it to a **scratch** database (never over live).
-2. Reapply every deletion made since the snapshot. The repo has no automated
-   deletion journal: keep a manual list of deleted capture IDs (tombstones in the
-   live database show them) and delete those rows in the scratch copy.
-3. Verify none of those captures, memories or embeddings exist; only then may a
-   restored database be exposed.
+1. Before restoring, copy the live `capture_tombstones` rows (`owner_id`,
+   `capture_id`, `idempotency_key`, `deleted_at`, `object_cleanup`) and any
+   pending `object_deletion_tasks` to a safe file. They hold no memory text. The
+   repo has no automated deletion journal, so the live database is the only
+   record of what was deleted since the snapshot.
+2. Take a snapshot; restore it to a **scratch** database (never over live).
+3. In the scratch copy, for each saved tombstone: insert the tombstone row
+   (with its original `idempotency_key`) **and** delete the capture of that
+   `capture_id` if the snapshot still has it (cascade removes corrections,
+   memories, embeddings, relationships, reviews and jobs). Restore the pending
+   object-deletion tasks too. Deleting rows alone is not enough: the API and the
+   `captures_no_resurrection` trigger use the tombstones to refuse an old
+   submission key, so without them an offline retry could recreate a deleted memory.
+4. Verify before exposing the restored database: none of those captures, memories
+   or embeddings exist; every saved tombstone is present; and re-submitting a
+   deleted submission key is rejected (`GET /api/submissions/:key` reports
+   `deleted: true`, and a capture insert with that key fails).
    Gate: written result in `tests/evidence/deploy/restore-drill.txt`.
 
 ## 9. Operations
