@@ -113,6 +113,7 @@ export function validateCandidates(
       return {
         ...c,
         durable: c.durable && !context.directInstruction,
+        rationale: c.rationale === true,
         quote,
         value: quote,
         subject: text.toLowerCase().includes(c.subject.toLowerCase())

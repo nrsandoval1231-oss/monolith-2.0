@@ -61,6 +61,7 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
     kind: row.memory_type,
     confidence: Number(row.confidence),
     attribution: row.attribution,
+    hasRationale: row.has_rationale === true,
     reviewVersion: Number(row.review_version ?? 0),
     reviewOrigin: row.content_origin ?? null,
     reviewState:
@@ -339,8 +340,10 @@ export class RecallRepository {
         : "I could not find supporting memory evidence for that question.";
       const rationaleMissing =
         /\bwhy\b/i.test(q) &&
-        !selected.some((m) =>
-          /\b(because|so that|due to|in order to)\b/i.test(m.quote),
+        !selected.some(
+          (m) =>
+            m.hasRationale ||
+            /\b(because|so that|due to|in order to)\b/i.test(m.quote),
         );
       if (rationaleMissing)
         answer +=

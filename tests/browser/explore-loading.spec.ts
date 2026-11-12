@@ -43,6 +43,7 @@ const evidence: MemoryEvidence = {
   kind: "fact",
   confidence: 1,
   attribution: "owner",
+  hasRationale: false,
   reviewVersion: 0,
   reviewState: "unreviewed",
   reviewOrigin: null,

@@ -174,3 +174,17 @@ test("a structured model value is dropped because the stored value is the verifi
   ]);
   expect(validateCandidates(source, [c])[0].value).toBe("stays at 49");
 });
+
+test("rationale is true only for an explicit boolean true", () => {
+  const source = anchorSource("Harbor Lamp stays at 49 because trust matters.");
+  const make = (rationale: unknown) =>
+    validateCandidates(
+      source,
+      anchorCandidates(source, [
+        { ...base, quote: "stays at 49 because trust matters", rationale },
+      ]),
+    )[0].rationale;
+  expect(make(true)).toBe(true);
+  expect(make("yes")).toBe(false);
+  expect(make(undefined)).toBe(false);
+});

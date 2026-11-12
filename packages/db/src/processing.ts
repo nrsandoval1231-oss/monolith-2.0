@@ -300,7 +300,7 @@ export class ProcessingRepository {
             id = crypto.randomUUID(),
             sha = await sourceHash(sourceText(source, v.source));
           await c.query(
-            `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,correction_id,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key) VALUES($1,$2,$3,'claim',$4,'quotation',$5,$6,$7,$8,$9,$10,$11,'unreviewed',$12,$13,$14,$15,$16,$17,$18,$19,$20,$9,$21,$22,true,$23)`,
+            `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,correction_id,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key,has_rationale) VALUES($1,$2,$3,'claim',$4,'quotation',$5,$6,$7,$8,$9,$10,$11,'unreviewed',$12,$13,$14,$15,$16,$17,$18,$19,$20,$9,$21,$22,true,$23,$24)`,
             [
               id,
               owner,
@@ -325,6 +325,7 @@ export class ProcessingRepository {
               job.source_revision,
               job.id,
               String(index),
+              v.rationale === true,
             ],
           );
           await c.query(

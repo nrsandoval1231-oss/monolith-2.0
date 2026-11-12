@@ -34,6 +34,8 @@ export interface CandidateInput {
   attribution: "owner" | "third_party" | "uncertain";
   confidence: number;
   durable: boolean;
+  /** Model-classified: the quoted span itself states a reason. Absent means false. */
+  rationale?: boolean;
 }
 export interface ModelUsage {
   inputTokens: number;
@@ -74,6 +76,8 @@ export interface MemoryEvidence {
   kind: MemoryKind;
   confidence: number;
   attribution: "owner" | "third_party" | "uncertain";
+  /** Model-classified, unverified: the quote states a reason. Legacy memories read false. */
+  hasRationale: boolean;
   /** Latest persisted review version, independent of bounded review history. */
   reviewVersion: number;
   /** Origin of the latest accepted/rejected review, or null if there is none. */

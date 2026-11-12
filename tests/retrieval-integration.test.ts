@@ -38,6 +38,20 @@ describe("persisted hybrid memory recall", () => {
       result.relationships.some((x) => x.type === "potential_supersedes"),
     ).toBe(true);
   });
+  it("treats a model-classified rationale flag as stated rationale without any keyword", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, model);
+    const question = "What did we decide Monolith should become, and why?";
+    expect((await repo.recall(owner, question)).missingEvidence).toBe(true);
+    await pool.query(
+      "UPDATE memories SET has_rationale=true WHERE owner_id=$1",
+      [owner],
+    );
+    const flagged = await repo.recall(owner, question);
+    expect(flagged.evidence.every((x) => x.hasRationale)).toBe(true);
+    expect(flagged.answer).not.toContain("do not state why");
+    expect(flagged.missingEvidence).toBe(false);
+  });
   it("isolates owner, cascades deleted embeddings/links and excludes tampered source spans", async () => {
     const { owner, model, captures } = await seedRetrieval(pool);
     const repo = new RecallRepository(pool, model);

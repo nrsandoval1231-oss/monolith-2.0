@@ -209,6 +209,7 @@ function rendererLimitFixture(): GraphResponse {
           kind: kinds[index % kinds.length],
           confidence: 1,
           attribution: "owner",
+          hasRationale: false,
           reviewVersion: 1,
           reviewOrigin: "owner",
           reviewState: "accepted",
