@@ -25,7 +25,7 @@ describe("persisted hybrid memory recall", () => {
       "What did we decide Monolith should become, and why?",
     );
     expect(result.evidence.map((x) => x.quote)).toEqual(
-      expect.arrayContaining(fixtureSources.slice(0, 3)),
+      expect.arrayContaining(fixtureSources.slice(0, 2)),
     );
     expect(result.answer).toContain("do not state why");
     expect(result.missingEvidence).toBe(true);
@@ -51,6 +51,15 @@ describe("persisted hybrid memory recall", () => {
     expect(flagged.evidence.every((x) => x.hasRationale)).toBe(true);
     expect(flagged.answer).not.toContain("do not state why");
     expect(flagged.missingEvidence).toBe(false);
+  });
+  it("does not let a generic intent word like decide match an unrelated decision", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const result = await new RecallRepository(pool, model).recall(
+      owner,
+      "What did I decide about my car insurance?",
+    );
+    expect(result.evidence).toEqual([]);
+    expect(result.missingEvidence).toBe(true);
   });
   it("isolates owner, cascades deleted embeddings/links and excludes tampered source spans", async () => {
     const { owner, model, captures } = await seedRetrieval(pool);

@@ -160,7 +160,19 @@ export class RecallRepository {
         uncertainties: [],
         missingEvidence: true,
       };
-    const keywordQuery = (q.match(/[\p{L}\p{N}]+/gu) ?? []).join(" OR ");
+    // Intent words ("decide", "why") steer the decision filter and rationale check below; matching them as
+    // keywords would let a generic verb alone pull in an unrelated decision. Keep them only when nothing else
+    // remains, so "What have I decided?" still lists decisions.
+    const questionWords = q.match(/[\p{L}\p{N}]+/gu) ?? [];
+    const contentWords = questionWords.filter(
+      (w) =>
+        !/^(?:decide|decided|decides|deciding|decision|decisions|why)$/i.test(
+          w,
+        ),
+    );
+    const keywordQuery = (
+      contentWords.length ? contentWords : questionWords
+    ).join(" OR ");
     let vector: string | null = null;
     let semanticUnavailable = false;
     if (this.model) {
