@@ -85,6 +85,9 @@ lease_token, lease_expires_at, available_at, error_code and finished_at on jobs;
 UPDATE only status/input_tokens/output_tokens/embedding_tokens/cost_microusd on
 model_usage. Retain UPDATE(state) on captures and no original/correction/audit
 content update grants. Separate API/processor credentials can narrow this further.
+`infra/cloudflare/processing-grants.sql` applies exactly this delta to an existing runtime role and verifies the
+effective privileges (including forbidden ones) in one transaction:
+`psql "$ADMIN_DATABASE_URL" -v app_role=<role> -f infra/cloudflare/processing-grants.sql`.
 The restricted intelligence-role integration test exercises these grants. Runtime
 roles have no schema permissions and browsers never receive database credentials.
 
