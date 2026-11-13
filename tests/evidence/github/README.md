@@ -65,3 +65,23 @@ unset by default. Repeat synthetic acceptance on private staging after explicit
 deployment approval. Choose the intended APEX repository through discovery;
 apex-3.0 and apex-operating-system both exist. The real five-repository Definition
 of Done remains gated, not claimed by local fixtures.
+
+## Standalone PR slice verification
+
+Each snapshot ran `npm run verify` against its own fresh synthetic `_test`
+database, with dependencies installed inside an isolated source archive:
+
+| Slice | Result | Receipt |
+| --- | --- | --- |
+| Selection/client | typecheck, 173 tests, all build dry runs pass | slice-client-verify.txt |
+| Evidence/lifecycle | typecheck, 177 tests, all build dry runs pass | slice-evidence-verify.txt |
+| App/manual sync | typecheck, 190 tests, all build dry runs pass | slice-app-verify.txt |
+| Complete pilot | typecheck, 193 tests, all build dry runs pass | verify-final.txt and tests-final.txt |
+
+The first client-snapshot attempt accidentally used the full stack's schema-10
+scratch database. Its two old restricted-role tests correctly failed against
+newer triggers requiring source grants. `slice-client-verify-initial.txt` retains
+that setup mismatch. A fresh schema-8 database for the client snapshot resolves
+it without weakening tests or permissions. Later slices each use their own fresh
+schema as well. Source archives are disposable verification copies, not deployed
+or ingested repositories.
