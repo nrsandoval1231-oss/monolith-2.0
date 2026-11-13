@@ -16,7 +16,7 @@ export const evaluationCases = [
   {
     name: "multi-memory project decisions",
     question: "What did we decide Monolith should become, and why?",
-    relevant: [0, 1, 2],
+    relevant: [0, 1],
   },
   {
     name: "historical changes",

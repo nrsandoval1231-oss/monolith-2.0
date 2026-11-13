@@ -21,6 +21,7 @@ Synthetic fixture text only; no private captures or credentials are retained.
 - `restart.txt`: real capture survives a local PostgreSQL container restart;
   the API reconnects without restarting. `restart-red.txt` records the prior
   idle-connection crash regression.
+- `live-provider/README.md`: local live-model run on synthetic captures (2026-11).
 - `dependencies.txt`: production dependency audit (zero reported vulnerabilities).
 
 Environment: Node 24.22.1, npm 11.9.0, PostgreSQL 17 with pgvector in Docker;

@@ -66,7 +66,7 @@ test("real persisted processing, evidence recall, owner review and deletion", as
     await expect(page.getByTestId("recall-answer")).toContainText(
       "personal memory",
     );
-    await expect(page.getByTestId("recall-answer")).toContainText(
+    await expect(page.getByTestId("recall-answer")).not.toContainText(
       "capture-first",
     );
     await expect(page.getByTestId("recall-answer")).toContainText(

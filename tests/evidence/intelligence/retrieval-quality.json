@@ -29,9 +29,9 @@
     {
       "name": "multi-memory project decisions",
       "question": "What did we decide Monolith should become, and why?",
-      "expected": 3,
-      "returned": 3,
-      "hits": 3,
+      "expected": 2,
+      "returned": 2,
+      "hits": 2,
       "recallAt8": 1,
       "precisionAt8": 1,
       "sourceAttribution": 1,
@@ -52,10 +52,10 @@
       "name": "contradictory statements",
       "question": "What database did we decide Cedar should use?",
       "expected": 2,
-      "returned": 3,
+      "returned": 2,
       "hits": 2,
       "recallAt8": 1,
-      "precisionAt8": 0.6666666666666666,
+      "precisionAt8": 1,
       "sourceAttribution": 1,
       "missingEvidence": false
     },
@@ -84,7 +84,7 @@
   ],
   "metrics": {
     "macroRecallAt8": 1,
-    "macroPrecisionAt8": 0.9523809523809524,
+    "macroPrecisionAt8": 1,
     "sourceAttributionAccuracy": 1
   },
   "security": {

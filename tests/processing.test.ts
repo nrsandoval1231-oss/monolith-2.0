@@ -118,7 +118,11 @@ test("malformed provenance fails safely and expired leases retry with attempt bo
       return r;
     },
   };
-  await new ProcessingRepository(pool, bad).runBatch("alice");
+  const reported: string[] = [];
+  await new ProcessingRepository(pool, bad, (code) =>
+    reported.push(code),
+  ).runBatch("alice");
+  expect(reported).toEqual(["invalid_provenance"]);
   expect((await jobs.status("alice", c.id))?.[0].errorCode).toBe(
     "invalid_provenance",
   );

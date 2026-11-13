@@ -12,6 +12,7 @@ let lastUnclaimableCheck = 0;
 export async function runOwnerBatch(
   pool: Pool,
   env: Record<string, string | undefined>,
+  onFailure?: ConstructorParameters<typeof ProcessingRepository>[2],
 ) {
   const owner =
     env.PROCESSOR_OWNER_ID ??
@@ -19,10 +20,11 @@ export async function runOwnerBatch(
   if (!owner) throw new Error("PROCESSOR_OWNER_ID is required");
   const model = createOwnerModel(pool, env);
   if (!model) return 0;
-  const processed = await new ProcessingRepository(pool, model).runBatch(
-    owner,
-    2,
-  );
+  const processed = await new ProcessingRepository(
+    pool,
+    model,
+    onFailure,
+  ).runBatch(owner, 2);
   if (!processed && Date.now() - lastUnclaimableCheck >= 60000) {
     // Idle with work waiting for another processor version: check and say so,
     // at most once a minute per process, to keep idle polling cheap.

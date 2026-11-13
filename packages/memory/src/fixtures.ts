@@ -120,6 +120,7 @@ export function fixtureModel(): OwnerModel {
         attribution: "owner",
         confidence: 0.85,
         durable: true,
+        rationale: false,
       };
       return { candidates: [candidate], usage };
     },

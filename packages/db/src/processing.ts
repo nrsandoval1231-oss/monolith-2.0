@@ -26,6 +26,11 @@ export class ProcessingRepository {
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
+    /** Receives the content-free error code of each failed attempt, plus the provider HTTP status and operation when known. */
+    readonly onFailure?: (
+      code: string,
+      detail?: { status: number; operation: string },
+    ) => void,
   ) {}
   /** Create or replay an owner-scoped processing request in a capture-locked transaction. */
   async enqueue(owner: string, id: string, key?: string) {
@@ -300,7 +305,7 @@ export class ProcessingRepository {
             id = crypto.randomUUID(),
             sha = await sourceHash(sourceText(source, v.source));
           await c.query(
-            `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,correction_id,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key) VALUES($1,$2,$3,'claim',$4,'quotation',$5,$6,$7,$8,$9,$10,$11,'unreviewed',$12,$13,$14,$15,$16,$17,$18,$19,$20,$9,$21,$22,true,$23)`,
+            `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,correction_id,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key,has_rationale) VALUES($1,$2,$3,'claim',$4,'quotation',$5,$6,$7,$8,$9,$10,$11,'unreviewed',$12,$13,$14,$15,$16,$17,$18,$19,$20,$9,$21,$22,true,$23,$24)`,
             [
               id,
               owner,
@@ -325,6 +330,7 @@ export class ProcessingRepository {
               job.source_revision,
               job.id,
               String(index),
+              v.rationale === true,
             ],
           );
           await c.query(
@@ -408,6 +414,15 @@ export class ProcessingRepository {
         error instanceof Error && safe.includes(error.message)
           ? error.message
           : "processing_failed";
+      const e = error as { status?: unknown; operation?: unknown };
+      this.onFailure?.(
+        code,
+        code === "model_http_error" &&
+          Number.isInteger(e.status) &&
+          typeof e.operation === "string"
+          ? { status: e.status as number, operation: e.operation }
+          : undefined,
+      );
       const terminal = [
         "source_revision_changed",
         "generation_superseded",

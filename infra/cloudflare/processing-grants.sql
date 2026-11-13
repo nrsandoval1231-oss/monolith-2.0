@@ -1,0 +1,82 @@
+-- Processing grants for an existing least-privilege runtime role (see README, "Memory processing rollout").
+-- Run as an ADMIN role, with workers stopped. Mirrors the grants exercised by tests/intelligence-grants.test.ts.
+-- Assumes the role already has the base grants from README section 1 (USAGE on schema public; SELECT on the
+-- owned tables; INSERT on users, captures, audit_events, corrections, capture_tombstones, object_deletion_tasks;
+-- DELETE on captures; UPDATE(state) on captures). This script adds only the processing delta.
+--
+--   psql "$ADMIN_DATABASE_URL" -v app_role=monolith_staging_app -f infra/cloudflare/processing-grants.sql
+--
+-- It is one transaction: if any verification below fails, nothing is granted. GRANT is idempotent.
+\set ON_ERROR_STOP on
+\if :{?app_role}
+\else
+  \echo 'Pass the runtime role: -v app_role=<role>'
+  \quit
+\endif
+
+BEGIN;
+
+GRANT INSERT ON processing_jobs, memories, memory_embeddings, memory_relationships,
+  memory_reviews, model_usage TO :"app_role";
+GRANT DELETE ON memory_relationships TO :"app_role";
+GRANT UPDATE (is_current, review_state) ON memories TO :"app_role";
+GRANT UPDATE (processor_version, status, attempts, lease_token, lease_expires_at, available_at,
+  error_code, finished_at) ON processing_jobs TO :"app_role";
+GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd)
+  ON model_usage TO :"app_role";
+
+-- Verify effective privileges (including inherited and PUBLIC grants); abort the transaction on any surprise.
+SELECT set_config('monolith.app_role', :'app_role', true);
+DO $$
+DECLARE r text := current_setting('monolith.app_role'); t text; c text; bad text[] := '{}';
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+    RAISE EXCEPTION 'role % does not exist', r;
+  END IF;
+  IF (SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname = r) THEN
+    bad := bad || 'role has superuser/createdb/createrole/bypassrls';
+  END IF;
+  -- Required base grants (README section 1).
+  IF NOT has_schema_privilege(r, 'public', 'USAGE') THEN bad := bad || 'missing USAGE on schema public'; END IF;
+  FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks','artifacts',
+    'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage'] LOOP
+    IF NOT has_table_privilege(r, t, 'SELECT') THEN bad := bad || ('missing SELECT on ' || t); END IF;
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks'] LOOP
+    IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
+  END LOOP;
+  IF NOT has_table_privilege(r, 'captures', 'DELETE') THEN bad := bad || 'missing DELETE on captures'; END IF;
+  -- Required processing grants.
+  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage'] LOOP
+    IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
+  END LOOP;
+  IF NOT has_table_privilege(r, 'memory_relationships', 'DELETE') THEN bad := bad || 'missing DELETE on memory_relationships'; END IF;
+  FOREACH c IN ARRAY ARRAY['memories.is_current','memories.review_state','processing_jobs.status','processing_jobs.attempts',
+    'processing_jobs.processor_version','processing_jobs.lease_token','processing_jobs.lease_expires_at',
+    'processing_jobs.available_at','processing_jobs.error_code','processing_jobs.finished_at','model_usage.status',
+    'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd',
+    'captures.state'] LOOP
+    IF NOT has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
+      bad := bad || ('missing UPDATE on ' || c);
+    END IF;
+  END LOOP;
+  -- Forbidden: sources, corrections, audits, tombstones and interpreted content stay append-only.
+  FOREACH c IN ARRAY ARRAY['captures.original_text','corrections.text','memories.text','memories.span_start','memories.has_rationale'] LOOP
+    IF has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
+      bad := bad || ('forbidden UPDATE on ' || c);
+    END IF;
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings'] LOOP
+    IF has_table_privilege(r, t, 'UPDATE') THEN bad := bad || ('forbidden table-wide UPDATE on ' || t); END IF;
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings'] LOOP
+    IF has_table_privilege(r, t, 'DELETE') THEN bad := bad || ('forbidden DELETE on ' || t); END IF;
+  END LOOP;
+  IF has_schema_privilege(r, 'public', 'CREATE') THEN bad := bad || 'forbidden CREATE on schema public'; END IF;
+  IF array_length(bad, 1) IS NOT NULL THEN
+    RAISE EXCEPTION 'privilege verification failed for %: %', r, array_to_string(bad, '; ');
+  END IF;
+  RAISE NOTICE 'privilege verification passed for %', r;
+END $$;
+
+COMMIT;

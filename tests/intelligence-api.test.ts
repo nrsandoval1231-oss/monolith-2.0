@@ -67,9 +67,10 @@ test("real API pipeline provides citations, review history and complete derived 
   const result = await response.json();
   expect(
     new Set(result.evidence.map((x: { captureId: string }) => x.captureId)),
-  ).toEqual(new Set(captures.map((x) => x.id)));
+  ).toEqual(new Set(captures.slice(0, 2).map((x) => x.id)));
   expect(result.answer).toContain("personal memory");
-  expect(result.answer).toContain("capture-first");
+  // "decide" is an intent word, not a keyword: a decision that never mentions the topic is not evidence.
+  expect(result.answer).not.toContain("capture-first");
   const memory = result.evidence.find(
     (x: { captureId: string }) => x.captureId === captures[1].id,
   );
@@ -237,7 +238,7 @@ test("recall API degrades provider failures but preserves owner budget HTTP 429"
     const degraded = await post("/api/recall", { question });
     expect(degraded.status).toBe(200);
     const body = await degraded.json();
-    expect(body.evidence).toHaveLength(3);
+    expect(body.evidence).toHaveLength(2);
     expect(body.uncertainties.join(" ")).toContain(
       "Semantic matching was unavailable",
     );

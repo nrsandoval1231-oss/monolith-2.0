@@ -22,6 +22,10 @@ MEMORY_MODE=fixture npm run worker
 MEMORY_MODE=fixture npm run worker:once
 ```
 
+`--once` prints `{"processed":N,"failed":[...]}`. `processed` counts claimed
+attempts, not successes; `failed` carries the content-free error code of each
+failed attempt.
+
 The API remains on localhost:5173/8787 by default. Worker owner defaults to the
 explicit DEV_USER_ID only in development; production requires PROCESSOR_OWNER_ID.
 Fixture mode supports only the nine exact synthetic strings in

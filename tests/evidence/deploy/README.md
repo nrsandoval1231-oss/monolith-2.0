@@ -1,5 +1,49 @@
 # Private staging deployed: 2026-11-11
 
+## Live processing enabled on staging: 2026-11-13
+
+Owner approved the deploy in session. Branch `claude/tender-pasteur-jdkpzk`, API Worker
+`monolith-staging-api` version `76d495cd-1465-4cf6-9186-0ac994b1c234`. Evidence below is
+owner-reported output from the live site and the CLI processor, one synthetic capture only.
+
+- First attempt failed `model_http_error` (cause not established; the key later passed
+  direct chat and embedding calls). A later run reported `{"processed":0}` because
+  `DATABASE_URL` named `monolith_browser_test` and a non-processor role. Rerun as
+  `monolith_staging_processor` on `monolith_staging`: six superseded generations closed
+  without provider calls, generation 7 `completed`, attempts 1.
+- Extracted memory: verbatim quote spanning codepoints 0-71 of the capture, kind
+  `decision`, `hasRationale: true`, `reviewState: unreviewed`, version
+  `extract-v4:gpt-6.1-sol:text-embedding-3-large:3072`.
+- API recall before the deploy always reported "Semantic matching was unavailable":
+  the provider request used `redirect: "error"`, which the Workers runtime rejects
+  before sending. After deploying the `redirect: "manual"` fix, a paraphrased question
+  returned the cited quote without that warning. The question shared one keyword with
+  the source, so this shows the query embedding call succeeding, not semantic-only
+  retrieval. The failure was not reproduced in a local Workers runtime.
+- A no-evidence question abstained when prior-question context was off. With context on,
+  the prior question's keywords retrieved the unrelated memory (open quality gap).
+- Local suite on this branch: 169/169 (vitest, Postgres 16 + pgvector).
+
+Open for the next session, in priority order:
+
+1. Rotate exposed credentials: the `monolith_staging_app` password (pasted in chat
+   2026-11-13; rotate in Neon and update the Hyperdrive config together, expect a
+   short staging outage) and the `monolith_preflight_test_owner` password (pasted
+   earlier; that role can also read `monolith_staging`, which it should not).
+   Remove the dead OpenAI key saved on the owner's Claude cloud environment.
+   Confirm a provider-side spending cap; the app ceilings are reservations only.
+2. Three older staging captures look like real personal notes. They have no jobs
+   and were not sent to the provider. Do not process them; ask the owner whether
+   to delete them.
+3. Runbook section 7 gates: daily-cap rejection when set artificially low, stuck
+   job visible in status, then restore caps and delete the synthetic capture.
+4. Quality gap: with "include the previous question" on, the prior question's
+   keywords alone can retrieve an unrelated memory.
+5. Still gated before real memories: backup retention and restore drill
+   (section 8), second-identity test, physical-device acceptance.
+
+The deploy config `private/api-staging.jsonc` now exists on both operator machines.
+
 ## Merge validation: 2026-11-11
 
 Owner explicitly authorized validation and merge. Fresh full database/API testing

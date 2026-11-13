@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  anchorCandidates,
   validateCandidates,
   validateVectors,
 } from "../packages/memory/src/validation";
@@ -108,4 +109,82 @@ test("surrounding reported speech and AI directives cannot be hidden by clipped 
   expect(candidate("I prefer ivory.", "I prefer ivory.")[0].attribution).toBe(
     "owner",
   );
+});
+
+const base = {
+  kind: "decision",
+  source: "capture",
+  subject: "Harbor Lamp",
+  predicate: "price",
+  value: "",
+  entities: ["Harbor Lamp"],
+  temporal: "current",
+  attribution: "owner",
+  confidence: 0.9,
+  durable: true,
+};
+const anchorSource = (originalText: string) => ({
+  captureId: crypto.randomUUID(),
+  capturedAt: new Date().toISOString(),
+  originalText,
+  correction: null,
+});
+test("derives exact offsets from a verbatim quote, including after astral characters", () => {
+  const source = anchorSource("😀😀 Harbor Lamp stays at 49, no discounting.");
+  const [c] = anchorCandidates(source, [
+    { ...base, quote: "stays at 49", start: 3, end: 5 },
+  ]);
+  expect(Array.from(source.originalText).slice(c.start, c.end).join("")).toBe(
+    "stays at 49",
+  );
+  expect(validateCandidates(source, [c])[0].quote).toBe("stays at 49");
+});
+test("repeated quotes resolve to the occurrence nearest the model's estimate", () => {
+  const source = anchorSource("keep 49. Then later, keep 49 again.");
+  const [c] = anchorCandidates(source, [
+    { ...base, quote: "keep 49", start: 22, end: 29 },
+  ]);
+  expect(c.start).toBe(source.originalText.lastIndexOf("keep 49"));
+});
+test("a quote absent from the source is never repaired and fails validation", () => {
+  const source = anchorSource("Harbor Lamp stays at 49.");
+  const [c] = anchorCandidates(source, [
+    { ...base, quote: "costs fifty dollars", start: 0, end: 5 },
+  ]);
+  expect(c.start).toBe(0);
+  expect(c).not.toHaveProperty("quote");
+  expect(() =>
+    validateCandidates(source, [{ ...c, start: 0, end: 500 }]),
+  ).toThrow("invalid_provenance");
+});
+test("missing quote keeps the model offsets for validation and rejects non-arrays", () => {
+  const source = anchorSource("Harbor Lamp stays at 49.");
+  expect(
+    anchorCandidates(source, [{ ...base, start: 2, end: 9 }])[0].start,
+  ).toBe(2);
+  expect(() => anchorCandidates(source, { candidates: [] })).toThrow(
+    "invalid_candidates",
+  );
+});
+
+test("a structured model value is dropped because the stored value is the verified quote", () => {
+  const source = anchorSource("Harbor Lamp stays at 49.");
+  const [c] = anchorCandidates(source, [
+    { ...base, value: { price: 49 }, quote: "stays at 49", start: 0, end: 4 },
+  ]);
+  expect(validateCandidates(source, [c])[0].value).toBe("stays at 49");
+});
+
+test("rationale is true only for an explicit boolean true", () => {
+  const source = anchorSource("Harbor Lamp stays at 49 because trust matters.");
+  const make = (rationale: unknown) =>
+    validateCandidates(
+      source,
+      anchorCandidates(source, [
+        { ...base, quote: "stays at 49 because trust matters", rationale },
+      ]),
+    )[0].rationale;
+  expect(make(true)).toBe(true);
+  expect(make("yes")).toBe(false);
+  expect(make(undefined)).toBe(false);
 });

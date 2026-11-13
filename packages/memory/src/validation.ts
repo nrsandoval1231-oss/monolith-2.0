@@ -19,6 +19,45 @@ export function sourceText(
     throw new Error("invalid_provenance");
   return kind === "capture" ? source.originalText : source.correction!.text;
 }
+/**
+ * Language models count codepoints poorly, so the adapter asks for a verbatim quote and derives the
+ * offsets here. A quote that is not an exact substring of its source is left untouched, so the
+ * offset validation below still rejects it; nothing is guessed or repaired.
+ */
+export function anchorCandidates(
+  source: ProcessingSource,
+  raw: unknown,
+): CandidateInput[] {
+  if (!Array.isArray(raw)) throw new Error("invalid_candidates");
+  return raw.map((entry) => {
+    const { quote, ...rest } = (entry ?? {}) as Record<string, unknown>;
+    // The stored value is always the verified quote, so a structured model value carries nothing to keep.
+    if (typeof rest.value !== "string") rest.value = "";
+    const candidate = rest as unknown as CandidateInput;
+    if (typeof quote !== "string" || quote.length === 0) return candidate;
+    let text: string;
+    try {
+      text = sourceText(source, candidate.source);
+    } catch {
+      return candidate;
+    }
+    const width = Array.from(quote).length;
+    const hint = Number.isInteger(candidate.start) ? candidate.start : 0;
+    let best: number | null = null;
+    for (
+      let at = text.indexOf(quote);
+      at !== -1;
+      at = text.indexOf(quote, at + 1)
+    ) {
+      const start = Array.from(text.slice(0, at)).length;
+      if (best === null || Math.abs(start - hint) < Math.abs(best - hint))
+        best = start;
+    }
+    return best === null
+      ? candidate
+      : { ...candidate, start: best, end: best + width };
+  });
+}
 /** Inspect surrounding text so clipped quotes and AI-directed instructions retain their attribution context. */
 function surroundingContext(points: string[], start: number, end: number) {
   const before = points.slice(0, start).join("");
@@ -74,6 +113,7 @@ export function validateCandidates(
       return {
         ...c,
         durable: c.durable && !context.directInstruction,
+        rationale: c.rationale === true,
         quote,
         value: quote,
         subject: text.toLowerCase().includes(c.subject.toLowerCase())
