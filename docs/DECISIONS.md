@@ -8,6 +8,7 @@
 - D007: One canonical PRD; no uncontrolled parallel specification documents.
 - D008: Build proof of grounded memory before proactive intelligence or SaaS expansion.
 Open choices are tracked in the PRD, not silently treated as settled.
+- D014 (proposal, pending design approval): GitHub project intelligence follows “Monolith understands. Foxglove verifies. Orloom executes.” Store selected knowledge and versioned evidence through the existing memory pipeline, never repository mirrors or a second memory engine. The subordinate audit/design is in `docs/superpowers/specs/2026-11-13-github-project-intelligence-design.md`; it does not authorize deployment or real-data ingestion.
 - D009: Durable memory work uses owner-scoped PostgreSQL jobs/leases, not a new queue service; defaults disable provider calls.
 - D010: The first recall answers are extractive and cited. Deterministic fixture measurements do not establish live-model quality; missing rationale is stated, not invented.
 - D011: The supporting documents in docs/ (data lifecycle, memory intelligence, retrieval evaluation, UI canon/implementation/acceptance, pilot readiness/acceptance, build plan) are operational or acceptance records subordinate to the PRD and this file; they may not redefine product scope. New specification documents require a decision entry here.
