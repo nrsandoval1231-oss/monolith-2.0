@@ -10,12 +10,13 @@ export const createCaptureSchema = z.strictObject({
 });
 export type CreateCapture = z.infer<typeof createCaptureSchema>;
 export interface Capture {
+  github?: import("./intelligence").GithubEvidence;
   id: string;
   type: "text";
   originalText: string;
   capturedAt: string;
   createdAt: string;
-  source: "web";
+  source: "web" | "github";
   state: "stored" | "queued" | "processing" | "failed" | "ready";
 }
 export interface Session {

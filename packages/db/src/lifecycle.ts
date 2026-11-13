@@ -1,3 +1,4 @@
+import { lockGithub } from "./github-lock";
 import type { Pool, PoolClient } from "pg";
 import type {
   Correction,
@@ -57,6 +58,7 @@ export class LifecycleRepository {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
+      await lockGithub(c, owner);
       const candidate = (
         await c.query(
           "SELECT idempotency_key FROM captures WHERE owner_id=$1 AND id=$2 UNION ALL SELECT idempotency_key FROM capture_tombstones WHERE owner_id=$1 AND capture_id=$2",
@@ -136,6 +138,7 @@ export class LifecycleRepository {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
+      await lockGithub(c, owner);
       const found = await c.query(
         "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
         [owner, id],

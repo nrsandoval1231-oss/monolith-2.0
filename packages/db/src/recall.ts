@@ -1,3 +1,4 @@
+import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
 import type { Pool, PoolClient } from "pg";
 import type {
   OwnerModel,
@@ -14,12 +15,12 @@ export class MemoryReviewConflictError extends Error {
 }
 export { MemoryReviewConflictError as ReviewConflictError };
 // The latest correction invalidates all older extraction generations immediately.
-export const eligibleSql = `m.is_current AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
+export const eligibleSql = `m.is_current AND ${githubEligibleSql} AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
 // memories.review_state is never updated after insert; the owner's latest content
 // decision lives only in memory_reviews, so rejection must be filtered from there.
 export const notRejectedSql = `COALESCE((SELECT r.decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND r.decision IN ('accepted','rejected') ORDER BY r.version DESC LIMIT 1),'')<>'rejected'`;
 export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
-export const sourceFields = `m.*,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
+export const sourceFields = `m.*,${githubEvidenceSql} AS github,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
 /** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
 export async function evidence(row: any): Promise<MemoryEvidence | null> {
   const source =
@@ -49,6 +50,9 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
   )
     return null;
   return {
+    ...(row.github
+      ? { github: row.github, claimStatus: row.claim_status ?? "uncertain" }
+      : {}),
     id: row.id,
     captureId: row.capture_id,
     sourceKind: row.source_kind,
@@ -136,6 +140,7 @@ export class RecallRepository {
     owner: string,
     question: string,
     limit = 8,
+    repositoryIds?: string[],
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
@@ -145,10 +150,16 @@ export class RecallRepository {
       limit > 20
     )
       throw new Error("invalid_recall_input");
+    if (
+      repositoryIds &&
+      (repositoryIds.length > 5 ||
+        repositoryIds.some((id) => !/^\d{1,20}$/.test(id)))
+    )
+      throw new Error("invalid_repository_scope");
     const q = question.trim();
     const hasSources = await this.pool.query(
-      `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} LIMIT 1`,
-      [owner],
+      `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
+      [owner, repositoryIds ?? null],
     );
     if (!hasSources.rowCount)
       return {
@@ -206,7 +217,7 @@ export class RecallRepository {
    CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic
    FROM memories m ${sourceJoin}
    LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
-   WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql}
+   WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
    ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END) DESC,m.id LIMIT 200`,
           [
             owner,
@@ -214,6 +225,7 @@ export class RecallRepository {
             vector,
             this.model?.embeddingModel ?? "",
             this.model?.dimensions ?? 0,
+            repositoryIds ?? null,
           ],
         )
       ).rows;
@@ -299,6 +311,10 @@ export class RecallRepository {
         uncertainties.push(
           "Some supporting sources do not explicitly name the requested entity; their project association is uncertain.",
         );
+      if (selected.some((m) => m.github))
+        uncertainties.push(
+          "Repository documents report intentions or implementation claims; Monolith has not independently verified implementation.",
+        );
       const attributionUncertain = selected.some(
         (m) => m.attribution !== "owner",
       );
@@ -346,10 +362,18 @@ export class RecallRepository {
         ? ordered
             .map(
               (m) =>
-                `${m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
+                `${m.github ? `Repository document (${m.github.repository}, ${m.claimStatus ?? "uncertain"})` : m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
             )
             .join("\n")
         : "I could not find supporting memory evidence for that question.";
+      const verificationMissing =
+        selected.some((m) => m.github) &&
+        /\b(verify|verified|verification|prove|proven|actually|deployed|implemented|implementation)\b/i.test(
+          q,
+        );
+      if (verificationMissing)
+        answer +=
+          "\nThese repository documents are not independently verified; I cannot verify implementation from these sources.";
       const rationaleMissing =
         /\bwhy\b/i.test(q) &&
         !selected.some(
@@ -371,7 +395,10 @@ export class RecallRepository {
         relationships,
         uncertainties,
         missingEvidence:
-          !selected.length || rationaleMissing || personalEvidenceMissing,
+          !selected.length ||
+          rationaleMissing ||
+          personalEvidenceMissing ||
+          verificationMissing,
       };
     } catch (e) {
       await client.query("ROLLBACK");

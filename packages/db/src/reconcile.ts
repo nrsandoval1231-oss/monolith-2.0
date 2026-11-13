@@ -37,6 +37,7 @@ export async function reconcile(
     for (const other of valid) {
       if (fresh.id === other.id || fresh.captureId === other.captureId)
         continue;
+      if (fresh.github?.repositoryId !== other.github?.repositoryId) continue;
       const [from, to] = fresh.id < other.id ? [fresh, other] : [other, fresh];
       const shared = from.entities.filter(
         (x) =>
