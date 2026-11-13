@@ -202,6 +202,28 @@ rejects the next call when set artificially low; a stuck job becomes visible in
 `/api/intelligence/status`. Measure real latency and cost on the 100-capture
 pilot before trusting quality (fixture numbers are not live quality).
 
+Staging currently runs the processor from an operator machine, not a cron:
+`node --env-file=private/processor.env --import tsx apps/worker/src/cli.ts --once`
+with `DATABASE_URL` (the processor role on the staging database, direct) and
+`MODEL_API_KEY` set for that shell only. Each run prints
+`{"processed":N,"failed":[...]}`: `processed` counts attempts, and `failed` lists
+each failed attempt's generic code (plus provider HTTP status and operation for
+`model_http_error`). `{"processed":0}` with work visibly waiting means the wrong
+database, role or `PROCESSOR_OWNER_ID`; check `current_database()` before retrying.
+A retryable failure still shows as `waiting` in `/api/intelligence/status`.
+
+Helpers (all prompt for or read credentials at run time; none store them):
+`enable-processing.ts` (migrate, apply and verify grants for a role),
+`apply-processing-grants.mjs` (grants only, no psql), and
+`pull-staging-config.mjs` (rebuild the git-ignored `private/api-staging.jsonc`
+from the live API Worker's own vars and bindings so another machine can deploy;
+read-only, refuses unknown binding types). Deploy with
+`npx wrangler deploy --config private/api-staging.jsonc`; replace the model key
+with `npx wrangler secret put MODEL_API_KEY --name <worker>`.
+
+Provider requests use `redirect: "manual"` and reject any non-2xx: the Workers
+runtime throws on `redirect: "error"`, which silently disabled semantic recall.
+
 ## 8. Backups and restore drill (do before real memories, then quarterly)
 
 1. Before restoring, copy the live `capture_tombstones` rows (`owner_id`,

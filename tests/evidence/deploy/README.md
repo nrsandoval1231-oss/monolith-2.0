@@ -24,8 +24,25 @@ owner-reported output from the live site and the CLI processor, one synthetic ca
   the prior question's keywords retrieved the unrelated memory (open quality gap).
 - Local suite on this branch: 169/169 (vitest, Postgres 16 + pgvector).
 
-Not done: daily-cap rejection and stuck-job gates (runbook section 7), deleting the
-synthetic capture, credential rotation, backup/restore drill. Real memories stay gated.
+Open for the next session, in priority order:
+
+1. Rotate exposed credentials: the `monolith_staging_app` password (pasted in chat
+   2026-11-13; rotate in Neon and update the Hyperdrive config together, expect a
+   short staging outage) and the `monolith_preflight_test_owner` password (pasted
+   earlier; that role can also read `monolith_staging`, which it should not).
+   Remove the dead OpenAI key saved on the owner's Claude cloud environment.
+   Confirm a provider-side spending cap; the app ceilings are reservations only.
+2. Three older staging captures look like real personal notes. They have no jobs
+   and were not sent to the provider. Do not process them; ask the owner whether
+   to delete them.
+3. Runbook section 7 gates: daily-cap rejection when set artificially low, stuck
+   job visible in status, then restore caps and delete the synthetic capture.
+4. Quality gap: with "include the previous question" on, the prior question's
+   keywords alone can retrieve an unrelated memory.
+5. Still gated before real memories: backup retention and restore drill
+   (section 8), second-identity test, physical-device acceptance.
+
+The deploy config `private/api-staging.jsonc` now exists on both operator machines.
 
 ## Merge validation: 2026-11-11
 
