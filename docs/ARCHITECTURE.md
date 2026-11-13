@@ -35,3 +35,14 @@ Fixture-only evaluation: [RETRIEVAL_EVALUATION.md](RETRIEVAL_EVALUATION.md).
 Retention/export/privacy: [DATA_LIFECYCLE.md](DATA_LIFECYCLE.md).
 Production infrastructure, real provider quality/cost, backup retention and restore
 reconciliation are unverified operator responsibilities, not implied by local tests.
+
+GitHub project intelligence adds a disabled-by-default, read-only GitHub App adapter
+inside the existing API/DB/memory boundaries. It selects high-value documentation,
+then stores immutable captures/content versions and commit observations, using the
+existing job/embedding/recall pipeline. Current-document pointers fence historical
+knowledge; profiles are source-linked read projections. Personal-account ownership
+is verified during OAuth finalization and token minting; organization installations
+are not supported in Phase 1. Runtime import requires explicit security/retention
+approval, independently of ordinary personal capture processing. Operation and
+remaining live-pilot gates are in MEMORY_INTELLIGENCE.md. No repository mirror,
+second memory engine, external verification integration or deployment is introduced.

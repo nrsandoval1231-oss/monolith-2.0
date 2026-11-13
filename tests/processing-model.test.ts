@@ -256,3 +256,32 @@ test("embedding response bounds support eight 4096-dimensional vectors without r
     mock.mockRestore();
   }
 });
+test("document-aware v5 explicitly drains its unchanged v4 personal predecessor unless operator overrides compatibility", async () => {
+  const model = createOwnerModel(pool, env)!;
+  const previous = "extract-v4:test:test:32";
+  expect(model.compatibleVersions).toContain(previous);
+  expect(
+    createOwnerModel(pool, { ...env, PROCESSING_COMPATIBLE_VERSIONS: "[]" })
+      ?.compatibleVersions,
+  ).toEqual([]);
+  const { CaptureRepository } = await import("@monolith/db");
+  const { ProcessingRepository } =
+    await import("../packages/db/src/processing");
+  const capture = await new CaptureRepository(pool, {
+    processingVersion: previous,
+  }).create("alice", {
+    originalText: fixtureSources[0],
+    capturedAt: new Date().toISOString(),
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const fixture = fixtureModel();
+  const processor = new ProcessingRepository(pool, {
+    ...model,
+    extract: fixture.extract,
+    embed: fixture.embed,
+  });
+  expect(await processor.runBatch("alice")).toBe(1);
+  expect(
+    (await processor.status("alice", capture.capture.id))?.[0],
+  ).toMatchObject({ status: "completed", processorVersion: model.version });
+});

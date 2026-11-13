@@ -1,0 +1,96 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/github-storage.test.ts (3 tests | 2 failed) 495ms
+   × unchanged and A→B→A imports reuse captures/memories and retain revision observations 144ms
+     → expected undefined to match object { repositoryId: '101', …(2) }
+   × superseded documents are historical and foreign/revoked imports fail closed 110ms
+     → expected [ { …(27) } ] to deeply equal []
+   ✓ individual deletion suppresses retry; repository removal clears partial manifests and cannot resurrect 73ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-storage.test.ts > unchanged and A→B→A imports reuse captures/memories and retain revision observations
+AssertionError: expected undefined to match object { repositoryId: '101', …(2) }
+
+- Expected:
+{
+  "commitSha": "dddddddddddddddddddddddddddddddddddddddd",
+  "path": "README.md",
+  "repositoryId": "101",
+}
+
++ Received:
+undefined
+
+ ❯ tests/github-storage.test.ts:22:38
+     20|  expect((await pool.query("SELECT * FROM github_observations")).rowCou…
+     21|  const recalled=await new RecallRepository(pool,model).recall("alice",…
+     22|  expect(recalled.evidence[0].github).toMatchObject({repositoryId:"101"…
+       |                                      ^
+     23|  expect(recalled.evidence[0].github?.url).toContain("/blob/"+"d".repea…
+     24|  expect((await new RecallRepository(pool,model).recall("alice","Monoli…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/github-storage.test.ts > superseded documents are historical and foreign/revoked imports fail closed
+AssertionError: expected [ { …(27) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "attribution": "owner",
++     "captureId": "9f5e631a-81d9-4c55-a20d-af69092297b8",
++     "capturedAt": "2026-11-13T19:48:11.403Z",
++     "confidence": 0.85,
++     "correctionId": null,
++     "entities": [
++       "Monolith",
++     ],
++     "extractedAt": "2026-11-13T19:48:11.425Z",
++     "hasRationale": false,
++     "id": "da262ab9-83ae-4c2c-acd7-ee99ee79bed5",
++     "kind": "decision",
++     "model": "deterministic-fixture-v1",
++     "predicate": "direction",
++     "processingVersion": "fixture-v1",
++     "quote": "We originally planned Monolith as a productivity dashboard.",
++     "relevance": {
++       "entity": 1,
++       "keyword": 0.5,
++       "recency": 0,
++       "semantic": 0.7559289561488917,
++     },
++     "reviewOrigin": null,
++     "reviewState": "unreviewed",
++     "reviewVersion": 0,
++     "score": 0.7185380981054337,
++     "sourceKind": "capture",
++     "sourceSha256": "68af79529c36947a173cb91b0f8aa80a5b88d73a4656b339319dfbc446955fcc",
++     "spanEnd": 59,
++     "spanStart": 0,
++     "subject": "Monolith",
++     "temporalState": "historical",
++     "text": "We originally planned Monolith as a productivity dashboard.",
++     "value": "We originally planned Monolith as a productivity dashboard.",
++   },
++ ]
+
+ ❯ tests/github-storage.test.ts:29:87
+     27|  const run=await setup();const a=await save(run);await new ProcessingR…
+     28|  await save(run,fixtureSources[1],"c".repeat(40));
+     29|  expect((await new RecallRepository(pool,model).recall("alice","Monoli…
+       |                                                                                       ^
+     30|  expect((await new RecallRepository(pool,model).detail("alice",a.captu…
+     31|  await expect(github.importDocument("bob",run.id,{path:"README.md",typ…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  19:48:10
+   Duration  1.14s (transform 220ms, setup 0ms, collect 302ms, tests 495ms, environment 0ms, prepare 100ms)

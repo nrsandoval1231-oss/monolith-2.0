@@ -1,0 +1,39 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/github-api.test.ts (2 tests | 2 failed) 131ms
+   × connector routes use existing identity, Origin and limiter; disabled status is explicit 66ms
+     → Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)
+   × bad callback state, malformed IDs, foreign profiles and unapproved import are denied 28ms
+     → expected 404 to be 400 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-api.test.ts > connector routes use existing identity, Origin and limiter; disabled status is explicit
+SyntaxError: Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/github-api.test.ts > bad callback state, malformed IDs, foreign profiles and unapproved import are denied
+AssertionError: expected 404 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 404
+
+ ❯ tests/github-api.test.ts:23:108
+     21| });
+     22| test("bad callback state, malformed IDs, foreign profiles and unapprov…
+     23|  expect((await app().request("/api/github/callback?state="+crypto.rand…
+       |                                                                                                            ^
+     24|  expect((await app().request("/api/github/repositories/999")).status).…
+     25|  const post=(path:string,body:unknown)=>app().request(path,{method:"PO…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  19:52:39
+   Duration  1.09s (transform 314ms, setup 0ms, collect 605ms, tests 131ms, environment 1ms, prepare 95ms)

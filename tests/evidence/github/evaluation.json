@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "liveModelQuality": false,
+  "projects": 5,
+  "sourceCoverage": 1,
+  "retrievalSourcePrecision": 1,
+  "retrievalSourceRecall": 1,
+  "citationAccuracy": 1,
+  "citationCount": 16,
+  "importAttempts": 5,
+  "importFailureRate": 0,
+  "importFailureRateMeaning": "Five successful synthetic document ingestions, not a live GitHub reliability estimate",
+  "processingFailures": 0,
+  "providerCostMicrousd": 0,
+  "costMeaning": "Deterministic fixtures only; no live cost estimate",
+  "results": [
+    {
+      "project": "Monolith",
+      "returned": 3,
+      "correct": 3
+    },
+    {
+      "project": "Orloom",
+      "returned": 3,
+      "correct": 3
+    },
+    {
+      "project": "Foxglove",
+      "returned": 3,
+      "correct": 3
+    },
+    {
+      "project": "gl3",
+      "returned": 3,
+      "correct": 3
+    },
+    {
+      "project": "APEX",
+      "returned": 3,
+      "correct": 3
+    }
+  ]
+}

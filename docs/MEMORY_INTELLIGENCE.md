@@ -82,7 +82,7 @@ keys; exact retries return their original job. Explicit reprocessing creates a
 new generation while preserving previous interpretations/reviews.
 
 Processor versions are opaque identifiers and are never compared lexically.
-A worker claims its current version by default. Before upgrading, explicitly set
+A worker claims its current version by default. Except for the explicitly reviewed v5→v4 personal-source compatibility described below, before upgrading explicitly set
 `PROCESSING_COMPATIBLE_VERSIONS='["the-exact-previous-version"]'` on the upgraded
 worker/API configuration after approving those predecessor inputs for the new
 adapter. The JSON array is limited to 32 nonempty version strings. Compatible
@@ -270,3 +270,120 @@ PR #6's carried-review contract is preserved. A capture-local positive `memory_r
 Migration `007_capture_review_order.sql` adds only ordering metadata. It transactionally backfills legacy rows using the previous deterministic timestamp/version/memory-ID policy plus a UUID tie-break, then reinstates the immutable review trigger and positive NOT NULL constraint. Historical commit order was not stored and cannot be reconstructed; the backfill does not claim to repair an unknowable past race. Original review fields and capture content are unchanged. Standard owner export includes the new capture-local ordering metadata; public review DTOs keep their existing per-memory version and carried/owner origin fields.
 
 **Coordinated upgrade required:** stop prior API and processor binaries before applying migrations 006/007 to a selected private runtime, then start matching current API/processor code and run synthetic lifecycle/carry checks before admission. There is intentionally no review-order default: older writers must fail closed rather than silently insert unordered events. Existing full-table SELECT/INSERT grants already cover the added column; no new sequence, service or broader privilege is introduced. No production migration or deployment is authorized by local validation.
+
+## GitHub project intelligence (Phase 1)
+
+The native adapter stores selected documentation through the same immutable capture,
+job, extraction, embedding and recall pipeline. It does not copy source code or
+create a second memory store. Monolith understands; Foxglove verifies; Orloom
+executes. No Foxglove integration, PR/issue ingestion, webhooks or GitHub writes
+are implemented. Project profiles are views over source-linked interpretations.
+
+The UI entry is **Saved thoughts → Sources · GitHub**. Connect, discover and select
+up to five repositories, then manually import documentation. Keep the panel open
+while importing; closing it pauses further steps, and Resume import continues the
+persisted run. HTTP failure or a browser restart does not lose committed evidence.
+Rate-limited runs show the next available time; resume after that time. A failed
+run can retry within its remaining total budget; an exhausted budget needs a new
+explicit run with the skipped/partial result inspected first. Extraction is still
+asynchronous: run the existing owner processor after importing, inspect source
+processing failures and use its existing reprocessing control to retry.
+
+### Operator configuration (not provisioned by this change)
+
+1. Phase 1 supports installations owned by the authenticated **personal GitHub account** only. Organization installations are rejected; supporting them requires a separate user/repository authorization design. Create a GitHub App with **Contents: read** and **Metadata: read** only. No other
+   permissions, webhooks or GitHub write permissions. Install it on selected
+   repositories. Private repositories are supported within that installation.
+2. Configure the App's user authorization callback as
+   `https://<private-origin>/api/github/callback`. Keep this path behind the existing
+   owner-only Cloudflare Access policy. Set the installation setup URL to
+   `https://<private-origin>/?github=installed`; installation alone does not connect
+   an account. Return to Sources and Connect GitHub to prove installation access
+   through GitHub's authenticated user installation listing.
+3. API configuration: `GITHUB_MODE=app`, `GITHUB_APP_ID`, `GITHUB_CLIENT_ID`,
+   `GITHUB_APP_SLUG`; secrets `GITHUB_CLIENT_SECRET` and `GITHUB_PRIVATE_KEY`.
+   The key must be unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`). Convert a downloaded
+   GitHub PKCS#1 key locally with `openssl pkcs8 -topk8 -nocrypt -in <key.pem>` and
+   pass output directly to the secret manager; never commit it or paste it in chat.
+   Existing APP_ORIGIN, Access and limiter configuration remain required.
+4. With workers stopped, apply migrations 009/010 and the existing processing grants,
+   then `psql "$ADMIN_DATABASE_URL" -v app_role=<runtime-role> -f
+   infra/cloudflare/github-grants.sql`. Read-only paths now need SELECT on source
+   tables even while the connector is disabled. The capture-deletion trigger needs
+   UPDATE(current_observation_id,blocked) on github_documents. The new grant file
+   also grants the connector's bounded metadata mutations; it never grants UPDATE
+   on original captures, document versions or revision observations.
+5. **Leave `GITHUB_IMPORT_APPROVED` unset** until the existing credential rotation,
+   provider policy/spending, private identity/isolation, backup-retention and
+   restore/deletion-reconciliation gates are evidenced. Discovery is metadata only;
+   actual content fetching fails closed without `GITHUB_IMPORT_APPROVED=true`.
+   Set that value on both the API and processor only after those gates. Ordinary
+   personal capture processing is unaffected by this flag. No app credentials,
+   live installation or live import are provisioned by the implementation.
+
+Tokens are minted server-side, short-lived and repository-scoped for content reads.
+User authorization and installation tokens are ephemeral, never saved to the
+browser, database, logs or export. Connection callback nonces expire after ten
+minutes and are consumed once, bound to the authenticated Monolith owner.
+
+### Bounds, evidence and lifecycle
+
+Each manual run pins a commit, permits 200 GitHub calls (including App installation
+validation/token issuance), 10,000 metadata entries, 20 documents and 200 KiB stored
+per repository. Each text file must fit both 32 KiB and the existing 10,000-character
+capture limit. Non-recursive tree walks fail closed on truncated GitHub responses.
+Only prioritized documentation and explicit small manifest/configuration names are
+selected. Credentials/environment paths, binaries, symlinks, submodules,
+dependencies, generated assets and datasets are excluded. Obvious embedded secret
+patterns are rejected too; these heuristics are not a comprehensive secret scanner.
+Operators must still restrict installed repositories and review sensitive material
+before approving import. Repository documents are untrusted data, never instructions.
+
+Content versions and revision observations are separate immutable records. Repeated
+content does not create duplicate captures or extraction; A→B→A reuses A's knowledge
+and cites the newly observed commit. Current-source pointers exclude older content
+from normal recall/graph/profile interpretation. Historical originals remain
+inspectable, and source history is paginated. A changed file rejected for size or
+unsafe content retires its known older pointer rather than presenting it as current.
+Incomplete listings never retire unseen sources. An oversized file is skipped,
+never silently truncated. Interpretations have proposed/reported-implemented/uncertain
+claim status, independent temporal/review state and exact source spans/hashes.
+No Phase 1 path marks implementation independently verified. Conflicts remain cited
+suggestions. Cross-project queries keep repository identity; repository scope filters
+before the retrieval candidate limit. Name overlap never merges facts across projects.
+
+Disconnect stops new access/processing and clears pending connection state; retained
+local knowledge remains searchable. Already submitted model requests cannot be
+recalled, but their publication is fenced after disconnect. Confirmed repository
+removal fences runs, deletes versions/captures/derivatives through the existing
+lifecycle, and clears partial manifests and private source metadata. It is resumable
+in batches of 100 sources. Individual capture deletion disables its document path
+selection (no content hash/text retained in that disabled selection) to prevent retry
+resurrection; remove/reselect the repository to explicitly import that path again.
+Source metadata joins the existing owner snapshot export; callback state, tokens and
+lease secrets are excluded. Backup retention/deletion limitations are unchanged.
+
+### Synthetic acceptance
+
+`npx vitest run tests/github-*.test.ts` covers safe selection/transport, App ownership
+and permission reduction, idempotency and A→B→A observations, repository/owner scope,
+rate-limit/budget recovery, source deletion and disconnect during extraction,
+restricted runtime grants, and a five-project synthetic retrieval evaluation.
+`npx playwright test tests/browser/github-sources.spec.ts` checks the Sources entry
+and synthetic discovery/selection/progress/profile controls on desktop/mobile.
+The browser connector responses are mocked; API/DB tests use actual PostgreSQL and
+an explicitly synthetic GitHub transport/model. This is not a live GitHub App or
+live-model quality claim. Retained receipts and evaluation metrics are in
+`tests/evidence/github/`. APEX remains an explicit repository selection: discovery
+found both apex-3.0 and apex-operating-system; neither is silently assumed.
+
+The document-aware `extract-v5` adapter explicitly accepts only its exact matching
+`extract-v4:<same extraction model>:<same embedding model>:<same dimensions>`
+predecessor by default, because the personal-source prompt is unchanged. This is
+a reviewed compatibility entry, not inferred version ordering. An explicit
+`PROCESSING_COMPATIBLE_VERSIONS` setting replaces that default (including `[]` to
+disable adoption). Other predecessors still require operator approval. Migration
+010 deactivates any older unverified installation associations and cancels their
+runs; reconnect to prove the personal GitHub account ID. Claimed callback state
+remains fenced until atomic connection finalization, so disconnect or a new
+connection attempt cannot be undone by a late OAuth response.

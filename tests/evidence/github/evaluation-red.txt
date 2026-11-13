@@ -1,0 +1,28 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/github-evaluation.test.ts (1 test | 1 failed) 471ms
+   × five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention 432ms
+     → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-evaluation.test.ts > five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/github-evaluation.test.ts:24:142
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  19:58:16
+   Duration  1.14s (transform 307ms, setup 0ms, collect 357ms, tests 471ms, environment 0ms, prepare 94ms)

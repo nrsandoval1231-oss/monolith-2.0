@@ -1,0 +1,12 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/github-api.test.ts (2 tests) 154ms
+ ✓ tests/github-storage.test.ts (3 tests) 418ms
+ ✓ tests/github-sync.test.ts (3 tests) 256ms
+ ✓ tests/github-client.test.ts (4 tests) 21ms
+
+ Test Files  4 passed (4)
+      Tests  12 passed (12)
+   Start at  19:53:32
+   Duration  2.65s (transform 341ms, setup 0ms, collect 786ms, tests 849ms, environment 1ms, prepare 285ms)
