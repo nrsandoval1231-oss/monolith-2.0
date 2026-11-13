@@ -22,7 +22,10 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(c.timeout),
-      redirect: "error",
+      // Never follow a redirect with the credential. Cloudflare Workers does not
+      // implement "error" (it throws before sending), so return the 3xx and reject
+      // it below as a non-OK response.
+      redirect: "manual",
     });
     // The status and operation are content-free; provider bodies stay unread.
     if (!response.ok)

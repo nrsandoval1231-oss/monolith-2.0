@@ -101,6 +101,24 @@ test("missing provider usage fails with unknown actual cost retained", async () 
     mock.mockRestore();
   }
 });
+test("provider redirects are returned, not followed, and rejected", async () => {
+  // "manual" is the only non-following mode the Workers runtime implements.
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(null, {
+      status: 302,
+      headers: { Location: "https://elsewhere.invalid/" },
+    }),
+  );
+  try {
+    await expect(
+      createOwnerModel(pool, env)!.embed("alice", ["x"]),
+    ).rejects.toThrow("model_http_error");
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(mock.mock.calls[0][1]?.redirect).toBe("manual");
+  } finally {
+    mock.mockRestore();
+  }
+});
 test("embedding response indices must cover source positions exactly", async () => {
   const { createModel } = await import("../packages/memory/src/model");
   const mock = vi.spyOn(globalThis, "fetch");
