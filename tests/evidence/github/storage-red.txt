@@ -1,0 +1,26 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-storage.test.ts [ tests/github-storage.test.ts ]
+Error: Cannot find module '../packages/db/src/github' imported from '/workspace/monolith-2.0/tests/github-storage.test.ts'
+ ❯ tests/github-storage.test.ts:4:1
+      2| import { testPool } from "./db";
+      3| import { migrate } from "../packages/db/src/migrate";
+      4| import { GithubRepository } from "../packages/db/src/github";
+       | ^
+      5| import { ProcessingRepository } from "../packages/db/src/processing";
+      6| import { RecallRepository } from "../packages/db/src/recall";
+
+Caused by: Error: Failed to load url ../packages/db/src/github (resolved id: ../packages/db/src/github) in /workspace/monolith-2.0/tests/github-storage.test.ts. Does the file exist?
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/config.js:22907:33
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  19:46:29
+   Duration  439ms (transform 76ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 101ms)

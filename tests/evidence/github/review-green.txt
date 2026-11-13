@@ -1,0 +1,13 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/github-evaluation.test.ts (2 tests) 833ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  628ms
+ ✓ tests/github-security.test.ts (7 tests) 516ms
+ ✓ tests/processing-model.test.ts (9 tests) 479ms
+ ✓ tests/github-grants.test.ts (1 test) 144ms
+
+ Test Files  4 passed (4)
+      Tests  19 passed (19)
+   Start at  20:15:24
+   Duration  3.52s (transform 298ms, setup 0ms, collect 548ms, tests 1.97s, environment 2ms, prepare 336ms)

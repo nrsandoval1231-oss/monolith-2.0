@@ -1,6 +1,6 @@
 # GitHub project intelligence: audit and Phase 1 design
 
-Status: proposal for review; adapter not implemented. Date: 2026-11-13.
+Status: design approved by owner on 2026-11-13; implementation and evidence tracked in the linked plan and tests/evidence/github.
 Audited main: `9dc268f54265608d76fb5a54f0f7c509e9e60ba5`.
 Subordinate to PRD/DECISIONS; requested connected-source pilot is the scope,
 not a change to the capture-first product. D014 records this proposal.

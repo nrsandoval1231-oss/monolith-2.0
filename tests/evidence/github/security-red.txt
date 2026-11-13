@@ -1,0 +1,9 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/github-security.test.ts (4 tests) 598ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  19:57:31
+   Duration  1.30s (transform 261ms, setup 0ms, collect 390ms, tests 598ms, environment 0ms, prepare 95ms)

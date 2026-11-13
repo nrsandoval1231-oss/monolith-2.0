@@ -1,0 +1,9 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/github-sync.test.ts (3 tests) 365ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  19:51:33
+   Duration  983ms (transform 212ms, setup 0ms, collect 312ms, tests 365ms, environment 0ms, prepare 85ms)

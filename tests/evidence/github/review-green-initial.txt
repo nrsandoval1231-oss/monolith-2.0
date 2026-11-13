@@ -1,0 +1,37 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ✓ tests/github-evaluation.test.ts (2 tests) 686ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  465ms
+ ❯ tests/github-security.test.ts (7 tests | 1 failed) 629ms
+   × OAuth binds only user-accessible matching read-only installations; App tokens are narrowed 123ms
+     → github_installation
+   ✓ disconnect during extraction prevents embedding/publication, with no resurrection 86ms
+   ✓ partial tree retries do not lose the tree; budget exhaustion does not retire old evidence 93ms
+   ✓ text decoder rejects binary, credentials and oversized originals 24ms
+   ✓ disconnect fences an in-flight OAuth callback and rejects organization installations 105ms
+   ✓ stale sync lease cannot retire current document pointers after takeover 66ms
+   ✓ organization installation cannot be connected through a member user token 97ms
+ ✓ tests/processing-model.test.ts (9 tests) 374ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-security.test.ts > OAuth binds only user-accessible matching read-only installations; App tokens are narrowed
+GithubError: github_installation
+ ❯ GithubService.client apps/api/src/github-service.ts:148:13
+    146|     const i = await app.get(`/app/installations/${installation}`, 6553…
+    147|     if (!accountId || String(i.account?.id)!==accountId || i.account?.…
+    148|       throw new GithubError("github_installation");
+       |             ^
+    149|     checkPermissions(i.permissions ?? {});
+    150|     const token = await this.post(
+ ❯ GithubService.callback apps/api/src/github-service.ts:202:7
+ ❯ tests/github-security.test.ts:65:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 17 passed (18)
+   Start at  20:13:52
+   Duration  2.96s (transform 271ms, setup 0ms, collect 500ms, tests 1.69s, environment 1ms, prepare 258ms)

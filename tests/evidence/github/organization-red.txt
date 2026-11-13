@@ -1,0 +1,61 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/github-security.test.ts (7 tests | 3 failed) 631ms
+   ✓ OAuth binds only user-accessible matching read-only installations; App tokens are narrowed 144ms
+   ✓ disconnect during extraction prevents embedding/publication, with no resurrection 106ms
+   ✓ partial tree retries do not lose the tree; budget exhaustion does not retire old evidence 72ms
+   ✓ text decoder rejects binary, credentials and oversized originals 25ms
+   × disconnect fences an in-flight OAuth callback and rejects organization installations 89ms
+     → promise resolved "undefined" instead of rejecting
+   × stale sync lease cannot retire current document pointers after takeover 67ms
+     → expected null not to be null
+   × organization installation cannot be connected through a member user token 68ms
+     → promise resolved "undefined" instead of rejecting
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-security.test.ts > disconnect fences an in-flight OAuth callback and rejects organization installations
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/github-security.test.ts:205:238
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/github-security.test.ts > stale sync lease cannot retire current document pointers after takeover
+AssertionError: expected null not to be null
+ ❯ tests/github-security.test.ts:212:180
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/github-security.test.ts > organization installation cannot be connected through a member user token
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/github-security.test.ts:217:100
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 4 passed (7)
+   Start at  20:13:05
+   Duration  1.39s (transform 280ms, setup 0ms, collect 419ms, tests 631ms, environment 0ms, prepare 90ms)

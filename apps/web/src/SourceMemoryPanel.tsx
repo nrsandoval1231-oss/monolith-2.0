@@ -1,3 +1,4 @@
+import { GithubCitation } from "./GithubCitation";
 import { useEffect, useRef, useState } from "react";
 import type {
   CaptureIntelligence,
@@ -172,6 +173,12 @@ export function SourceMemoryPanel({
             {memory.kind} · {memory.temporalState}
           </p>
           <p className="memory-quote">{memory.text}</p>
+          {memory.github && (
+            <GithubCitation
+              source={memory.github}
+              status={memory.claimStatus}
+            />
+          )}
           <p className="small-note">
             {memory.reviewState === "accepted"
               ? memory.reviewOrigin === "carried"

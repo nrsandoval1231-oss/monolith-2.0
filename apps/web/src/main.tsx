@@ -18,6 +18,10 @@ import type {
   QueueHealth,
   RecallResponse,
 } from "@monolith/contracts";
+const SourcesPanel = lazy(() =>
+  import("./SourcesPanel").then((m) => ({ default: m.SourcesPanel })),
+);
+import { GithubCitation } from "./GithubCitation";
 import { RememberPage } from "./RememberPage";
 const ExplorePage = lazy(() => import("./ExplorePage"));
 import { Brand } from "./Brand";
@@ -178,8 +182,20 @@ function App() {
   const [draft, setDraft] = useState<Draft>(newDraft);
   const [storageOk, setStorageOk] = useState(true);
   const [view, setView] = useState<
-    "write" | "see" | "speak" | "file" | "list" | "detail" | "recall" | null
-  >(null);
+    | "write"
+    | "see"
+    | "speak"
+    | "file"
+    | "list"
+    | "detail"
+    | "recall"
+    | "sources"
+    | null
+  >(
+    new URLSearchParams(window.location.search).has("github")
+      ? "sources"
+      : null,
+  );
   const [saveError, setSaveError] = useState("");
   const [saveConflict, setSaveConflict] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -942,24 +958,31 @@ function App() {
       {view && (
         <Modal
           title={
-            view === "write"
-              ? "Leave a thought"
-              : view === "list"
-                ? search
-                  ? "Find a thought"
-                  : "Saved thoughts"
-                : view === "recall"
-                  ? "Remembered, with evidence"
-                  : view === "detail"
-                    ? "The original"
-                    : view === "see"
-                      ? "Keep a glimpse"
-                      : view === "file"
-                        ? "Keep a file"
-                        : "Let it out"
+            view === "sources"
+              ? "Sources"
+              : view === "write"
+                ? "Leave a thought"
+                : view === "list"
+                  ? search
+                    ? "Find a thought"
+                    : "Saved thoughts"
+                  : view === "recall"
+                    ? "Remembered, with evidence"
+                    : view === "detail"
+                      ? "The original"
+                      : view === "see"
+                        ? "Keep a glimpse"
+                        : view === "file"
+                          ? "Keep a file"
+                          : "Let it out"
           }
           close={close}
         >
+          {view === "sources" && (
+            <Suspense fallback={<p>Loading sources…</p>}>
+              <SourcesPanel onOpen={openCapture} />
+            </Suspense>
+          )}
           {view === "recall" && recallResult && (
             <RecallPanel result={recallResult} onOpen={openCapture} />
           )}
@@ -1088,6 +1111,12 @@ function App() {
                   {exportError}
                 </p>
               )}
+              <button
+                className="text-button"
+                onClick={() => setView("sources")}
+              >
+                Sources · GitHub
+              </button>
               <p className="basic-label">Basic text search</p>
               <p className="small-note">
                 Literal word matching, without AI answers or inferred
@@ -1137,6 +1166,7 @@ function App() {
           {view === "detail" && capture && (
             <>
               <p className="basic-label">TEXT CAPTURE · ORIGINAL SOURCE</p>
+              {capture.github && <GithubCitation source={capture.github} />}
               <div className="original-text" data-testid="original-text">
                 {capture.originalText}
               </div>
@@ -1159,7 +1189,11 @@ function App() {
                 </div>
                 <div>
                   <dt>Source</dt>
-                  <dd>Written in Monolith</dd>
+                  <dd>
+                    {capture.source === "github"
+                      ? "Imported from GitHub"
+                      : "Written in Monolith"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Processing</dt>

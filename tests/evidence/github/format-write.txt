@@ -1,0 +1,37 @@
+apps/api/src/github-routes.ts 167ms
+apps/api/src/github-service.ts 117ms
+apps/web/src/GithubCitation.tsx 11ms
+apps/web/src/SourcesPanel.tsx 89ms
+packages/db/src/github-lock.ts 3ms
+packages/db/src/github-sql.ts 3ms
+packages/db/src/github.ts 51ms
+tests/browser/github-sources.spec.ts 11ms
+tests/github-api.test.ts 7ms
+tests/github-evaluation.test.ts 23ms
+tests/github-grants.test.ts 8ms
+tests/github-security.test.ts 23ms
+tests/github-storage.test.ts 25ms
+tests/github-sync.test.ts 12ms
+apps/api/src/app.ts 32ms
+apps/api/src/dev.ts 3ms
+apps/api/src/index.ts 10ms
+apps/api/src/intelligence.ts 3ms
+apps/api/src/memory-routes.ts 24ms
+apps/web/src/RecallPanel.tsx 8ms
+apps/web/src/SourceMemoryPanel.tsx 21ms
+apps/web/src/main.tsx 150ms
+apps/web/src/style.css 239ms
+apps/worker/src/runner.ts 7ms (unchanged)
+packages/contracts/src/index.ts 10ms (unchanged)
+packages/contracts/src/intelligence.ts 9ms
+packages/db/src/captures.ts 14ms
+packages/db/src/export.ts 10ms
+packages/db/src/graph.ts 14ms (unchanged)
+packages/db/src/lifecycle.ts 14ms
+packages/db/src/processing.ts 54ms
+packages/db/src/recall.ts 46ms
+packages/db/src/reconcile.ts 12ms
+packages/memory/src/model.ts 15ms
+packages/memory/src/validation.ts 16ms
+tests/intelligence-grants.test.ts 11ms
+tests/least-privilege.test.ts 9ms

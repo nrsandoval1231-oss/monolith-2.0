@@ -1,0 +1,30 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/github-evaluation.test.ts (2 tests | 1 failed) 938ms
+   × five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention 708ms
+     → github_run_inactive
+   ✓ A→B→A restores conflict suggestions without duplicate memories 193ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-evaluation.test.ts > five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention
+Error: github_run_inactive
+ ❯ GithubRepository.activeRun packages/db/src/github.ts:197:19
+    195|       )
+    196|     ).rows[0];
+    197|     if (!r) throw new Error("github_run_inactive");
+       |                   ^
+    198|     return r;
+    199|   }
+ ❯ packages/db/src/github.ts:208:19
+ ❯ GithubRepository.transaction packages/db/src/github.ts:33:22
+ ❯ tests/github-evaluation.test.ts:236:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  20:19:23
+   Duration  1.85s (transform 315ms, setup 0ms, collect 593ms, tests 938ms, environment 0ms, prepare 95ms)

@@ -75,6 +75,7 @@ resources are required by these commands. The Worker build is a dry run only.
 - Versioned user interpretations with inspectable history and immutable originals.
 - Confirmed individual deletion, derivative cascades, safe retries and content-free audit.
 - Consistent owner-scoped JSON export with documented size/time budgets.
+- Optional read-only GitHub App documentation adapter with versioned evidence, manual sync, project profiles and source-scoped recall; disabled until configured and gated for content import.
 - PostgreSQL migrations including pgvector and initial artifact, processing and
   interpretation contracts, with owner-preserving foreign keys.
 
@@ -84,7 +85,7 @@ is still an asset gate; reference fidelity is not certified. See
 [canonical UI](docs/MONOLITH_UI_CANONICAL.md) and
 [verification evidence](tests/evidence/canonical-ui/README.md).
 
-**Not implemented:** image/audio capture, R2 integration/cleanup, connected ingestion,
+**Not implemented:** image/audio capture, R2 integration/cleanup, other connected ingestion,
 proactive behavior or unconstrained conversational synthesis.
 Image, Speak and Add File remain unavailable. Model extraction and semantic quality are verified
 only with deterministic fixtures, not a live provider or a real personal-data pilot.
@@ -121,3 +122,8 @@ storage, browser copies, audit metadata, future R2 cleanup, export limits and
 backups. **Backup retention is unset:** an operator must choose and verify it,
 including safe restore/deletion reconciliation, before real-data deployment.
 Active-data deletion does not imply backup or physical-media erasure.
+
+GitHub adapter setup and synthetic acceptance are documented in
+[GitHub project intelligence](docs/MEMORY_INTELLIGENCE.md#github-project-intelligence-phase-1).
+The native GitHub App and five real-repository staging pilot are not provisioned
+by the implementation; security/retention gates remain required before content import.

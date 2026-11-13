@@ -89,6 +89,10 @@ export function validateCandidates(
       const text = sourceText(source, c.source);
       const points = Array.from(text);
       if (
+        (c.claimStatus !== undefined &&
+          !["proposed", "reported_implemented", "uncertain"].includes(
+            c.claimStatus,
+          )) ||
         !kinds.includes(c.kind) ||
         !["capture", "correction"].includes(c.source) ||
         !Number.isInteger(c.start) ||
@@ -112,6 +116,12 @@ export function validateCandidates(
       const context = surroundingContext(points, c.start, c.end);
       return {
         ...c,
+        ...(source.github
+          ? {
+              attribution: "third_party" as const,
+              claimStatus: c.claimStatus ?? "uncertain",
+            }
+          : {}),
         durable: c.durable && !context.directInstruction,
         rationale: c.rationale === true,
         quote,
@@ -122,8 +132,9 @@ export function validateCandidates(
         entities: c.entities.filter((e) =>
           text.toLowerCase().includes(e.toLowerCase()),
         ),
-        attribution:
-          context.reported || /[“”"]/.test(quote)
+        attribution: source.github
+          ? ("third_party" as const)
+          : context.reported || /[“”"]/.test(quote)
             ? ("uncertain" as const)
             : c.attribution,
       };

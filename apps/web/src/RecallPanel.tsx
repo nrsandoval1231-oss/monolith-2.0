@@ -1,3 +1,4 @@
+import { GithubCitation } from "./GithubCitation";
 import type { RecallResponse } from "@monolith/contracts";
 /** Render cited recall and uncertainty without upgrading model interpretations to confirmed personal facts. */
 export function RecallPanel({
@@ -43,6 +44,12 @@ export function RecallPanel({
                 [{index + 1}] {item.kind} · {item.temporalState}
               </p>
               <blockquote>{item.quote}</blockquote>
+              {item.github && (
+                <GithubCitation
+                  source={item.github}
+                  status={item.claimStatus}
+                />
+              )}
               <p className="small-note">
                 {item.reviewState === "accepted"
                   ? item.reviewOrigin === "carried"

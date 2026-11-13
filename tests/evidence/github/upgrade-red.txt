@@ -1,0 +1,34 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/processing-model.test.ts (9 tests | 1 failed) 356ms
+   ✓ disabled default and production fixture rejection 37ms
+   ✓ persistent quotas isolate owners and reserve failures without personal payload 46ms
+   ✓ missing provider usage fails with unknown actual cost retained 22ms
+   ✓ provider redirects are returned, not followed, and rejected 29ms
+   ✓ embedding response indices must cover source positions exactly 23ms
+   ✓ model endpoint rejects malformed or credential-bearing URLs without exposing input 20ms
+   ✓ integer settings require nonempty plain decimal safe integers 21ms
+   ✓ embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds 94ms
+   × document-aware v5 explicitly drains its unchanged v4 personal predecessor unless operator overrides compatibility 31ms
+     → expected [] to include 'extract-v4:test:test:32'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/processing-model.test.ts > document-aware v5 explicitly drains its unchanged v4 personal predecessor unless operator overrides compatibility
+AssertionError: expected [] to include 'extract-v4:test:test:32'
+ ❯ tests/processing-model.test.ts:261:35
+    259| test("document-aware v5 explicitly drains its unchanged v4 personal pr…
+    260|  const model=createOwnerModel(pool,env)!;const previous="extract-v4:te…
+    261|  expect(model.compatibleVersions).toContain(previous);
+       |                                   ^
+    262|  expect(createOwnerModel(pool,{...env,PROCESSING_COMPATIBLE_VERSIONS:"…
+    263|  const {CaptureRepository}=await import("@monolith/db");const {Process…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  20:12:24
+   Duration  960ms (transform 182ms, setup 0ms, collect 226ms, tests 356ms, environment 0ms, prepare 144ms)

@@ -1,0 +1,28 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+ ❯ tests/github-sync.test.ts (4 tests | 1 failed) 522ms
+   ✓ manual sync pins commit, selects documents, persists budgets and resumes idempotently 154ms
+   ✓ rate-limit retry retains request budget and recovers; unapproved content never fetches 147ms
+   ✓ callback states are owner bound and single use 62ms
+   × a known changed oversized file leaves old knowledge historical instead of current 114ms
+     → expected 'completed' to be 'partial' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-sync.test.ts > a known changed oversized file leaves old knowledge historical instead of current
+AssertionError: expected 'completed' to be 'partial' // Object.is equality
+
+Expected: "partial"
+Received: "completed"
+
+ ❯ tests/github-sync.test.ts:40:72
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  20:01:42
+   Duration  1.14s (transform 208ms, setup 0ms, collect 310ms, tests 522ms, environment 0ms, prepare 90ms)

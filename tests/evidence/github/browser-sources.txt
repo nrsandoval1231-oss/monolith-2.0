@@ -1,0 +1,93 @@
+[WebServer] (node:14386) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:14497) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop] › tests/browser/github-sources.spec.ts:2:1 › Sources stays in the existing dialog and explains disabled GitHub (6.4s)
+(node:14663) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [desktop] › tests/browser/github-sources.spec.ts:7:1 › synthetic discovery, selection, progress and source inspection (2.4s)
+(node:14790) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [mobile] › tests/browser/github-sources.spec.ts:2:1 › Sources stays in the existing dialog and explains disabled GitHub (6.3s)
+(node:14934) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  4 [mobile] › tests/browser/github-sources.spec.ts:7:1 › synthetic discovery, selection, progress and source inspection (2.1s)
+
+
+  1) [desktop] › tests/browser/github-sources.spec.ts:2:1 › Sources stays in the existing dialog and explains disabled GitHub
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('navigation', { name: 'Main navigation' })
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('navigation', { name: 'Main navigation' }) with timeout 5000ms
+      - waiting for getByRole('navigation', { name: 'Main navigation' })
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      3 |  await page.goto("/");await page.getByRole("button",{name:"Saved thoughts",exact:true}).click();await page.getByRole("button",{name:"Sources · GitHub"}).click();
+      4 |  await expect(page.getByRole("heading",{name:"Sources",exact:true})).toBeVisible();await expect(page.getByText("GitHub connection is not configured yet.",{exact:false})).toBeVisible();
+    > 5 |  await expect(page.getByRole("navigation",{name:"Main navigation"})).toHaveCount(1);
+        |                                                                      ^
+      6 | });
+      7 | test("synthetic discovery, selection, progress and source inspection",async({page})=>{
+      8 |  let selected=false;let imported=false;
+        at /workspace/monolith-2.0/tests/browser/github-sources.spec.ts:5:70
+
+    Error Context: test-results/standard/github-sources-Sources-sta-05c35-nd-explains-disabled-GitHub-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/github-sources-Sources-sta-05c35-nd-explains-disabled-GitHub-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/github-sources-Sources-sta-05c35-nd-explains-disabled-GitHub-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests/browser/github-sources.spec.ts:2:1 › Sources stays in the existing dialog and explains disabled GitHub
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('navigation', { name: 'Main navigation' })
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('navigation', { name: 'Main navigation' }) with timeout 5000ms
+      - waiting for getByRole('navigation', { name: 'Main navigation' })
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      3 |  await page.goto("/");await page.getByRole("button",{name:"Saved thoughts",exact:true}).click();await page.getByRole("button",{name:"Sources · GitHub"}).click();
+      4 |  await expect(page.getByRole("heading",{name:"Sources",exact:true})).toBeVisible();await expect(page.getByText("GitHub connection is not configured yet.",{exact:false})).toBeVisible();
+    > 5 |  await expect(page.getByRole("navigation",{name:"Main navigation"})).toHaveCount(1);
+        |                                                                      ^
+      6 | });
+      7 | test("synthetic discovery, selection, progress and source inspection",async({page})=>{
+      8 |  let selected=false;let imported=false;
+        at /workspace/monolith-2.0/tests/browser/github-sources.spec.ts:5:70
+
+    Error Context: test-results/standard/github-sources-Sources-sta-05c35-nd-explains-disabled-GitHub-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/standard/github-sources-Sources-sta-05c35-nd-explains-disabled-GitHub-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/standard/github-sources-Sources-sta-05c35-nd-explains-disabled-GitHub-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests/browser/github-sources.spec.ts:2:1 › Sources stays in the existing dialog and explains disabled GitHub
+    [mobile] › tests/browser/github-sources.spec.ts:2:1 › Sources stays in the existing dialog and explains disabled GitHub
+  2 passed (24.1s)
