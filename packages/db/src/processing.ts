@@ -1,3 +1,5 @@
+import { lockGithub } from "./github-lock";
+import { githubEvidenceSql, githubEligibleSql } from "./github-sql";
 import type { Pool } from "pg";
 import type {
   OwnerModel,
@@ -31,12 +33,14 @@ export class ProcessingRepository {
       code: string,
       detail?: { status: number; operation: string },
     ) => void,
+    readonly githubApproved = model.mode === "fixture",
   ) {}
   /** Create or replay an owner-scoped processing request in a capture-locked transaction. */
   async enqueue(owner: string, id: string, key?: string) {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
+      await lockGithub(c, owner);
       const row = await enqueueJob(c, owner, id, this.model.version, key);
       await c.query("COMMIT");
       return row ? status(row) : null;
@@ -76,11 +80,39 @@ export class ProcessingRepository {
     }
     return processed;
   }
+  private async githubSource(
+    owner: string,
+    id: string,
+    generation?: number,
+    client: Pool | import("pg").PoolClient = this.pool,
+  ) {
+    const row = (
+      await client.query(
+        `SELECT c.source,${githubEvidenceSql} AS github,
+      (SELECT g.generation FROM github_versions v JOIN github_repositories r USING(owner_id,repository_id) JOIN github_connections g USING(owner_id,installation_id) WHERE v.owner_id=c.owner_id AND v.capture_id=c.id AND r.selected AND g.active LIMIT 1) AS generation,
+      ${githubEligibleSql} AS eligible
+      FROM captures c CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND c.id=$2`,
+        [owner, id],
+      )
+    ).rows[0];
+    if (!row) throw new Error("source_or_lease_invalid");
+    if (row.source !== "github") return null;
+    if (
+      !this.githubApproved ||
+      !row.github ||
+      !row.eligible ||
+      !row.generation ||
+      (generation !== undefined && generation !== row.generation)
+    )
+      throw new Error("github_source_inactive");
+    return { evidence: row.github, generation: row.generation as number };
+  }
   /** Lease compatible eligible work with owner serialization and row locking; expired leases can recover safely. */
   private async claim(owner: string) {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
+      await lockGithub(c, owner);
       await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
         `claim:${owner}`,
       ]);
@@ -176,10 +208,13 @@ export class ProcessingRepository {
             }
           : null,
       };
+      const github = await this.githubSource(owner, job.capture_id);
+      if (github) source.github = github.evidence;
       const extracted = await this.bounded(() =>
         this.model.extract(owner, source),
       );
       const candidates = validateCandidates(source, extracted.candidates);
+      await this.githubSource(owner, job.capture_id, github?.generation);
       const vectors = candidates.length
         ? validateVectors(
             (
@@ -197,6 +232,8 @@ export class ProcessingRepository {
       const c = await this.pool.connect();
       try {
         await c.query("BEGIN");
+        await lockGithub(c, owner);
+        await this.githubSource(owner, job.capture_id, github?.generation, c);
         const capture = await c.query(
           "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
           [owner, job.capture_id],
@@ -305,7 +342,7 @@ export class ProcessingRepository {
             id = crypto.randomUUID(),
             sha = await sourceHash(sourceText(source, v.source));
           await c.query(
-            `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,correction_id,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key,has_rationale) VALUES($1,$2,$3,'claim',$4,'quotation',$5,$6,$7,$8,$9,$10,$11,'unreviewed',$12,$13,$14,$15,$16,$17,$18,$19,$20,$9,$21,$22,true,$23,$24)`,
+            `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,correction_id,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key,has_rationale,claim_status) VALUES($1,$2,$3,'claim',$4,'quotation',$5,$6,$7,$8,$9,$10,$11,'unreviewed',$12,$13,$14,$15,$16,$17,$18,$19,$20,$9,$21,$22,true,$23,$24,$25)`,
             [
               id,
               owner,
@@ -331,6 +368,7 @@ export class ProcessingRepository {
               job.id,
               String(index),
               v.rationale === true,
+              source.github ? (v.claimStatus ?? "uncertain") : "uncertain",
             ],
           );
           await c.query(
@@ -402,6 +440,7 @@ export class ProcessingRepository {
         "invalid_candidates",
         "invalid_embedding",
         "source_or_lease_invalid",
+        "github_source_inactive",
         "source_revision_changed",
         "generation_superseded",
         "model_quota_exceeded",
@@ -427,6 +466,7 @@ export class ProcessingRepository {
         "source_revision_changed",
         "generation_superseded",
         "source_or_lease_invalid",
+        "github_source_inactive",
       ].includes(code);
       // An exhausted daily budget is not this job's fault: keep it retryable, return
       // the attempt, and wait for the next quota period. The boundary is the exact

@@ -7,8 +7,8 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
   const config = configuration(env);
   if (!model || !config) return model;
   // Versions are opaque identifiers. Compatibility is an explicit operator decision,
-  // not a lexical/numeric comparison which could let an old worker claim new work.
-  let compatibleVersions: unknown = [];
+  // never a lexical/numeric comparison which could let an old worker claim new work.
+  let compatibleVersions: unknown = model.compatibleVersions ?? [];
   try {
     if (env.PROCESSING_COMPATIBLE_VERSIONS !== undefined)
       compatibleVersions = JSON.parse(env.PROCESSING_COMPATIBLE_VERSIONS);

@@ -9,6 +9,31 @@ interface Limits {
 }
 const sections = [
   [
+    "githubConnections",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM github_connections t WHERE owner_id=$1 ORDER BY installation_id",
+  ],
+  [
+    "githubRepositories",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM github_repositories t WHERE owner_id=$1 ORDER BY repository_id",
+  ],
+  [
+    "githubDocuments",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM github_documents t WHERE owner_id=$1 ORDER BY repository_id,path",
+  ],
+  [
+    "githubVersions",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM github_versions t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "githubObservations",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM github_observations t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "githubSyncRuns",
+    "SELECT to_jsonb(t)-'owner_id'-'request_key'-'lease_token' AS data FROM github_sync_runs t WHERE owner_id=$1 ORDER BY id",
+  ],
+
+  [
     "captures",
     "SELECT to_jsonb(t)-'owner_id'-'idempotency_key' AS data FROM captures t WHERE owner_id=$1 ORDER BY id",
   ],

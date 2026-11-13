@@ -35,13 +35,16 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations TO ${role}`,
     );
     await admin.query(
       `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role}`,
     );
     await admin.query(
       `GRANT DELETE ON captures,memory_relationships TO ${role}`,
+    );
+    await admin.query(
+      `GRANT UPDATE(blocked,current_observation_id) ON github_documents TO ${role}`,
     );
     await admin.query(`GRANT UPDATE(state) ON captures TO ${role}`);
     await admin.query(

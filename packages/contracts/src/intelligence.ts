@@ -1,3 +1,15 @@
+export interface GithubEvidence {
+  repositoryId: string;
+  repository: string;
+  path: string;
+  documentType: string;
+  versionId: string;
+  commitSha: string;
+  url: string;
+  importedAt: string;
+  contentHash: string;
+}
+export type ClaimStatus = "proposed" | "reported_implemented" | "uncertain";
 /** Shared PR #4 contracts. Source offsets are Unicode code points, [start,end). */
 export type MemoryKind =
   | "fact"
@@ -12,6 +24,7 @@ export type MemoryKind =
 export type ModelMode = "disabled" | "fixture" | "remote";
 export interface ProcessingSource {
   captureId: string;
+  github?: GithubEvidence;
   capturedAt: string;
   originalText: string;
   correction: null | {
@@ -36,6 +49,7 @@ export interface CandidateInput {
   durable: boolean;
   /** Model-classified: the quoted span itself states a reason. Absent means false. */
   rationale?: boolean;
+  claimStatus?: ClaimStatus;
 }
 export interface ModelUsage {
   inputTokens: number;
@@ -64,6 +78,8 @@ export interface OwnerModel {
   embed(owner: string, texts: string[]): Promise<EmbedResult>;
 }
 export interface MemoryEvidence {
+  github?: GithubEvidence;
+  claimStatus?: ClaimStatus;
   id: string;
   captureId: string;
   sourceKind: "capture" | "correction";
