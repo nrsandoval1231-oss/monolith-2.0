@@ -36,7 +36,17 @@ BEGIN
   IF (SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname = r) THEN
     bad := bad || 'role has superuser/createdb/createrole/bypassrls';
   END IF;
-  -- Required.
+  -- Required base grants (README section 1).
+  IF NOT has_schema_privilege(r, 'public', 'USAGE') THEN bad := bad || 'missing USAGE on schema public'; END IF;
+  FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks','artifacts',
+    'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage'] LOOP
+    IF NOT has_table_privilege(r, t, 'SELECT') THEN bad := bad || ('missing SELECT on ' || t); END IF;
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks'] LOOP
+    IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
+  END LOOP;
+  IF NOT has_table_privilege(r, 'captures', 'DELETE') THEN bad := bad || 'missing DELETE on captures'; END IF;
+  -- Required processing grants.
   FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage'] LOOP
     IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
   END LOOP;

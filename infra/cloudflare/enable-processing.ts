@@ -67,6 +67,26 @@ try {
 } finally {
   await pool.end();
 }
+// Base grants (README section 1) are idempotent; apply them so a role created without them still ends up correct.
+const base = new Pool({ connectionString: url.toString() });
+try {
+  await base.query(`BEGIN;
+GRANT USAGE ON SCHEMA public TO "${role}";
+GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO "${role}";
+GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks TO "${role}";
+GRANT DELETE ON captures TO "${role}";
+GRANT UPDATE (state) ON captures TO "${role}";
+COMMIT;`);
+  console.log("Base grants applied.");
+} catch (error) {
+  await base.query("ROLLBACK").catch(() => {});
+  console.error(
+    `Base grants failed (does role ${role} exist?), nothing granted: ${(error as Error).message}`,
+  );
+  process.exit(1);
+} finally {
+  await base.end();
+}
 const result = spawnSync(
   process.execPath,
   ["infra/cloudflare/apply-processing-grants.mjs", role],
