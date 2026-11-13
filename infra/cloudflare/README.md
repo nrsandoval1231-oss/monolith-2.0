@@ -89,6 +89,8 @@ content update grants. Separate API/processor credentials can narrow this furthe
 effective privileges (including forbidden ones) in one transaction:
 `psql "$ADMIN_DATABASE_URL" -v app_role=<role> -f infra/cloudflare/processing-grants.sql`;
 without psql (e.g. Windows) use `node infra/cloudflare/apply-processing-grants.mjs <role>` with `ADMIN_DATABASE_URL` set.
+For staging, `node --import tsx infra/cloudflare/enable-processing.ts` does it in one step: it prompts (hidden) for the admin
+connection string, forces the `monolith_staging` database, applies pending migrations, then runs the grants check.
 The restricted intelligence-role integration test exercises these grants. Runtime
 roles have no schema permissions and browsers never receive database credentials.
 
