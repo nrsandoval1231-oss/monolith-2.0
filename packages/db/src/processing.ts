@@ -26,8 +26,11 @@ export class ProcessingRepository {
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
-    /** Receives the content-free error code of each failed attempt. */
-    readonly onFailure?: (code: string) => void,
+    /** Receives the content-free error code of each failed attempt, plus the provider HTTP status and operation when known. */
+    readonly onFailure?: (
+      code: string,
+      detail?: { status: number; operation: string },
+    ) => void,
   ) {}
   /** Create or replay an owner-scoped processing request in a capture-locked transaction. */
   async enqueue(owner: string, id: string, key?: string) {
@@ -411,7 +414,15 @@ export class ProcessingRepository {
         error instanceof Error && safe.includes(error.message)
           ? error.message
           : "processing_failed";
-      this.onFailure?.(code);
+      const e = error as { status?: unknown; operation?: unknown };
+      this.onFailure?.(
+        code,
+        code === "model_http_error" &&
+          Number.isInteger(e.status) &&
+          typeof e.operation === "string"
+          ? { status: e.status as number, operation: e.operation }
+          : undefined,
+      );
       const terminal = [
         "source_revision_changed",
         "generation_superseded",

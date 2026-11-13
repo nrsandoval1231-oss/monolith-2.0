@@ -12,7 +12,7 @@ let lastUnclaimableCheck = 0;
 export async function runOwnerBatch(
   pool: Pool,
   env: Record<string, string | undefined>,
-  onFailure?: (code: string) => void,
+  onFailure?: ConstructorParameters<typeof ProcessingRepository>[2],
 ) {
   const owner =
     env.PROCESSOR_OWNER_ID ??

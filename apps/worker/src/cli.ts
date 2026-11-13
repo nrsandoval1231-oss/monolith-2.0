@@ -30,9 +30,9 @@ try {
   while (!stopping) {
     try {
       // "processed" counts attempts; report failed attempts by their generic code.
-      const failed: string[] = [];
-      const count = await runOwnerBatch(pool, process.env, (code) =>
-        failed.push(code),
+      const failed: object[] = [];
+      const count = await runOwnerBatch(pool, process.env, (code, detail) =>
+        failed.push({ code, ...detail }),
       );
       if (count || process.argv.includes("--once"))
         console.log(JSON.stringify({ processed: count, failed }));

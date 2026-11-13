@@ -24,7 +24,12 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       signal: AbortSignal.timeout(c.timeout),
       redirect: "error",
     });
-    if (!response.ok) throw new Error("model_http_error");
+    // The status and operation are content-free; provider bodies stay unread.
+    if (!response.ok)
+      throw Object.assign(new Error("model_http_error"), {
+        status: response.status,
+        operation: path,
+      });
     const reader = response.body?.getReader();
     if (!reader) throw new Error("model_empty_response");
     let size = 0;
