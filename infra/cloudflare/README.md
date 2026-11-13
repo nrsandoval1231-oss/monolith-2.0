@@ -87,7 +87,7 @@ model_usage. Retain UPDATE(state) on captures and no original/correction/audit
 content update grants. Separate API/processor credentials can narrow this further.
 `infra/cloudflare/processing-grants.sql` applies exactly this delta to an existing runtime role and verifies the
 effective privileges (including forbidden ones) in one transaction:
-`psql "$ADMIN_DATABASE_URL" -v app_role=<role> -f infra/cloudflare/processing-grants.sql``;
+`psql "$ADMIN_DATABASE_URL" -v app_role=<role> -f infra/cloudflare/processing-grants.sql`;
 without psql (e.g. Windows) use `node infra/cloudflare/apply-processing-grants.mjs <role>` with `ADMIN_DATABASE_URL` set.
 The restricted intelligence-role integration test exercises these grants. Runtime
 roles have no schema permissions and browsers never receive database credentials.
