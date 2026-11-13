@@ -5,6 +5,10 @@ import type { Session } from "@monolith/contracts";
 import type { IntelligenceServices } from "./intelligence";
 const questionSchema = z.strictObject({
   question: z.string().trim().min(1).max(500),
+  repositoryIds: z
+    .array(z.string().regex(/^\d{1,20}$/))
+    .max(5)
+    .optional(),
 });
 const requestSchema = z.strictObject({ idempotencyKey: z.uuid() });
 const reviewSchema = z.strictObject({
@@ -63,7 +67,12 @@ export function memoryRoutes(services: IntelligenceServices) {
         400,
       );
     return c.json(
-      await services.recall.recall(c.get("user").id, input.data.question),
+      await services.recall.recall(
+        c.get("user").id,
+        input.data.question,
+        8,
+        input.data.repositoryIds,
+      ),
     );
   });
   app.get("/captures/:id/intelligence", async (c) => {

@@ -1,3 +1,6 @@
+import { githubRoutes } from "./github-routes";
+import { GithubRepository } from "../../../packages/db/src/github";
+import type { GithubService } from "./github-service";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -27,6 +30,7 @@ export function createApp(
   config: Config,
   allowWrite: (owner: string) => Promise<boolean> = async () => true,
   intelligence?: IntelligenceServices,
+  github?: GithubService,
 ) {
   const lifecycle = new LifecycleRepository(repository.pool, {
     processingVersion: repository.options.processingVersion,
@@ -259,6 +263,14 @@ export function createApp(
         repository.pool,
         intelligence?.model?.mode ?? "disabled",
       ),
+    ),
+  );
+  app.route(
+    "/api",
+    githubRoutes(
+      new GithubRepository(repository.pool),
+      github,
+      repository.options.processingVersion,
     ),
   );
   app.onError((err, c) => {

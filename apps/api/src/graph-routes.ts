@@ -4,6 +4,16 @@ import type { Session } from "@monolith/contracts";
 import { GraphRepository, graphKinds } from "@monolith/db/graph";
 const querySchema = z
   .strictObject({
+    repositoryIds: z
+      .string()
+      .transform((value) => value.split(","))
+      .pipe(
+        z
+          .array(z.string().regex(/^\d{1,20}$/))
+          .min(1)
+          .max(5),
+      )
+      .optional(),
     cluster: z.enum([...graphKinds, "captures"]).optional(),
     focus: z
       .uuid()

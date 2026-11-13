@@ -18,7 +18,14 @@ export function createIntelligence(
   const model = createOwnerModel(pool, env);
   return {
     model,
-    processing: model ? new ProcessingRepository(pool, model) : null,
+    processing: model
+      ? new ProcessingRepository(
+          pool,
+          model,
+          undefined,
+          env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture",
+        )
+      : null,
     recall: new RecallRepository(pool, model),
     queueHealth: (owner) => queueHealth(pool, owner),
   };
