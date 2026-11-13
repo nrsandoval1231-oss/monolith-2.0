@@ -1,0 +1,25 @@
+
+ RUN  v3.2.7 /workspace/monolith-2.0
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-client.test.ts [ tests/github-client.test.ts ]
+Error: Cannot find module '../packages/memory/src/github' imported from '/workspace/monolith-2.0/tests/github-client.test.ts'
+ ❯ tests/github-client.test.ts:2:1
+      1| import { expect, test, vi } from "vitest";
+      2| import { selectGithubFile, GithubClient, GithubError, checkPermissions…
+       | ^
+      3|
+      4| test("selects knowledge in priority order, rejects secrets, generated …
+
+Caused by: Error: Failed to load url ../packages/memory/src/github (resolved id: ../packages/memory/src/github) in /workspace/monolith-2.0/tests/github-client.test.ts. Does the file exist?
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/config.js:22907:33
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  19:45:01
+   Duration  464ms (transform 55ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 113ms)
