@@ -1,5 +1,32 @@
 # Private staging deployed: 2026-11-11
 
+## Live processing enabled on staging: 2026-11-13
+
+Owner approved the deploy in session. Branch `claude/tender-pasteur-jdkpzk`, API Worker
+`monolith-staging-api` version `76d495cd-1465-4cf6-9186-0ac994b1c234`. Evidence below is
+owner-reported output from the live site and the CLI processor, one synthetic capture only.
+
+- First attempt failed `model_http_error` (cause not established; the key later passed
+  direct chat and embedding calls). A later run reported `{"processed":0}` because
+  `DATABASE_URL` named `monolith_browser_test` and a non-processor role. Rerun as
+  `monolith_staging_processor` on `monolith_staging`: six superseded generations closed
+  without provider calls, generation 7 `completed`, attempts 1.
+- Extracted memory: verbatim quote spanning codepoints 0-71 of the capture, kind
+  `decision`, `hasRationale: true`, `reviewState: unreviewed`, version
+  `extract-v4:gpt-6.1-sol:text-embedding-3-large:3072`.
+- API recall before the deploy always reported "Semantic matching was unavailable":
+  the provider request used `redirect: "error"`, which the Workers runtime rejects
+  before sending. After deploying the `redirect: "manual"` fix, a paraphrased question
+  returned the cited quote without that warning. The question shared one keyword with
+  the source, so this shows the query embedding call succeeding, not semantic-only
+  retrieval. The failure was not reproduced in a local Workers runtime.
+- A no-evidence question abstained when prior-question context was off. With context on,
+  the prior question's keywords retrieved the unrelated memory (open quality gap).
+- Local suite on this branch: 169/169 (vitest, Postgres 16 + pgvector).
+
+Not done: daily-cap rejection and stuck-job gates (runbook section 7), deleting the
+synthetic capture, credential rotation, backup/restore drill. Real memories stay gated.
+
 ## Merge validation: 2026-11-11
 
 Owner explicitly authorized validation and merge. Fresh full database/API testing
