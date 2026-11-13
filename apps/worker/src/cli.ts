@@ -29,9 +29,13 @@ try {
   }
   while (!stopping) {
     try {
-      const count = await runOwnerBatch(pool, process.env);
+      // "processed" counts attempts; report failed attempts by their generic code.
+      const failed: string[] = [];
+      const count = await runOwnerBatch(pool, process.env, (code) =>
+        failed.push(code),
+      );
       if (count || process.argv.includes("--once"))
-        console.log(JSON.stringify({ processed: count }));
+        console.log(JSON.stringify({ processed: count, failed }));
     } catch {
       console.error("memory_worker_tick_failed");
       if (process.argv.includes("--once")) process.exitCode = 1;

@@ -26,6 +26,8 @@ export class ProcessingRepository {
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
+    /** Receives the content-free error code of each failed attempt. */
+    readonly onFailure?: (code: string) => void,
   ) {}
   /** Create or replay an owner-scoped processing request in a capture-locked transaction. */
   async enqueue(owner: string, id: string, key?: string) {
@@ -409,6 +411,7 @@ export class ProcessingRepository {
         error instanceof Error && safe.includes(error.message)
           ? error.message
           : "processing_failed";
+      this.onFailure?.(code);
       const terminal = [
         "source_revision_changed",
         "generation_superseded",
