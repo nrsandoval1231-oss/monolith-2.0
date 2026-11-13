@@ -1,3 +1,5 @@
+import { GithubRepository } from "../../../packages/db/src/github";
+import { GithubService, githubSettings } from "./github-service";
 import { Pool } from "pg";
 import { parseConfig } from "@monolith/config";
 import { CaptureRepository } from "@monolith/db";
@@ -41,6 +43,7 @@ export default {
       ...modelEnv,
       NODE_ENV: "production",
     });
+    const gs = githubSettings(env, config.APP_ORIGIN);
     try {
       return await createApp(
         new CaptureRepository(pool, {
@@ -50,6 +53,7 @@ export default {
         async (owner) =>
           (await env.CAPTURE_LIMITER.limit({ key: owner })).success,
         intelligence,
+        gs ? new GithubService(new GithubRepository(pool), gs) : undefined,
       ).fetch(request);
     } finally {
       ctx.waitUntil(pool.end());

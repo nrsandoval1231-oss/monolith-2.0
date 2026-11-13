@@ -24,6 +24,7 @@ export async function runOwnerBatch(
     pool,
     model,
     onFailure,
+    env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture",
   ).runBatch(owner, 2);
   if (!processed && Date.now() - lastUnclaimableCheck >= 60000) {
     // Idle with work waiting for another processor version: check and say so,
