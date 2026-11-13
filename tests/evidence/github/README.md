@@ -85,3 +85,17 @@ that setup mismatch. A fresh schema-8 database for the client snapshot resolves
 it without weakening tests or permissions. Later slices each use their own fresh
 schema as well. Source archives are disposable verification copies, not deployed
 or ingested repositories.
+
+## Authorized merge gate
+
+Owner explicitly authorized merging #18–#21 when green. Fresh `npm run verify`
+passes typecheck, 193 tests and all build dry runs (`merge-verify.txt`);
+`npm run format:check` passes (`merge-format.txt`). The source heads match the
+independently reviewed/fixed pilot; only these merge receipts are added afterward.
+GitHub reports no commit statuses, Actions runs, check runs, submitted reviews or
+unresolved review threads on the four heads at inspection. `merge-head-checks.json`
+retains the check-run observations. Main remains at the audited baseline before
+the first merge. Branch-protection configuration inspection returned 403; it was
+not modified or bypassed. Merges use GitHub's normal protected merge endpoint,
+expected head SHAs and merge commits to preserve stack ancestry. Deployment and
+real-content admission remain separately gated and are not authorized here.
