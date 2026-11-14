@@ -6,7 +6,7 @@ GRANT INSERT ON github_connections,github_auth_states,github_repositories,github
 GRANT UPDATE(claimed) ON github_auth_states TO :"app_role";
 GRANT DELETE ON github_auth_states,github_repositories,github_sync_runs TO :"app_role";
 GRANT UPDATE(active,generation,account_login,account_id) ON github_connections TO :"app_role";
-GRANT UPDATE(full_name,description,default_branch,private,selected,generation) ON github_repositories TO :"app_role";
+GRANT UPDATE(installation_id,full_name,description,default_branch,private,selected,generation) ON github_repositories TO :"app_role";
 GRANT UPDATE(status,checkpoint,calls,entries,imported,bytes,attempts,lease_token,lease_expires_at,available_at,error_code) ON github_sync_runs TO :"app_role";
 GRANT UPDATE(current_observation_id,blocked) ON github_documents TO :"app_role";
 COMMIT;

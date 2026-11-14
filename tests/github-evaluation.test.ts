@@ -83,11 +83,11 @@ test("five-project synthetic intelligence: architecture, rationale, citations, s
         const path = new URL(String(input)).pathname;
         if (path === "/installation/repositories")
           return Response.json({ repositories: metadata, total_count: 5 });
-        if (path.startsWith("/repositories/"))
-          return Response.json(
-            metadata.find((r) => String(r.id) === path.split("/").at(-1)),
-          );
-        const name = names.find((n) => path.split("/")[3] === n.toLowerCase())!;
+        // Content is addressed by immutable repository id: /repositories/{id}/... ; metadata is /repositories/{id}.
+        const byId = path.match(/^\/repositories\/(\d+)(\/.*)?$/)!;
+        if (path.startsWith("/repositories/") && !byId[2])
+          return Response.json(metadata.find((r) => String(r.id) === byId[1]));
+        const name = names[Number(byId[1]) - 101];
         const text = `${name} understands project evidence. ${name} uses PostgreSQL. ${name} chose PostgreSQL because durable evidence matters.`;
         return Response.json(
           path.includes("/commits/")
