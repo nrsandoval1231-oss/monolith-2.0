@@ -398,7 +398,12 @@ export class GithubService {
           new Date(current.lease_expires_at).getTime() <= Date.now()
         )
           throw new GithubError("github_lease");
-        if (status === "completed")
+        // Unseen paths were deleted upstream. Valid once the whole listing finished, including partial runs
+        // (size/sensitive/document_budget skips); skipped-but-listed paths remain in `seen`, so they are not retired.
+        if (
+          (status === "completed" || status === "partial") &&
+          cp.listingComplete
+        )
           await c.query(
             "UPDATE github_documents SET current_observation_id=NULL WHERE owner_id=$1 AND repository_id=$2 AND NOT(path=ANY($3::text[]))",
             [owner, run.repository_id, cp.seen],
@@ -504,9 +509,12 @@ export class GithubService {
           );
           if (cp.files.length > githubLimits.files) {
             cp.partial = true;
-            for (const f of cp.files.slice(githubLimits.files))
+            const cut = cp.files.slice(githubLimits.files);
+            for (const f of cut)
               cp.skipped.push({ path: f.path, reason: "document_budget" });
             cp.files = cp.files.slice(0, githubLimits.files);
+            // A cut file that changed upstream must not keep serving its old version as current.
+            await retireChanged(cut.map((f) => ({ path: f.path, sha: f.sha })));
           }
           cp.index = 0;
         }
