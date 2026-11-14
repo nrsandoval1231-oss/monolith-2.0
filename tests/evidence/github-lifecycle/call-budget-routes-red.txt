@@ -1,0 +1,36 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (6 tests | 1 failed | 5 skipped) 8683ms
+   ↓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+   × call-budget-routes: the same repo completes through the real step route with a new app and service per request 8661ms
+     → expected 'failed' to be 'completed' // Object.is equality
+   ↓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+   ↓ reinstall-installation: re-selecting after a reinstall mints against the new installation id
+   ↓ reselect-generation-fence: a run active across a re-select to a new installation can no longer sync
+   ↓ finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > call-budget-routes: the same repo completes through the real step route with a new app and service per request
+AssertionError: expected 'failed' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "failed"
+
+ ❯ tests/github-lifecycle-budget.test.ts:107:23
+    105|     if (!["pending", "running", "waiting"].includes(body.status)) brea…
+    106|   }
+    107|   expect(body.status).toBe("completed");
+       |                       ^
+    108|   expect(body.imported).toBe(20);
+    109|   expect(body.calls).toBeLessThanOrEqual(200);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  18:26:53
+   Duration  9.43s (transform 149ms, setup 0ms, collect 371ms, tests 8.68s, environment 0ms, prepare 77ms)
+

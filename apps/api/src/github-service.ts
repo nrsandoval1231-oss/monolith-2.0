@@ -137,16 +137,7 @@ export class GithubService {
     }
     return boundedGithubJson(r, 65536);
   }
-  /**
-   * Repository-scoped installation clients, held in memory only (never persisted or logged) so a multi-step sync
-   * does not re-validate the installation and mint a token on every step. Entries expire well before GitHub's
-   * one-hour token lifetime, are keyed by installation, repository and account, and are never used to validate
-   * a new connection (no repo).
-   */
-  private readonly clients = new Map<
-    string,
-    { client: GithubClient; expires: number }
-  >();
+  /** Mints a fresh client. No cross-request cache: each sync() invocation mints once and reuses it for its steps. */
   async client(
     installation: string,
     repo?: string,
@@ -157,10 +148,6 @@ export class GithubService {
     if (this.clientFactory) return this.clientFactory(installation, repo);
     if (!numeric(installation) || (repo && !numeric(repo)))
       throw new GithubError("github_identity");
-    const key = repo ? `${installation}:${repo}:${accountId}` : undefined;
-    const hit = key ? this.clients.get(key) : undefined;
-    if (hit && hit.expires > Date.now()) return hit.client;
-    if (key) this.clients.delete(key);
     await beforeMint?.();
     const jwt = await this.appJwt();
     const app = new GithubClient(jwt, this.request);
@@ -191,22 +178,7 @@ export class GithubService {
         !token.repositories.some((r: any) => String(r.id) === repo))
     )
       throw new GithubError("github_installation");
-    const client = new GithubClient(token.token, this.request);
-    if (key) {
-      const expiry = Date.parse(token.expires_at);
-      const ttl = Math.min(
-        300000,
-        Number.isFinite(expiry) ? expiry - Date.now() - 30000 : 0,
-      );
-      if (ttl > 0) {
-        for (const [k, v] of this.clients)
-          if (v.expires <= Date.now()) this.clients.delete(k);
-        if (this.clients.size >= 32)
-          this.clients.delete(this.clients.keys().next().value!);
-        this.clients.set(key, { client, expires: Date.now() + ttl });
-      }
-    }
-    return client;
+    return new GithubClient(token.token, this.request);
   }
   async callback(owner: string, state: string, code: string) {
     await this.consumeState(owner, state);
@@ -397,10 +369,15 @@ export class GithubService {
     ) => {
       if (!changes.length) return;
       await this.db.transaction(owner, async (c) => {
-        const current = await this.db.activeRun(c, owner, id);
+        await this.db.activeRun(c, owner, id);
+        // Lock the run row under the live lease for the duration of this transaction.
         if (
-          current.lease_token !== lease ||
-          new Date(current.lease_expires_at).getTime() <= Date.now()
+          !(
+            await c.query(
+              "SELECT 1 FROM github_sync_runs WHERE owner_id=$1 AND id=$2 AND lease_token=$3 AND lease_expires_at>now() FOR UPDATE",
+              [owner, id, lease],
+            )
+          ).rowCount
         )
           throw new GithubError("github_lease");
         await c.query(
@@ -426,6 +403,7 @@ export class GithubService {
       status = "running",
       error: string | null = null,
       delay = 0,
+      keepLease = false,
     ) =>
       this.db.transaction(owner, async (c) => {
         const current = await this.db.activeRun(c, owner, id);
@@ -445,7 +423,7 @@ export class GithubService {
             [owner, run.repository_id, cp.seen],
           );
         const updated = await c.query(
-          "UPDATE github_sync_runs SET checkpoint=$4,entries=$5,imported=$6,bytes=$7,status=$8,error_code=$9,available_at=now()+$10*interval '1 second',lease_token=NULL,lease_expires_at=NULL WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
+          "UPDATE github_sync_runs SET checkpoint=$4,entries=$5,imported=$6,bytes=$7,status=$8,error_code=$9,available_at=now()+$10*interval '1 second',lease_token=CASE WHEN $11::boolean THEN lease_token ELSE NULL END,lease_expires_at=CASE WHEN $11::boolean THEN now()+interval '90 seconds' ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
           [
             owner,
             id,
@@ -457,6 +435,7 @@ export class GithubService {
             status,
             error,
             delay,
+            keepLease,
           ],
         );
         if (!updated.rowCount) throw new GithubError("github_lease");
@@ -476,134 +455,153 @@ export class GithubService {
       cp.skipped ??= [];
       cp.files ??= [];
       cp.seen ??= [];
-      if (!cp.commit) {
-        const head = await get(
-          `/repositories/${run.repository_id}/commits/${encodeURIComponent(run.default_branch)}`,
-          262144,
-        );
-        if (!sha(head.sha) || !sha(head.commit?.tree?.sha))
-          throw new GithubError("github_revision");
-        cp.commit = head.sha;
-        cp.queue = [{ sha: head.commit.tree.sha, prefix: "" }];
-      }
-      // One tree or one file per request keeps edge execution and retries small and observable.
-      if (!cp.listingComplete) {
-        const next = cp.queue?.[0];
-        if (next) {
-          const tree = await get(
-            `/repositories/${run.repository_id}/git/trees/${next.sha}`,
+      // One invocation runs several one-request steps with the single client minted above, bounded by wall clock
+      // and step count (and, as ever, the persisted call/entry/byte budgets). The checkpoint is persisted after
+      // every step, so a cut-off request loses nothing; the lease is kept until the last step.
+      const deadline = Date.now() + 10000;
+      for (let step = 0; ; step++) {
+        if (!cp.commit) {
+          const head = await get(
+            `/repositories/${run.repository_id}/commits/${encodeURIComponent(run.default_branch)}`,
+            262144,
           );
-          if (!Array.isArray(tree.tree) || tree.truncated)
-            throw new GithubError("github_incomplete_tree");
-          if (entries + tree.tree.length > githubLimits.entries)
-            throw new GithubError("github_entry_budget");
-          entries += tree.tree.length;
-          cp.queue!.shift();
-          const skippedChanges: Array<{ path: string; sha: string }> = [];
-          for (const item of tree.tree) {
-            if (
-              typeof item.path !== "string" ||
-              item.path.includes("/") ||
-              item.path === "." ||
-              item.path === ".." ||
-              !sha(item.sha)
-            )
-              continue;
-            const path = next.prefix + item.path;
-            if (path.length > 500) continue;
-            if (item.type === "tree" && item.mode === "040000") {
-              if (selectGithubFile(path + "/README.md", 0))
-                cp.queue!.push({ sha: item.sha, prefix: path + "/" });
-            } else if (
-              item.type === "blob" &&
-              ["100644", "100755"].includes(item.mode)
-            ) {
-              const safe = selectGithubFile(path, 0);
-              if (!safe) continue;
-              cp.seen.push(path);
-              const selection = selectGithubFile(path, item.size);
-              if (selection)
-                cp.files.push({
-                  path,
-                  sha: item.sha,
-                  size: item.size,
-                  ...selection,
-                });
-              else if (selectGithubFile(path, 0)) {
-                cp.skipped.push({ path, reason: "file_size_limit" });
-                cp.partial = true;
-                skippedChanges.push({ path, sha: item.sha });
+          if (!sha(head.sha) || !sha(head.commit?.tree?.sha))
+            throw new GithubError("github_revision");
+          cp.commit = head.sha;
+          cp.queue = [{ sha: head.commit.tree.sha, prefix: "" }];
+        }
+        // One tree or one file per request keeps edge execution and retries small and observable.
+        if (!cp.listingComplete) {
+          const next = cp.queue?.[0];
+          if (next) {
+            const tree = await get(
+              `/repositories/${run.repository_id}/git/trees/${next.sha}`,
+            );
+            if (!Array.isArray(tree.tree) || tree.truncated)
+              throw new GithubError("github_incomplete_tree");
+            if (entries + tree.tree.length > githubLimits.entries)
+              throw new GithubError("github_entry_budget");
+            entries += tree.tree.length;
+            cp.queue!.shift();
+            const skippedChanges: Array<{ path: string; sha: string }> = [];
+            for (const item of tree.tree) {
+              if (
+                typeof item.path !== "string" ||
+                item.path.includes("/") ||
+                item.path === "." ||
+                item.path === ".." ||
+                !sha(item.sha)
+              )
+                continue;
+              const path = next.prefix + item.path;
+              if (path.length > 500) continue;
+              if (item.type === "tree" && item.mode === "040000") {
+                if (selectGithubFile(path + "/README.md", 0))
+                  cp.queue!.push({ sha: item.sha, prefix: path + "/" });
+              } else if (
+                item.type === "blob" &&
+                ["100644", "100755"].includes(item.mode)
+              ) {
+                const safe = selectGithubFile(path, 0);
+                if (!safe) continue;
+                cp.seen.push(path);
+                const selection = selectGithubFile(path, item.size);
+                if (selection)
+                  cp.files.push({
+                    path,
+                    sha: item.sha,
+                    size: item.size,
+                    ...selection,
+                  });
+                else if (selectGithubFile(path, 0)) {
+                  cp.skipped.push({ path, reason: "file_size_limit" });
+                  cp.partial = true;
+                  skippedChanges.push({ path, sha: item.sha });
+                }
               }
             }
+            await retireChanged(skippedChanges);
           }
-          await retireChanged(skippedChanges);
-        }
-        if (!cp.queue?.length) {
-          cp.listingComplete = true;
-          cp.files.sort(
-            (a, b) => a.priority - b.priority || a.path.localeCompare(b.path),
-          );
-          if (cp.files.length > githubLimits.files) {
-            cp.partial = true;
-            const cut = cp.files.slice(githubLimits.files);
-            for (const f of cut)
-              cp.skipped.push({ path: f.path, reason: "document_budget" });
-            cp.files = cp.files.slice(0, githubLimits.files);
-            // A cut file that changed upstream must not keep serving its old version as current.
-            await retireChanged(cut.map((f) => ({ path: f.path, sha: f.sha })));
+          if (!cp.queue?.length) {
+            cp.listingComplete = true;
+            cp.files.sort(
+              (a, b) => a.priority - b.priority || a.path.localeCompare(b.path),
+            );
+            if (cp.files.length > githubLimits.files) {
+              cp.partial = true;
+              const cut = cp.files.slice(githubLimits.files);
+              for (const f of cut)
+                cp.skipped.push({ path: f.path, reason: "document_budget" });
+              cp.files = cp.files.slice(0, githubLimits.files);
+              // A cut file that changed upstream must not keep serving its old version as current.
+              await retireChanged(
+                cut.map((f) => ({ path: f.path, sha: f.sha })),
+              );
+            }
+            cp.index = 0;
           }
-          cp.index = 0;
+        } else if ((cp.index ?? 0) < cp.files.length) {
+          const file = cp.files[cp.index ?? 0];
+          if (imported >= githubLimits.files)
+            throw new GithubError("github_document_budget");
+          try {
+            const blob = await get(
+              `/repositories/${run.repository_id}/git/blobs/${file.sha}`,
+              50000,
+            );
+            if (blob.encoding !== "base64")
+              throw new GithubError("github_content");
+            const text = githubText(blob.content);
+            const size = new TextEncoder().encode(text).length;
+            if (bytes + size > githubLimits.bytes)
+              throw new GithubError("github_byte_budget");
+            await this.db.importDocument(
+              owner,
+              id,
+              {
+                path: file.path,
+                type: file.type,
+                commitSha: cp.commit!,
+                blobSha: file.sha,
+                text,
+              },
+              processingVersion,
+              lease,
+            );
+            bytes += size;
+            imported++;
+          } catch (e) {
+            if (
+              (e instanceof GithubError &&
+                [
+                  "github_file_limit",
+                  "github_binary",
+                  "github_sensitive_content",
+                  "github_content",
+                ].includes(e.message)) ||
+              (e instanceof Error && e.message === "github_document_deleted")
+            ) {
+              cp.skipped.push({
+                path: file.path,
+                reason: (e as Error).message,
+              });
+              cp.partial = true;
+              await retireChanged([{ path: file.path, sha: file.sha }]);
+            } else throw e;
+          }
+          cp.index = (cp.index ?? 0) + 1;
         }
-      } else if ((cp.index ?? 0) < cp.files.length) {
-        const file = cp.files[cp.index ?? 0];
-        if (imported >= githubLimits.files)
-          throw new GithubError("github_document_budget");
-        try {
-          const blob = await get(
-            `/repositories/${run.repository_id}/git/blobs/${file.sha}`,
-            50000,
-          );
-          if (blob.encoding !== "base64")
-            throw new GithubError("github_content");
-          const text = githubText(blob.content);
-          const size = new TextEncoder().encode(text).length;
-          if (bytes + size > githubLimits.bytes)
-            throw new GithubError("github_byte_budget");
-          await this.db.importDocument(
-            owner,
-            id,
-            {
-              path: file.path,
-              type: file.type,
-              commitSha: cp.commit!,
-              blobSha: file.sha,
-              text,
-            },
-            processingVersion,
-            lease,
-          );
-          bytes += size;
-          imported++;
-        } catch (e) {
-          if (
-            (e instanceof GithubError &&
-              [
-                "github_file_limit",
-                "github_binary",
-                "github_sensitive_content",
-                "github_content",
-              ].includes(e.message)) ||
-            (e instanceof Error && e.message === "github_document_deleted")
-          ) {
-            cp.skipped.push({ path: file.path, reason: (e as Error).message });
-            cp.partial = true;
-            await retireChanged([{ path: file.path, sha: file.sha }]);
-          } else throw e;
+        const done = cp.listingComplete && (cp.index ?? 0) >= cp.files.length;
+        if (done) {
+          await persist(cp.partial ? "partial" : "completed");
+          break;
         }
-        cp.index = (cp.index ?? 0) + 1;
+        if (step + 1 >= 60 || Date.now() >= deadline) {
+          await persist("pending");
+          break;
+        }
+        await persist("running", null, 0, true);
       }
-      const done = cp.listingComplete && (cp.index ?? 0) >= cp.files.length;
-      await persist(done ? (cp.partial ? "partial" : "completed") : "pending");
     } catch (e) {
       const error = e instanceof GithubError ? e.message : "github_sync_failed";
       const status = e instanceof GithubError ? e.status : 0;

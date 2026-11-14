@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ✓ tests/github-lifecycle-budget.test.ts (6 tests | 5 skipped) 13058ms
+   ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  12725ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 5 skipped (6)
+   Start at  18:28:46
+   Duration  16.53s (transform 1.67s, setup 0ms, collect 3.09s, tests 13.06s, environment 0ms, prepare 102ms)
+

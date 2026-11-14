@@ -135,7 +135,7 @@ export class GithubRepository {
       ).rows[0].n;
       if (count >= 5) throw new Error("github_repository_limit");
       await c.query(
-        `INSERT INTO github_repositories(owner_id,repository_id,installation_id,full_name,description,default_branch,private) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(owner_id,repository_id) DO UPDATE SET installation_id=$3,full_name=$4,description=$5,default_branch=$6,private=$7,selected=true`,
+        `INSERT INTO github_repositories(owner_id,repository_id,installation_id,full_name,description,default_branch,private) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(owner_id,repository_id) DO UPDATE SET generation=CASE WHEN github_repositories.installation_id<>$3 THEN github_repositories.generation+1 ELSE github_repositories.generation END,installation_id=$3,full_name=$4,description=$5,default_branch=$6,private=$7,selected=true`,
         [
           owner,
           r.id,

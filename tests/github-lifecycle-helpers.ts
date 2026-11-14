@@ -141,16 +141,14 @@ export async function appModeService(
       });
     return Response.json(repo.respond(u.pathname));
   };
-  const service = new GithubService(
-    db,
-    {
-      mode: "app",
-      approved: true,
-      appId: "1",
-      privateKey: await exportPKCS8(privateKey),
-    },
-    undefined,
-    transport,
-  );
-  return { service, log };
+  const pem = await exportPKCS8(privateKey);
+  /** A new service per call, as the Worker builds one per request (apps/api/src/index.ts). */
+  const make = () =>
+    new GithubService(
+      db,
+      { mode: "app", approved: true, appId: "1", privateKey: pem },
+      undefined,
+      transport,
+    );
+  return { service: make(), make, log };
 }
