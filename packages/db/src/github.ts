@@ -201,7 +201,9 @@ export class GithubRepository {
   async activeRun(c: PoolClient, owner: string, id: string) {
     const r = (
       await c.query(
-        `SELECT s.*,r.full_name,r.installation_id,r.default_branch,g.account_id FROM github_sync_runs s JOIN github_repositories r USING(owner_id,repository_id) JOIN github_connections g USING(owner_id,installation_id) WHERE s.owner_id=$1 AND s.id=$2 AND s.generation=r.generation AND s.connection_generation=g.generation AND r.selected AND g.active AND s.status IN('pending','running','waiting')`,
+        // Time checks use the database clock that wrote available_at/lease_expires_at (app and database clocks drift);
+        // clock_timestamp() reads it after any wait for the owner advisory lock, unlike transaction-start now().
+        `SELECT s.*,r.full_name,r.installation_id,r.default_branch,g.account_id,(s.available_at>clock_timestamp()) AS not_yet_available,(s.lease_token IS NOT NULL AND s.lease_expires_at>clock_timestamp()) AS lease_live FROM github_sync_runs s JOIN github_repositories r USING(owner_id,repository_id) JOIN github_connections g USING(owner_id,installation_id) WHERE s.owner_id=$1 AND s.id=$2 AND s.generation=r.generation AND s.connection_generation=g.generation AND r.selected AND g.active AND s.status IN('pending','running','waiting')`,
         [owner, id],
       )
     ).rows[0];
@@ -217,11 +219,7 @@ export class GithubRepository {
   ) {
     return this.transaction(owner, async (c) => {
       const run = await this.activeRun(c, owner, runId);
-      if (
-        lease &&
-        (run.lease_token !== lease ||
-          new Date(run.lease_expires_at).getTime() <= Date.now())
-      )
+      if (lease && (run.lease_token !== lease || !run.lease_live))
         throw new Error("github_lease");
       await c.query(
         "INSERT INTO github_documents(owner_id,repository_id,path) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",

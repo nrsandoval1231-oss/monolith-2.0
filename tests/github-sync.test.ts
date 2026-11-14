@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, afterAll, test, expect } from "vitest";
+import { beforeAll, beforeEach, afterAll, test, expect, vi } from "vitest";
 import { testPool } from "./db";
 import { migrate } from "../packages/db/src/migrate";
 import { GithubRepository } from "../packages/db/src/github";
@@ -116,6 +116,43 @@ test("rate-limit retry retains request budget and recovers; unapproved content n
       throw new Error("must not fetch");
     }).sync("alice", blocked.id),
   ).rejects.toThrow("github_import_gate");
+});
+test("availability and lease checks use the database clock, not the app clock", async () => {
+  // Docker/Neon and the app host drift by milliseconds. Pin the app clock one second behind the database:
+  // a run created at database time T must still be available to its first sync, and a lease set by the
+  // database must remain owned by the sync that took it.
+  const real = Date.now.bind(Date);
+  const behind = vi.spyOn(Date, "now").mockImplementation(() => real() - 1000);
+  try {
+    requests.length = 0;
+    const run = await setup();
+    const result = await service().sync("alice", run.id);
+    expect(result.status).toBe("completed");
+    expect(result.imported).toBe(1);
+  } finally {
+    behind.mockRestore();
+  }
+  // App clock ahead of the database: a lease the database still considers live must not be treated as expired.
+  const ahead = vi.spyOn(Date, "now").mockImplementation(() => real() + 120000);
+  try {
+    await pool.query("TRUNCATE users CASCADE");
+    const run = await setup();
+    const result = await service().sync("alice", run.id);
+    expect(result.status).toBe("completed");
+    // A second sync must not take over a lease the database still considers live, however far ahead the app clock is.
+    await pool.query("TRUNCATE users CASCADE");
+    const held = await setup();
+    await pool.query(
+      "UPDATE github_sync_runs SET status='running',lease_token=gen_random_uuid(),lease_expires_at=now()+interval '90 seconds' WHERE id=$1",
+      [held.id],
+    );
+    requests.length = 0;
+    const contended = await service().sync("alice", held.id);
+    expect(contended.status).toBe("running");
+    expect(requests).toEqual([]);
+  } finally {
+    ahead.mockRestore();
+  }
 });
 test("callback states are owner bound and single use", async () => {
   const s = service();

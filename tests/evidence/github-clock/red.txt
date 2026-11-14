@@ -1,0 +1,25 @@
+ RUN  v3.2.7 <repo>
+ ❯ tests/github-sync.test.ts (5 tests | 1 failed | 4 skipped) 55ms
+   ↓ manual sync pins commit, selects documents, persists budgets and resumes idempotently
+   ↓ rate-limit retry retains request budget and recovers; unapproved content never fetches
+   × availability and lease checks use the database clock, not the app clock 35ms
+     → expected 'pending' to be 'completed' // Object.is equality
+   ↓ callback states are owner bound and single use
+   ↓ a known changed oversized file leaves old knowledge historical instead of current
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/github-sync.test.ts > availability and lease checks use the database clock, not the app clock
+AssertionError: expected 'pending' to be 'completed' // Object.is equality
+Expected: "completed"
+Received: "pending"
+ ❯ tests/github-sync.test.ts:130:27
+    128|     const run = await setup();
+    129|     const result = await service().sync("alice", run.id);
+    130|     expect(result.status).toBe("completed");
+       |                           ^
+    131|     expect(result.imported).toBe(1);
+    132|   } finally {
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  10:21:07
+   Duration  491ms (transform 104ms, setup 0ms, collect 212ms, tests 55ms, environment 0ms, prepare 78ms)
