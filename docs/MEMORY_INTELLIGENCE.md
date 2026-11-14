@@ -256,6 +256,16 @@ for the API's current embedding model and dimensions (for example a worker used 
 different `EMBEDDING_MODEL`, or the embedding is missing), those memories match on
 keywords and entities only and recall adds one uncertainty saying so; the note
 never names memories or quotes text.
+
+Follow-up recall takes the previous question as a separate optional `context`
+(trimmed, at most 350 characters; `question` stays at 500). Keywords, entities and
+all intent checks use only the current question. Context keywords add a small
+ranking weight and may admit a memory only when the current question has no
+searchable terms of its own. Stopword-only questions such as "why?" or "What about
+it?" count as having none, so context may admit for them; "Why did that change?"
+has its own term ("change"), so context only re-ranks. The combined text is embedded
+for ranking; semantic admission of a memory otherwise uses the current question's
+own embedding. The web page keeps context off until the user turns it on.
 Integer model settings accept only decimal digit strings and safe in-range values;
 empty, whitespace, signs, hexadecimal, exponent and fractional forms fail closed.
 

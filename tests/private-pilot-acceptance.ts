@@ -109,8 +109,8 @@ try {
       assert.equal(recall.data.mode, "disabled");
       assert.deepEqual(recall.data.evidence, []);
       const followup = await request("/api/recall", "POST", {
-        question:
-          "Prior question: Why did the Atlas pilot change? Current question: What does Harbor depend on?",
+        question: "What does Harbor depend on?",
+        context: "Why did the Atlas pilot change?",
       });
       assert.equal(followup.status, 200);
       assert.deepEqual(followup.data.evidence, []);

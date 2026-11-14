@@ -1,0 +1,18 @@
+ RUN  v3.2.7 <worktree>
+ ✓ tests/recall-context.test.ts (12 tests) 5530ms
+   ✓ follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode)  444ms
+   ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  362ms
+   ✓ follow-up context is a separate low-weight signal > documents the original bug: the old concatenated scaffold leaked the prior topic and recency  334ms
+   ✓ follow-up context is a separate low-weight signal > treats stopword-only questions as having no terms, but not questions with a real term  379ms
+   ✓ follow-up context is a separate low-weight signal > falls back to keyword-only when the second query vector is invalid  384ms
+   ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency  1139ms
+   ✓ follow-up context is a separate low-weight signal > lets context carry a content-free follow-up such as 'why?'  392ms
+   ✓ follow-up context is a separate low-weight signal > keeps current-question evidence when more than 200 prior-topic memories match the context  621ms
+   ✓ follow-up context is a separate low-weight signal > rejects over-long context at the repository boundary  364ms
+   ✓ recall API context field > validates context: too long, non-string, blank and unknown fields are 400  300ms
+   ✓ recall API context field > accepts a trimmed context and uses it for a content-free follow-up  305ms
+   ✓ recall API context field > leaves plain-question requests unchanged  471ms
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  09:14:10
+   Duration  6.34s (transform 210ms, setup 0ms, collect 575ms, tests 5.53s, environment 0ms, prepare 83ms)
