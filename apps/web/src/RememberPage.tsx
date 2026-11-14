@@ -8,7 +8,8 @@ import "./remember.css";
 type Turn = {
   id: number;
   question: string;
-  searchedQuestion: string;
+  /** The previous question sent as separate retrieval context, when the user opted in. */
+  priorQuestion: string | null;
   result: RecallResponse;
 };
 type Props = {
@@ -73,17 +74,8 @@ export function RememberPage({
       );
       return;
     }
-    // Reserve the full current question before allocating space to prior context.
-    const prefix = "Prior question (retrieval context): ";
-    const separator = "\nCurrent question: ";
-    const priorBudget = Math.max(
-      0,
-      500 - prefix.length - separator.length - clean.length,
-    );
-    const searchedQuestion =
-      context && active
-        ? `${prefix}${active.question.slice(0, priorBudget)}${separator}${clean}`
-        : clean;
+    // The prior question travels as a separate, weaker signal, never mixed into the question text.
+    const priorQuestion = context && active ? active.question : null;
     const id = ++sequence.current;
     setPending(clean);
     setError("");
@@ -92,18 +84,21 @@ export function RememberPage({
         "/api/recall",
         {
           method: "POST",
-          body: JSON.stringify({ question: searchedQuestion }),
+          body: JSON.stringify(
+            priorQuestion
+              ? { question: clean, context: priorQuestion.slice(0, 350) }
+              : { question: clean },
+          ),
         },
         30000,
       );
       if (id !== sequence.current) return;
       setTurns((items) => [
         ...items,
-        { id, question: clean, searchedQuestion, result: response },
+        { id, question: clean, priorQuestion, result: response },
       ]);
       setSelected(id);
       setQuestion("");
-      setContext(true);
     } catch (cause) {
       if (id === sequence.current)
         setError(
@@ -297,10 +292,15 @@ export function RememberPage({
                   onOpen={onOpen}
                   showEvidence={false}
                 />
-                {active.searchedQuestion !== active.question && (
+                {active.priorQuestion && (
                   <details className="remember-query">
                     <summary>Retrieval context used</summary>
-                    <p>{active.searchedQuestion}</p>
+                    <p>
+                      <strong>Prior question:</strong> {active.priorQuestion}
+                    </p>
+                    <p>
+                      <strong>Current question:</strong> {active.question}
+                    </p>
                     <p>
                       Context guides source retrieval. Answers are grounded in
                       returned sources; this is not a stored conversation.

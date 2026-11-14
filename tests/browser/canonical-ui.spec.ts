@@ -122,6 +122,10 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     await page
       .getByLabel("Your follow-up question", { exact: true })
       .fill(followup);
+    // Context is opt-in: it stays off until the user turns it on, even after an answer.
+    const contextChoice = page.getByLabel(/Include the previous question/);
+    await expect(contextChoice).not.toBeChecked();
+    await contextChoice.check();
     const followupRequest = page.waitForRequest(
       (request) =>
         request.url().endsWith("/api/recall") && request.method() === "POST",
@@ -130,16 +134,15 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       .getByRole("button", { name: "Submit follow-up question", exact: true })
       .click();
     const followedRequest = await followupRequest;
-    const submittedContext = followedRequest.postDataJSON().question;
+    const submitted = followedRequest.postDataJSON();
     const followedResponse = await followedRequest.response();
     const recallIds: string[] = (await followedResponse!.json()).evidence.map(
       (item: { id: string }) => item.id,
     );
-    expect(submittedContext).toContain(
-      "What did we decide Monolith should become, and why?",
-    );
-    expect(submittedContext).toContain(followup);
-    expect(submittedContext.length).toBeLessThanOrEqual(500);
+    expect(submitted).toEqual({
+      question: followup,
+      context: "What did we decide Monolith should become, and why?",
+    });
     await expect(
       page.locator('.remember-page [data-testid="recall-answer"]'),
     ).toContainText("capture-first");
