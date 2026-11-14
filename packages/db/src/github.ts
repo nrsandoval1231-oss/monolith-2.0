@@ -330,6 +330,11 @@ export class GithubRepository {
         "UPDATE github_repositories SET selected=false,generation=generation+1 WHERE owner_id=$1 AND repository_id=$2 AND selected",
         [owner, repo],
       );
+      // Immediately stop serving this repository's knowledge; deletion below may take several requests.
+      await c.query(
+        "UPDATE github_documents SET current_observation_id=NULL WHERE owner_id=$1 AND repository_id=$2",
+        [owner, repo],
+      );
       await c.query(
         "DELETE FROM github_sync_runs WHERE owner_id=$1 AND repository_id=$2",
         [owner, repo],
@@ -361,7 +366,7 @@ export class GithubRepository {
   async profile(owner: string, repo: string, before?: string) {
     const r = (
       await this.pool.query(
-        "SELECT repository_id,full_name,description FROM github_repositories WHERE owner_id=$1 AND repository_id=$2",
+        "SELECT repository_id,full_name,description FROM github_repositories WHERE owner_id=$1 AND repository_id=$2 AND selected",
         [owner, repo],
       )
     ).rows[0];
