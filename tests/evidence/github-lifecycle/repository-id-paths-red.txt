@@ -1,0 +1,38 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (5 tests | 1 failed | 4 skipped) 161ms
+   ↓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+   ↓ call-budget: an already-expiring token is never reused and each mint is accounted
+   × repository-id-paths: content requests address the repository by immutable id so renames cannot break sync 140ms
+     → expected '/repos/synthetic/monolith/commits/main' to match /^\/repositories\/101\//repositories\
+   ↓ reinstall-installation: re-selecting after a reinstall mints against the new installation id
+   ↓ finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+AssertionError: expected '/repos/synthetic/monolith/commits/main' to match /^\/repositories\/101\//repositories\
+
+- Expected: 
+/^\/repositories\/101\//
+
++ Received: 
+"/repos/synthetic/monolith/commits/main"
+
+ ❯ tests/github-lifecycle-budget.test.ts:83:43
+     81|   const content = log.filter(contentCall);
+     82|   expect(content.length).toBeGreaterThan(0);
+     83|   for (const c of content) expect(c.path).toMatch(/^\/repositories\/10…
+       |                                           ^
+     84|   expect(log.some((l) => l.path.startsWith("/repos/"))).toBe(false);
+     85| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  18:14:26
+   Duration  651ms (transform 107ms, setup 0ms, collect 239ms, tests 161ms, environment 0ms, prepare 80ms)
+

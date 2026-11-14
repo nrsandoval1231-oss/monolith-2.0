@@ -1,0 +1,83 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-removal.test.ts (1 test | 1 failed) 139ms
+   × removal-fence: an interrupted removal immediately hides the repository from recall, graph and profile, and resumes to completion 117ms
+     → expected [ { github: { …(9) }, …(28) } ] to deeply equal []
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-removal.test.ts > removal-fence: an interrupted removal immediately hides the repository from recall, graph and profile, and resumes to completion
+AssertionError: expected [ { github: { …(9) }, …(28) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "attribution": "third_party",
++     "captureId": "b5a13449-b010-4fbb-8dbe-77ec96179131",
++     "capturedAt": "2026-11-14T00:14:19.405Z",
++     "claimStatus": "uncertain",
++     "confidence": 0.85,
++     "correctionId": null,
++     "entities": [
++       "Monolith",
++     ],
++     "extractedAt": "2026-11-14T00:14:19.444Z",
++     "github": {
++       "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++       "contentHash": "68af79529c36947a173cb91b0f8aa80a5b88d73a4656b339319dfbc446955fcc",
++       "documentType": "overview",
++       "importedAt": "2026-11-14T00:14:19.409955+00:00",
++       "path": "README.md",
++       "repository": "synthetic/monolith",
++       "repositoryId": "101",
++       "url": "https://github.com/synthetic/monolith/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md",
++       "versionId": "01ed3995-30ae-434e-87af-ee4c095623a3",
++     },
++     "hasRationale": false,
++     "id": "e7d53087-bc61-43d9-8b81-8b64bf6e84bd",
++     "kind": "decision",
++     "model": "deterministic-fixture-v1",
++     "predicate": "direction",
++     "processingVersion": "fixture-v1",
++     "quote": "We originally planned Monolith as a productivity dashboard.",
++     "relevance": {
++       "entity": 1,
++       "keyword": 0.5,
++       "recency": 0,
++       "semantic": 0.7559289561488917,
++     },
++     "reviewOrigin": null,
++     "reviewState": "unreviewed",
++     "reviewVersion": 0,
++     "score": 0.7185380981054337,
++     "sourceKind": "capture",
++     "sourceSha256": "68af79529c36947a173cb91b0f8aa80a5b88d73a4656b339319dfbc446955fcc",
++     "spanEnd": 59,
++     "spanStart": 0,
++     "subject": "Monolith",
++     "temporalState": "historical",
++     "text": "We originally planned Monolith as a productivity dashboard.",
++     "value": "We originally planned Monolith as a productivity dashboard.",
++   },
++ ]
+
+ ❯ tests/github-lifecycle-removal.test.ts:51:37
+     49| 
+     50|   expect((await pool.query("SELECT 1 FROM github_versions")).rowCount)…
+     51|   expect((await recall()).evidence).toEqual([]);
+       |                                     ^
+     52|   expect((await graph())!.nodes).toEqual([]);
+     53|   expect(await db.profile("alice", "101")).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  18:14:18
+   Duration  614ms (transform 119ms, setup 0ms, collect 261ms, tests 139ms, environment 0ms, prepare 77ms)
+

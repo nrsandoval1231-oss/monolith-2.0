@@ -1,0 +1,39 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (6 tests | 1 failed | 5 skipped) 3383ms
+   ↓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+   ↓ call-budget-routes: the same repo completes through the real step route with a new app and service per request
+   ↓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+   ↓ reinstall-installation: re-selecting after a reinstall mints against the new installation id
+   × reselect-generation-fence: a run active across a re-select to a new installation can no longer sync 560ms
+     → expected 1 to be 2 // Object.is equality
+   ↓ finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > reselect-generation-fence: a run active across a re-select to a new installation can no longer sync
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ tests/github-lifecycle-budget.test.ts:163:5
+    161|     (await pool.query("SELECT generation FROM github_repositories")).r…
+    162|       .generation,
+    163|   ).toBe(2);
+       |     ^
+    164|   await expect(service.sync("alice", run.id)).rejects.toThrow(
+    165|     "github_run_inactive",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  18:27:16
+   Duration  7.04s (transform 1.53s, setup 0ms, collect 3.08s, tests 3.38s, environment 0ms, prepare 90ms)
+

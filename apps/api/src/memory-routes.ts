@@ -22,23 +22,33 @@ export function memoryRoutes(services: IntelligenceServices) {
   const error = (code: string, message: string) => ({
     error: { code, message },
   });
-  app.use(
-    "*",
-    bodyLimit({
-      maxSize: 4096,
-      onError: (c) =>
-        c.json(error("too_large", "This memory request is too large."), 413),
-    }),
-  );
-  // Same JSON-only contract as the capture routes; Origin checks remain the CSRF control.
-  app.use("*", async (c, next) => {
-    if (
-      c.req.method === "POST" &&
-      !c.req.header("Content-Type")?.startsWith("application/json")
-    )
-      return c.json(error("invalid_input", "Send a JSON request."), 400);
-    await next();
-  });
+  // Scoped to this router's own paths: mounted at /api, a "*" here would also wrap unknown and GitHub routes.
+  const own = [
+    "/intelligence/*",
+    "/recall",
+    "/captures/:id/intelligence",
+    "/captures/:id/reprocess",
+    "/memories/:id/review",
+  ];
+  for (const path of own) {
+    app.use(
+      path,
+      bodyLimit({
+        maxSize: 4096,
+        onError: (c) =>
+          c.json(error("too_large", "This memory request is too large."), 413),
+      }),
+    );
+    // Same JSON-only contract as the capture routes; Origin checks remain the CSRF control.
+    app.use(path, async (c, next) => {
+      if (
+        c.req.method === "POST" &&
+        !c.req.header("Content-Type")?.startsWith("application/json")
+      )
+        return c.json(error("invalid_input", "Send a JSON request."), 400);
+      await next();
+    });
+  }
   app.get("/intelligence/status", async (c) => {
     // Queue numbers are advisory: never let them hide the configured mode.
     const queue = await services

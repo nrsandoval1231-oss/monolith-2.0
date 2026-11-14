@@ -35,11 +35,12 @@ export function githubRoutes(
       },
       status,
     );
+  // Mounted at /api: scope to GitHub paths so these never run for unrelated /api routes.
   app.use(
-    "*",
+    "/github/*",
     bodyLimit({ maxSize: 4096, onError: (c) => fail(c, "too_large", 413) }),
   );
-  app.use("*", async (c, next) => {
+  app.use("/github/*", async (c, next) => {
     if (
       c.req.method === "POST" &&
       !c.req.header("Content-Type")?.startsWith("application/json")

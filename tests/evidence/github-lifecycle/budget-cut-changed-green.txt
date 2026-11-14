@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ✓ tests/github-lifecycle-retire.test.ts (2 tests | 1 skipped) 5115ms
+   ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  4795ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 1 skipped (2)
+   Start at  18:15:58
+   Duration  6.13s (transform 167ms, setup 0ms, collect 511ms, tests 5.12s, environment 0ms, prepare 93ms)
+

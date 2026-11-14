@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ✓ tests/github-lifecycle-retire.test.ts (2 tests | 1 skipped) 12135ms
+   ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  12105ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 1 skipped (2)
+   Start at  18:15:28
+   Duration  12.73s (transform 108ms, setup 0ms, collect 245ms, tests 12.13s, environment 0ms, prepare 80ms)
+

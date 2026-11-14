@@ -1,0 +1,36 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (6 tests | 1 failed | 5 skipped) 12409ms
+   × call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting 12351ms
+     → expected 'failed' to be 'completed' // Object.is equality
+   ↓ call-budget-routes: the same repo completes through the real step route with a new app and service per request
+   ↓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+   ↓ reinstall-installation: re-selecting after a reinstall mints against the new installation id
+   ↓ reselect-generation-fence: a run active across a re-select to a new installation can no longer sync
+   ↓ finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+AssertionError: expected 'failed' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "failed"
+
+ ❯ tests/github-lifecycle-budget.test.ts:50:25
+     48|       break;
+     49|   }
+     50|   expect(result.status).toBe("completed");
+       |                         ^
+     51|   expect(result.imported).toBe(20);
+     52|   const mints = log.filter((l) => l.method === "POST").length;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 skipped (6)
+   Start at  18:26:34
+   Duration  13.15s (transform 190ms, setup 0ms, collect 413ms, tests 12.41s, environment 0ms, prepare 76ms)
+

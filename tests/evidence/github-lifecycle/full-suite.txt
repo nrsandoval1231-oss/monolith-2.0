@@ -1,0 +1,79 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ✓ tests/retrieval-integration.test.ts (50 tests) 17022ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  308ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  308ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  399ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  558ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  348ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  315ms
+   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  351ms
+   ✓ does not let rejected related memories take detail slots from valid ones  370ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  410ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  409ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  411ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  472ms
+   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  342ms
+   ✓ owner review decisions across reprocessing > reports no review origin until the owner reviews directly  350ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  429ms
+   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  394ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  675ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  428ms
+   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  343ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  648ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  510ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  504ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  393ms
+   ✓ owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change  381ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  403ms
+   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  342ms
+   ✓ per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with different dimensions  374ms
+   ✓ per-memory embedding model/dimension mismatch note > does not flag memories embedded with the current model and dimensions  382ms
+   ✓ per-memory embedding model/dimension mismatch note > flags only when a selected memory lacks a matching embedding (mixed and missing rows)  346ms
+   ✓ per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag  318ms
+   ✓ per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails  349ms
+ ✓ tests/export.test.ts (7 tests) 2915ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  491ms
+   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2053ms
+ ✓ tests/processing.test.ts (29 tests) 1773ms
+ ✓ tests/github-lifecycle-retire.test.ts (2 tests) 790ms
+   ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  385ms
+   ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  386ms
+ ✓ tests/intelligence-api.test.ts (8 tests) 995ms
+ ✓ tests/github-evaluation.test.ts (2 tests) 935ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  669ms
+ ✓ tests/graph.test.ts (6 tests) 778ms
+ ✓ tests/review-order.test.ts (2 tests) 462ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  411ms
+ ✓ tests/correction-version.test.ts (6 tests) 484ms
+ ✓ tests/github-security.test.ts (7 tests) 517ms
+ ✓ tests/lifecycle.test.ts (7 tests) 435ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 507ms
+ ✓ tests/worker.test.ts (3 tests) 399ms
+ ✓ tests/github-storage.test.ts (3 tests) 546ms
+ ✓ tests/processing-model.test.ts (9 tests) 259ms
+ ✓ tests/github-sync.test.ts (4 tests) 256ms
+ ✓ tests/api.test.ts (9 tests) 278ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 249ms
+ ✓ tests/capture.test.ts (7 tests) 261ms
+ ✓ tests/github-lifecycle-removal.test.ts (1 test) 192ms
+ ✓ tests/least-privilege.test.ts (1 test) 192ms
+ ✓ tests/github-grants.test.ts (1 test) 162ms
+ ✓ tests/github-lifecycle-budget.test.ts (6 tests) 2553ms
+   ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  1108ms
+   ✓ call-budget-routes: the same repo completes through the real step route with a new app and service per request  987ms
+ ✓ tests/github-api.test.ts (2 tests) 62ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 66ms
+ ✓ tests/github-lifecycle-routes.test.ts (1 test) 8ms
+ ✓ tests/github-client.test.ts (4 tests) 7ms
+ ✓ tests/processing-validation.test.ts (9 tests) 5ms
+ ✓ tests/graph-layout.test.ts (5 tests) 4ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 3ms
+ ✓ tests/retrieval.test.ts (1 test) 2ms
+
+ Test Files  31 passed (31)
+      Tests  203 passed (203)
+   Start at  18:29:16
+   Duration  42.50s (transform 448ms, setup 0ms, collect 3.27s, tests 33.12s, environment 3ms, prepare 2.31s)
+

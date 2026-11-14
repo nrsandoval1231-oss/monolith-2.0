@@ -1,0 +1,28 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-retire.test.ts (2 tests | 1 failed | 1 skipped) 618ms
+   × partial-retire: a deleted document is retired when the run ends partial (document_budget) 600ms
+     → expected [ 'README.md', …(20) ] to not include 'docs/plan-gone.md'
+   ↓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-retire.test.ts > partial-retire: a deleted document is retired when the run ends partial (document_budget)
+AssertionError: expected [ 'README.md', …(20) ] to not include 'docs/plan-gone.md'
+ ❯ tests/github-lifecycle-retire.test.ts:60:37
+     58|     true,
+     59|   );
+     60|   expect(await eligiblePaths()).not.toContain("docs/plan-gone.md");
+       |                                     ^
+     61|   expect(await eligiblePaths()).toContain("README.md");
+     62| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 skipped (2)
+   Start at  18:14:42
+   Duration  1.06s (transform 103ms, setup 0ms, collect 231ms, tests 618ms, environment 0ms, prepare 73ms)
+

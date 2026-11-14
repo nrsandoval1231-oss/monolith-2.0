@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ✓ tests/github-lifecycle-budget.test.ts (6 tests | 5 skipped) 93ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 5 skipped (6)
+   Start at  18:29:08
+   Duration  693ms (transform 161ms, setup 0ms, collect 398ms, tests 93ms, environment 0ms, prepare 77ms)
+

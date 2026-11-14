@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (5 tests | 1 failed | 4 skipped) 119ms
+   ↓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+   ↓ call-budget: an already-expiring token is never reused and each mint is accounted
+   ↓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+   ↓ reinstall-installation: re-selecting after a reinstall mints against the new installation id
+   × finalize-deactivate: finalizing a new connection deactivates installations that were not accepted 97ms
+     → expected [ '11', '12' ] to deeply equal [ '12' ]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+AssertionError: expected [ '11', '12' ] to deeply equal [ '12' ]
+
+- Expected
++ Received
+
+  [
++   "11",
+    "12",
+  ]
+
+ ❯ tests/github-lifecycle-budget.test.ts:121:73
+    119|     { id: "12", account: "synthetic", accountId: "7" },
+    120|   ]);
+    121|   expect((await db.connections("alice")).map((c) => c.installation_id)…
+       |                                                                         ^
+    122|     ["12"],
+    123|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  18:14:31
+   Duration  574ms (transform 113ms, setup 0ms, collect 249ms, tests 119ms, environment 0ms, prepare 75ms)
+
