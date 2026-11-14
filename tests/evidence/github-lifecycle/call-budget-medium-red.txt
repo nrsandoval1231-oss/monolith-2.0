@@ -1,0 +1,35 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (5 tests | 1 failed | 4 skipped) 1526ms
+   × call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting 1503ms
+     → expected 'failed' to be 'completed' // Object.is equality
+   ↓ call-budget: an already-expiring token is never reused and each mint is accounted
+   ↓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+   ↓ reinstall-installation: re-selecting after a reinstall mints against the new installation id
+   ↓ finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+AssertionError: expected 'failed' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "failed"
+
+ ❯ tests/github-lifecycle-budget.test.ts:39:25
+     37|   const { service, log } = await appModeService(db, medium());
+     38|   const result = await drive(service, "alice", run.id, 300);
+     39|   expect(result.status).toBe("completed");
+       |                         ^
+     40|   expect(result.imported).toBe(20);
+     41|   expect(log.filter((l) => l.method === "POST")).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  18:14:21
+   Duration  2.00s (transform 111ms, setup 0ms, collect 255ms, tests 1.53s, environment 0ms, prepare 80ms)
+

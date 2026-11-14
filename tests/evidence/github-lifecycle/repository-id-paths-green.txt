@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ✓ tests/github-lifecycle-budget.test.ts (5 tests | 4 skipped) 388ms
+   ✓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync  334ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 4 skipped (5)
+   Start at  18:18:19
+   Duration  1.30s (transform 242ms, setup 0ms, collect 449ms, tests 388ms, environment 0ms, prepare 171ms)
+

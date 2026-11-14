@@ -1,0 +1,35 @@
+
+ RUN  v3.2.7 C:/Users/<user>/Nucleus/02_Projects/Monolith 2.0/.claude/worktrees/agent-ac360ce3cb89622dc
+
+ ❯ tests/github-lifecycle-budget.test.ts (5 tests | 1 failed | 4 skipped) 113ms
+   ↓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting
+   ↓ call-budget: an already-expiring token is never reused and each mint is accounted
+   ↓ repository-id-paths: content requests address the repository by immutable id so renames cannot break sync
+   × reinstall-installation: re-selecting after a reinstall mints against the new installation id 89ms
+     → expected '11' to be '12' // Object.is equality
+   ↓ finalize-deactivate: finalizing a new connection deactivates installations that were not accepted
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/github-lifecycle-budget.test.ts > reinstall-installation: re-selecting after a reinstall mints against the new installation id
+AssertionError: expected '11' to be '12' // Object.is equality
+
+Expected: "12"
+Received: "11"
+
+ ❯ tests/github-lifecycle-budget.test.ts:102:5
+    100|     (await pool.query("SELECT installation_id FROM github_repositories…
+    101|       .rows[0].installation_id,
+    102|   ).toBe("12");
+       |     ^
+    103|   const next = await db.start("alice", "101", crypto.randomUUID());
+    104|   await drive(service, "alice", next.id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 skipped (5)
+   Start at  18:14:29
+   Duration  553ms (transform 105ms, setup 0ms, collect 242ms, tests 113ms, environment 0ms, prepare 72ms)
+

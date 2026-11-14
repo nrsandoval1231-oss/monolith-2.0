@@ -137,10 +137,31 @@ export class GithubService {
     }
     return boundedGithubJson(r, 65536);
   }
-  async client(installation: string, repo?: string, accountId?: string) {
+  /**
+   * Repository-scoped installation clients, held in memory only (never persisted or logged) so a multi-step sync
+   * does not re-validate the installation and mint a token on every step. Entries expire well before GitHub's
+   * one-hour token lifetime, are keyed by installation, repository and account, and are never used to validate
+   * a new connection (no repo).
+   */
+  private readonly clients = new Map<
+    string,
+    { client: GithubClient; expires: number }
+  >();
+  async client(
+    installation: string,
+    repo?: string,
+    accountId?: string,
+    /** Called immediately before the network calls that validate the installation and mint a token. */
+    beforeMint?: () => Promise<void>,
+  ) {
     if (this.clientFactory) return this.clientFactory(installation, repo);
     if (!numeric(installation) || (repo && !numeric(repo)))
       throw new GithubError("github_identity");
+    const key = repo ? `${installation}:${repo}:${accountId}` : undefined;
+    const hit = key ? this.clients.get(key) : undefined;
+    if (hit && hit.expires > Date.now()) return hit.client;
+    if (key) this.clients.delete(key);
+    await beforeMint?.();
     const jwt = await this.appJwt();
     const app = new GithubClient(jwt, this.request);
     const i = await app.get(`/app/installations/${installation}`, 65536);
@@ -170,7 +191,22 @@ export class GithubService {
         !token.repositories.some((r: any) => String(r.id) === repo))
     )
       throw new GithubError("github_installation");
-    return new GithubClient(token.token, this.request);
+    const client = new GithubClient(token.token, this.request);
+    if (key) {
+      const expiry = Date.parse(token.expires_at);
+      const ttl = Math.min(
+        300000,
+        Number.isFinite(expiry) ? expiry - Date.now() - 30000 : 0,
+      );
+      if (ttl > 0) {
+        for (const [k, v] of this.clients)
+          if (v.expires <= Date.now()) this.clients.delete(k);
+        if (this.clients.size >= 32)
+          this.clients.delete(this.clients.keys().next().value!);
+        this.clients.set(key, { client, expires: Date.now() + ttl });
+      }
+    }
+    return client;
   }
   async callback(owner: string, state: string, code: string) {
     await this.consumeState(owner, state);
@@ -426,12 +462,12 @@ export class GithubService {
         if (!updated.rowCount) throw new GithubError("github_lease");
       });
     try {
-      // Include App installation validation and short-lived token mint in the persisted network budget.
-      if (this.settings.mode !== "test") await reserve(2);
+      // Installation validation and token mint cost 2 persisted calls, charged only when a token is actually minted.
       const client = await this.client(
         run.installation_id,
         run.repository_id,
         run.account_id,
+        () => reserve(2),
       );
       const get = async (path: string, max?: number) => {
         await reserve();
@@ -442,7 +478,7 @@ export class GithubService {
       cp.seen ??= [];
       if (!cp.commit) {
         const head = await get(
-          `/repos/${run.full_name}/commits/${encodeURIComponent(run.default_branch)}`,
+          `/repositories/${run.repository_id}/commits/${encodeURIComponent(run.default_branch)}`,
           262144,
         );
         if (!sha(head.sha) || !sha(head.commit?.tree?.sha))
@@ -455,7 +491,7 @@ export class GithubService {
         const next = cp.queue?.[0];
         if (next) {
           const tree = await get(
-            `/repos/${run.full_name}/git/trees/${next.sha}`,
+            `/repositories/${run.repository_id}/git/trees/${next.sha}`,
           );
           if (!Array.isArray(tree.tree) || tree.truncated)
             throw new GithubError("github_incomplete_tree");
@@ -524,7 +560,7 @@ export class GithubService {
           throw new GithubError("github_document_budget");
         try {
           const blob = await get(
-            `/repos/${run.full_name}/git/blobs/${file.sha}`,
+            `/repositories/${run.repository_id}/git/blobs/${file.sha}`,
             50000,
           );
           if (blob.encoding !== "base64")
