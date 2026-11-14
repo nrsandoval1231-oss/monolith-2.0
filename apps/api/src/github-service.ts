@@ -347,11 +347,7 @@ export class GithubService {
       )
         return null;
       const r = await this.db.activeRun(c, owner, id);
-      if (
-        new Date(r.available_at).getTime() > Date.now() ||
-        (r.lease_token && new Date(r.lease_expires_at).getTime() > Date.now())
-      )
-        return null;
+      if (r.not_yet_available || r.lease_live) return null;
       await c.query(
         "UPDATE github_sync_runs SET status='running',lease_token=$3,lease_expires_at=now()+interval '90 seconds' WHERE owner_id=$1 AND id=$2",
         [owner, id, lease],
@@ -407,10 +403,7 @@ export class GithubService {
     ) =>
       this.db.transaction(owner, async (c) => {
         const current = await this.db.activeRun(c, owner, id);
-        if (
-          current.lease_token !== lease ||
-          new Date(current.lease_expires_at).getTime() <= Date.now()
-        )
+        if (current.lease_token !== lease || !current.lease_live)
           throw new GithubError("github_lease");
         // Unseen paths were deleted upstream. Valid once the whole listing finished, including partial runs
         // (size/sensitive/document_budget skips); skipped-but-listed paths remain in `seen`, so they are not retired.
