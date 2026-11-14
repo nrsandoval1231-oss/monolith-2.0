@@ -1,0 +1,71 @@
+
+ RUN  v3.2.7 <repo>
+
+ ✓ tests/retrieval-integration.test.ts (50 tests) 15873ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  325ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  379ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  321ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  336ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  364ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  396ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  305ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  419ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  327ms
+   ✓ does not let rejected related memories take detail slots from valid ones  300ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  389ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  383ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  326ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  345ms
+   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  336ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  521ms
+   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  380ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  622ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  457ms
+   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  421ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  596ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  352ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  398ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  388ms
+   ✓ owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change  328ms
+   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  318ms
+ ✓ tests/processing.test.ts (29 tests) 2054ms
+ ✓ tests/github-evaluation.test.ts (2 tests) 759ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  585ms
+ ✓ tests/github-security.test.ts (7 tests) 370ms
+ ✓ tests/intelligence-api.test.ts (8 tests) 976ms
+ ✓ tests/graph.test.ts (6 tests) 775ms
+ ✓ tests/processing-model.test.ts (9 tests) 229ms
+ ✓ tests/export.test.ts (7 tests) 2835ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  422ms
+   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2069ms
+ ✓ tests/lifecycle.test.ts (7 tests) 443ms
+ ✓ tests/api.test.ts (9 tests) 279ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 463ms
+ ✓ tests/correction-version.test.ts (6 tests) 417ms
+ ✓ tests/recall-context.test.ts (8 tests) 2529ms
+   ✓ follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode)  373ms
+   ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  311ms
+   ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency  396ms
+   ✓ recall API context field > leaves plain-question requests unchanged  311ms
+ ✓ tests/review-order.test.ts (2 tests) 472ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  424ms
+ ✓ tests/processing-validation.test.ts (9 tests) 6ms
+ ✓ tests/github-sync.test.ts (4 tests) 340ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 210ms
+ ✓ tests/capture.test.ts (7 tests) 274ms
+ ✓ tests/github-storage.test.ts (3 tests) 385ms
+ ✓ tests/least-privilege.test.ts (1 test) 114ms
+ ✓ tests/graph-layout.test.ts (5 tests) 3ms
+ ✓ tests/github-grants.test.ts (1 test) 144ms
+ ✓ tests/github-client.test.ts (4 tests) 8ms
+ ✓ tests/github-api.test.ts (2 tests) 95ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 3ms
+ ✓ tests/worker.test.ts (3 tests) 449ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 47ms
+ ✓ tests/retrieval.test.ts (1 test) 2ms
+
+ Test Files  28 passed (28)
+      Tests  201 passed (201)
+   Start at  18:13:45
+   Duration  39.46s (transform 413ms, setup 0ms, collect 3.56s, tests 30.55s, environment 3ms, prepare 1.98s)
+

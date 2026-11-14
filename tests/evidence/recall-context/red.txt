@@ -1,0 +1,109 @@
+
+ RUN  v3.2.7 <repo>
+
+ ❯ tests/recall-context.test.ts (7 tests | 4 failed) 1752ms
+   ✓ follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode) 286ms
+   ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency 250ms
+   × follow-up context is a separate low-weight signal > lets context carry a content-free follow-up such as 'why?' 250ms
+     → expected false to be true // Object.is equality
+   × follow-up context is a separate low-weight signal > rejects over-long context at the repository boundary 248ms
+     → promise resolved "{ mode: 'disabled', …(5) }" instead of rejecting
+   × recall API context field > validates context: too long, non-string, blank and unknown fields are 400 227ms
+     → expected 400 to be 200 // Object.is equality
+   × recall API context field > accepts a trimmed context and uses it for a content-free follow-up 227ms
+     → expected 400 to be 200 // Object.is equality
+   ✓ recall API context field > leaves plain-question requests unchanged 242ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/recall-context.test.ts > follow-up context is a separate low-weight signal > lets context carry a content-free follow-up such as 'why?'
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/recall-context.test.ts:80:69
+     78|       "What did we decide Cedar should use?",
+     79|     );
+     80|     expect(result.evidence.some((e) => /PostgreSQL/.test(e.quote))).to…
+       |                                                                     ^
+     81|   });
+     82|   it("rejects over-long context at the repository boundary", async () …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/recall-context.test.ts > follow-up context is a separate low-weight signal > rejects over-long context at the repository boundary
+AssertionError: promise resolved "{ mode: 'disabled', …(5) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "answer": "I could not find supporting memory evidence for that question.
++ The available sources do not state why; I cannot supply a rationale.",
++   "evidence": [],
++   "missingEvidence": true,
++   "mode": "disabled",
++   "relationships": [],
++   "uncertainties": [],
+  }
+
+ ❯ tests/recall-context.test.ts:92:5
+     90|         "x".repeat(351),
+     91|       ),
+     92|     ).rejects.toThrow("invalid_recall_input");
+       |     ^
+     93|   });
+     94| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/recall-context.test.ts > recall API context field > validates context: too long, non-string, blank and unknown fields are 400
+AssertionError: expected 400 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 400
+
+ ❯ tests/recall-context.test.ts:134:7
+    132|     expect(
+    133|       (await post({ question: "why?", context: "x".repeat(350) })).sta…
+    134|     ).toBe(200);
+       |       ^
+    135|   });
+    136|   it("accepts a trimmed context and uses it for a content-free follow-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/recall-context.test.ts > recall API context field > accepts a trimmed context and uses it for a content-free follow-up
+AssertionError: expected 400 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 400
+
+ ❯ tests/recall-context.test.ts:142:29
+    140|       context: "  What did we decide Cedar should use?  ",
+    141|     });
+    142|     expect(response.status).toBe(200);
+       |                             ^
+    143|     const body = await response.json();
+    144|     expect(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  18:12:02
+   Duration  2.38s (transform 147ms, setup 0ms, collect 424ms, tests 1.75s, environment 0ms, prepare 73ms)
+
