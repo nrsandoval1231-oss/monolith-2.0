@@ -43,8 +43,8 @@ The page also auto-enabled context after every answer.
 - `full-suite.txt`: `npx vitest run --testTimeout=60000 --hookTimeout=60000`, 28 files, 204 tests passed.
 - Retrieval evaluation (`npm run test:retrieval`) before and after: identical, macroRecallAt8 1,
   macroPrecisionAt8 1, sourceAttributionAccuracy 1, passed; `retrieval-quality.json` had no diff.
-- Browser (standard 76 and intelligence 10 from the first pass; canonical 4 re-run after review fixes) (includes the follow-up
-  request-shape assertion). `npm run typecheck` and `npm run build` pass.
+- Browser, re-run by the orchestrator at `b940638` after review fixes: standard 76/76, intelligence 10/10,
+  canonical 4/4 (includes the follow-up request-shape assertion). `npm run typecheck` and `npm run build` pass.
 
 ## Not verified
 
