@@ -83,6 +83,17 @@ export class GithubRepository {
         throw new Error("github_auth_state");
       for (const i of installations)
         await this.connectOn(c, owner, i.id, i.account, i.accountId);
+      // The accepted set is every installation GitHub currently reports for this account; any other active
+      // connection was uninstalled or suspended. Deactivate it (bumping generation) and cancel its runs.
+      const accepted = installations.map((i) => i.id);
+      await c.query(
+        "UPDATE github_sync_runs SET status='cancelled',checkpoint='{}',lease_token=NULL,lease_expires_at=NULL WHERE owner_id=$1 AND status IN('pending','running','waiting') AND repository_id IN(SELECT repository_id FROM github_repositories WHERE owner_id=$1 AND NOT(installation_id=ANY($2::text[])))",
+        [owner, accepted],
+      );
+      await c.query(
+        "UPDATE github_connections SET active=false,generation=generation+1 WHERE owner_id=$1 AND active AND NOT(installation_id=ANY($2::text[]))",
+        [owner, accepted],
+      );
       await c.query(
         "DELETE FROM github_auth_states WHERE owner_id=$1 AND id=$2",
         [owner, state],
@@ -124,7 +135,7 @@ export class GithubRepository {
       ).rows[0].n;
       if (count >= 5) throw new Error("github_repository_limit");
       await c.query(
-        `INSERT INTO github_repositories(owner_id,repository_id,installation_id,full_name,description,default_branch,private) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(owner_id,repository_id) DO UPDATE SET full_name=$4,description=$5,default_branch=$6,private=$7,selected=true`,
+        `INSERT INTO github_repositories(owner_id,repository_id,installation_id,full_name,description,default_branch,private) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(owner_id,repository_id) DO UPDATE SET installation_id=$3,full_name=$4,description=$5,default_branch=$6,private=$7,selected=true`,
         [
           owner,
           r.id,
