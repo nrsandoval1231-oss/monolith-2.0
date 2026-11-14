@@ -227,8 +227,10 @@ export class RecallRepository {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      // The LIMIT 200 pre-sort uses the larger of the combined and own-question similarity so that
-      // memories the current question alone would admit are not crowded out by prior-topic ones.
+      // The LIMIT 200 pre-sort mirrors admission: when the current question has searchable terms, only its
+      // own keywords and own-question similarity order the cutoff, so prior-topic matches (which cannot be
+      // admitted) never crowd out current-question evidence. Context terms and the combined vector order
+      // the cutoff only for content-free follow-ups, the one case where they may admit.
       // Match dimensions/model before cosine distance; owner filtering precedes evidence.
       const rows = (
         await client.query(
@@ -241,7 +243,7 @@ export class RecallRepository {
    FROM memories m ${sourceJoin}
    LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
    WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
-   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + GREATEST(CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END, CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END) + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7))) DESC,m.id LIMIT 200`,
+   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN numnode(websearch_to_tsquery('english',$2))=0 THEN GREATEST(CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END, CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END) + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) ELSE CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END END) DESC,m.id LIMIT 200`,
           [
             owner,
             keywordQuery,

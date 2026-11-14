@@ -1,0 +1,19 @@
+ RUN  v3.2.7 <worktree>
+ ❯ tests/recall-context.test.ts (12 tests | 1 failed | 11 skipped) 363ms
+   × follow-up context is a separate low-weight signal > keeps current-question evidence when more than 200 prior-topic memories match the context 340ms
+     → expected 0 to be greater than 0
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/recall-context.test.ts > follow-up context is a separate low-weight signal > keeps current-question evidence when more than 200 prior-topic memories match the context
+AssertionError: expected 0 to be greater than 0
+ ❯ tests/recall-context.test.ts:206:36
+    204|       "Should Cedar use PostgreSQL for durable Cedar storage?",
+    205|     );
+    206|     expect(result.evidence.length).toBeGreaterThan(0);
+       |                                    ^
+    207|     expect(mentionsCedar(result)).toBe(false);
+    208|   });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 skipped (12)
+   Start at  09:14:07
+   Duration  1.09s (transform 158ms, setup 0ms, collect 445ms, tests 363ms, environment 0ms, prepare 108ms)

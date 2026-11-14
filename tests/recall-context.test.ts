@@ -170,6 +170,42 @@ Current question: ${interfaceQuestion}`,
     );
     expect(result.evidence.some((e) => /PostgreSQL/.test(e.quote))).toBe(true);
   });
+  it("keeps current-question evidence when more than 200 prior-topic memories match the context", async () => {
+    const { owner } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, null);
+    // Clone one Cedar memory 220 times with text dense in the prior topic's terms, so prior-topic matches
+    // exceed the 200-row SQL pre-sort cutoff and (on the old ordering) outrank every current-question match.
+    // The clones fail source validation later, but the cutoff is applied before validation, which is the point.
+    const cedar = (
+      await pool.query(
+        "SELECT id FROM memories WHERE owner_id=$1 AND text ILIKE '%cedar should use postgresql%' LIMIT 1",
+        [owner],
+      )
+    ).rows[0];
+    expect(cedar).toBeDefined();
+    const cols = (
+      await pool.query(
+        "SELECT string_agg(quote_ident(column_name),',' ORDER BY ordinal_position) c FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='memories' AND column_name NOT IN ('id','candidate_key') AND is_generated='NEVER'",
+      )
+    ).rows[0].c;
+    await pool.query(
+      `INSERT INTO memories(id,candidate_key,${cols}) SELECT gen_random_uuid(),coalesce(candidate_key,'k')||'-clone-'||g,${cols} FROM memories,generate_series(1,220) g WHERE id=$1`,
+      [cedar.id],
+    );
+    await pool.query(
+      "UPDATE memories SET text='Cedar storage: Cedar uses PostgreSQL; durable Cedar storage uses PostgreSQL for Cedar.' WHERE owner_id=$1 AND candidate_key LIKE '%-clone-%'",
+      [owner],
+    );
+    const result = await repo.recall(
+      owner,
+      interfaceQuestion,
+      8,
+      undefined,
+      "Should Cedar use PostgreSQL for durable Cedar storage?",
+    );
+    expect(result.evidence.length).toBeGreaterThan(0);
+    expect(mentionsCedar(result)).toBe(false);
+  });
   it("rejects over-long context at the repository boundary", async () => {
     const { owner } = await seedRetrieval(pool);
     await expect(

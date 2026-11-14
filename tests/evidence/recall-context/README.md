@@ -60,3 +60,18 @@ The page also auto-enabled context after every answer.
 - Both query vectors are validated before either is used, so an invalid second vector degrades to keyword-only.
 - The LIMIT 200 pre-sort uses GREATEST(combined, own-question similarity).
 - The UI stores and shows the exact (350-character) context that was sent.
+
+## Pre-cutoff ordering fix (post-review, flagged by an automated PR review on #23)
+
+The SQL `LIMIT 200` pre-sort still ranked by context keywords and the combined vector, while admission
+(current-question support) ran afterwards in JavaScript. With more than 200 prior-topic memories, those
+could fill the cutoff and all be rejected, returning no evidence even though current-question evidence
+existed. The pre-sort now mirrors admission: when the current question has searchable terms, only its own
+keywords and own-question similarity order the cutoff; context terms and the combined vector order it only
+for content-free follow-ups.
+
+- `precutoff-red.txt`: the new test on the previous ordering returns zero evidence (220 dense prior-topic clones).
+- `precutoff-green.txt`: `tests/recall-context.test.ts` 12/12 after the fix.
+- Full suite after the fix: 205/205 on two consecutive runs. One earlier full run had 2 intermittent
+  failures in `tests/github-sync.test.ts` (code this PR does not touch); that file passed 4/4 alone and in
+  both reruns. Not investigated further here.
