@@ -65,6 +65,72 @@ describe("follow-up context is a separate low-weight signal", () => {
     );
     expect(mentionsCedar(followup)).toBe(true);
   });
+  it("documents the original bug: the old concatenated scaffold leaked the prior topic and recency", async () => {
+    const { owner } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, null);
+    const legacy = await repo.recall(
+      owner,
+      `Prior question (retrieval context): ${cedarQuestion}
+Current question: ${interfaceQuestion}`,
+    );
+    expect(mentionsCedar(legacy)).toBe(true);
+    expect(legacy.evidence.some((e) => e.relevance.recency > 0)).toBe(true);
+    const split = await repo.recall(
+      owner,
+      interfaceQuestion,
+      8,
+      undefined,
+      cedarQuestion,
+    );
+    expect(mentionsCedar(split)).toBe(false);
+    expect(split.evidence.every((e) => e.relevance.recency === 0)).toBe(true);
+  });
+  it("treats stopword-only questions as having no terms, but not questions with a real term", async () => {
+    const { owner } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, null);
+    const prior = "What did we decide Cedar should use?";
+    const about = await repo.recall(
+      owner,
+      "What about it?",
+      8,
+      undefined,
+      prior,
+    );
+    expect(mentionsCedar(about)).toBe(true);
+    const change = await repo.recall(
+      owner,
+      "Why did that change?",
+      8,
+      undefined,
+      prior,
+    );
+    expect(mentionsCedar(change)).toBe(false);
+  });
+  it("falls back to keyword-only when the second query vector is invalid", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const broken = {
+      ...model,
+      async embed(o: string, texts: string[]) {
+        const r = await model.embed(o, texts);
+        return {
+          ...r,
+          vectors: [r.vectors[0]!, r.vectors[0]!.map(() => 0)],
+        };
+      },
+    };
+    const result = await new RecallRepository(pool, broken).recall(
+      owner,
+      interfaceQuestion,
+      8,
+      undefined,
+      cedarQuestion,
+    );
+    expect(result.uncertainties.join(" ")).toContain(
+      "Semantic matching was unavailable",
+    );
+    expect(result.evidence.length).toBeGreaterThan(0);
+    expect(result.evidence.every((e) => e.relevance.semantic === 0)).toBe(true);
+  });
   it("never lets scaffold words or a context 'current' act as search terms or recency", async () => {
     const { owner } = await seedRetrieval(pool);
     const repo = new RecallRepository(pool, null);

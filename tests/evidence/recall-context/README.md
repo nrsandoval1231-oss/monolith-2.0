@@ -39,17 +39,24 @@ The page also auto-enabled context after every answer.
   so the red evidence for those is the API 400s. The eighth test (combined-embedding leakage) was added after
   the fix, from a probe showing the fixture model admitted Cedar memories at semantic 0.65-0.73 for unrelated
   questions when a single combined vector was used for admission.
-- `green.txt`: `tests/recall-context.test.ts` after the fix, 8/8.
-- `full-suite.txt`: `npx vitest run --testTimeout=60000 --hookTimeout=60000`, 28 files, 201 tests passed.
+- `green.txt`: `tests/recall-context.test.ts` after the fix, 11/11 (adds legacy-scaffold bug documentation, stopword-only questions, invalid second vector).
+- `full-suite.txt`: `npx vitest run --testTimeout=60000 --hookTimeout=60000`, 28 files, 204 tests passed.
 - Retrieval evaluation (`npm run test:retrieval`) before and after: identical, macroRecallAt8 1,
   macroPrecisionAt8 1, sourceAttributionAccuracy 1, passed; `retrieval-quality.json` had no diff.
-- Browser: standard 76 passed, intelligence 10 passed, canonical 4 passed (includes the follow-up
+- Browser (standard 76 and intelligence 10 from the first pass; canonical 4 re-run after review fixes) (includes the follow-up
   request-shape assertion). `npm run typecheck` and `npm run build` pass.
 
 ## Not verified
 
 - Live-provider semantic behavior. Only the deterministic fixture model was exercised; real embeddings
   of "context + question" may behave differently, and the 0.55 threshold is unchanged.
-- Quota/cost: a follow-up with context now sends two inputs to one `embed` call instead of one.
-  Per-input metering was not inspected.
+- Quota/cost: verified in `packages/db/src/model.ts`: the owner budget reserves `max(20000, requestBytes + 4096)`
+  tokens once per `embed` call, so sending two inputs instead of one does not change the reservation for
+  these short questions.
 - `pilot` and `csp` Playwright configs were not run (they do not exercise follow-up context).
+
+## Review fixes
+
+- Both query vectors are validated before either is used, so an invalid second vector degrades to keyword-only.
+- The LIMIT 200 pre-sort uses GREATEST(combined, own-question similarity).
+- The UI stores and shows the exact (350-character) context that was sent.

@@ -103,6 +103,9 @@ function reviewRow(r: any): MemoryReview {
     createdAt: new Date(r.created_at).toISOString(),
   };
 }
+// Intent words steer the decision filter and rationale check; they are not search keywords on their own.
+const intentWord =
+  /^(?:decide|decided|decides|deciding|decision|decisions|why)$/i;
 export class RecallRepository {
   constructor(
     private readonly pool: Pool,
@@ -180,22 +183,12 @@ export class RecallRepository {
     // keywords would let a generic verb alone pull in an unrelated decision. Keep them only when nothing else
     // remains, so "What have I decided?" still lists decisions.
     const questionWords = q.match(/[\p{L}\p{N}]+/gu) ?? [];
-    const contentWords = questionWords.filter(
-      (w) =>
-        !/^(?:decide|decided|decides|deciding|decision|decisions|why)$/i.test(
-          w,
-        ),
-    );
+    const contentWords = questionWords.filter((w) => !intentWord.test(w));
     const keywordQuery = (
       contentWords.length ? contentWords : questionWords
     ).join(" OR ");
     const contextQuery = (priorQuestion.match(/[\p{L}\p{N}]+/gu) ?? [])
-      .filter(
-        (w) =>
-          !/^(?:decide|decided|decides|deciding|decision|decisions|why)$/i.test(
-            w,
-          ),
-      )
+      .filter((w) => !intentWord.test(w))
       .join(" OR ");
     let vector: string | null = null;
     // Embedding of the current question alone: the only semantic evidence that may admit a candidate
@@ -218,8 +211,11 @@ export class RecallRepository {
             throw new Error("invalid_query_embedding");
           return JSON.stringify(v);
         };
-        vector = valid(embedded.vectors[0]);
-        ownVector = priorQuestion ? valid(embedded.vectors[1]) : vector;
+        // Validate both before assigning either: a bad second vector must degrade to keyword-only.
+        const combined = valid(embedded.vectors[0]);
+        const own = priorQuestion ? valid(embedded.vectors[1]) : combined;
+        vector = combined;
+        ownVector = own;
       } catch (error) {
         // Keep the explicit owner budget contract (HTTP 429). Provider failures
         // must not turn usable keyword/entity evidence into a storage outage.
@@ -231,6 +227,8 @@ export class RecallRepository {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      // The LIMIT 200 pre-sort uses the larger of the combined and own-question similarity so that
+      // memories the current question alone would admit are not crowded out by prior-topic ones.
       // Match dimensions/model before cosine distance; owner filtering precedes evidence.
       const rows = (
         await client.query(
@@ -243,7 +241,7 @@ export class RecallRepository {
    FROM memories m ${sourceJoin}
    LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
    WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
-   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7))) DESC,m.id LIMIT 200`,
+   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + GREATEST(CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END, CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END) + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7))) DESC,m.id LIMIT 200`,
           [
             owner,
             keywordQuery,

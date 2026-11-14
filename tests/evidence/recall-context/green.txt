@@ -1,14 +1,11 @@
 
  RUN  v3.2.7 <repo>
 
- ✓ tests/recall-context.test.ts (8 tests) 2492ms
-   ✓ follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode)  366ms
-   ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  314ms
-   ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency  330ms
-   ✓ recall API context field > accepts a trimmed context and uses it for a content-free follow-up  314ms
+ ✓ tests/recall-context.test.ts (11 tests) 2929ms
+   ✓ recall API context field > accepts a trimmed context and uses it for a content-free follow-up  304ms
 
  Test Files  1 passed (1)
-      Tests  8 passed (8)
-   Start at  18:14:31
-   Duration  3.15s (transform 157ms, setup 0ms, collect 457ms, tests 2.49s, environment 0ms, prepare 76ms)
+      Tests  11 passed (11)
+   Start at  18:26:17
+   Duration  3.53s (transform 149ms, setup 0ms, collect 365ms, tests 2.93s, environment 0ms, prepare 81ms)
 

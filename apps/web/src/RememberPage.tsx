@@ -75,7 +75,9 @@ export function RememberPage({
       return;
     }
     // The prior question travels as a separate, weaker signal, never mixed into the question text.
-    const priorQuestion = context && active ? active.question : null;
+    // Store exactly what is sent (and later shown): the server accepts at most 350 characters.
+    const priorQuestion =
+      context && active ? active.question.slice(0, 350).trim() : null;
     const id = ++sequence.current;
     setPending(clean);
     setError("");
@@ -86,7 +88,7 @@ export function RememberPage({
           method: "POST",
           body: JSON.stringify(
             priorQuestion
-              ? { question: clean, context: priorQuestion.slice(0, 350) }
+              ? { question: clean, context: priorQuestion }
               : { question: clean },
           ),
         },
