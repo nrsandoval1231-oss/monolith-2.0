@@ -256,6 +256,14 @@ for the API's current embedding model and dimensions (for example a worker used 
 different `EMBEDDING_MODEL`, or the embedding is missing), those memories match on
 keywords and entities only and recall adds one uncertainty saying so; the note
 never names memories or quotes text.
+
+Follow-up recall takes the previous question as a separate optional `context`
+(trimmed, at most 350 characters; `question` stays at 500). Keywords, entities and
+all intent checks use only the current question. Context keywords add a small
+ranking weight and may admit a memory only when the current question has no
+searchable terms of its own (for example "why?"). The combined text is embedded
+for ranking; semantic admission of a memory otherwise uses the current question's
+own embedding. The web page keeps context off until the user turns it on.
 Integer model settings accept only decimal digit strings and safe in-range values;
 empty, whitespace, signs, hexadecimal, exponent and fractional forms fail closed.
 
@@ -308,7 +316,7 @@ processing failures and use its existing reprocessing control to retry.
    Existing APP_ORIGIN, Access and limiter configuration remain required.
 4. With workers stopped, apply migrations 009/010 and the existing processing grants,
    then `psql "$ADMIN_DATABASE_URL" -v app_role=<runtime-role> -f
-   infra/cloudflare/github-grants.sql`. Read-only paths now need SELECT on source
+infra/cloudflare/github-grants.sql`. Read-only paths now need SELECT on source
    tables even while the connector is disabled. The capture-deletion trigger needs
    UPDATE(current_observation_id,blocked) on github_documents. The new grant file
    also grants the connector's bounded metadata mutations; it never grants UPDATE

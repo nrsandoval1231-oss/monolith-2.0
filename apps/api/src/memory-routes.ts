@@ -5,6 +5,8 @@ import type { Session } from "@monolith/contracts";
 import type { IntelligenceServices } from "./intelligence";
 const questionSchema = z.strictObject({
   question: z.string().trim().min(1).max(500),
+  // Optional previous question for follow-ups: a separate, weaker signal than the current question.
+  context: z.string().trim().min(1).max(350).optional(),
   repositoryIds: z
     .array(z.string().regex(/^\d{1,20}$/))
     .max(5)
@@ -72,6 +74,7 @@ export function memoryRoutes(services: IntelligenceServices) {
         input.data.question,
         8,
         input.data.repositoryIds,
+        input.data.context,
       ),
     );
   });

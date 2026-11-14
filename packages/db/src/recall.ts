@@ -141,10 +141,12 @@ export class RecallRepository {
     question: string,
     limit = 8,
     repositoryIds?: string[],
+    context?: string,
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
       question.length > 2000 ||
+      (context !== undefined && context.trim().length > 350) ||
       !Number.isInteger(limit) ||
       limit < 1 ||
       limit > 20
@@ -156,7 +158,10 @@ export class RecallRepository {
         repositoryIds.some((id) => !/^\d{1,20}$/.test(id)))
     )
       throw new Error("invalid_repository_scope");
+    // `q` (the current question) alone drives keywords, entities and every intent check. The prior
+    // question is only a weak ranking signal, an embedding aid, and a fallback for content-free follow-ups.
     const q = question.trim();
+    const priorQuestion = context?.trim() || "";
     const hasSources = await this.pool.query(
       `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
       [owner, repositoryIds ?? null],
@@ -184,20 +189,37 @@ export class RecallRepository {
     const keywordQuery = (
       contentWords.length ? contentWords : questionWords
     ).join(" OR ");
+    const contextQuery = (priorQuestion.match(/[\p{L}\p{N}]+/gu) ?? [])
+      .filter(
+        (w) =>
+          !/^(?:decide|decided|decides|deciding|decision|decisions|why)$/i.test(
+            w,
+          ),
+      )
+      .join(" OR ");
     let vector: string | null = null;
+    // Embedding of the current question alone: the only semantic evidence that may admit a candidate
+    // when the question has searchable terms of its own (the combined vector only re-ranks).
+    let ownVector: string | null = null;
     let semanticUnavailable = false;
     if (this.model) {
       try {
-        const embedded = await this.model.embed(owner, [q]);
-        const v = embedded.vectors[0];
-        if (
-          !Array.isArray(v) ||
-          v.length !== this.model.dimensions ||
-          !v.every(Number.isFinite) ||
-          !v.some((x) => x !== 0)
-        )
-          throw new Error("invalid_query_embedding");
-        vector = JSON.stringify(v);
+        const embedded = await this.model.embed(
+          owner,
+          priorQuestion ? [`${priorQuestion} ${q}`, q] : [q],
+        );
+        const valid = (v: unknown): string => {
+          if (
+            !Array.isArray(v) ||
+            v.length !== this.model!.dimensions ||
+            !v.every(Number.isFinite) ||
+            !v.some((x) => x !== 0)
+          )
+            throw new Error("invalid_query_embedding");
+          return JSON.stringify(v);
+        };
+        vector = valid(embedded.vectors[0]);
+        ownVector = priorQuestion ? valid(embedded.vectors[1]) : vector;
       } catch (error) {
         // Keep the explicit owner budget contract (HTTP 429). Provider failures
         // must not turn usable keyword/entity evidence into a storage outage.
@@ -213,12 +235,15 @@ export class RecallRepository {
       const rows = (
         await client.query(
           `SELECT ${sourceFields},ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
+   ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
+   (numnode(websearch_to_tsquery('english',$2))=0) AS no_own_terms,
    (e.memory_id IS NULL) AS no_embedding,
-   CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic
+   CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic,
+   CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END AS semantic_own
    FROM memories m ${sourceJoin}
    LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
    WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
-   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END) DESC,m.id LIMIT 200`,
+   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7))) DESC,m.id LIMIT 200`,
           [
             owner,
             keywordQuery,
@@ -226,6 +251,8 @@ export class RecallRepository {
             this.model?.embeddingModel ?? "",
             this.model?.dimensions ?? 0,
             repositoryIds ?? null,
+            contextQuery,
+            ownVector,
           ],
         )
       ).rows;
@@ -246,6 +273,7 @@ export class RecallRepository {
           : 0;
         const keyword = Math.min(1, Number(row.keyword) * 5);
         const semantic = Math.max(0, Number(row.semantic) || 0);
+        const semanticOwn = Math.max(0, Number(row.semantic_own) || 0);
         const recency =
           /\b(latest|recent|now|current|changed|earlier|since)\b/i.test(q)
             ? Math.min(
@@ -257,15 +285,28 @@ export class RecallRepository {
                 ),
               ) * 0.05
             : 0;
+        // Low-weight and never an admission signal unless the question itself has nothing searchable.
+        const contextKeyword = Math.min(1, Number(row.context_keyword) * 5);
         if (row.no_embedding) noEmbedding.add(m.id);
         m.relevance = { semantic, keyword, entity, recency };
         // Confidence is an uncalibrated interpretation signal, never verification.
         const confidenceFactor =
           0.8 + 0.2 * Math.max(0, Math.min(1, m.confidence));
         m.score =
-          (0.55 * semantic + 0.25 * keyword + 0.2 * entity + recency) *
+          (0.55 * semantic +
+            0.25 * keyword +
+            0.2 * entity +
+            0.05 * contextKeyword +
+            recency) *
           confidenceFactor;
-        if (keyword > 0 || entity > 0 || semantic >= 0.55) candidates.push(m);
+        if (
+          keyword > 0 ||
+          entity > 0 ||
+          semanticOwn >= 0.55 ||
+          (row.no_own_terms === true &&
+            (contextKeyword > 0 || semantic >= 0.55))
+        )
+          candidates.push(m);
       }
       candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
       // Prefer the most specific explicitly named entity over a shorter shared name.
