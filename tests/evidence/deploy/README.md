@@ -1,5 +1,20 @@
 # Private staging deployed: 2026-11-11
 
+## Credential cleanup: 2026-11-15
+
+Owner-performed, owner-reported; no credential values were shared or recorded.
+
+- `monolith_staging_app` password reset in Neon and the new value saved on Hyperdrive
+  `monolith-staging-api`. After the change a fresh load of the live site returned 200
+  for `/api/session`, `/api/intelligence/status` and `/api/captures`.
+- `monolith_preflight_test_owner` password reset in Neon; nothing uses the new value.
+  That role can still connect to `monolith_staging` (open: revoke its access).
+- Dead OpenAI key removed from the owner's Claude cloud environment and revoked at the
+  provider.
+- Provider-side spending budget set by the owner (amount not recorded here).
+
+Still open from the list below: items 2-5.
+
 ## Live processing enabled on staging: 2026-11-13
 
 Owner approved the deploy in session. Branch `claude/tender-pasteur-jdkpzk`, API Worker
