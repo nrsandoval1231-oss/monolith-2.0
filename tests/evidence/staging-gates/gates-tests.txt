@@ -1,0 +1,27 @@
+# gate rehearsal tests (tests/staging-gates.test.ts) and recall context follow-up test
+
+ RUN  v3.2.7 <repo>
+
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode) 425ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms 377ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > documents the original bug: the old concatenated scaffold leaked the prior topic and recency 375ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > treats stopword-only questions as having no terms, but not questions with a real term 363ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > abstains on an unrelated follow-up with context on, with and without embeddings (staging gap) 347ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > falls back to keyword-only when the second query vector is invalid 366ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency 383ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > lets context carry a content-free follow-up such as 'why?' 415ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > keeps current-question evidence when more than 200 prior-topic memories match the context 392ms
+ ✓ tests/recall-context.test.ts > follow-up context is a separate low-weight signal > rejects over-long context at the repository boundary 359ms
+ ✓ tests/recall-context.test.ts > recall API context field > validates context: too long, non-string, blank and unknown fields are 400 362ms
+ ✓ tests/recall-context.test.ts > recall API context field > accepts a trimmed context and uses it for a content-free follow-up 383ms
+ ✓ tests/recall-context.test.ts > recall API context field > leaves plain-question requests unchanged 362ms
+ ✓ tests/staging-gates.test.ts > gate: a daily token or cost cap below one call's reservation fails safely, makes no provider call and records no usage 235ms
+ ✓ tests/staging-gates.test.ts > gate: a cap that fits one call rejects the next one, defers without burning attempts, then recovers when restored 134ms
+ ✓ tests/staging-gates.test.ts > gate: a stuck job (expired lease, or attempts exhausted) is visible through the status endpoints 122ms
+ ✓ tests/staging-gates.test.ts > gate: after restoring caps processing succeeds, and deleting the capture removes derived data but keeps content-free usage and tombstones 258ms
+
+ Test Files  2 passed (2)
+      Tests  17 passed (17)
+   Start at  18:31:17
+   Duration  6.77s (transform 168ms, setup 0ms, collect 616ms, tests 5.71s, environment 0ms, prepare 166ms)
+

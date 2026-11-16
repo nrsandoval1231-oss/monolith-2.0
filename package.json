@@ -23,6 +23,7 @@
     "format": "prettier --write '**/*.{ts,tsx,css,json,jsonc,yml,html}'",
     "format:check": "prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'",
     "test:restart": "tsx tests/restart.ts",
+    "test:restore-drill": "tsx tests/restore-drill.ts",
     "worker": "node --env-file=.env --import tsx apps/worker/src/cli.ts",
     "worker:once": "npm run worker -- --once",
     "dev:intelligence": "concurrently -k -n app,processor \"npm run dev\" \"npm run worker\"",

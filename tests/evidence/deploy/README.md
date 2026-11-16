@@ -1,5 +1,56 @@
 # Private staging deployed: 2026-11-11
 
+## Staging gates, repo-side rehearsal: 2026-11-15
+
+Local only: a throwaway `pgvector/pgvector:pg17` container, a fake provider (mocked
+fetch driven by the fixture model), no network, no Neon/Cloudflare/provider contact,
+nothing deployed. Receipts and commands: [staging-gates](../staging-gates/README.md).
+Local suite on branch `feat/staging-gates-rehearsal`: 221/221 (216 baseline plus 5).
+
+Runbook section 7 and 8 are in `infra/cloudflare/README.md` (sections 7 and 8); the
+checks below map to the open items 3-5 further down.
+
+- **Item 3, section 7 gates (proven locally, not live):** a daily token or cost cap
+  below one call's reservation fails the job with `model_request_over_budget`, no
+  provider call and no usage row; a cap that fits one call rejects the next call
+  (`model_quota_exceeded`), defers the job without burning attempts and shows as
+  `waiting`/`quotaFailed` in `/api/intelligence/status`; an expired-lease or
+  exhausted job is visible as waiting or failed; after restoring caps processing
+  completes; deleting the synthetic capture removes memories, embeddings,
+  relationships, graph evidence and export rows while content-free model usage and
+  the tombstone remain. Still to do live: repeat on staging with the synthetic capture.
+- **Item 4, quality gap: closed by PR #23 (merged), regression test added.** Context
+  keywords can no longer admit a memory when the current question has its own terms.
+  `tests/recall-context.test.ts` already covered keyword-only and combined-embedding
+  leakage; this branch adds an unrelated follow-up (prior question about topic X,
+  current question about nothing stored) that must abstain with and without embeddings.
+  Not yet re-observed on the live staging site with a real model.
+- **Item 5, section 8 restore drill (local scratch only):** `npm run test:restore-drill`
+  (pg_dump/pg_restore run via `docker exec` in the throwaway container; scratch DB name
+  must end `_test`) shows pre-snapshot tombstones survive restore (410), a capture
+  deleted after the snapshot reappears with its derived data (known gap, no deletion
+  journal), and the manual reconcile from an operator-kept tombstone list removes it
+  and blocks stale retries, including for a capture created and deleted after the
+  snapshot. Procedure is in `docs/DATA_LIFECYCLE.md`. Backup retention remains **UNSET**.
+  The live drill on a Neon scratch branch, second-identity test and physical
+  device/WebKit acceptance are not done.
+
+### Operator checklist (owner-only, nothing below was done by the repo work)
+
+1. Revoke `monolith_preflight_test_owner` access to `monolith_staging`.
+2. Decide what to do with the 3 older staging captures that look like personal notes
+   (they have no jobs and were never sent to the provider; do not process them).
+3. Choose the backup retention period and enable Neon PITR; record both in
+   `docs/DATA_LIFECYCLE.md`. No number is chosen here.
+4. Run the live restore drill on a scratch Neon branch following section 8 and
+   `docs/DATA_LIFECYCLE.md`, keeping the operator tombstone list; save the result as
+   `tests/evidence/deploy/restore-drill.txt`.
+5. Run the second-identity isolation test against staging.
+6. Physical device and WebKit acceptance.
+7. Confirm provider terms, named owners and the provider-side and application caps
+   (amounts are the owner's decision; the app caps are reservations only).
+8. Repeat the section 7 gates on staging with the synthetic capture, then restore caps.
+
 ## Credential cleanup: 2026-11-15
 
 Owner-performed, owner-reported; no credential values were shared or recorded.
@@ -13,7 +64,7 @@ Owner-performed, owner-reported; no credential values were shared or recorded.
   provider.
 - Provider-side spending budget set by the owner (amount not recorded here).
 
-Still open from the list below: items 2-5.
+Still open from the list below: items 2-5 (repo-side rehearsal for 3-5 is recorded above; the live parts are still open).
 
 ## Live processing enabled on staging: 2026-11-13
 

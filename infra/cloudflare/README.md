@@ -244,6 +244,8 @@ runtime throws on `redirect: "error"`, which silently disabled semantic recall.
    deleted submission key is rejected (`GET /api/submissions/:key` reports
    `deleted: true`, and a capture insert with that key fails).
    Gate: written result in `tests/evidence/deploy/restore-drill.txt`.
+   Rehearse the procedure first with `npm run test:restore-drill` (throwaway database;
+   see `tests/evidence/staging-gates/README.md`). It is not a substitute for the live drill.
 
 ## 9. Operations
 

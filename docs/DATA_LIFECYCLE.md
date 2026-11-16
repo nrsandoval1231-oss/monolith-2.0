@@ -116,6 +116,30 @@ Deleting active data does not expire backups. Never expose a restored database
 until deletions since the backup snapshot have been reapplied and verified,
 including tombstones that prevent old submissions from returning. This project
 does not implement an external deletion journal or automate backup reconciliation.
+Manual post-restore reconciliation (the only mechanism; there is **no deletion
+journal**, so the live database's `capture_tombstones` and pending
+`object_deletion_tasks` are the sole record of what was deleted since a snapshot):
+
+1. Before restoring, copy the live tombstone rows (`owner_id`, `capture_id`,
+   `idempotency_key`, `object_cleanup`) and pending object tasks to an
+   operator-kept file. They hold no memory text. Keep it for as long as any
+   snapshot older than those deletions exists.
+2. Restore to a scratch database only, never over live and never readable by the app.
+3. For each kept row: delete the capture if the snapshot still has it (cascades
+   memories, embeddings, relationships, reviews, jobs), then insert the tombstone
+   with its original idempotency key (`ON CONFLICT DO NOTHING`) and the pending
+   object tasks. Rows alone are not enough: the tombstone is what makes an offline
+   stale retry return 410 instead of recreating the capture.
+4. Verify before exposure: the listed captures and their derived rows are absent,
+   every kept tombstone is present, and re-submitting each deleted key returns 410.
+
+Without step 3 a capture deleted after the snapshot reappears with its derived
+data, and a capture created and deleted after the snapshot has no tombstone, so a
+stale retry would be accepted. `npm run test:restore-drill` demonstrates both gaps
+and the fix on a throwaway database (see
+`tests/evidence/staging-gates/README.md`); it does not prove any provider's
+backup, PITR or retention behavior.
+
 A tested retention/recovery mechanism is a production blocker, not a delivered
 guarantee. The existing container restart test proves local persistence and
 reconnection, not backup restoration or secure backup erasure.
