@@ -30,7 +30,9 @@ checks below map to the open items 3-5 further down.
   deleted after the snapshot reappears with its derived data (known gap, no deletion
   journal), and the manual reconcile from an operator-kept tombstone list removes it
   and blocks stale retries, including for a capture created and deleted after the
-  snapshot. Procedure is in `docs/DATA_LIFECYCLE.md`. Backup retention remains **UNSET**.
+  snapshot. Procedure is in `docs/DATA_LIFECYCLE.md`. Backup retention: the owner chose
+the Neon Free plan's 6-hour history window with no snapshots on 2026-11-16 (a decision;
+no restore has been tested on Neon).
   The live drill on a Neon scratch branch, second-identity test and physical
   device/WebKit acceptance are not done.
 
@@ -40,8 +42,10 @@ checks below map to the open items 3-5 further down.
    2026-11-16 by removing the role; see "Old admin role removed" below.
 2. Decide what to do with the 3 older staging captures that look like personal notes
    (they have no jobs and were never sent to the provider; do not process them).
-3. Choose the backup retention period and enable Neon PITR; record both in
-   `docs/DATA_LIFECYCLE.md`. No number is chosen here.
+3. ~~Choose the backup retention period and enable Neon PITR; record both in
+   `docs/DATA_LIFECYCLE.md`.~~ Chosen 2026-11-16: Neon Free plan, 6-hour history window,
+   no snapshots, recorded in `docs/DATA_LIFECYCLE.md`. Free plan history is already on
+   by default; nothing was changed in Neon. Still open: encryption/access review.
 4. Run the live restore drill on a scratch Neon branch following section 8 and
    `docs/DATA_LIFECYCLE.md`, keeping the operator tombstone list; save the result as
    `tests/evidence/deploy/restore-drill.txt`.

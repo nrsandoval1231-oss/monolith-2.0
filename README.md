@@ -119,8 +119,10 @@ encryption at rest and least-privilege database credentials before real use.
 Individual deletion, versioned interpretations and JSON export are implemented.
 [Data lifecycle policy and export format](docs/DATA_LIFECYCLE.md) describe active
 storage, browser copies, audit metadata, future R2 cleanup, export limits and
-backups. **Backup retention is unset:** an operator must choose and verify it,
-including safe restore/deletion reconciliation, before real-data deployment.
+backups. **Backup retention for private staging is the Neon Free plan's 6-hour
+history window with no snapshots** (an owner decision, not a verified recovery); an
+operator must still verify a restore, including safe restore/deletion reconciliation,
+before real-data deployment.
 Active-data deletion does not imply backup or physical-media erasure.
 
 GitHub adapter setup and synthetic acceptance are documented in

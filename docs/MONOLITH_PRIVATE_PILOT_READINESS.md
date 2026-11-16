@@ -49,7 +49,7 @@ Least-privilege comparison: `infra/cloudflare/README.md` base grants plus combin
 - Selected private account, origin, Access identity, database and runner: **UNSET**.
 - Provider/models/dimensions, approved privacy terms/settings and deletion route: **UNSET**.
 - Prices, daily token/cost limits, provider hard cap, run/corpus size and immediate stop criteria: **UNSET**.
-- Backup numerical retention, recovery point/time targets, deletion reconciliation authority and restore test location: **UNSET**.
+- Backup retention: **SELECTED 2026-11-16** by the owner for private staging: Neon Free plan, 6-hour history window, no snapshots (see `docs/DATA_LIFECYCLE.md`). Recovery point/time targets, deletion reconciliation authority and restore test location: **UNSET**. No restore has been tested on Neon; the checklist row for restore stays Blocked.
 - Live baseline and subsequently approved quality/citation/relevance/latency/cost thresholds: **UNSET**.
 - Approved page reference JPEGs: **RECEIVED**, hashed in `docs/design-reference/README.md`. Standalone metallic M/wordmark SVGs: **RECEIVED AND INTEGRATED** from owner upload `6953559`. Final visual sign-off and physical device acceptance: **UNSET**.
 

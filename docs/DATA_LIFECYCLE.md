@@ -106,11 +106,26 @@ Future external indexes still require verified transactional cleanup consumers.
 
 ## Backups and deployment gate
 
-**The backup retention period is UNSET and must be selected by the operator
-before real personal data is deployed.** Record the numerical period, coverage
-of WAL/PITR/replicas/snapshots, encryption/access controls, deletion expiry,
-restoration procedure and evidence of a recovery test. Obtain infrastructure
-provider commitments rather than claiming a period in application code.
+**Selected for private staging (owner decision, 2026-11-16): the Neon Free plan's
+6-hour history window, with no snapshots.** This records a choice, not a
+verification. Before real personal data is deployed the operator must still record
+encryption/access controls and provider commitments, and show evidence of a
+recovery test. Do not claim a period in application code.
+
+- **Coverage:** Neon's history window (point-in-time "instant restore") on the root
+  branch `production` of project `monolith-preflight`. The Free plan keeps 6 hours of
+  history, capped at 1 GB of changes (Neon documentation, read 2026-11-16). No manual
+  or scheduled snapshots exist and no schedule is configured.
+- **Deletion expiry:** a deleted capture or derived memory may remain restorable from
+  history for up to about 6 hours after deletion. Neon's behavior beyond that window
+  has not been verified here; obtain it from Neon rather than assuming it.
+- **Recovery consequence:** a mistake or data loss noticed after the window cannot be
+  restored by Neon. The only longer-lived copy is the owner's own JSON export, which
+  Monolith cannot revoke or delete (see Personal JSON export below). Changing plan or
+  window changes this paragraph; update it in the same change.
+- **Not done:** no restore has been performed against Neon, access to restore
+  (project ADMIN) and encryption terms have not been reviewed, and the live
+  deletion-reconciliation drill below is untested on Neon.
 
 Deleting active data does not expire backups. Never expose a restored database
 until deletions since the backup snapshot have been reapplied and verified,
