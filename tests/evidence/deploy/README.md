@@ -1,5 +1,32 @@
 # Private staging deployed: 2026-11-11
 
+## Handoff state: 2026-11-16 (read this first)
+
+Merged state of PR #26. Private staging is live behind Cloudflare Access (single owner). Memory
+processing is disabled and no processor is scheduled. Staging holds one synthetic capture;
+no real memories. Local gates on the branch before merge: typecheck, prettier check, build
+(dry run) and 221/221 vitest passed on 2026-11-16 against a throwaway pgvector container.
+
+Done 2026-11-16 (receipts below and in `restore-drill.txt`, `../staging-gates`): old admin
+DB role removed, backup retention chosen (Neon Free, 6 h, no snapshots), partial live restore
+drill, partial second-identity test (Access denial only), older personal-looking captures
+deleted.
+
+Open, in order (owner-only unless noted; the older list further down is historical):
+1. Verify credential hygiene: confirm the `monolith_staging_app` password pasted in chat on
+   2026-11-13 was rotated with the Hyperdrive config, and remove the dead OpenAI key from the
+   owner's Claude cloud environment. Not verified in this repo work.
+2. Provider terms, named owners, provider-side and app caps (amounts are the owner's call).
+3. Repeat runbook section 7 gates live with a synthetic capture, then restore caps.
+4. Physical-device and WebKit acceptance; live check that the API rejects a valid token for a
+   foreign subject (needs a temporary Access policy change).
+5. Neon encryption/access review; optionally drop four leftover NOLOGIN test roles in
+   `monolith_staging`'s project. Local ignored scripts may still use the removed admin role.
+6. Quality gap: "include the previous question" can retrieve an unrelated memory from the
+   prior question's keywords alone.
+
+Nothing may be merged or deployed without explicit owner approval (`AGENTS.md`).
+
 ## Staging gates, repo-side rehearsal: 2026-11-15
 
 Local only: a throwaway `pgvector/pgvector:pg17` container, a fake provider (mocked
@@ -158,7 +185,7 @@ owner-reported output from the live site and the CLI processor, one synthetic ca
   the prior question's keywords retrieved the unrelated memory (open quality gap).
 - Local suite on this branch: 169/169 (vitest, Postgres 16 + pgvector).
 
-Open for the next session, in priority order:
+Historical list as of 2026-11-13 (superseded by "Handoff state" above):
 
 1. Rotate exposed credentials: the `monolith_staging_app` password (pasted in chat
    2026-11-13; rotate in Neon and update the Hyperdrive config together, expect a
