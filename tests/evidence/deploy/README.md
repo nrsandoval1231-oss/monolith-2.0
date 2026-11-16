@@ -36,7 +36,8 @@ checks below map to the open items 3-5 further down.
 
 ### Operator checklist (owner-only, nothing below was done by the repo work)
 
-1. Revoke `monolith_preflight_test_owner` access to `monolith_staging`.
+1. ~~Revoke `monolith_preflight_test_owner` access to `monolith_staging`.~~ Done
+   2026-11-16 by removing the role; see "Old admin role removed" below.
 2. Decide what to do with the 3 older staging captures that look like personal notes
    (they have no jobs and were never sent to the provider; do not process them).
 3. Choose the backup retention period and enable Neon PITR; record both in
@@ -50,6 +51,38 @@ checks below map to the open items 3-5 further down.
    (amounts are the owner's decision; the app caps are reservations only).
 8. Repeat the section 7 gates on staging with the synthetic capture, then restore caps.
 
+## Old admin role removed: 2026-11-16
+
+Performed live on Neon project `monolith-preflight`, branch `production`, with the owner's
+approval at each step; no credential values were shared or recorded. Role and database
+names and statuses only.
+
+- Before: `monolith_preflight_test_owner` was the project's only admin login. It owned the
+  `monolith_staging`, `monolith_browser_test` and `monolith_preflight_test` databases and
+  all 14 tables in each, belonged to `neon_superuser` (read/write all data, BYPASSRLS), and
+  held admin-option-only memberships in the app, processor and four leftover test roles.
+- A temporary rollback branch was created first and deleted afterwards. Neon's restore
+  window is 6 hours.
+- The owner created `monolith_admin` (login) in the Neon console. Ownership of the three
+  databases and every object in them moved to `monolith_admin`, in SQL and in Neon's own
+  database-owner record. The record matters: Neon had reset SQL-only owner changes on the
+  two test databases until it was updated through the API.
+- A temporary `NOLOGIN` role, `monolith_staging_owner`, was used during the move and
+  removed. `monolith_preflight_test_owner` was then deleted; it had no owned objects and
+  no remaining dependents.
+- After: roles are `monolith_admin`, `monolith_staging_app`, `monolith_staging_processor`
+  and four `NOLOGIN` leftover `lifecycle_test_*` / `intelligence_test_*` roles (left in
+  place; they still hold privileges in `monolith_preflight_test`). Checked in PostgreSQL as
+  `monolith_admin`: owns 14 of 14 staging tables; app role has SELECT/INSERT/DELETE on
+  `captures` and CONNECT; processor has SELECT on `processing_jobs` and CONNECT.
+- Live site: the owner reported `/api/session` (`mode: access`) and
+  `/api/intelligence/status` (processing enabled, queue empty) responding. A
+  `/api/captures` result was not reported; the owner approved the cleanup on the premise
+  it was healthy. Not independently probed.
+- Follow-ups: local migration and grants scripts must connect as `monolith_admin`
+  (connection string from the owner's password manager, ignored local config only). The
+  Neon connector's default login no longer works; name `monolith_admin` explicitly.
+
 ## Credential cleanup: 2026-11-15
 
 Owner-performed, owner-reported; no credential values were shared or recorded.
@@ -58,7 +91,7 @@ Owner-performed, owner-reported; no credential values were shared or recorded.
   `monolith-staging-api`. After the change a fresh load of the live site returned 200
   for `/api/session`, `/api/intelligence/status` and `/api/captures`.
 - `monolith_preflight_test_owner` password reset in Neon; nothing uses the new value.
-  That role can still connect to `monolith_staging` (open: revoke its access).
+  That role could still connect to `monolith_staging`; it was removed on 2026-11-16 (below).
 - Dead OpenAI key removed from the owner's Claude cloud environment and revoked at the
   provider.
 - Provider-side spending budget set by the owner (amount not recorded here).
