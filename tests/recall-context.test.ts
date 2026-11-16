@@ -106,6 +106,23 @@ Current question: ${interfaceQuestion}`,
     );
     expect(mentionsCedar(change)).toBe(false);
   });
+  it("abstains on an unrelated follow-up with context on, with and without embeddings (staging gap)", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    for (const repo of [
+      new RecallRepository(pool, null),
+      new RecallRepository(pool, model),
+    ]) {
+      const result = await repo.recall(
+        owner,
+        "What is my favorite dinosaur?",
+        8,
+        undefined,
+        cedarQuestion,
+      );
+      expect(result.evidence).toEqual([]);
+      expect(result.missingEvidence).toBe(true);
+    }
+  });
   it("falls back to keyword-only when the second query vector is invalid", async () => {
     const { owner, model } = await seedRetrieval(pool);
     const broken = {

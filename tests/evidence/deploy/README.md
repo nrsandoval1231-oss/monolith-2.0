@@ -1,5 +1,151 @@
 # Private staging deployed: 2026-11-11
 
+## Handoff state: 2026-11-16 (read this first)
+
+Merged state of PR #26. Private staging is live behind Cloudflare Access (single owner). Memory
+processing is disabled and no processor is scheduled. Staging holds one synthetic capture;
+no real memories. Local gates on the branch before merge: typecheck, prettier check, build
+(dry run) and 221/221 vitest passed on 2026-11-16 against a throwaway pgvector container.
+
+Done 2026-11-16 (receipts below and in `restore-drill.txt`, `../staging-gates`): old admin
+DB role removed, backup retention chosen (Neon Free, 6 h, no snapshots), partial live restore
+drill, partial second-identity test (Access denial only), older personal-looking captures
+deleted.
+
+Open, in order (owner-only unless noted; the older list further down is historical):
+1. Verify credential hygiene: confirm the `monolith_staging_app` password pasted in chat on
+   2026-11-13 was rotated with the Hyperdrive config, and remove the dead OpenAI key from the
+   owner's Claude cloud environment. Not verified in this repo work.
+2. Provider terms, named owners, provider-side and app caps (amounts are the owner's call).
+3. Repeat runbook section 7 gates live with a synthetic capture, then restore caps.
+4. Physical-device and WebKit acceptance; live check that the API rejects a valid token for a
+   foreign subject (needs a temporary Access policy change).
+5. Neon encryption/access review; optionally drop four leftover NOLOGIN test roles in
+   `monolith_staging`'s project. Local ignored scripts may still use the removed admin role.
+6. Quality gap: "include the previous question" can retrieve an unrelated memory from the
+   prior question's keywords alone.
+
+Nothing may be merged or deployed without explicit owner approval (`AGENTS.md`).
+
+## Staging gates, repo-side rehearsal: 2026-11-15
+
+Local only: a throwaway `pgvector/pgvector:pg17` container, a fake provider (mocked
+fetch driven by the fixture model), no network, no Neon/Cloudflare/provider contact,
+nothing deployed. Receipts and commands: [staging-gates](../staging-gates/README.md).
+Local suite on branch `feat/staging-gates-rehearsal`: 221/221 (216 baseline plus 5).
+
+Runbook section 7 and 8 are in `infra/cloudflare/README.md` (sections 7 and 8); the
+checks below map to the open items 3-5 further down.
+
+- **Item 3, section 7 gates (proven locally, not live):** a daily token or cost cap
+  below one call's reservation fails the job with `model_request_over_budget`, no
+  provider call and no usage row; a cap that fits one call rejects the next call
+  (`model_quota_exceeded`), defers the job without burning attempts and shows as
+  `waiting`/`quotaFailed` in `/api/intelligence/status`; an expired-lease or
+  exhausted job is visible as waiting or failed; after restoring caps processing
+  completes; deleting the synthetic capture removes memories, embeddings,
+  relationships, graph evidence and export rows while content-free model usage and
+  the tombstone remain. Still to do live: repeat on staging with the synthetic capture.
+- **Item 4, quality gap: fixed locally by PR #23 (merged); not re-observed on live staging.** Regression test added. Context
+  keywords can no longer admit a memory when the current question has its own terms.
+  `tests/recall-context.test.ts` already covered keyword-only and combined-embedding
+  leakage; this branch adds an unrelated follow-up (prior question about topic X,
+  current question about nothing stored) that must abstain with and without embeddings.
+- **Item 5, section 8 restore drill (local scratch only):** `npm run test:restore-drill`
+  (pg_dump/pg_restore run via `docker exec` in the throwaway container; scratch DB name
+  must end `_test`) shows pre-snapshot tombstones survive restore (410), a capture
+  deleted after the snapshot reappears with its derived data (known gap, no deletion
+  journal), and the manual reconcile from an operator-kept tombstone list removes it
+  and blocks stale retries, including for a capture created and deleted after the
+  snapshot. Procedure is in `docs/DATA_LIFECYCLE.md`. Backup retention: the owner chose
+  the Neon Free plan's 6-hour history window with no snapshots on 2026-11-16. A live
+  restore drill on a Neon scratch branch was run the same day (partial coverage; see
+  `restore-drill.txt`). A partial second-identity test was run the same day (Access denied a
+  non-owner sign-in; the API-level subject check was not tested live). Physical device/WebKit
+  acceptance is not done.
+
+### Operator checklist (owner-only, nothing below was done by the repo work)
+
+1. ~~Revoke `monolith_preflight_test_owner` access to `monolith_staging`.~~ Done
+   2026-11-16 by removing the role; see "Old admin role removed" below.
+2. ~~Decide what to do with the 3 older staging captures that look like personal notes
+   (they have no jobs and were never sent to the provider; do not process them).~~ Done
+   2026-11-16: the owner deleted all three through the app; see "Older staging captures deleted".
+3. ~~Choose the backup retention period and enable Neon PITR; record both in
+   `docs/DATA_LIFECYCLE.md`.~~ Chosen 2026-11-16: Neon Free plan, 6-hour history window,
+   no snapshots, recorded in `docs/DATA_LIFECYCLE.md`. Free plan history is already on
+   by default; nothing was changed in Neon. Still open: encryption/access review.
+4. ~~Run the live restore drill on a scratch Neon branch following section 8 and
+   `docs/DATA_LIFECYCLE.md`, keeping the operator tombstone list; save the result as
+   `tests/evidence/deploy/restore-drill.txt`.~~ Run 2026-11-16 with partial coverage:
+   branch from a past point in time worked, the known gap reproduced, the SQL reconcile
+   fixed it. Not exercised live: derived-row cascade (nothing processed), stale retry,
+   created-and-deleted-after case, object tasks, the app-level submission check. Owner
+   still to delete the `DRILL keep` note from the app. See `restore-drill.txt`.
+5. ~~Run the second-identity isolation test against staging.~~ Partly done 2026-11-16: see
+   "Second-identity test" below. Not done: a signed-in foreign identity reaching the API.
+6. Physical device and WebKit acceptance.
+7. Confirm provider terms, named owners and the provider-side and application caps
+   (amounts are the owner's decision; the app caps are reservations only).
+8. Repeat the section 7 gates on staging with the synthetic capture, then restore caps.
+
+## Second-identity test: 2026-11-16
+
+Run by the owner and Claude against private staging. Content-free: no email addresses,
+tokens or cookies recorded.
+
+- No identity (no cookies): `/`, `/api/session`, `/api/captures`, `/api/export` on the
+  custom domain, and `/api/session` on the default and a preview-style Pages host, each
+  returned 302 to the Cloudflare Access login. No JSON or app content was returned.
+- Non-owner identity: the owner tried to sign in to the custom domain from a private window
+  with a second, non-owner email. Access did not let that identity in.
+- Not tested live: a valid Access token for a different subject reaching the API (needs the
+  Access policy widened temporarily, so it was not done). The subject check and owner
+  isolation are covered by the local test suite only. The exact wording of the denial page
+  was not captured, and the `workers.dev` address was not tested.
+
+## Older staging captures deleted: 2026-11-16
+
+The owner deleted the three older personal-looking captures (created 2026-11-11, no jobs,
+never processed or sent to the provider) through the application delete path. Their text
+was not read. Verified afterwards with metadata-only queries on `monolith_staging`: 1
+capture remains (the 2026-11-13 synthetic acceptance capture), 11 tombstones, no capture
+matches a tombstone key, no pending object-deletion tasks. The `DRILL keep` note was also
+deleted by the owner (inferred from the 16:16 UTC tombstone and no 11-16 capture remaining). Copies may remain in Neon's 6-hour history
+window and expire with it.
+
+## Old admin role removed: 2026-11-16
+
+Performed live on Neon project `monolith-preflight`, branch `production`, with the owner's
+approval at each step; no credential values were shared or recorded. Role and database
+names and statuses only.
+
+- Before: `monolith_preflight_test_owner` was the project's only admin login. It owned the
+  `monolith_staging`, `monolith_browser_test` and `monolith_preflight_test` databases and
+  all 14 tables in each, belonged to `neon_superuser` (read/write all data, BYPASSRLS), and
+  held admin-option-only memberships in the app, processor and four leftover test roles.
+- A temporary rollback branch was created first and deleted afterwards. Neon's restore
+  window is 6 hours.
+- The owner created `monolith_admin` (login) in the Neon console. Ownership of the three
+  databases and every object in them moved to `monolith_admin`, in SQL and in Neon's own
+  database-owner record. The record matters: Neon had reset SQL-only owner changes on the
+  two test databases until it was updated through the API.
+- A temporary `NOLOGIN` role, `monolith_staging_owner`, was used during the move and
+  removed. `monolith_preflight_test_owner` was then deleted; it had no owned objects and
+  no remaining dependents.
+- After: roles are `monolith_admin`, `monolith_staging_app`, `monolith_staging_processor`
+  and four `NOLOGIN` leftover `lifecycle_test_*` / `intelligence_test_*` roles (left in
+  place; they still hold privileges in `monolith_preflight_test`). Checked in PostgreSQL as
+  `monolith_admin`: owns 14 of 14 staging tables; app role has SELECT/INSERT/DELETE on
+  `captures` and CONNECT; processor has SELECT on `processing_jobs` and CONNECT.
+- Live site: the owner reported `/api/session` (`mode: access`) and
+  `/api/intelligence/status` (processing enabled, queue empty) responding. A
+  `/api/captures` result was not reported; the owner approved the cleanup on the premise
+  it was healthy. Not independently probed.
+- Follow-ups: local migration and grants scripts must connect as `monolith_admin`
+  (connection string from the owner's password manager, ignored local config only). The
+  Neon connector's default login no longer works; name `monolith_admin` explicitly.
+
 ## Credential cleanup: 2026-11-15
 
 Owner-performed, owner-reported; no credential values were shared or recorded.
@@ -8,12 +154,12 @@ Owner-performed, owner-reported; no credential values were shared or recorded.
   `monolith-staging-api`. After the change a fresh load of the live site returned 200
   for `/api/session`, `/api/intelligence/status` and `/api/captures`.
 - `monolith_preflight_test_owner` password reset in Neon; nothing uses the new value.
-  That role can still connect to `monolith_staging` (open: revoke its access).
+  That role could still connect to `monolith_staging`; it was removed on 2026-11-16 (below).
 - Dead OpenAI key removed from the owner's Claude cloud environment and revoked at the
   provider.
 - Provider-side spending budget set by the owner (amount not recorded here).
 
-Still open from the list below: items 2-5.
+Still open from the list below: items 2-5 (repo-side rehearsal for 3-5 is recorded above; the live parts are still open).
 
 ## Live processing enabled on staging: 2026-11-13
 
@@ -39,7 +185,7 @@ owner-reported output from the live site and the CLI processor, one synthetic ca
   the prior question's keywords retrieved the unrelated memory (open quality gap).
 - Local suite on this branch: 169/169 (vitest, Postgres 16 + pgvector).
 
-Open for the next session, in priority order:
+Historical list as of 2026-11-13 (superseded by "Handoff state" above):
 
 1. Rotate exposed credentials: the `monolith_staging_app` password (pasted in chat
    2026-11-13; rotate in Neon and update the Hyperdrive config together, expect a

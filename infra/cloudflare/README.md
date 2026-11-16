@@ -97,7 +97,9 @@ roles have no schema permissions and browsers never receive database credentials
 Choose provider-side spend/no-training/retention controls as well as application
 reservations. App budgets use configured prices and are not a guarantee about a
 provider's invoice. Do not confuse fixture retrieval metrics with live quality.
-Backup retention remains unset; restoration/deletion reconciliation and the
+Backup retention for private staging is the Neon Free plan's 6-hour history window
+with no snapshots (owner decision, 2026-11-16; see DATA_LIFECYCLE.md). A tested restore,
+restoration/deletion reconciliation and the
 8 MiB/100,000-record export boundary remain production gates. See
 MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
 
@@ -244,6 +246,8 @@ runtime throws on `redirect: "error"`, which silently disabled semantic recall.
    deleted submission key is rejected (`GET /api/submissions/:key` reports
    `deleted: true`, and a capture insert with that key fails).
    Gate: written result in `tests/evidence/deploy/restore-drill.txt`.
+   Rehearse the procedure first with `npm run test:restore-drill` (throwaway database;
+   see `tests/evidence/staging-gates/README.md`). It is not a substitute for the live drill.
 
 ## 9. Operations
 

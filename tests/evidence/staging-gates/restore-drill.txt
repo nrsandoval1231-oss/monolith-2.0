@@ -1,0 +1,22 @@
+# npm run test:restore-drill (docker exec into a throwaway pgvector/pgvector:pg17 container; scratch DB monolith_restore_drill_test)
+
+> monolith@0.1.0 test:restore-drill
+> tsx tests/restore-drill.ts
+
+tooling: docker exec into a throwaway container (pg_dump -Fc | pg_restore)
+PASS synthetic corpus processed (memories, embeddings and a completed job exist for the capture deleted later and the kept one)
+PASS snapshot taken after one deletion
+PASS operator list holds exactly the two post-snapshot deletions
+PASS restored tombstone for a pre-snapshot deletion is present
+PASS resubmitting a pre-snapshot deleted key is rejected with 410
+PASS KNOWN GAP: capture deleted after the snapshot reappears with its derived data
+PASS KNOWN GAP: the restored copy has no tombstone for a capture created and deleted after the snapshot, so a stale retry of that key would be accepted
+PASS KNOWN GAP: a stale retry written before reconciliation creates a new capture id under the deleted key
+PASS after reconciliation both post-snapshot deletions are gone from the restored copy
+PASS after reconciliation no capture matches the kept list by (owner_id, idempotency_key), including the stale retry
+PASS after reconciliation tombstones keep their original deleted_at
+PASS after reconciliation no memories, embeddings or jobs remain for the re-deleted capture
+PASS after reconciliation every tombstone from the operator list is present and blocks its key
+PASS after reconciliation a stale retry of either deleted key is rejected with 410
+PASS retained capture is untouched by reconciliation
+15/15 checks passed
