@@ -33,8 +33,9 @@ checks below map to the open items 3-5 further down.
   snapshot. Procedure is in `docs/DATA_LIFECYCLE.md`. Backup retention: the owner chose
   the Neon Free plan's 6-hour history window with no snapshots on 2026-11-16. A live
   restore drill on a Neon scratch branch was run the same day (partial coverage; see
-  `restore-drill.txt`). The second-identity test and physical device/WebKit acceptance
-  are not done.
+  `restore-drill.txt`). A partial second-identity test was run the same day (Access denied a
+  non-owner sign-in; the API-level subject check was not tested live). Physical device/WebKit
+  acceptance is not done.
 
 ### Operator checklist (owner-only, nothing below was done by the repo work)
 
@@ -53,11 +54,27 @@ checks below map to the open items 3-5 further down.
    fixed it. Not exercised live: derived-row cascade (nothing processed), stale retry,
    created-and-deleted-after case, object tasks, the app-level submission check. Owner
    still to delete the `DRILL keep` note from the app. See `restore-drill.txt`.
-5. Run the second-identity isolation test against staging.
+5. ~~Run the second-identity isolation test against staging.~~ Partly done 2026-11-16: see
+   "Second-identity test" below. Not done: a signed-in foreign identity reaching the API.
 6. Physical device and WebKit acceptance.
 7. Confirm provider terms, named owners and the provider-side and application caps
    (amounts are the owner's decision; the app caps are reservations only).
 8. Repeat the section 7 gates on staging with the synthetic capture, then restore caps.
+
+## Second-identity test: 2026-11-16
+
+Run by the owner and Claude against private staging. Content-free: no email addresses,
+tokens or cookies recorded.
+
+- No identity (no cookies): `/`, `/api/session`, `/api/captures`, `/api/export` on the
+  custom domain, and `/api/session` on the default and a preview-style Pages host, each
+  returned 302 to the Cloudflare Access login. No JSON or app content was returned.
+- Non-owner identity: the owner tried to sign in to the custom domain from a private window
+  with a second, non-owner email. Access did not let that identity in.
+- Not tested live: a valid Access token for a different subject reaching the API (needs the
+  Access policy widened temporarily, so it was not done). The subject check and owner
+  isolation are covered by the local test suite only. The exact wording of the denial page
+  was not captured, and the `workers.dev` address was not tested.
 
 ## Old admin role removed: 2026-11-16
 
