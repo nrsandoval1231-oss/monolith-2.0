@@ -140,7 +140,11 @@ journal**, so the live database's `capture_tombstones` and pending
    cascades memories, embeddings, relationships, reviews and jobs), not a raw
    `DELETE`. Then make sure the tombstone exists with the original `capture_id`,
    idempotency key and `deleted_at` (`ON CONFLICT DO NOTHING`), and restore the
-   pending object tasks. The tombstone is what makes a stale retry return 410.
+   pending object tasks. The application delete path stamps the tombstone with the
+   deleted capture's own id and the reconcile time, so when a stale retry created a
+   new capture id, `UPDATE capture_tombstones` to set the original `capture_id` and
+   `deleted_at` (the drill does exactly this). The tombstone is what makes a stale
+   retry return 410.
 4. Verify before exposure: the listed captures and their derived rows are absent;
    `captures` joined to the kept list on `(owner_id, idempotency_key)` returns
    nothing; every kept tombstone is present; and re-submitting each deleted key
