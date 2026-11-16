@@ -109,13 +109,28 @@ const submissionDeleted = async (app: ReturnType<typeof apiFor>, key: string) =>
   true;
 const exists = async (pool: Pool, id: string) =>
   (await pool.query("SELECT 1 FROM captures WHERE id=$1", [id])).rowCount === 1;
-const derived = async (pool: Pool, id: string) =>
+// Derived rows counted separately, so a restore that loses memories or embeddings cannot hide behind jobs
+// (jobs exist before any processing happens).
+const parts = async (pool: Pool, id: string) =>
   (
     await pool.query(
-      "SELECT (SELECT count(*)::int FROM memories WHERE capture_id=$1)+(SELECT count(*)::int FROM memory_embeddings e JOIN memories m ON m.id=e.memory_id WHERE m.capture_id=$1)+(SELECT count(*)::int FROM processing_jobs WHERE capture_id=$1) n",
+      "SELECT (SELECT count(*)::int FROM memories WHERE capture_id=$1) memories, (SELECT count(*)::int FROM memory_embeddings e JOIN memories m ON m.id=e.memory_id WHERE m.capture_id=$1) embeddings, (SELECT count(*)::int FROM processing_jobs WHERE capture_id=$1) jobs, (SELECT count(*)::int FROM processing_jobs WHERE capture_id=$1 AND status='completed') completed_jobs",
       [id],
     )
-  ).rows[0].n as number;
+  ).rows[0] as {
+    memories: number;
+    embeddings: number;
+    jobs: number;
+    completed_jobs: number;
+  };
+const hasDerivedContent = async (pool: Pool, id: string) => {
+  const p = await parts(pool, id);
+  return p.memories > 0 && p.embeddings > 0 && p.completed_jobs > 0;
+};
+const derived = async (pool: Pool, id: string) => {
+  const p = await parts(pool, id);
+  return p.memories + p.embeddings + p.jobs;
+};
 
 const live = new Pool({ connectionString: testDatabaseUrl });
 const adminPool = new Pool({ connectionString: admin.toString() });
@@ -147,8 +162,9 @@ try {
   const processor = new ProcessingRepository(live, model);
   for (let i = 0; i < 4; i++) await processor.runBatch("alice", 2);
   check(
-    "synthetic corpus processed (memories, embeddings and jobs exist for the capture deleted later)",
-    (await derived(live, deletedAfter.id)) > 0,
+    "synthetic corpus processed (memories, embeddings and a completed job exist for the capture deleted later and the kept one)",
+    (await hasDerivedContent(live, deletedAfter.id)) &&
+      (await hasDerivedContent(live, kept.id)),
   );
   await liveLife.delete("alice", deletedBefore.id);
 
@@ -213,7 +229,7 @@ try {
   check(
     "KNOWN GAP: capture deleted after the snapshot reappears with its derived data",
     (await exists(restored, deletedAfter.id)) &&
-      (await derived(restored, deletedAfter.id)) > 0 &&
+      (await hasDerivedContent(restored, deletedAfter.id)) &&
       !(await submissionDeleted(restoredApi, deletedAfter.key)),
   );
   check(
@@ -325,7 +341,8 @@ try {
   );
   check(
     "retained capture is untouched by reconciliation",
-    (await exists(restored, kept.id)) && (await derived(restored, kept.id)) > 0,
+    (await exists(restored, kept.id)) &&
+      (await hasDerivedContent(restored, kept.id)),
   );
 } finally {
   await restored?.end();
