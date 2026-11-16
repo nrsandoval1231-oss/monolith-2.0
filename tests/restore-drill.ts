@@ -10,7 +10,10 @@
  * `pg_restore` run via `docker exec -i` inside that container (local-socket trust, no password on a
  * command line); otherwise pg_dump/pg_restore must be on PATH. The source database and the scratch database
  * names must both end in `_test`; the script refuses anything else. The scratch database is dropped and
- * recreated on every run and is never the source.
+ * recreated on every run (and dropped again at the end) and is never the source.
+ *
+ * Container mode runs pg_dump/pg_restore inside the container's server, while the scratch database is
+ * reached through TEST_DATABASE_URL, so both must refer to the same server.
  */
 import { spawnSync } from "node:child_process";
 import { Pool } from "pg";
@@ -27,11 +30,17 @@ const source = new URL(testDatabaseUrl);
 const sourceName = decodeURIComponent(source.pathname.slice(1));
 const scratchName =
   process.env.RESTORE_DRILL_SCRATCH_DB ?? "monolith_restore_drill_test";
-if (!/^[a-z0-9_]+_test$/.test(scratchName) || scratchName === sourceName)
+if (
+  !/^[a-z0-9_]+_test$/.test(sourceName) ||
+  !/^[a-z0-9_]+_test$/.test(scratchName) ||
+  scratchName === sourceName
+)
   throw new Error(
-    "Refusing: the scratch database name must match [a-z0-9_]+_test and differ from the source database.",
+    "Refusing: source and scratch database names must match [a-z0-9_]+_test and differ.",
   );
 const container = process.env.RESTORE_DRILL_CONTAINER;
+if (container !== undefined && !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(container))
+  throw new Error("Refusing: invalid RESTORE_DRILL_CONTAINER name.");
 const user = decodeURIComponent(source.username);
 const scratch = new URL(testDatabaseUrl);
 scratch.pathname = "/" + scratchName;
@@ -164,7 +173,7 @@ try {
   // Operator-kept list: tombstone rows copied from the LIVE database before restoring. Content-free.
   const operatorList = (
     await live.query(
-      "SELECT owner_id,capture_id,idempotency_key,object_cleanup FROM capture_tombstones WHERE deleted_at > (SELECT max(deleted_at) FROM capture_tombstones WHERE capture_id=$1) ORDER BY deleted_at",
+      "SELECT owner_id,capture_id,idempotency_key,object_cleanup,deleted_at FROM capture_tombstones WHERE deleted_at > (SELECT max(deleted_at) FROM capture_tombstones WHERE capture_id=$1) ORDER BY deleted_at",
       [deletedBefore.id],
     )
   ).rows;
@@ -212,17 +221,52 @@ try {
     !(await submissionDeleted(restoredApi, lateKey)),
   );
 
-  // 3. Manual reconciliation from the operator-kept list: re-delete, then re-insert tombstones.
+  // A stale offline retry written to the restored copy BEFORE reconciliation gets a NEW capture id with the
+  // same idempotency key, so an id-only delete would miss it. Reconciliation must run before any write.
+  const staleWrite = await post(restoredApi, {
+    originalText: "Stale offline retry",
+    capturedAt: "2026-11-09T12:00:00.000Z",
+    idempotencyKey: lateKey,
+  });
+  const staleId = (await staleWrite.json()).capture?.id as string | undefined;
+  check(
+    "KNOWN GAP: a stale retry written before reconciliation creates a new capture id under the deleted key",
+    staleWrite.status === 201 && !!staleId && staleId !== lateCapture,
+  );
+
+  // 3. Manual reconciliation from the operator-kept list, through the application delete path:
+  // delete every capture matching capture_id OR (owner_id, idempotency_key), then restore the tombstone.
   const restoredLife = new LifecycleRepository(restored);
   for (const row of operatorList) {
-    await restoredLife.delete(row.owner_id, row.capture_id);
     await restored.query(
       "INSERT INTO users(id) VALUES($1) ON CONFLICT DO NOTHING",
       [row.owner_id],
     );
+    const ids = (
+      await restored.query(
+        "SELECT id FROM captures WHERE owner_id=$1 AND (id=$2 OR idempotency_key=$3)",
+        [row.owner_id, row.capture_id, row.idempotency_key],
+      )
+    ).rows;
+    for (const { id } of ids) await restoredLife.delete(row.owner_id, id);
+    // Tombstone carries the original capture id and deleted_at, not the reconcile time.
     await restored.query(
-      "INSERT INTO capture_tombstones(owner_id,capture_id,idempotency_key,object_cleanup) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
-      [row.owner_id, row.capture_id, row.idempotency_key, row.object_cleanup],
+      "UPDATE capture_tombstones SET capture_id=$2 WHERE owner_id=$1 AND idempotency_key=$3 AND capture_id<>$2 AND NOT EXISTS(SELECT 1 FROM capture_tombstones WHERE owner_id=$1 AND capture_id=$2)",
+      [row.owner_id, row.capture_id, row.idempotency_key],
+    );
+    await restored.query(
+      "INSERT INTO capture_tombstones(owner_id,capture_id,idempotency_key,object_cleanup,deleted_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+      [
+        row.owner_id,
+        row.capture_id,
+        row.idempotency_key,
+        row.object_cleanup,
+        row.deleted_at,
+      ],
+    );
+    await restored.query(
+      "UPDATE capture_tombstones SET deleted_at=$3 WHERE owner_id=$1 AND capture_id=$2",
+      [row.owner_id, row.capture_id, row.deleted_at],
     );
   }
   for (const task of pendingTasks)
@@ -234,6 +278,27 @@ try {
     "after reconciliation both post-snapshot deletions are gone from the restored copy",
     !(await exists(restored, deletedAfter.id)) &&
       !(await exists(restored, lateCapture)),
+  );
+  check(
+    "after reconciliation no capture matches the kept list by (owner_id, idempotency_key), including the stale retry",
+    (
+      await restored.query(
+        "SELECT 1 FROM captures c JOIN unnest($1::text[],$2::uuid[]) k(o,key) ON c.owner_id=k.o AND c.idempotency_key=k.key",
+        [
+          operatorList.map((r) => r.owner_id),
+          operatorList.map((r) => r.idempotency_key),
+        ],
+      )
+    ).rowCount === 0 && !(await exists(restored, staleId!)),
+  );
+  check(
+    "after reconciliation tombstones keep their original deleted_at",
+    (
+      await restored.query(
+        "SELECT deleted_at FROM capture_tombstones WHERE capture_id=$1",
+        [operatorList[0].capture_id],
+      )
+    ).rows[0].deleted_at.getTime() === operatorList[0].deleted_at.getTime(),
   );
   check(
     "after reconciliation no memories, embeddings or jobs remain for the re-deleted capture",
@@ -264,6 +329,9 @@ try {
   );
 } finally {
   await restored?.end();
+  await adminPool
+    .query(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`)
+    .catch(() => undefined);
   await adminPool.end();
   await live.end();
 }

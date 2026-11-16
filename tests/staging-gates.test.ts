@@ -151,6 +151,7 @@ const count = async (table: string) =>
 const queue = async () =>
   (await (await app.request("/api/intelligence/status")).json()).queue;
 
+// Note: usage is summed per database day (UTC in deployment); a run straddling midnight UTC can flake.
 test("gate: a daily token or cost cap below one call's reservation fails safely, makes no provider call and records no usage", async () => {
   const [first] = await seed();
   // One extraction reserves max(20000, bytes + 4096) tokens, i.e. 20000 micro-USD at 1 USD per million.
@@ -237,12 +238,19 @@ test("gate: a cap that fits one call rejects the next one, defers without burnin
 
 test("gate: a stuck job (expired lease, or attempts exhausted) is visible through the status endpoints", async () => {
   const [first, second] = await seed();
+  const baseline = (await queue()).waiting;
+  // A running job with a live lease is not waiting.
   await pool.query(
-    "UPDATE processing_jobs SET status='running',attempts=1,created_at=now()-interval '300 seconds',lease_expires_at=now()-interval '1 second' WHERE capture_id=$1",
+    "UPDATE processing_jobs SET status='running',attempts=1,created_at=now()-interval '300 seconds',lease_expires_at=now()+interval '60 seconds' WHERE capture_id=$1",
+    [first.id],
+  );
+  expect((await queue()).waiting).toBe(baseline - 1);
+  await pool.query(
+    "UPDATE processing_jobs SET lease_expires_at=now()-interval '1 second' WHERE capture_id=$1",
     [first.id],
   );
   const stuck = await queue();
-  expect(stuck.waiting).toBeGreaterThanOrEqual(1);
+  expect(stuck.waiting).toBe(baseline);
   expect(stuck.oldestWaitingSeconds).toBeGreaterThanOrEqual(300);
   expect(Object.keys(stuck).sort()).toEqual([
     "failed",
@@ -287,6 +295,8 @@ test("gate: after restoring caps processing succeeds, and deleting the capture r
   for (let i = 0; i < 4; i++) await restored.runBatch("alice", 2);
   expect((await job(first.id)).status).toBe("completed");
   expect((await job(second.id)).status).toBe("completed");
+  // Positive control: the restored worker really reached the (fake) provider.
+  expect(providerCalls.length).toBeGreaterThan(0);
   const derived = ["memories", "memory_embeddings", "memory_relationships"];
   for (const table of derived) expect(await count(table)).toBeGreaterThan(0);
   const before = (await graph.projection("alice"))!;
@@ -313,6 +323,7 @@ test("gate: after restoring caps processing succeeds, and deleting the capture r
     ).rows[0],
   ).toEqual({ m: 0, e: 0, j: 0 });
   const after = (await graph.projection("alice"))!;
+  expect(after.nodes.length).toBeLessThan(before.nodes.length);
   expect(after.nodes.every((n) => !JSON.stringify(n).includes(first.id))).toBe(
     true,
   );

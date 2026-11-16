@@ -11,10 +11,13 @@ PASS restored tombstone for a pre-snapshot deletion is present
 PASS resubmitting a pre-snapshot deleted key is rejected with 410
 PASS KNOWN GAP: capture deleted after the snapshot reappears with its derived data
 PASS KNOWN GAP: the restored copy has no tombstone for a capture created and deleted after the snapshot, so a stale retry of that key would be accepted
+PASS KNOWN GAP: a stale retry written before reconciliation creates a new capture id under the deleted key
 PASS after reconciliation both post-snapshot deletions are gone from the restored copy
+PASS after reconciliation no capture matches the kept list by (owner_id, idempotency_key), including the stale retry
+PASS after reconciliation tombstones keep their original deleted_at
 PASS after reconciliation no memories, embeddings or jobs remain for the re-deleted capture
 PASS after reconciliation every tombstone from the operator list is present and blocks its key
 PASS after reconciliation a stale retry of either deleted key is rejected with 410
 PASS retained capture is untouched by reconciliation
 
-12/12 checks passed
+15/15 checks passed

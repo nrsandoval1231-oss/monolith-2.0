@@ -19,12 +19,11 @@ checks below map to the open items 3-5 further down.
   completes; deleting the synthetic capture removes memories, embeddings,
   relationships, graph evidence and export rows while content-free model usage and
   the tombstone remain. Still to do live: repeat on staging with the synthetic capture.
-- **Item 4, quality gap: closed by PR #23 (merged), regression test added.** Context
+- **Item 4, quality gap: fixed locally by PR #23 (merged); not re-observed on live staging.** Regression test added. Context
   keywords can no longer admit a memory when the current question has its own terms.
   `tests/recall-context.test.ts` already covered keyword-only and combined-embedding
   leakage; this branch adds an unrelated follow-up (prior question about topic X,
   current question about nothing stored) that must abstain with and without embeddings.
-  Not yet re-observed on the live staging site with a real model.
 - **Item 5, section 8 restore drill (local scratch only):** `npm run test:restore-drill`
   (pg_dump/pg_restore run via `docker exec` in the throwaway container; scratch DB name
   must end `_test`) shows pre-snapshot tombstones survive restore (410), a capture

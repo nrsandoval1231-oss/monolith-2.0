@@ -121,17 +121,30 @@ journal**, so the live database's `capture_tombstones` and pending
 `object_deletion_tasks` are the sole record of what was deleted since a snapshot):
 
 1. Before restoring, copy the live tombstone rows (`owner_id`, `capture_id`,
-   `idempotency_key`, `object_cleanup`) and pending object tasks to an
-   operator-kept file. They hold no memory text. Keep it for as long as any
-   snapshot older than those deletions exists.
-2. Restore to a scratch database only, never over live and never readable by the app.
-3. For each kept row: delete the capture if the snapshot still has it (cascades
-   memories, embeddings, relationships, reviews, jobs), then insert the tombstone
-   with its original idempotency key (`ON CONFLICT DO NOTHING`) and the pending
-   object tasks. Rows alone are not enough: the tombstone is what makes an offline
-   stale retry return 410 instead of recreating the capture.
-4. Verify before exposure: the listed captures and their derived rows are absent,
-   every kept tombstone is present, and re-submitting each deleted key returns 410.
+   `idempotency_key`, `object_cleanup`, original `deleted_at`) and pending object
+   tasks to an operator-kept file. They hold no memory text. **This list exists only
+   if it is exported regularly (or before every planned restore).** If the live
+   database is lost with no recent export there is no record, and every deletion
+   since the snapshot comes back. Tombstones also cascade from `users` (migration
+   003), so deleting an owner erases that owner's deletion record; keep the list
+   for as long as any snapshot older than those deletions exists.
+2. Restore to a scratch database only, never over live and **never reachable by the
+   app, including writes**. Reconciliation must finish before the restored copy takes
+   any write: a stale offline retry creates a new capture id under the same
+   idempotency key, so an id-based delete misses it and the tombstone insert still
+   succeeds.
+3. For each kept row (creating the `users` row first if that owner was created after
+   the snapshot): delete every capture matching its `capture_id` **or** its
+   `(owner_id, idempotency_key)` through the application delete path
+   (`LifecycleRepository.delete`, which writes object tasks, tombstone and audit and
+   cascades memories, embeddings, relationships, reviews and jobs), not a raw
+   `DELETE`. Then make sure the tombstone exists with the original `capture_id`,
+   idempotency key and `deleted_at` (`ON CONFLICT DO NOTHING`), and restore the
+   pending object tasks. The tombstone is what makes a stale retry return 410.
+4. Verify before exposure: the listed captures and their derived rows are absent;
+   `captures` joined to the kept list on `(owner_id, idempotency_key)` returns
+   nothing; every kept tombstone is present; and re-submitting each deleted key
+   returns 410.
 
 Without step 3 a capture deleted after the snapshot reappears with its derived
 data, and a capture created and deleted after the snapshot has no tombstone, so a
