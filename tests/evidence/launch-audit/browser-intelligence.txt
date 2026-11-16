@@ -1,0 +1,53 @@
+
+> monolith@0.1.0 test:browser:intelligence
+> playwright test --config=playwright.intelligence.config.ts
+
+[WebServer] (node:5755) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:5988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion (6.8s)
+  ✓   2 [desktop] › tests/browser/intelligence.spec.ts:143:1 › a saved correction refreshes current intelligence and invalidates open recall (5.1s)
+  ✓   3 [desktop] › tests/browser/intelligence.spec.ts:214:1 › review conflicts refresh versions while network and quota retries keep their key (4.3s)
+  ✓   4 [desktop] › tests/browser/intelligence.spec.ts:393:1 › a saved review reuses the tab's one lifecycle channel and keeps its confirmation (4.0s)
+  ✓   5 [desktop] › tests/browser/intelligence.spec.ts:474:1 › owner acceptance and rejection remain visible and effective after real reprocessing (10.4s)
+(node:6923) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   6 [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion (1.1s)
+(node:7215) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [mobile] › tests/browser/intelligence.spec.ts:143:1 › a saved correction refreshes current intelligence and invalidates open recall (4.7s)
+  ✓   8 [mobile] › tests/browser/intelligence.spec.ts:214:1 › review conflicts refresh versions while network and quota retries keep their key (5.7s)
+  ✓   9 [mobile] › tests/browser/intelligence.spec.ts:393:1 › a saved review reuses the tab's one lifecycle channel and keeps its confirmation (3.8s)
+  ✓  10 [mobile] › tests/browser/intelligence.spec.ts:474:1 › owner acceptance and rejection remain visible and effective after real reprocessing (12.3s)
+
+
+  1) [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion 
+
+    TypeError: Cannot read properties of undefined (reading 'filter')
+
+      21 |   expect(identity.id).toBe("intelligence-fixture");
+      22 |   const previous = await (await page.request.get("/api/captures")).json();
+    > 23 |   for (const capture of previous.captures.filter(
+         |                                           ^
+      24 |     (c: { originalText: string }) => originals.includes(c.originalText),
+      25 |   ))
+      26 |     await page.request.delete("/api/captures/" + capture.id, {
+        at /workspace/monolith-2.0/tests/browser/intelligence.spec.ts:23:43
+
+    Error Context: test-results/intelligence/intelligence-real-persiste-7300c-l-owner-review-and-deletion-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/intelligence/intelligence-real-persiste-7300c-l-owner-review-and-deletion-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/intelligence/intelligence-real-persiste-7300c-l-owner-review-and-deletion-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion 
+  9 passed (1.1m)

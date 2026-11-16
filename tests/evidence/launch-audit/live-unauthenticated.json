@@ -1,0 +1,87 @@
+{
+  "checkedAt": "2026-11-16T22:35:36.967434+00:00",
+  "method": "Unauthenticated GET via curl; discarded bodies; no cookies retained",
+  "results": [
+    {
+      "url": "https://monolith.sabrathena.com/",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith.sabrathena.com/api/session",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith.sabrathena.com/api/captures",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith.sabrathena.com/api/export",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith.sabrathena.com/api/graph",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith.sabrathena.com/api/intelligence/status",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith.sabrathena.com/api/github/status",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith.sabrathena.com",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://monolith-private-staging.pages.dev/api/session",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/monolith-private-staging.pages.dev",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    },
+    {
+      "url": "https://050931bd.monolith-private-staging.pages.dev/api/session",
+      "exitCode": 0,
+      "statusLine": "HTTP/2 302 ",
+      "redirectHost": "rapid-mud-ff47.cloudflareaccess.com",
+      "redirectPath": "/cdn-cgi/access/login/050931bd.monolith-private-staging.pages.dev",
+      "cacheControl": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+      "error": ""
+    }
+  ]
+}
