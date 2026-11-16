@@ -1,0 +1,49 @@
+Live restore drill, Neon private staging, 2026-11-16
+Project monolith-preflight, branch production -> scratch branch restore-drill-scratch.
+Owner-run console steps (create notes, delete notes, create branch); Claude ran the
+read/verification SQL on the scratch branch as monolith_admin. Content-free: no memory
+text, no credentials, no capture or owner identifiers recorded here.
+
+Setup (live staging)
+- 4 synthetic notes saved: DRILL keep, DRILL delete-early, DRILL delete-late, DRILL created-after.
+  Processing is not scheduled on staging, so none was processed (no memories or embeddings
+  existed; each had one pending job). Derived-row cascade was therefore NOT exercised live.
+- DRILL delete-early deleted 15:21:44.110 UTC. Restore point chosen at/after it.
+- DRILL delete-late deleted 15:58:21.627 UTC and DRILL created-after 15:58:27.956 UTC,
+  both after the restore point. DRILL keep left in place until owner deletes it.
+- Operator tombstone list (owner, capture id, key, object_cleanup, deleted_at; no text) copied
+  from live for the two later deletions before the restore. No pending object-deletion tasks.
+
+Restore
+- Scratch branch created from production "from a past point in time" through the Neon console.
+  Neon recorded parent_timestamp 2026-11-16T15:21:44Z (Free plan 6-hour history window; the
+  branch was created about 50 minutes after the restore point). The branch contained the early
+  tombstone (5 tombstones, 7 captures) and neither later tombstone: the intended snapshot.
+- Instant branch creation from history therefore works on the selected retention. This is the
+  only Neon-side recovery mechanism tested; no snapshot or full-branch restore over production.
+
+Results on the scratch branch
+PASS pre-restore-point deletion's tombstone present; resubmitting its key is rejected by
+     the captures_no_resurrection trigger ("deleted submission cannot be recreated").
+PASS KNOWN GAP: both captures deleted after the restore point reappear (jobs present),
+     with no tombstone.
+PASS KNOWN GAP: resubmitting either post-restore-point deleted key is accepted before reconcile
+     (rolled back).
+PASS reconcile from the operator list (delete by capture id or idempotency key, insert the
+     tombstone with its original deleted_at): both captures and their jobs gone; no capture
+     matches any tombstone key; 7 tombstones (5 + 2).
+PASS after reconcile, resubmitting each of the three deleted keys is rejected.
+PASS retained capture (DRILL keep) untouched.
+
+Not covered / deviations
+- Reconcile was done with SQL as the runbook describes, not the application delete path:
+  no audit_events or object_deletion_tasks rows were written. Equivalent for text-only captures.
+- Not exercised live: memories/embeddings/relationship cascade (nothing was processed), the
+  stale-retry-before-reconcile case, a capture created and deleted entirely after the restore
+  point, pending object-deletion tasks, and the application-level GET /api/submissions/:key
+  check (the scratch branch had no app pointed at it). The local drill covers the first
+  four; see tests/evidence/staging-gates.
+- Tested only the 6-hour Free-plan history window; no snapshots exist. A restore point older
+  than 6 hours is not recoverable. Neon encryption/access terms not reviewed here.
+- Scratch branch deleted afterwards (it held a copy of all staging data). Live production data
+  was not modified by the drill beyond the four synthetic notes.

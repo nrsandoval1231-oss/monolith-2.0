@@ -31,10 +31,10 @@ checks below map to the open items 3-5 further down.
   journal), and the manual reconcile from an operator-kept tombstone list removes it
   and blocks stale retries, including for a capture created and deleted after the
   snapshot. Procedure is in `docs/DATA_LIFECYCLE.md`. Backup retention: the owner chose
-the Neon Free plan's 6-hour history window with no snapshots on 2026-11-16 (a decision;
-no restore has been tested on Neon).
-  The live drill on a Neon scratch branch, second-identity test and physical
-  device/WebKit acceptance are not done.
+  the Neon Free plan's 6-hour history window with no snapshots on 2026-11-16. A live
+  restore drill on a Neon scratch branch was run the same day (partial coverage; see
+  `restore-drill.txt`). The second-identity test and physical device/WebKit acceptance
+  are not done.
 
 ### Operator checklist (owner-only, nothing below was done by the repo work)
 
@@ -46,9 +46,13 @@ no restore has been tested on Neon).
    `docs/DATA_LIFECYCLE.md`.~~ Chosen 2026-11-16: Neon Free plan, 6-hour history window,
    no snapshots, recorded in `docs/DATA_LIFECYCLE.md`. Free plan history is already on
    by default; nothing was changed in Neon. Still open: encryption/access review.
-4. Run the live restore drill on a scratch Neon branch following section 8 and
+4. ~~Run the live restore drill on a scratch Neon branch following section 8 and
    `docs/DATA_LIFECYCLE.md`, keeping the operator tombstone list; save the result as
-   `tests/evidence/deploy/restore-drill.txt`.
+   `tests/evidence/deploy/restore-drill.txt`.~~ Run 2026-11-16 with partial coverage:
+   branch from a past point in time worked, the known gap reproduced, the SQL reconcile
+   fixed it. Not exercised live: derived-row cascade (nothing processed), stale retry,
+   created-and-deleted-after case, object tasks, the app-level submission check. Owner
+   still to delete the `DRILL keep` note from the app. See `restore-drill.txt`.
 5. Run the second-identity isolation test against staging.
 6. Physical device and WebKit acceptance.
 7. Confirm provider terms, named owners and the provider-side and application caps

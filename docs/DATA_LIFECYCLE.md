@@ -123,9 +123,12 @@ recovery test. Do not claim a period in application code.
   restored by Neon. The only longer-lived copy is the owner's own JSON export, which
   Monolith cannot revoke or delete (see Personal JSON export below). Changing plan or
   window changes this paragraph; update it in the same change.
-- **Not done:** no restore has been performed against Neon, access to restore
-  (project ADMIN) and encryption terms have not been reviewed, and the live
-  deletion-reconciliation drill below is untested on Neon.
+- **Tested:** on 2026-11-16 a scratch branch was created from a past point in time and
+  the SQL reconciliation below was run on it (`tests/evidence/deploy/restore-drill.txt`).
+  Coverage was partial: no memories or embeddings existed, and a full restore over
+  `production` was not attempted.
+- **Not done:** access to restore (project ADMIN) and encryption terms have not been
+  reviewed.
 
 Deleting active data does not expire backups. Never expose a restored database
 until deletions since the backup snapshot have been reapplied and verified,
