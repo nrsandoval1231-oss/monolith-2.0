@@ -8,7 +8,7 @@
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 [WebServer] (node:6857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] 
+[WebServer]
 [WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
 [WebServer] - Using dynamic import() to code-split the application
 [WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
@@ -16,16 +16,16 @@
 [WebServer] (node:7415) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 [WebServer] ▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
-[WebServer] 
-[WebServer] 
+[WebServer]
+[WebServer]
 [WebServer] ▲ [WARNING] No compatibility_date was specified. Using the default compatibility date: 2026-11-04.
-[WebServer] 
+[WebServer]
 [WebServer]   ❯❯ Add one to your Wrangler configuration file: compatibility_date = "2026-11-04", or
 [WebServer]   ❯❯ Pass it in your terminal: wrangler pages dev [<DIRECTORY>] --compatibility-date=2026-11-04
-[WebServer]   
+[WebServer]
 [WebServer]   See https://developers.cloudflare.com/workers/platform/compatibility-dates/ for more information.
-[WebServer] 
-[WebServer] 
+[WebServer]
+[WebServer]
 [WebServer] (node:7508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 
@@ -37,7 +37,7 @@ Explore render path: webgl-canvas
   ✘  1 [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it (30.3s)
 
 
-  1) [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it 
+  1) [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it
 
     Test timeout of 30000ms exceeded.
 
@@ -66,4 +66,4 @@ Explore render path: webgl-canvas
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
   1 failed
-    [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it 
+    [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it

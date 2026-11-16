@@ -23,7 +23,7 @@ Audited main: `d635c294ac48f613d543521f2a7a58e6cc4a8b3a` (PR #26). Read canonica
 
 ## What actually ran
 
-See the adjacent command receipts. All local data was synthetic, on a newly created local PostgreSQL 17/pgvector instance. No provider, production DB or GitHub App credential was available. No credentials were rotated, resources purchased, production configuration changed, code merged or application deployed.
+See the adjacent command receipts (ANSI decoration and trailing whitespace removed; result text preserved). All local data was synthetic, on a newly created local PostgreSQL 17/pgvector instance. No provider, production DB or GitHub App credential was available. No credentials were rotated, resources purchased, production configuration changed, code merged or application deployed.
 
 - `npm ci`; local migrations 001–010; `npm run verify`: typecheck, 221/221 tests across 33 files, web build and both Worker dry-run builds pass. No live Worker execution is implied.
 - Production dependency audit: zero reported vulnerabilities.

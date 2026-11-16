@@ -25,7 +25,7 @@ Running 10 tests using 1 worker
   ✓  10 [mobile] › tests/browser/intelligence.spec.ts:474:1 › owner acceptance and rejection remain visible and effective after real reprocessing (12.3s)
 
 
-  1) [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion 
+  1) [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion
 
     TypeError: Cannot read properties of undefined (reading 'filter')
 
@@ -49,5 +49,5 @@ Running 10 tests using 1 worker
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
   1 failed
-    [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion 
+    [mobile] › tests/browser/intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion
   9 passed (1.1m)
