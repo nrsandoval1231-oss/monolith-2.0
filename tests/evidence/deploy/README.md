@@ -41,8 +41,9 @@ checks below map to the open items 3-5 further down.
 
 1. ~~Revoke `monolith_preflight_test_owner` access to `monolith_staging`.~~ Done
    2026-11-16 by removing the role; see "Old admin role removed" below.
-2. Decide what to do with the 3 older staging captures that look like personal notes
-   (they have no jobs and were never sent to the provider; do not process them).
+2. ~~Decide what to do with the 3 older staging captures that look like personal notes
+   (they have no jobs and were never sent to the provider; do not process them).~~ Done
+   2026-11-16: the owner deleted all three through the app; see "Older staging captures deleted".
 3. ~~Choose the backup retention period and enable Neon PITR; record both in
    `docs/DATA_LIFECYCLE.md`.~~ Chosen 2026-11-16: Neon Free plan, 6-hour history window,
    no snapshots, recorded in `docs/DATA_LIFECYCLE.md`. Free plan history is already on
@@ -75,6 +76,16 @@ tokens or cookies recorded.
   Access policy widened temporarily, so it was not done). The subject check and owner
   isolation are covered by the local test suite only. The exact wording of the denial page
   was not captured, and the `workers.dev` address was not tested.
+
+## Older staging captures deleted: 2026-11-16
+
+The owner deleted the three older personal-looking captures (created 2026-11-11, no jobs,
+never processed or sent to the provider) through the application delete path. Their text
+was not read. Verified afterwards with metadata-only queries on `monolith_staging`: 1
+capture remains (the 2026-11-13 synthetic acceptance capture), 11 tombstones, no capture
+matches a tombstone key, no pending object-deletion tasks. The `DRILL keep` note was also
+deleted by the owner (tombstone at 16:16 UTC). Copies may remain in Neon's 6-hour history
+window and expire with it.
 
 ## Old admin role removed: 2026-11-16
 
