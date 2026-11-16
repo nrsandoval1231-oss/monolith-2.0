@@ -84,7 +84,7 @@ never processed or sent to the provider) through the application delete path. Th
 was not read. Verified afterwards with metadata-only queries on `monolith_staging`: 1
 capture remains (the 2026-11-13 synthetic acceptance capture), 11 tombstones, no capture
 matches a tombstone key, no pending object-deletion tasks. The `DRILL keep` note was also
-deleted by the owner (tombstone at 16:16 UTC). Copies may remain in Neon's 6-hour history
+deleted by the owner (inferred from the 16:16 UTC tombstone and no 11-16 capture remaining). Copies may remain in Neon's 6-hour history
 window and expire with it.
 
 ## Old admin role removed: 2026-11-16
