@@ -9,16 +9,20 @@ function row(
   predicate: string,
   capturedAt: string,
   temporal = "current",
+  originalText = text,
 ) {
+  const start = originalText.indexOf(text);
+  if (start < 0) throw new Error("test_quote_missing_from_source");
+  const spanStart = Array.from(originalText.slice(0, start)).length;
   return {
     id: randomUUID(),
     capture_id: randomUUID(),
     source_kind: "capture",
-    original_text: text,
+    original_text: originalText,
     text,
-    span_start: 0,
-    span_end: Array.from(text).length,
-    source_sha256: createHash("sha256").update(text).digest("hex"),
+    span_start: spanStart,
+    span_end: spanStart + Array.from(text).length,
+    source_sha256: createHash("sha256").update(originalText).digest("hex"),
     subject,
     predicate,
     value: text,
@@ -195,4 +199,149 @@ test("retrieval paraphrases match actual extraction metadata without relying on 
   expect(result.evidence.map((item) => item.id)).toEqual([search.id]);
   expect(result.evidence[0]?.quote).toBe(search.text);
   expect(result.missingEvidence).toBe(false);
+});
+
+test("a source-valid person-subject role survives person, relationship and fact classification", async () => {
+  const description =
+    "Atlas is a synthetic field-notes project for park volunteers.";
+  const quote =
+    "Mira Chen is its project lead at fictional Lantern Cooperative.";
+  const original = `${description} ${quote}`;
+  const project = row(
+    description,
+    "Atlas",
+    "is",
+    "2026-11-10T12:00:00Z",
+    "current",
+    original,
+  );
+  project.memory_type = "project";
+  project.attribution = "third_party";
+  const otherProject = row(
+    "Harbor is a documentation search project.",
+    "Harbor",
+    "is",
+    "2026-11-10T12:00:00Z",
+  );
+  otherProject.memory_type = "project";
+  const otherLead = row(
+    "Omar Vale leads Harbor.",
+    "Omar Vale",
+    "leads",
+    "2026-11-10T12:00:00Z",
+  );
+  otherLead.entities = ["Harbor", "Omar Vale"];
+  for (const kind of ["person", "relationship", "fact"]) {
+    const lead = row(
+      quote,
+      "Mira Chen",
+      "leads",
+      "2026-11-10T12:00:00Z",
+      "current",
+      original,
+    );
+    lead.memory_type = kind;
+    lead.attribution = "third_party";
+    lead.capture_id = project.capture_id;
+    lead.entities = ["Mira Chen", "Atlas", "Lantern Cooperative"];
+    const repo = repository([otherProject, otherLead, project, lead]);
+    const answer = await repo.recall("owner", "Who leads Atlas?");
+    expect(answer.evidence.map((item) => item.id)).toEqual([lead.id]);
+    expect(answer.missingEvidence).toBe(false);
+    const unrelated = await repo.recall("owner", "Who leads Orchid?");
+    expect(unrelated.evidence).toEqual([]);
+    expect(unrelated.missingEvidence).toBe(true);
+  }
+});
+
+test("split third-party budget reports do not establish a confirmed amount", async () => {
+  const estimate = row(
+    "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.",
+    "Atlas pilot budget",
+    "is estimated by Mira at",
+    "2026-11-10T12:00:00Z",
+  );
+  estimate.entities = ["Mira", "Atlas"];
+  estimate.attribution = "third_party";
+  estimate.memory_type = "project";
+  const claim = "Omar reports the Atlas pilot budget is 650 dollars.";
+  const discrepancy = "The discrepancy with Mira has not been resolved.";
+  const original = `${claim} ${discrepancy}`;
+  const reported = row(
+    claim,
+    "Atlas pilot budget",
+    "reported by Omar as",
+    "2026-11-11T12:00:00Z",
+    "current",
+    original,
+  );
+  reported.entities = ["Omar", "Atlas"];
+  reported.attribution = "third_party";
+  reported.memory_type = "project";
+  const unresolved = row(
+    discrepancy,
+    "",
+    "status",
+    "2026-11-11T12:00:00Z",
+    "current",
+    original,
+  );
+  unresolved.capture_id = reported.capture_id;
+  unresolved.entities = ["Atlas", "Mira"];
+  unresolved.memory_type = "project";
+  const result = await repository([estimate, reported, unresolved]).recall(
+    "owner",
+    "What is the confirmed Atlas budget?",
+  );
+  expect(result.evidence.map((item) => item.id)).toEqual(
+    expect.arrayContaining([estimate.id, reported.id]),
+  );
+  expect(result.missingEvidence).toBe(true);
+  expect(result.answer).toContain("do not establish a confirmed value");
+});
+
+test("confirmation requires an affirmative current owner statement about the requested facet", async () => {
+  for (const text of [
+    "The Atlas budget is not confirmed at 500 dollars.",
+    "The Atlas budget will be confirmed at 500 dollars.",
+    "The Atlas meeting is confirmed. The Atlas budget is 500 dollars.",
+  ]) {
+    const unsupported = row(text, "Atlas", "budget", "2026-11-10T12:00:00Z");
+    const result = await repository([unsupported]).recall(
+      "owner",
+      "What is the confirmed Atlas budget?",
+    );
+    expect(result.missingEvidence).toBe(true);
+  }
+  const confirmed = row(
+    "I confirmed the Atlas budget at 500 dollars.",
+    "Atlas",
+    "budget",
+    "2026-11-11T12:00:00Z",
+  );
+  const result = await repository([confirmed]).recall(
+    "owner",
+    "What is the confirmed Atlas budget?",
+  );
+  expect(result.evidence.map((item) => item.id)).toEqual([confirmed.id]);
+  expect(result.missingEvidence).toBe(false);
+  expect(result.answer).not.toContain("do not establish a confirmed value");
+  const historical = { ...confirmed, temporal_state: "historical" };
+  expect(
+    (
+      await repository([historical]).recall(
+        "owner",
+        "What is the confirmed Atlas budget?",
+      )
+    ).missingEvidence,
+  ).toBe(true);
+  const thirdParty = { ...confirmed, attribution: "third_party" };
+  expect(
+    (
+      await repository([thirdParty]).recall(
+        "owner",
+        "What is the confirmed Atlas budget?",
+      )
+    ).missingEvidence,
+  ).toBe(true);
 });

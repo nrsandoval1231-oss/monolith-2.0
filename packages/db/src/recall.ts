@@ -759,7 +759,6 @@ export class RecallRepository {
               ),
             );
           const personSubjectRoleFact =
-            m.kind === "relationship" &&
             m.entities.some((entity) =>
               [...queryEntities].some(
                 (requested) =>
@@ -1022,17 +1021,40 @@ export class RecallRepository {
         );
       const confirmationQuestion =
         /\b(?:confirmed|final|actual|verified|settled)\b/i.test(q);
+      const confirmationFacet = focusTerms.filter(
+        (term) => !/^(?:confirmed|final|actual|verified|settled)$/.test(term),
+      );
+      const hasAffirmativeConfirmation = selected.some(
+        (m) =>
+          m.attribution === "owner" &&
+          m.temporalState === "current" &&
+          m.quote.split(/[.!?;]+/).some((clause) => {
+            if (!/\b(?:confirmed|final|verified|settled)\b/i.test(clause))
+              return false;
+            // A report, an estimate, or a future/negated confirmation is not
+            // affirmative confirmation of the requested value.
+            if (
+              /\b(?:unconfirmed|unverified|unresolved|estimate|estimated|tentative|proposed|pending|discrepancy)\b/i.test(
+                clause,
+              ) ||
+              /\b(?:not|never|no|cannot|can't|isn't|wasn't|hasn't|haven't|hadn't|will|would|could|may|might|should|must|if|unless|once)\b[^.!?;]*\b(?:confirmed|final|verified|settled)\b/i.test(
+                clause,
+              )
+            )
+              return false;
+            const clauseTerms = termsIn(clause);
+            return confirmationFacet.every((term) =>
+              termMatches(term, clauseTerms),
+            );
+          }),
+      );
       const confirmationMissing =
         confirmationQuestion &&
         selected.length > 0 &&
-        selected.every((m) =>
-          /\b(?:not (?:a )?confirmed|unconfirmed|estimate|estimated|unresolved|discrepancy)\b/i.test(
-            m.quote,
-          ),
-        );
+        !hasAffirmativeConfirmation;
       if (confirmationMissing) {
         uncertainties.push(
-          "The matching sources contain estimates or unresolved claims, not a confirmed value.",
+          "The matching sources do not provide a current owner confirmation of the requested value.",
         );
         answer += "\nThe available sources do not establish a confirmed value.";
       }
