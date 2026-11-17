@@ -1,5 +1,43 @@
 # Cloudflare boundary — private staging deployed
 
+## Hosted AI staging activation (2026-11-17)
+
+The owner authorized the reviewed candidate plus a hosted cumulative-budget
+safeguard, disposable staging AI and live acceptance under the same USD 20 total.
+Keep production and merge untouched. Prior USD 0.316587 evaluation usage remains
+in this staging database and counts toward that authorization.
+
+Set MODEL_TOTAL_COST_MICROUSD=20000000 on **both** API and scheduled processor,
+with identical pinned models and nonzero prices. The optional guard uses all
+model_usage owners and dates, validated completed costs and conservative full
+pending/failed reservations. A global lock and READ COMMITTED transaction reserve
+before provider work. Hyperdrive query caching must remain disabled. Never reset
+the ledger through user deletion, TRUNCATE, database replacement or old restore.
+This is a Monolith-call cap, not a provider-account or unrelated-key-usage cap.
+
+Deploy matching clean source SHAs to both Workers and the staging Pages project,
+initially disabled. Verify source maps, bindings, budget and revision metadata.
+Install only an owner-confirmed replacement credential using secret stdin;
+never output secret files, whole bindings or environment objects. A redaction
+failure during this activation requires credential replacement before any call.
+Enable remote mode only after the replacement, independent review and final
+checks. GitHub import stays unapproved. On partial failure or rollback, disable
+remote processing before selecting any older code; preserve the usage ledger.
+
+The live HTTP harness is hosted-ai-acceptance.ts (the disabled-mode harness below
+is unchanged). It takes the normal cloudflared owner token in process-only
+MONOLITH_ACCESS_JWT, sends the documented Cf-Access-Token edge header, and checks
+the exact release. It creates only its synthetic source, observes scheduled
+processing/correction/reprocess, validates provenance and exports, and removes
+its own source. Its overall wait is bounded at 20 minutes for three five-minute
+cron cycles. Authentication dialogs are completed manually by the owner.
+See [Cloudflare CLI authentication](https://developers.cloudflare.com/cloudflare-one/tutorials/cli/).
+
+New receipts belong in tests/evidence/hosted-ai-activation; earlier receipts stay
+unchanged. Browser acceptance is a separate real-UI check, not implied by HTTP
+or fixture success. Any intentional expired-lease fault must be labeled simulated,
+restricted to the exact synthetic job and followed by observed real cron recovery.
+
 ## Disposable activation (2026-11-16)
 
 The owner separately authorized a disposable staging update. Its exact execution

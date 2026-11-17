@@ -1,0 +1,267 @@
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { configuration } from "@monolith/memory";
+import { testPool } from "./db";
+import { migrate } from "../packages/db/src/migrate";
+import { createOwnerModel } from "../packages/db/src/model";
+
+const pool = testPool();
+const baseEnv = {
+  MEMORY_MODE: "remote",
+  MODEL_API_KEY: "test-not-a-secret",
+  MODEL_BASE_URL: "https://model.invalid/v1",
+  EXTRACTION_MODEL: "test",
+  EMBEDDING_MODEL: "test",
+  EMBEDDING_DIMENSIONS: "32",
+  MODEL_TIMEOUT_MS: "1000",
+  MODEL_DAILY_TOKENS: "100000",
+  MODEL_DAILY_COST_MICROUSD: "100000",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
+};
+const source = {
+  captureId: crypto.randomUUID(),
+  capturedAt: new Date().toISOString(),
+  originalText: "A short synthetic note for budget testing.",
+  correction: null,
+};
+const successfulResponse = () =>
+  new Response(
+    JSON.stringify({
+      choices: [{ message: { content: '{"candidates":[]}' } }],
+      usage: { prompt_tokens: 100, completion_tokens: 100 },
+    }),
+  );
+
+beforeAll(() => migrate(pool));
+beforeEach(async () => {
+  await pool.query("TRUNCATE users CASCADE");
+  await pool.query("INSERT INTO users(id) VALUES('alice'),('bob')");
+});
+afterAll(() => pool.end());
+
+test("hosted cumulative cap is optional and requires positive cap and nonzero prices", () => {
+  const withoutCap = configuration(baseEnv);
+  expect(withoutCap?.mode).toBe("remote");
+  if (withoutCap?.mode === "remote")
+    expect(withoutCap.totalCostMicroUsd).toBeUndefined();
+
+  expect(() =>
+    configuration({ ...baseEnv, MODEL_TOTAL_COST_MICROUSD: "0" }),
+  ).toThrow("MODEL_TOTAL_COST_MICROUSD");
+  for (const key of [
+    "MODEL_INPUT_MICROUSD_PER_MILLION",
+    "MODEL_OUTPUT_MICROUSD_PER_MILLION",
+    "MODEL_EMBEDDING_MICROUSD_PER_MILLION",
+  ]) {
+    expect(() =>
+      configuration({
+        ...baseEnv,
+        MODEL_TOTAL_COST_MICROUSD: "20000000",
+        [key]: "0",
+      }),
+    ).toThrow(key);
+  }
+});
+
+test("cumulative spend counts completed ledger rows across owners and dates", async () => {
+  await pool.query(
+    `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,
+       input_tokens,output_tokens,embedding_tokens,cost_microusd,created_at)
+     SELECT gen_random_uuid(),
+       CASE WHEN n % 2 = 0 THEN 'alice' ELSE 'bob' END,
+       'extract','completed',20000,20000,
+       CASE WHEN n = 295 THEN 1125 ELSE 1073 END,0,0,
+       CASE WHEN n = 295 THEN 1125 ELSE 1073 END,
+       now() - interval '30 days' - n * interval '1 hour'
+     FROM generate_series(1,295) AS n`,
+  );
+  const ledger = await pool.query(
+    "SELECT count(*)::int count, sum(cost_microusd)::bigint cost FROM model_usage",
+  );
+  expect(ledger.rows[0]).toMatchObject({ count: 295, cost: "316587" });
+
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => successfulResponse());
+  try {
+    const model = createOwnerModel(pool, {
+      ...baseEnv,
+      MODEL_TOTAL_COST_MICROUSD: "336586",
+    })!;
+    // Old historical spend plus this 20,000-microdollar reservation exceeds the cap by one.
+    await expect(model.extract("alice", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const withinActualSpendCap = createOwnerModel(pool, {
+      ...baseEnv,
+      // The completed rows consume 316,587 actual microdollars, not
+      // 5,900,000 reserved microdollars. This leaves exactly 20,000.
+      MODEL_TOTAL_COST_MICROUSD: "336587",
+    })!;
+    await expect(
+      withinActualSpendCap.extract("alice", source),
+    ).resolves.toMatchObject({
+      candidates: [],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+test("global reservations serialize competing owners before provider calls", async () => {
+  const model = createOwnerModel(pool, {
+    ...baseEnv,
+    MODEL_TOTAL_COST_MICROUSD: "20000",
+  })!;
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => successfulResponse());
+  try {
+    const results = await Promise.allSettled([
+      model.extract("alice", source),
+      model.extract("bob", source),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "rejected"),
+    ).toHaveLength(1);
+    const rejection = results.find((result) => result.status === "rejected");
+    expect(rejection?.status === "rejected" && rejection.reason.message).toBe(
+      "model_quota_exceeded",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const rows = await pool.query(
+      "SELECT count(*)::int count FROM model_usage",
+    );
+    expect(rows.rows[0].count).toBe(1);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+test("failed provider reservations retain their full cumulative reserve", async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response("provider error", { status: 500 }))
+    .mockImplementation(async () => successfulResponse());
+  try {
+    const model = createOwnerModel(pool, {
+      ...baseEnv,
+      MODEL_TOTAL_COST_MICROUSD: "20000",
+    })!;
+    await expect(model.extract("alice", source)).rejects.toThrow(
+      "model_http_error",
+    );
+    const row = (
+      await pool.query("SELECT * FROM model_usage WHERE owner_id='alice'")
+    ).rows[0];
+    expect(row).toMatchObject({
+      status: "failed",
+      reserved_tokens: 20000,
+      reserved_cost: "20000",
+      cost_microusd: null,
+    });
+    await expect(model.extract("bob", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+test.each([
+  ["stored cost above its reservation", 20000, 50, 10, 0, 0, 51],
+  ["missing input token count", 20000, 20000, null, 0, 0, 0],
+  ["negative input token count", 20000, 20000, -1, 0, 0, 0],
+  [
+    "total actual tokens above the 20K usage bound",
+    30000,
+    30000,
+    20001,
+    0,
+    0,
+    20001,
+  ],
+  [
+    "recomputed pinned-rate cost above its reservation",
+    20000,
+    60,
+    100,
+    0,
+    0,
+    50,
+  ],
+])(
+  "malformed completed accounting (%s) fails closed before a hosted provider call",
+  async (
+    _label,
+    reservedTokens,
+    reservedCost,
+    inputTokens,
+    outputTokens,
+    embeddingTokens,
+    storedCost,
+  ) => {
+    await pool.query(
+      `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,
+         input_tokens,output_tokens,embedding_tokens,cost_microusd,created_at)
+       VALUES(gen_random_uuid(),'bob','extract','completed',$1,$2,$3,$4,$5,$6,now()-interval '40 days')`,
+      [
+        reservedTokens,
+        reservedCost,
+        inputTokens,
+        outputTokens,
+        embeddingTokens,
+        storedCost,
+      ],
+    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => successfulResponse());
+    try {
+      const model = createOwnerModel(pool, {
+        ...baseEnv,
+        MODEL_TOTAL_COST_MICROUSD: "20000000",
+      })!;
+      await expect(model.extract("alice", source)).rejects.toThrow(
+        "model_quota_exceeded",
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      fetchMock.mockRestore();
+    }
+  },
+);
+
+test.each(["reserved", "failed"])(
+  "%s rows with an underfunded historical reserve still consume the pinned maximum",
+  async (status) => {
+    await pool.query(
+      `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,created_at)
+     VALUES(gen_random_uuid(),'bob','extract',$1,20000,1,now()-interval '2 days')`,
+      [status],
+    );
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => successfulResponse());
+    try {
+      const model = createOwnerModel(pool, {
+        ...baseEnv,
+        MODEL_TOTAL_COST_MICROUSD: "39999",
+      })!;
+      await expect(model.extract("alice", source)).rejects.toThrow(
+        "model_quota_exceeded",
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      fetchMock.mockRestore();
+    }
+  },
+);

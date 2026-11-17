@@ -1,5 +1,44 @@
 # Bounded implementation sequence
 
+## Authorized hosted staging activation — 2026-11-17
+
+Owner explicitly authorizes deployment of the reviewed candidate to disposable
+staging, enabling AI under the same USD 20 total, and live browser/background
+acceptance. No production change or merge. Starting HEAD is
+02b92dc71830cd7c76f04360e78a391e1ce30bc5; reviewed AI code is cd53dd7;
+current deployed disabled release is 20d8ae5. Prior evaluation cost USD 0.316587
+must count against the same cap, leaving USD 19.683413 before new calls.
+
+Three bounded Luna scopes: hosted global cumulative-budget enforcement, release
+verification/preparation, and guarded remote HTTP acceptance. Root owns secrets,
+deployment and real browser interaction; separate Astra owns independent review.
+Existing modules and model_usage can enforce the cumulative cap without a new
+service or migration: all owners/dates, global transaction lock before owner lock,
+validated completed costs plus full unresolved reservations, atomic reservation
+before each provider call. Both binaries must have this guard before remote mode.
+Inspect global usage and all-owner backlog by counts only, preserve every usage
+row, and disable mode before any rollback to older unguarded code. Keep GitHub
+import unapproved. UI/backend tests use explicit synthetic records only.
+
+Next: verify baseline/isolation, implement and independently review the bounded
+guard/acceptance changes, commit a clean candidate, deploy all staging artifacts
+with matching SHA, verify guarded configs, then enable and observe real cron and
+desktop/mobile browser journeys. Preserve prior receipts and new failures under
+tests/evidence/hosted-ai-activation. Authentication remains owner-manual if needed.
+
+Activation checkpoint: global staging preflight confirms 295 completed usage
+rows / USD 0.316587, no unresolved calls and no capture/job backlog. Both runtime
+roles have required column-limited usage updates. Optional global cap and guarded
+HTTP harness pass 296 tests across 43 files and typecheck. New source is awaiting
+final independent integration review/build before disabled deployment.
+
+A release-preparation agent accidentally emitted the saved provider credential
+in tool output. Root interrupted it, informed the owner and requested local
+replacement plus revocation; no value is retained in repository evidence. No
+provider call was made in this activation. Credential rotation is a required
+pre-enable gate. The normal API-client Access login expired without completion;
+do not reuse that flow. The existing in-app browser session is available.
+
 ## Authorized synthetic live-AI evaluation — 2026-11-17
 
 Owner explicitly approved the prepared 20-memory/24-question evaluation and
