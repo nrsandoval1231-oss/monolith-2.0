@@ -182,6 +182,8 @@ function recallStem(word: string) {
   return word;
 }
 const recallAliases: Record<string, string[]> = {
+  retrieval: ["retrieval", "retrieve", "retrieves", "search", "lookup"],
+  semantic: ["semantic", "vector"],
   direction: [
     "direction",
     "become",

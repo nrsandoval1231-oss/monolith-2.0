@@ -164,3 +164,35 @@ test("a possessive count question preserves its subject after How did", async ()
   expect(unknown.evidence).toEqual([]);
   expect(unknown.missingEvidence).toBe(true);
 });
+
+test("retrieval paraphrases match actual extraction metadata without relying on a database predicate", async () => {
+  const search = row(
+    "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
+    "Harbor",
+    "will use",
+    "2026-11-10T12:00:00Z",
+  );
+  search.memory_type = "decision";
+  search.entities = ["Harbor", "PostgreSQL", "pgvector"];
+  const backup = row(
+    "Harbor decision: PostgreSQL will store nightly backups.",
+    "Harbor",
+    "will use",
+    "2026-11-10T12:00:00Z",
+  );
+  backup.memory_type = "decision";
+  const otherProject = row(
+    "Cobalt uses hybrid keyword and vector search.",
+    "Cobalt",
+    "will use",
+    "2026-11-10T12:00:00Z",
+  );
+  otherProject.memory_type = "decision";
+  const result = await repository([backup, otherProject, search]).recall(
+    "owner",
+    "Which database supports Harbor semantic retrieval?",
+  );
+  expect(result.evidence.map((item) => item.id)).toEqual([search.id]);
+  expect(result.evidence[0]?.quote).toBe(search.text);
+  expect(result.missingEvidence).toBe(false);
+});

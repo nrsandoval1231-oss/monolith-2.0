@@ -157,12 +157,12 @@ const memories: SyntheticMemory[] = [
     facts: [
       {
         quote:
-          "Juniper decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
+          "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
         kind: "decision",
-        subject: "Juniper",
-        predicate: "database and retrieval",
+        subject: "Harbor",
+        predicate: "will use",
         value: "PostgreSQL with pgvector and hybrid keyword/vector search",
-        entities: ["Juniper", "PostgreSQL", "pgvector"],
+        entities: ["Harbor", "PostgreSQL", "pgvector"],
       },
     ],
   },
@@ -520,7 +520,7 @@ const questions: Array<{
   },
   {
     id: "Q08",
-    question: "Which database powers Juniper semantic retrieval?",
+    question: "Which database supports Harbor semantic retrieval?",
     expected: ["M07"],
   },
   {
