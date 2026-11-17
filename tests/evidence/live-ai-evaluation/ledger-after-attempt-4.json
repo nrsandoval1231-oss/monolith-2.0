@@ -1,0 +1,87 @@
+{
+  "checkedAt": "2026-11-17T19:13:50.527Z",
+  "accountedMicroUsd": 250989,
+  "availableMicroUsd": 19749011,
+  "databaseBytes": 9658368,
+  "counts": {
+    "captures": 0,
+    "jobs": 0,
+    "memories": 0,
+    "embeddings": 0,
+    "tombstones": 80
+  },
+  "usage": [
+    {
+      "operation": "embed",
+      "status": "completed",
+      "calls": 148,
+      "gross_reserved_microusd": "29600000",
+      "reported_cost_microusd": "335",
+      "input_tokens": "0",
+      "output_tokens": "0",
+      "embedding_tokens": "2084",
+      "started_at": "2026-11-17T15:32:47.314Z",
+      "last_reserved_at": "2026-11-17T19:12:15.376Z"
+    },
+    {
+      "operation": "extract",
+      "status": "completed",
+      "calls": 83,
+      "gross_reserved_microusd": "16600000",
+      "reported_cost_microusd": "250654",
+      "input_tokens": "37612",
+      "output_tokens": "17543",
+      "embedding_tokens": "0",
+      "started_at": "2026-11-17T15:32:38.325Z",
+      "last_reserved_at": "2026-11-17T19:11:41.710Z"
+    }
+  ],
+  "attempt": {
+    "codeSha": "d3b712231f3dd7b989cc357bca8a23d494b7d267",
+    "startedAt": "2026-11-17T19:09:32.051Z",
+    "usage": [
+      {
+        "operation": "embed",
+        "status": "completed",
+        "calls": 44,
+        "cost_microusd": "96",
+        "input_tokens": "0",
+        "output_tokens": "0",
+        "embedding_tokens": "596"
+      },
+      {
+        "operation": "extract",
+        "status": "completed",
+        "calls": 20,
+        "cost_microusd": "57720",
+        "input_tokens": "10650",
+        "output_tokens": "3642",
+        "embedding_tokens": "0"
+      }
+    ],
+    "totalCostMicroUsd": 57816,
+    "recall": {
+      "calls": 24,
+      "cost_microusd": "37",
+      "embedding_tokens": "204"
+    },
+    "captureProcessingCostMicroUsd": 57779,
+    "costPerCaptureMicroUsd": 2888.95,
+    "costPerRecallMicroUsd": 1.5416666666666667,
+    "recallLatencyMs": {
+      "min": 642,
+      "median": 702,
+      "p95": 784,
+      "max": 857
+    },
+    "processingBatchDurationMs": 115249,
+    "firstSingleCaptureProcessingMs": 5503,
+    "totalEvaluationDurationMs": 172580,
+    "projection": {
+      "label": "AI only; extrapolated from these short synthetic notes, not an invoice or capacity claim",
+      "capturesPerMonth": 150,
+      "recallsPerMonth": 300,
+      "monthlyMicroUsd": 433805
+    }
+  }
+}

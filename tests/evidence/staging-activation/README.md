@@ -2,6 +2,21 @@
 
 Assessment updated: November 17, 2026 (America/Chicago).
 
+November 17 live-provider follow-up: the owner authorized USD 20 total for the
+synthetic 20-memory/24-question evaluation. Its [retained evidence and current
+quality findings](../live-ai-evaluation/README.md) supersede the activation-time
+statements below that provider calls, token costs and quality are unmeasured.
+The final candidate, `cd53dd7491a65bc0484128455c917d9fdcc040ba`, passes
+277 tests, typecheck/build and independent review of all 24 actual answers,
+27 interpretations and 28 cited evidence occurrences. Estimated cumulative AI
+cost is USD 0.316587 across all five attempts and a diagnostic, with no unknown
+usage; the fresh owner-scoped cleanup receipt was independently reviewed. Earlier unsuccessful runs remain
+retained. Hosted processing is still disabled and the deployed SHA below is
+unchanged; the new AI candidate is not deployed. This is a scoped synthetic
+text-pipeline pass, not private-pilot readiness. The linked follow-up report is
+the current cost/quality assessment; the deployment-time sections below retain
+their historical scope.
+
 **NO-GO — PRIVATE PILOT. CONDITIONAL GO — DISPOSABLE STAGING ONLY.**
 The authorized isolated release is deployed. Valuable personal knowledge is not
 accepted until provider quality/privacy/budget, remaining acceptance and durable
@@ -37,7 +52,8 @@ the implemented and executed work below.
 - New processor is scheduled every five minutes with no HTTP route. API and
   processor both pin `MEMORY_MODE=disabled`; GitHub imports pin unapproved.
   The existing API provider secret remains unused; no key was copied into the
-  new processor or browser. No provider calls, paid services or production changes.
+  new processor or browser. The activation deployment itself made no provider
+  calls or production changes; see the separately authorized evaluation above.
 
 ## Features and verification
 
@@ -164,9 +180,10 @@ reported repairs and final 240-test verification. It did not approve the private
 pilot. No PR merged. Relevant draft: [PR #27](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/27).
 
 Next: finish remaining standalone HTTP retry/outage cases through an approved
-owner session mechanism. Separately authorize a bounded real-provider run
-with provider-account privacy/spending controls and compatible API/processor
-settings; approve only a selected GitHub test repository after recovery/privacy
+owner session mechanism. The authorized bounded synthetic provider evaluation
+is now complete; hosted activation still requires reviewed operating limits,
+provider-account privacy/billing checks and compatible API/processor settings.
+Approve only a selected GitHub test repository after recovery/privacy
 gates. Retain blocked/unavailable cases. Paid retention and production remain
 separate decisions. Start only with disposable synthetic text in this staging
 environment; do not rely on its disabled intelligence for daily personal memory.

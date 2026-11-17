@@ -1,0 +1,39 @@
+{
+  "checkedAt": "2026-11-17T19:03:14.858Z",
+  "accountedMicroUsd": 193173,
+  "availableMicroUsd": 19806827,
+  "databaseBytes": 9691136,
+  "counts": {
+    "captures": 0,
+    "jobs": 0,
+    "memories": 0,
+    "embeddings": 0,
+    "tombstones": 60
+  },
+  "usage": [
+    {
+      "operation": "embed",
+      "status": "completed",
+      "calls": 104,
+      "gross_reserved_microusd": "20800000",
+      "reported_cost_microusd": "239",
+      "input_tokens": "0",
+      "output_tokens": "0",
+      "embedding_tokens": "1488",
+      "started_at": "2026-11-17T15:32:47.314Z",
+      "last_reserved_at": "2026-11-17T18:59:00.212Z"
+    },
+    {
+      "operation": "extract",
+      "status": "completed",
+      "calls": 63,
+      "gross_reserved_microusd": "12600000",
+      "reported_cost_microusd": "192934",
+      "input_tokens": "26962",
+      "output_tokens": "13901",
+      "embedding_tokens": "0",
+      "started_at": "2026-11-17T15:32:38.325Z",
+      "last_reserved_at": "2026-11-17T18:58:27.475Z"
+    }
+  ]
+}

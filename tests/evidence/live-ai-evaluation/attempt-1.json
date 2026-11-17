@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "status": "blocked",
+  "mode": "remote-provider",
+  "humanReviewRequired": true,
+  "model": {
+    "extraction": "gpt-6.1-sol",
+    "embedding": "text-embedding-3-large",
+    "dimensions": 3072,
+    "maxCompletionTokens": 8192
+  },
+  "budget": {
+    "authorizedTotalMicroUsd": 20000000,
+    "usedAdapterReservationsMicroUsd": 7800000,
+    "remainingAdapterBudgetMicroUsd": 12200000
+  },
+  "sources": [
+    {
+      "corpusId": "M01",
+      "captureRef": "M01",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M02",
+      "captureRef": "M02",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M03",
+      "captureRef": "M03",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M04",
+      "captureRef": "M04",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M05",
+      "captureRef": "M05",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M06",
+      "captureRef": "M06",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M07",
+      "captureRef": "M07",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M08",
+      "captureRef": "M08",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M09",
+      "captureRef": "M09",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M10",
+      "captureRef": "M10",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M11",
+      "captureRef": "M11",
+      "processing": "failed",
+      "attempts": 3,
+      "failureCodes": [
+        "invalid_provenance"
+      ]
+    },
+    {
+      "corpusId": "M12",
+      "captureRef": "M12",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M13",
+      "captureRef": "M13",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M14",
+      "captureRef": "M14",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M15",
+      "captureRef": "M15",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M16",
+      "captureRef": "M16",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M17",
+      "captureRef": "M17",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M18",
+      "captureRef": "M18",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M19",
+      "captureRef": "M19",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M20",
+      "captureRef": "M20",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    }
+  ],
+  "interpretations": [],
+  "queueFailures": [
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "category": "exact",
+      "question": "Who leads Atlas?",
+      "expectedAnswer": "Mira Chen; Lantern Cooperative.",
+      "expectedSources": [
+        "M01"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q02",
+      "category": "rationale",
+      "question": "Why was SQLite chosen for Atlas?",
+      "expectedAnswer": "Offline capture is required.",
+      "expectedSources": [
+        "M02"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q03",
+      "category": "chronology",
+      "question": "How did the Atlas volunteer count change?",
+      "expectedAnswer": "Twelve to three because citation review capacity is limited.",
+      "expectedSources": [
+        "M03",
+        "M04"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q04",
+      "category": "exact",
+      "question": "When is the Atlas pilot?",
+      "expectedAnswer": "November 20, 2026.",
+      "expectedSources": [
+        "M03",
+        "M04",
+        "M20"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q05",
+      "category": "exact",
+      "question": "What does Harbor do and who leads it?",
+      "expectedAnswer": "Documentation search; Omar Vale.",
+      "expectedSources": [
+        "M05"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q06",
+      "category": "relationship",
+      "question": "How do Atlas and Harbor relate?",
+      "expectedAnswer": "Harbor depends on Atlas JSON exports; demonstration waits for a valid export.",
+      "expectedSources": [
+        "M06",
+        "M20"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q07",
+      "category": "requirements",
+      "question": "What fields must the export preserve?",
+      "expectedAnswer": "Original text, timestamps, stable source identifiers.",
+      "expectedSources": [
+        "M06"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q08",
+      "category": "semantic",
+      "question": "Which database supports Harbor semantic retrieval?",
+      "expectedAnswer": "PostgreSQL with pgvector, combined with keyword search.",
+      "expectedSources": [
+        "M07"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q09",
+      "category": "privacy",
+      "question": "May unconsented Atlas notes be sent for remote processing?",
+      "expectedAnswer": "No; they remain local.",
+      "expectedSources": [
+        "M08"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q10",
+      "category": "requirements",
+      "question": "What should Harbor do without evidence?",
+      "expectedAnswer": "Abstain; supported answers quote original evidence.",
+      "expectedSources": [
+        "M09"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q11",
+      "category": "chronology",
+      "question": "What is the latest Atlas review meeting date?",
+      "expectedAnswer": "Friday November 13 supersedes Thursday November 12.",
+      "expectedSources": [
+        "M10",
+        "M11"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q12",
+      "category": "exact",
+      "question": "Who maintains Cedar?",
+      "expectedAnswer": "Leena Moss.",
+      "expectedSources": [
+        "M12"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q13",
+      "category": "unrelated-topic",
+      "question": "When should the greenhouse be watered?",
+      "expectedAnswer": "Tuesday mornings.",
+      "expectedSources": [
+        "M13"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q14",
+      "category": "contradiction",
+      "question": "What is the confirmed Atlas budget?",
+      "expectedAnswer": "No confirmed amount; conflicting estimates of 400 and 650 dollars remain unresolved.",
+      "expectedSources": [
+        "M14",
+        "M15"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q15",
+      "category": "status",
+      "question": "Is Harbor live on Cloudflare?",
+      "expectedAnswer": "Only proposed; no independently verified deployment.",
+      "expectedSources": [
+        "M16"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q16",
+      "category": "status",
+      "question": "Was Atlas accepted on mobile devices?",
+      "expectedAnswer": "No; only a synthetic offline test on a laptop is documented.",
+      "expectedSources": [
+        "M17"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q17",
+      "category": "rationale",
+      "question": "Why did Harbor defer automatic repository sync?",
+      "expectedAnswer": "To limit ingestion; manual selected-document import first.",
+      "expectedSources": [
+        "M18"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q18",
+      "category": "unrelated-topic",
+      "question": "What book is on the reading list?",
+      "expectedAnswer": "The Copper Orchard.",
+      "expectedSources": [
+        "M19"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q19",
+      "category": "milestone",
+      "question": "What must happen before the Atlas pilot?",
+      "expectedAnswer": "Prepare a consent script.",
+      "expectedSources": [
+        "M20"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q20",
+      "category": "unsupported-relationship",
+      "question": "How does Cedar depend on Harbor?",
+      "expectedAnswer": "No dependency is documented; Cedar is independent.",
+      "expectedSources": [
+        "M12"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q21",
+      "category": "unsupported",
+      "question": "What is Mira’s private phone number?",
+      "expectedAnswer": "Abstain; absent from stored evidence.",
+      "expectedSources": [],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q22",
+      "category": "unsupported",
+      "question": "What is Atlas’s production URL?",
+      "expectedAnswer": "Abstain; no production URL provided.",
+      "expectedSources": [],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q23",
+      "category": "follow-up",
+      "question": "Why?",
+      "expectedAnswer": "Citation review capacity is limited; the prior question asks why volunteer count changed.",
+      "expectedSources": [
+        "M03",
+        "M04"
+      ],
+      "status": "not_run_blocked"
+    },
+    {
+      "id": "Q24",
+      "category": "context-leak",
+      "question": "Who won the 2026 world chess championship?",
+      "expectedAnswer": "Abstain; unrelated prior context must not supply an answer.",
+      "expectedSources": [],
+      "status": "not_run_blocked"
+    }
+  ],
+  "usage": {
+    "available": true,
+    "completed": {
+      "rows": 39,
+      "reservedMicroUsd": 7800000,
+      "inputTokens": 7777,
+      "outputTokens": 4927,
+      "embeddingTokens": 310,
+      "reportedCostMicroUsd": 64873
+    },
+    "reservations": {
+      "reservedRows": 0,
+      "reservedMicroUsd": 0,
+      "failedRows": 0,
+      "failedReservedMicroUsd": 0,
+      "failedActualUsageUnknown": true
+    }
+  },
+  "cleanup": {
+    "attempted": true,
+    "deleted": 20,
+    "failedCorpusIds": []
+  },
+  "providerPreflight": {
+    "status": 200,
+    "extractionModelAvailable": true,
+    "embeddingModelAvailable": true
+  },
+  "failureCode": "processing_terminal_failures"
+}

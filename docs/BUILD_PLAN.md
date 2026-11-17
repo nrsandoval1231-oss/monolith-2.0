@@ -1,5 +1,118 @@
 # Bounded implementation sequence
 
+## Authorized synthetic live-AI evaluation — 2026-11-17
+
+Owner explicitly approved the prepared 20-memory/24-question evaluation and
+raised the total spending authorization to **USD 20**. This supersedes the earlier
+USD 1 cap; it does not authorize production, unrelated data or unlimited calls.
+Starting branch `fix/launch-acceptance-question`, HEAD
+`48379f1b20c229333f9f1d528048f50a4fb69555`; deployed runtime remains `20d8ae5`.
+The secure connector flow was not used to create a key. Owner instead supplied
+the existing key in ignored `private/activation-processor.env`; its accidental
+`.txt` extension was corrected without printing its contents. Authenticated model
+metadata GETs returned 200 for both configured models. No extraction/embedding
+calls have run yet. Existing public prices and API privacy terms were rechecked;
+account-specific retention/opt-ins and invoice totals remain unverified. Only
+the explicitly approved synthetic corpus may be sent.
+
+Three bounded Luna builders own a cumulative budget helper, offline citation
+audit and live corpus runner in separate test-harness files. Existing fixture
+evaluation is intentionally not reused as live evidence: it seeds a deterministic
+model and requires a `_test` database. The new runner reuses the actual existing
+model/processing/recall/lifecycle modules against isolated disposable staging.
+Its stable synthetic owner and all-date reservation ledger preserve the USD 20
+cap across reruns; no user/usage deletion can reset it. Astra reviews spend safety
+before any paid call, then independently reviews all actual synthetic answers.
+Hosted API/processor remain disabled. First reviewed live attempt completed 19/20
+sources, then stopped on M11 after three provenance rejections; all 20 captures
+were deleted and all 24 unrun questions explicitly retained. Cost from validated
+usage was USD 0.064873, gross reservations USD 7.80, no unknown calls. A single
+bounded diagnostic confirmed the model selected correction provenance although
+the input correction container was null (additional USD 0.003058). The correction
+word in the original note must not select a different source container. Repair
+clarifies the extraction prompt, versions it as v6 and preserves strict validation.
+The full isolated test suite passed 264/264 before this prompt repair. Default
+local DB authentication failed; the successful suite used a separate disposable
+test DB, not staging. Next: review exact prompt and reconciled budget code, rerun
+the corpus within the unchanged USD 20 total cap, independently assess all actual
+answers, and retain costs and quality separately from attribution checks.
+
+Second attempt: all 20 sources processed on their first attempts (including M11),
+all 24 recall requests completed, and all 20 synthetic captures were deleted.
+This is execution success, **not quality acceptance**: unrelated entity matches
+flood answers and unsupported phone/URL/general-knowledge queries fail to abstain.
+Independent baseline review is retained in the live-evaluation evidence folder.
+Fresh read-only ledger: USD 0.133604 configured-price total across both attempts
+and diagnostic, zero unknown calls, zero synthetic active captures/jobs/memories/
+embeddings, 40 tombstones. Budget reconciles only validated completed token costs;
+unknown/failed reservations remain fully charged against the same USD 20 cap.
+Internal daily reservation ceilings (USD 100 / 3M tokens) are separate from that
+hard cumulative spend gate. Final pre-quality-repair checks: 267/267 tests,
+typecheck and all builds passed. No hosted deployment or production change.
+
+Active repairs: one Luna owns tightly coupled recall relevance/abstention;
+one owns extraction of third-party product requirements without obeying source
+instructions; one owns independent varied-data recall regressions. Astra owns
+the actual-answer quality review. Next: integrate repairs, run the isolated full
+suite, obtain exact-candidate review, execute another bounded live attempt, and
+review all actual answers before updating pilot readiness. Do not equate the
+runner's execution status with quality acceptance.
+
+Quality-repair checkpoint: the varied fixture matrix now covers 35 questions
+over 23 synthetic sources, including supported contact/schedule controls and
+unrelated-subject cases. Three unsuccessful repair iterations triggered Astra
+escalation; Astra authored the final bounded relevance fixes. A separate Astra
+critic then found and reproduced late historical notes suppressing current
+facts, plus unknown subjects borrowing other projects' answers. Both were fixed
+with four additional real-repository regression cases. Final frozen recall blob
+`bdb1e014af00e6f9a3a3c66bb651de1c17da5f90`, temporal tests
+`51010483e85da8b441c3c368f478d1840d0c008d`; separate critic scoped re-review
+cleared them conditional on the new full suite. Typecheck/build pass; 273-test
+isolated full suite is running. Harness blob
+`78bc5a738b7420344c511126db8b9181ba505858` separately cleared with 25 focused
+checks. Internal token reservation headroom is now 6M, because prior validated
+operations already consumed 2.06M reserved tokens; the USD 20 actual-plus-unknown
+cap and all ledger rows are unchanged. No paid calls since attempt 2. Next:
+commit the verified code candidate, execute attempt 3 through the same ignored
+operator wrapper, obtain independent review of every actual answer/extraction,
+refresh the live ledger and final report, and retain the source SHA explicitly.
+
+Live continuation: code candidate `45b91f6e35b69da574631df4c4a52cdf092828b4`
+passed 273 tests, typecheck/build and separate review. Attempt 3 processed all
+20 sources and answered all 24 requests; independent review found 23 substantive
+passes and one false abstention on semantic retrieval versus vector search.
+General concept aliases and an actual-provider-metadata regression were added
+in `d3b712231f3dd7b989cc357bca8a23d494b7d267`; 274 tests/full checks passed.
+Attempt 4 again executed all cases, but real extraction variability exposed a
+person-versus-relationship role classification gate and split-budget confirmation
+logic. Independent review records 22 substantive passes, Q01 failure and Q14
+partial, with all source quotations valid and no invented fact. These are not
+quality passes. Two exact replay regressions guide a final bounded repair/run.
+The ledger after attempt 4 reports USD 0.250989 configured-rate total across
+231 completed operations, zero unknowns, zero active synthetic records and 80
+tombstones. Hosted runtimes were rechecked disabled at `20d8ae5`; no deployment,
+merge or production change. Next: repair only those two reproduced defects,
+run final checks/review, perform attempt 5 within the same USD 20 authorization,
+then publish the actual outcome without relabeling failures or looping indefinitely.
+
+Final evaluation complete: candidate `cd53dd7491a65bc0484128455c917d9fdcc040ba`
+passes 277/277 tests across 41 files, typecheck and builds. A separate Astra critic
+independently reviewed all 24 final live answers, all 27 interpretations and all
+28 cited evidence occurrences: scoped synthetic quality PASS, no remaining
+material finding in that sample. Final actual-source regressions cover role
+classification variability and split-budget confirmation, without lowering
+similarity thresholds or source validation. All earlier failures remain retained.
+Fresh ledger: USD 0.316587 configured-rate total across 295 operations, zero
+unknown usage, USD 19.683413 available under the USD 20 cap. Zero
+evaluation-owned captures/jobs/memories/embeddings remain; 100 tombstones and the complete usage
+ledger are preserved. Both hosted runtimes remain disabled at `20d8ae5`; final
+candidate is not deployed. NO-GO private pilot remains due to hosted AI/browser,
+media, GitHub, durable recovery, account controls and wider acceptance gaps.
+Current report: `tests/evidence/live-ai-evaluation/README.md`; exact final review
+and raw results are linked there. No further paid calls, merge or production
+changes are scheduled. Next: retain the final evidence in the draft PR and use
+the report's concrete operating/data/recovery gates for the next authorization.
+
 ## Authorized disposable staging activation — 2026-11-16
 
 Owner now explicitly authorizes implementation and deployment to disposable
