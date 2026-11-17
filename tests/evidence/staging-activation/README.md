@@ -1,11 +1,11 @@
 # MONOLITH 2.0 — PRIVATE PILOT READINESS REPORT
 
-Assessment: November 16, 2026 (America/Chicago).
+Assessment updated: November 17, 2026 (America/Chicago).
 
 **NO-GO — PRIVATE PILOT. CONDITIONAL GO — DISPOSABLE STAGING ONLY.**
 The authorized isolated release is deployed. Valuable personal knowledge is not
-accepted until authenticated release acceptance, provider quality/privacy/budget
-and durable recovery gates pass. This report distinguishes those blockers from
+accepted until provider quality/privacy/budget, remaining acceptance and durable
+recovery gates pass. This report distinguishes those blockers from
 the implemented and executed work below.
 
 ## Release and isolation
@@ -18,8 +18,10 @@ the implemented and executed work below.
 - [Control-plane and source verification](deployment.json): all 28 API and 13
   processor first-party source-map files match the committed source; both runtime
   revision variables match; Pages records the same commit with dirty=false.
-  Uploaded web asset hashes are retained separately. Authenticated served header,
-  web bytes and `release.json` still require renewed owner Access sign-in.
+  Uploaded web asset hashes are retained separately. On November 17, the
+  authenticated served `release.json` matched this SHA and all 60 retained asset
+  manifest entries. This compares the served manifest, not a fresh download/hash
+  of every served asset. API revision header was not separately captured.
 - New `monolith_activation_staging` database was **created empty** in the existing
   staging-only Neon project; no owner data copied. It has migrations 001–010 and
   currently zero active captures/jobs; synthetic lifecycle metadata remains.
@@ -41,15 +43,15 @@ the implemented and executed work below.
 
 | Area | Actual result | Remaining boundary |
 | --- | --- | --- |
-| Text capture/lifecycle | DB/API regressions and fixture acceptance preserved; prior live capture/reload/new-tab/interpretation-history journey observed | Repeat authenticated journey against this new deployed SHA/database |
-| Durable originals | Append-only source, corrections, tombstones and isolated roles tested | Deployed browser acceptance pending |
-| File/document uploads | Unavailable | No upload pipeline/verified object cleanup exists; not marked passed |
-| Images/photo capture | Unavailable | No image pipeline or permission test claimed |
-| Voice/transcription | Unavailable | No recording/transcription provider or live quality claimed |
+| Text capture/lifecycle | Authenticated deployed save, reload/new-tab persistence, two interpretation versions, literal search, export and deletion observed Nov. 17 | Standalone mutation/retry HTTP harness and adverse outage checks remain unrun live |
+| Durable originals | Original preserved across both interpretation versions; complete export includes original and both corrections; deleted source/corrections excluded afterward | Provider-era derivative deletion remains separately fixture/recovery tested |
+| File/document uploads | Live control explicitly says unavailable | No upload pipeline/verified object cleanup exists; not marked passed |
+| Images/photo capture | Live control explicitly says unavailable | No image pipeline or permission test claimed |
+| Voice/transcription | Live control explicitly says unavailable | No recording/transcription provider or live quality claimed |
 | Intelligence | Source attribution, leases/retries/quotas and fixture relationships exercised | Remote processing deliberately disabled; 20-memory/24-question live corpus NOT RUN |
 | Recall | Grounded/abstention/context regression suite passes | No real-provider factual/citation/relevance/chronology acceptance |
-| GitHub | Routes and migrations deployed, read-only adapter regression tests pass | No App credentials configured, approved test installation/repository or actual import; remain gated |
-| Export/delete/retries | New HTTP harness has disabled-mode and same-key ambiguous-create cleanup guards | Current deployed owner HTTP/browser execution pending sign-in |
+| GitHub | Live Sources panel loads and reports GitHub unconfigured; routes/migrations deployed | No App credentials, approved test installation/repository or actual import; remain gated |
+| Export/delete/retries | Actual before/after browser downloads verified; source, corrections, search, bookmark and Explore exclude deletion; other tab invalidated | Live stale-key POST, duplicate HTTP and ambiguous-network retry not exercised; cloudflared has no usable owner JWT |
 | Security | Anonymous custom/default/deployment-host requests redirect to Access; worker default hosts/previews disabled | Full live Access policy inspection/foreign valid subject test unavailable |
 | Scheduling | Actual cron invocation: platform ok, disabled, zero processed/failed, matching SHA | No remote queue completion claimed; [cron receipt](cron.json) |
 
@@ -76,10 +78,27 @@ processor. Export encountered a browser-control timeout; no export pass was
 claimed. Browser control recovered in this activation; the old record was read,
 and a deletion confirmation was canceled to preserve the old environment.
 
-After the new deployment, refreshing the existing owner tab redirected to Access:
-the previous session is no longer valid. A fresh manual sign-in is ready.
-Authenticated desktop/mobile, complete export/delete, logout/re-authentication,
-physical device and WebKit acceptance of this SHA remain **NOT RUN**.
+The earlier session expired and redirected to Access. On November 17 the owner
+manually signed in again, and the new staging home opened. The live session API
+returned the configured owner subject; the intelligence status API returned
+disabled/processingEnabled:false/semanticRecall:false. No JWT, cookie or owner
+identifier was copied into these tracked receipts. The cloudflared cache still lacks a usable owner JWT;
+the standalone HTTP mutation harness was not substituted with copied cookies.
+
+The deployed browser journey now verifies synthetic capture/save, reload and
+new-tab persistence, exact original, two correction versions, complete export,
+literal search, Explore accessible list, zero inferred edges, and phone-width
+390x844 no-horizontal-overflow. After authorized synthetic deletion, both open
+tabs invalidated, the bookmark showed Capture not found, search had no results,
+Explore showed zero captures, and a new complete export omitted source and both
+corrections while retaining the tombstone. Final staging is clean and signed in.
+Only this run's disposable capture was deleted. [Sanitized receipt](live-browser-20261117.json).
+
+This is browser emulation, not physical-device or WebKit acceptance. The normal
+manual reauthentication was observed; explicit logout/re-login was not run.
+Cloudflare's [documented logout](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
+revokes sessions across applications, so that broader sign-out was not performed
+as a Monolith-only test. The owner's other sessions were preserved.
 
 The observed `invalid state` page belongs to Cloudflare's outbound OAuth callback,
 before Monolith is reached. No reproducible application-side OAuth/state defect
@@ -144,8 +163,8 @@ Independent Astra review cleared exact candidate
 reported repairs and final 240-test verification. It did not approve the private
 pilot. No PR merged. Relevant draft: [PR #27](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/27).
 
-Next: owner manually renews Access; run the guarded HTTP lifecycle and actual
-desktop/mobile journey. Then separately authorize a bounded real-provider run
+Next: finish remaining standalone HTTP retry/outage cases through an approved
+owner session mechanism. Separately authorize a bounded real-provider run
 with provider-account privacy/spending controls and compatible API/processor
 settings; approve only a selected GitHub test repository after recovery/privacy
 gates. Retain blocked/unavailable cases. Paid retention and production remain

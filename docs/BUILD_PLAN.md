@@ -23,15 +23,26 @@ unavailable under the existing architecture; test and report this boundary.
 - [x] Actual five-minute cron: platform ok, disabled, zero processed/failed and
   matching release SHA. No provider/DB work claimed.
 - [x] Local desktop/mobile fixture intelligence browser suite: 10/10 pass.
-- [ ] Verify authenticated served revision/artifacts, API and
-  desktop/mobile journey; retain actual results and unresolved prerequisites.
+- [x] November 17 authenticated owner, served release manifest and disabled-mode
+  browser capture/export/deletion journey; phone-width layout observed.
+- [ ] Full served-asset/header capture, standalone HTTP retries/outages,
+  real-provider/GitHub, physical-device and WebKit acceptance.
 
-Remaining external boundary: owner session expired and redirected to Access on
-the updated release; renewed manual sign-in is pending. Paid provider calls and
-account controls, a selected GitHub test App/repository, durable recovery and
+The expired owner session was manually renewed on November 17. Remaining
+boundaries: paid provider calls and account controls, a selected GitHub test
+App/repository, durable recovery and
 physical-device/WebKit acceptance remain unverified. Current report:
 `tests/evidence/staging-activation/README.md`. NO-GO for valuable personal data;
 conditional disposable staging only. No PR merged.
+
+November 17 continuation: owner manually reauthenticated. Deployed session owner,
+disabled-mode API, served release manifest, capture/reload/new-tab, two correction
+versions, complete export, literal search, accessible Explore and 390x844 layout
+were observed. Own disposable record deleted; cross-tab invalidation, missing
+bookmark/search/graph and complete post-delete export/tombstone verified. No
+provider call or runtime change. Dedicated HTTP stale-key/retry/outage cases,
+broader Cloudflare logout, real provider/GitHub and physical/WebKit gates remain
+open. Receipt: `tests/evidence/staging-activation/live-browser-20261117.json`.
 
 Source commit/deployment receipts and readiness report will be retained under
 `tests/evidence/staging-activation/`. The former `monolith_staging` database and

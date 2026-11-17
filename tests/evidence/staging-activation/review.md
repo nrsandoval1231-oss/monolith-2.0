@@ -42,3 +42,10 @@ rows are the actual evidence. It also clarified that the DB was created empty
 but retains synthetic lifecycle metadata. These wording corrections were applied.
 No material privacy issue found. Private-pilot NO-GO and pending hosted acceptance
 remain explicit; the earlier code verdict does not certify those open gates.
+
+November 17 evidence-only continuation: Astra found no material blocker in the
+updated report/receipt. It checked the five safe summaries, all four screenshot
+hashes and unchanged runtime/test files. It did not witness/repeat the UI journey,
+read raw exports or call the live application. Wording was scoped to no owner
+content or credentials copied into tracked evidence; raw exports remain local.
+Unrun HTTP/provider/device cases and private-pilot NO-GO remain explicit.
