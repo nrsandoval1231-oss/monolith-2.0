@@ -1,0 +1,27 @@
+{
+  "observedAt": "2026-11-17T04:50:09.674Z",
+  "worker": "monolith-staging-processor",
+  "version": "d02f9c53-c619-4878-8829-f797848095c1",
+  "sourceSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+  "reason": "scheduled_disabled_outcome",
+  "scheduledEventObserved": true,
+  "disabledBatchObserved": true,
+  "providerProcessingVerified": false,
+  "invocation": {
+    "outcome": "ok",
+    "cpuTimeMs": 0,
+    "wallTimeMs": 1,
+    "event": {
+      "cron": "*/5 * * * *",
+      "scheduledTime": 1794891008635
+    },
+    "exceptions": 0,
+    "batch": {
+      "event": "memory_worker_scheduled_batch",
+      "status": "disabled",
+      "processed": 0,
+      "failed": 0,
+      "releaseSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d"
+    }
+  }
+}

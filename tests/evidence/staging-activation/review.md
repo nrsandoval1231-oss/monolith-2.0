@@ -28,3 +28,17 @@ Limitations: review does not establish live binding identity, actual cron
 execution, authenticated browser acceptance, paid-model quality, Neon PITR,
 production readiness or merge approval. Those require distinct execution
 receipts. Prior PR #27 review is not used as approval for these new changes.
+
+Exact clean committed candidate subsequently confirmed by the reviewer:
+`20d8ae545ced19cc5d3b93a49a923a722c6d469d`. Final integrated verification:
+240/240 across 36 files, typecheck and builds pass. Runtime code remains unchanged.
+
+Post-deployment evidence review independently matched 28 API and 13 processor
+first-party source-map files to that commit, 60 local web assets to the manifest,
+and the cron receipt to raw output. Cost arithmetic is $0.4734 under the explicit
+assumptions. Review required correcting “measured provider requests: 0”: no
+provider-account telemetry was read; verified disabled runtimes and zero DB usage
+rows are the actual evidence. It also clarified that the DB was created empty
+but retains synthetic lifecycle metadata. These wording corrections were applied.
+No material privacy issue found. Private-pilot NO-GO and pending hosted acceptance
+remain explicit; the earlier code verdict does not certify those open gates.

@@ -17,9 +17,21 @@ unavailable under the existing architecture; test and report this boundary.
   POST 410. Failed tooling attempts retained; no owner data copied or restored.
 - [x] Independent Astra review found cleanup/assertion defects; repairs and scoped
   re-review passed. Real provider, PITR and private-pilot readiness remain excluded.
-- [ ] Final integrated verification, source commit and disabled-mode staging release.
-- [ ] Verify served revision/artifacts, scheduled invocation, authenticated API and
+- [x] Final integrated verification: 240/240 tests, typecheck/builds; exact source
+  `20d8ae545ced19cc5d3b93a49a923a722c6d469d` committed and deployed disabled.
+  API/processor source maps and Pages clean metadata match; isolation verified.
+- [x] Actual five-minute cron: platform ok, disabled, zero processed/failed and
+  matching release SHA. No provider/DB work claimed.
+- [x] Local desktop/mobile fixture intelligence browser suite: 10/10 pass.
+- [ ] Verify authenticated served revision/artifacts, API and
   desktop/mobile journey; retain actual results and unresolved prerequisites.
+
+Remaining external boundary: owner session expired and redirected to Access on
+the updated release; renewed manual sign-in is pending. Paid provider calls and
+account controls, a selected GitHub test App/repository, durable recovery and
+physical-device/WebKit acceptance remain unverified. Current report:
+`tests/evidence/staging-activation/README.md`. NO-GO for valuable personal data;
+conditional disposable staging only. No PR merged.
 
 Source commit/deployment receipts and readiness report will be retained under
 `tests/evidence/staging-activation/`. The former `monolith_staging` database and
