@@ -1,0 +1,53 @@
+{
+  "observedAt": "2026-11-17T01:28:00Z",
+  "method": "Authenticated Neon Console SQL editor; BEGIN READ ONLY; metadata queries only; no owner content queried",
+  "database": "monolith_staging",
+  "branch": "production",
+  "timezone": "GMT",
+  "consoleBackendPgStatSsl": false,
+  "tlsScope": "pg_stat_ssl is false for the console SQL proxy backend. Browser HTTPS and API/processor direct PostgreSQL TLS are separate paths; direct runtime certificate validation remains unverified.",
+  "migrations": [
+    "001_foundation.sql",
+    "002_cursor_precision.sql",
+    "003_memory_lifecycle.sql",
+    "004_memory_intelligence.sql",
+    "005_processing_request_order.sql",
+    "006_memory_review_origin.sql",
+    "007_capture_review_order.sql",
+    "008_memory_rationale.sql"
+  ],
+  "roles": [
+    {
+      "name": "monolith_staging_app",
+      "login": true,
+      "superuser": false,
+      "createRole": false,
+      "createDatabase": false,
+      "bypassRls": false,
+      "schemaCreate": false,
+      "originalTextUpdate": false,
+      "captureDelete": true,
+      "tombstoneDelete": false
+    },
+    {
+      "name": "monolith_staging_processor",
+      "login": true,
+      "superuser": false,
+      "createRole": false,
+      "createDatabase": false,
+      "bypassRls": false,
+      "schemaCreate": false,
+      "originalTextUpdate": false,
+      "captureDelete": true,
+      "tombstoneDelete": false
+    }
+  ],
+  "oldPreflightOwnerRoleReturned": false,
+  "privilegeScope": "Selected effective privileges only; not a complete runtime grants audit. No denial write attempted.",
+  "recoveryConsole": {
+    "historyHours": 6,
+    "snapshots": 0,
+    "snapshotSchedule": false
+  },
+  "recoveryScope": "Live settings observation; no restore created or executed. Historical partial drill is preserved separately."
+}

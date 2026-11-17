@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-11-17T01:31:48.153Z",
+  "method": "Compare every first-party API source in downloaded Cloudflare source map with normalized LF Git blob hashes across fetched history. Matching source sets do not identify a unique release commit or dependency/build inputs.",
+  "sourceCount": 21,
+  "exactFirstPartyMatches": [
+    {
+      "sha": "dd28f4de5432482f0cf98f339229c7cea6c08090",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    },
+    {
+      "sha": "246771d0f2da9338a372baedaa6fdc563ef7540b",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    },
+    {
+      "sha": "cc2b81798c46bc51854d2230c87be4475bc06769",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    },
+    {
+      "sha": "9dc268f54265608d76fb5a54f0f7c509e9e60ba5",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    }
+  ],
+  "closest": [
+    {
+      "sha": "dd28f4de5432482f0cf98f339229c7cea6c08090",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    },
+    {
+      "sha": "246771d0f2da9338a372baedaa6fdc563ef7540b",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    },
+    {
+      "sha": "cc2b81798c46bc51854d2230c87be4475bc06769",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    },
+    {
+      "sha": "9dc268f54265608d76fb5a54f0f7c509e9e60ba5",
+      "matching": 21,
+      "total": 21,
+      "mismatches": []
+    }
+  ]
+}

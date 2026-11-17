@@ -1,5 +1,65 @@
 # Bounded implementation sequence
 
+## Authorized disposable staging activation — 2026-11-16
+
+Owner now explicitly authorizes implementation and deployment to disposable
+staging using existing resources, but no merge, production change, paid service
+or provider call. Preserve legacy staging data. File/image/voice capture remains
+unavailable under the existing architecture; test and report this boundary.
+
+- [x] Three bounded Luna builders: API release header, scheduled entry reliability,
+  and guarded live acceptance tooling. Shared checkout uses disjoint ownership.
+- [x] New empty `monolith_activation_staging` in the existing staging-only Neon
+  project, migrations 001–010, distinct API/processor LOGIN roles and Hyperdrives.
+  Verify-full TLS, cache-off and forbidden original/tombstone grants checked.
+- [x] Live synthetic logical backup and isolated Neon scratch restoration: 15
+  checks including processed fixture derivatives, deletion reconciliation and stale
+  POST 410. Failed tooling attempts retained; no owner data copied or restored.
+- [x] Independent Astra review found cleanup/assertion defects; repairs and scoped
+  re-review passed. Real provider, PITR and private-pilot readiness remain excluded.
+- [ ] Final integrated verification, source commit and disabled-mode staging release.
+- [ ] Verify served revision/artifacts, scheduled invocation, authenticated API and
+  desktop/mobile journey; retain actual results and unresolved prerequisites.
+
+Source commit/deployment receipts and readiness report will be retained under
+`tests/evidence/staging-activation/`. The former `monolith_staging` database and
+its historical deployment resources remain recoverable and are not copied into
+the new database. The two new runtime configurations pin processing disabled and
+GitHub imports unapproved until the owner's separate authorization/controls pass.
+
+## Operation-first continuation — 2026-11-16
+
+Objective: accept the existing private pilot through live security, persistence,
+recovery, provider and GitHub/browser gates; preserve architecture and owner data.
+Branch `fix/launch-acceptance-question`, starting HEAD
+`8f114da2e33fe94f687e7204153d1e050febd828`; fetched main remains
+`d635c294ac48f613d543521f2a7a58e6cc4a8b3a`. PR #27 remains draft/unmerged.
+
+- [x] Read-only Cloudflare deployment/settings/source and Neon metadata inspection;
+  retain sanitized receipts in `tests/evidence/launch-audit/continuation/`.
+- [x] Independent Astra review of PR #27: no material findings in the bounded
+  test/evidence change; runtime/live acceptance excluded from that review.
+- [x] Fresh 221-test/typecheck/build verification and sequential standalone fixture
+  acceptance, including DB restart. Retain failed dynamic-port attempt and rerun.
+- [ ] Complete owner Access sign-in and authenticated deployed acceptance. First
+  owner attempt returned `invalid state`; fresh login flow reopened.
+- [ ] Establish durable recovery and provider account privacy/spending controls;
+  real-provider corpus and imports remain unrun.
+- [ ] Obtain explicit release authorization before applying migrations, grants,
+  deployment or production-mode changes; no such changes authorized by this task.
+
+Findings: live API mode is remote (`extract-v4`), latest version
+`76d495cd-1465-4cf6-9186-0ac994b1c234`; no processor Worker or cron. Neon live
+schema stops at 008; GitHub migrations 009–010 and adapter routes are absent live.
+Downloaded source-map first-party code matches four historical commits, including
+`9dc268f54265608d76fb5a54f0f7c509e9e60ba5`; this does not identify a unique release
+SHA. Pages deployment `050931bd` records a dirty working tree, so its metadata SHA
+cannot certify exact served source. Six-hour history, no snapshots/schedule and
+manual deletion reconciliation still limit the system to disposable staging.
+
+Next: finish owner sign-in, inspect only synthetic live journeys, preserve failures,
+then request the precise missing release/configuration authorization if required.
+
 ## Validate and merge — 2026-11-11
 
 Owner explicitly authorized validation and merge. Code candidate

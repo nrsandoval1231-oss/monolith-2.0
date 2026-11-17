@@ -5,6 +5,7 @@ import { parseConfig } from "@monolith/config";
 import { CaptureRepository } from "@monolith/db";
 import { createIntelligence } from "./intelligence";
 import { createApp } from "./app";
+import { withReleaseRevision } from "./release";
 interface Env {
   CAPTURE_LIMITER: {
     limit(input: { key: string }): Promise<{ success: boolean }>;
@@ -45,7 +46,7 @@ export default {
     });
     const gs = githubSettings(env, config.APP_ORIGIN);
     try {
-      return await createApp(
+      const response = await createApp(
         new CaptureRepository(pool, {
           processingVersion: intelligence.model?.version,
         }),
@@ -55,6 +56,7 @@ export default {
         intelligence,
         gs ? new GithubService(new GithubRepository(pool), gs) : undefined,
       ).fetch(request);
+      return withReleaseRevision(response, request, env.RELEASE_SHA);
     } finally {
       ctx.waitUntil(pool.end());
     }

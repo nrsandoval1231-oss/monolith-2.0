@@ -1,5 +1,54 @@
 # Cloudflare boundary — private staging deployed
 
+## Disposable activation (2026-11-16)
+
+The owner separately authorized a disposable staging update. Its exact execution
+and readiness outcome are recorded in `tests/evidence/staging-activation/`.
+Use the new empty `monolith_activation_staging` database, distinct restricted
+API/processor roles and cache-disabled, verify-full Hyperdrive bindings. Do not
+copy the older database. Local private deploy configurations are ignored.
+
+Release both binaries from the same clean Git commit. Set `RELEASE_SHA` to the
+full commit SHA on both. Authenticated API responses expose
+`X-Monolith-Revision`; invalid/missing values are omitted. Retain uploaded artifact
+hashes and Cloudflare version metadata as supporting provenance, not just a
+self-reported header. The web artifact may include an ignored-build-output
+`release.json` carrying the same commit and asset hashes, protected by Access.
+
+The scheduled-only processor has no HTTP route. It reports content-free batch
+outcomes, throws stable errors for platform-visible failures, and closes its pool.
+With `MEMORY_MODE=disabled`, it creates no DB pool and performs no provider calls.
+An installed cron in this mode proves scheduled invocation only; it does not
+prove extraction or live AI quality. Keep both API and processor disabled until
+provider calls are explicitly authorized. GitHub imports remain separately gated.
+
+`infra/cloudflare/staging-acceptance.ts` exercises the authenticated disabled-mode
+HTTP lifecycle using only its own synthetic capture. Supply the owner Access JWT
+through process-only `MONOLITH_ACCESS_TOKEN`, exact
+`MONOLITH_STAGING_ORIGIN=https://monolith.sabrathena.com`, and optional
+`MONOLITH_ACCEPTANCE_RECEIPT`. The runner verifies disabled mode before mutation,
+rejects redirects, retries ambiguous creates with the same key for cleanup, and
+retains only status/check/timing metadata. Never print the JWT, owner data or full
+exports. Browser acceptance is a separate check.
+
+Logical backup restoration on isolated Neon scratch has been rehearsed with
+processed fixture sources. A Neon dump can contain vendor column storage metadata
+that ordinary PostgreSQL rejects (`pg_attver`); restore to compatible Neon scratch
+rather than silently stripping schema metadata. Preserve tombstones and pending
+object-deletion tasks securely before any planned restore; reconcile before
+application access. Six-hour history and no independent deletion journal still
+prevent treating this as durable storage for important memories. No paid retention
+or production rollback is authorized by this activation.
+
+Rollback is a deliberate staging operation: retain the previous API version,
+Pages deployment and original Hyperdrive binding IDs. Stop the new cron before
+changing processing versions. Never replace/roll back schema in place; restore
+and reconcile on isolated scratch, verify it, then explicitly select the binding.
+Do not blindly restore an old remote-enabled configuration while provider calls
+are unauthorized. Legacy staging data remains in its original database.
+
+## Historical deployment baseline
+
 The repository builds the API as a Worker and web as a Pages static bundle.
 Private synthetic staging is deployed at https://monolith.sabrathena.com with
 processing disabled. Resource bindings and the owner subject stay in ignored

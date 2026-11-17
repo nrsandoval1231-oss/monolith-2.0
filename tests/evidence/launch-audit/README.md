@@ -1,5 +1,9 @@
 # Operation-first audit — November 16, 2026
 
+Fresh live configuration/schema/source inspection and independent PR #27 review
+are recorded in [the operation-first continuation](continuation/README.md).
+The observations below remain the historical original audit.
+
 **Recommendation: CONDITIONAL GO — DISPOSABLE STAGING.** Synthetic/nonessential experiments only. The private personal-data pilot is not accepted. This receipt records execution, not deployment approval or a new product specification.
 
 Audited main: `d635c294ac48f613d543521f2a7a58e6cc4a8b3a` (PR #26). Read canonical PRD, decisions, architecture, lifecycle, memory operation, readiness and existing deployment/recovery evidence. Inventoried all tracked paths and reviewed merged PRs #22–#26. No open PRs or issues were returned at audit time. GitHub Actions has zero runs; this repository deliberately uses local verification. The GitHub deployments endpoint returned HTTP 403 with the available integration, so deployment metadata could not be inspected there.

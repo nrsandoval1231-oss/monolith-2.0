@@ -1,0 +1,219 @@
+{
+  "checkedAt": "2026-11-17T01:04:01.565Z",
+  "readOnly": true,
+  "checks": {
+    "deployments": [
+      {
+        "id": "316b43e7-25eb-4100-a959-52d14753d977",
+        "versions": [
+          {
+            "version_id": "76d495cd-1465-4cf6-9186-0ac994b1c234",
+            "percentage": 100
+          }
+        ],
+        "createdOn": "2026-11-13T17:44:54.013127Z"
+      },
+      {
+        "id": "49f51436-d1d9-46ff-9b9a-fdc7eaa4fa60",
+        "versions": [
+          {
+            "version_id": "d6d981a5-dbb4-47bc-a81e-bfeed947221c",
+            "percentage": 100
+          }
+        ],
+        "createdOn": "2026-11-13T17:37:25.789975Z"
+      },
+      {
+        "id": "26315efa-023a-4db4-832b-689b2ff10199",
+        "versions": [
+          {
+            "version_id": "6c9a8814-6484-4059-85b5-9f66cd5d5f40",
+            "percentage": 100
+          }
+        ],
+        "createdOn": "2026-11-13T06:09:59.338128Z"
+      },
+      {
+        "id": "93ee8006-fe3a-4103-becf-1e9a8d549fe7",
+        "versions": [
+          {
+            "version_id": "b5f966b7-d293-4aa1-af78-594b0b33c87b",
+            "percentage": 100
+          }
+        ],
+        "createdOn": "2026-11-13T06:01:25.376298Z"
+      },
+      {
+        "id": "29bc9461-7b60-483c-a424-5d3a3eacb40f",
+        "versions": [
+          {
+            "version_id": "6d02131b-01b5-4bb9-8457-e99bb409f400",
+            "percentage": 100
+          }
+        ],
+        "createdOn": "2026-11-11T19:36:28.048489Z"
+      }
+    ],
+    "version": {
+      "id": "76d495cd-1465-4cf6-9186-0ac994b1c234",
+      "metadata": {
+        "created_on": "2026-11-13T17:44:53.347944Z",
+        "source": "wrangler",
+        "has_preview": true
+      },
+      "annotations": {
+        "workers/triggered_by": "version_upload"
+      }
+    },
+    "apiSettings": {
+      "bindings": [
+        {
+          "name": "ACCESS_AUDIENCE",
+          "type": "plain_text"
+        },
+        {
+          "name": "ACCESS_ISSUER",
+          "type": "plain_text"
+        },
+        {
+          "name": "ACCESS_SUBJECT",
+          "type": "plain_text"
+        },
+        {
+          "name": "APP_ORIGIN",
+          "type": "plain_text",
+          "value": "https://monolith.sabrathena.com"
+        },
+        {
+          "name": "CAPTURE_LIMITER",
+          "type": "ratelimit",
+          "namespaceId": "31001914",
+          "simple": {
+            "limit": 30,
+            "period": 60
+          }
+        },
+        {
+          "name": "EMBEDDING_DIMENSIONS",
+          "type": "plain_text",
+          "value": "3072"
+        },
+        {
+          "name": "EMBEDDING_MODEL",
+          "type": "plain_text",
+          "value": "text-embedding-3-large"
+        },
+        {
+          "name": "EXTRACTION_MODEL",
+          "type": "plain_text",
+          "value": "gpt-6.1-sol"
+        },
+        {
+          "name": "HYPERDRIVE",
+          "type": "hyperdrive",
+          "id": "d80c4a9125414ca1ada73d46e9c2c1d4"
+        },
+        {
+          "name": "MEMORY_MODE",
+          "type": "plain_text",
+          "value": "remote"
+        },
+        {
+          "name": "MODEL_API_KEY",
+          "type": "secret_text"
+        },
+        {
+          "name": "MODEL_BASE_URL",
+          "type": "plain_text",
+          "value": "https://api.openai.com/v1"
+        },
+        {
+          "name": "MODEL_DAILY_COST_MICROUSD",
+          "type": "plain_text",
+          "value": "5000000"
+        },
+        {
+          "name": "MODEL_DAILY_TOKENS",
+          "type": "plain_text",
+          "value": "200000"
+        },
+        {
+          "name": "MODEL_EMBEDDING_MICROUSD_PER_MILLION",
+          "type": "plain_text",
+          "value": "130000"
+        },
+        {
+          "name": "MODEL_INPUT_MICROUSD_PER_MILLION",
+          "type": "plain_text",
+          "value": "2000000"
+        },
+        {
+          "name": "MODEL_OUTPUT_MICROUSD_PER_MILLION",
+          "type": "plain_text",
+          "value": "10000000"
+        },
+        {
+          "name": "MODEL_TIMEOUT_MS",
+          "type": "plain_text",
+          "value": "30000"
+        }
+      ],
+      "logpush": false,
+      "tailConsumerCount": 0
+    },
+    "pages": {
+      "name": "monolith-private-staging",
+      "domains": [
+        "monolith-private-staging.pages.dev",
+        "monolith.sabrathena.com"
+      ],
+      "productionBranch": "main",
+      "latestDeployment": {
+        "id": "050931bd-1981-4447-b412-104cc6bc9ff7",
+        "url": "https://050931bd.monolith-private-staging.pages.dev",
+        "createdOn": "2026-11-11T19:31:29.495838Z",
+        "metadata": {
+          "branch": "main",
+          "commit_hash": "21507f781b5676a7642184c28e38c56ad5f0d594",
+          "commit_dirty": true
+        }
+      },
+      "canonicalDeployment": {
+        "id": "050931bd-1981-4447-b412-104cc6bc9ff7",
+        "url": "https://050931bd.monolith-private-staging.pages.dev",
+        "metadata": {
+          "branch": "main",
+          "commit_hash": "21507f781b5676a7642184c28e38c56ad5f0d594",
+          "commit_dirty": true
+        }
+      }
+    },
+    "hyperdrive": [
+      {
+        "id": "d80c4a9125414ca1ada73d46e9c2c1d4",
+        "name": "monolith-staging-api",
+        "caching": {
+          "disabled": true
+        },
+        "origin": {
+          "scheme": "postgresql",
+          "database": "monolith_staging",
+          "port": 5432
+        }
+      }
+    ],
+    "monolithWorkers": [
+      {
+        "name": "monolith-staging-api",
+        "modifiedOn": "2026-11-13T17:44:55.228529Z"
+      }
+    ],
+    "access": {
+      "assessment": "Account-level inventory returned no matching apps. Zone-level request separately returned 403; this does not establish absence of Access."
+    },
+    "ownerAccess": {
+      "available": false,
+      "code": "Error"
+    }
+  }
+}
