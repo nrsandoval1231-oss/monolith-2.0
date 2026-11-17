@@ -106,6 +106,168 @@ function reviewRow(r: any): MemoryReview {
 // Intent words steer the decision filter and rationale check; they are not search keywords on their own.
 const intentWord =
   /^(?:decide|decided|decides|deciding|decision|decisions|why)$/i;
+const recallStopWords = new Set([
+  "a",
+  "about",
+  "an",
+  "and",
+  "are",
+  "as",
+  "at",
+  "be",
+  "because",
+  "can",
+  "did",
+  "do",
+  "does",
+  "for",
+  "from",
+  "have",
+  "has",
+  "how",
+  "i",
+  "in",
+  "is",
+  "it",
+  "me",
+  "my",
+  "of",
+  "on",
+  "or",
+  "our",
+  "should",
+  "that",
+  "the",
+  "their",
+  "them",
+  "these",
+  "this",
+  "those",
+  "to",
+  "was",
+  "we",
+  "were",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+  "with",
+  "would",
+  "may",
+  "know",
+  "facts",
+  "remember",
+]);
+function recallTerms(value: string) {
+  return (
+    value
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  ).filter(
+    (word) =>
+      !/^\d{2,}$/.test(word) &&
+      !recallStopWords.has(word) &&
+      !intentWord.test(word),
+  );
+}
+function recallStem(word: string) {
+  if (word.length > 5 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (word.length > 5 && word.endsWith("ing")) return word.slice(0, -3);
+  if (word.length > 4 && word.endsWith("ed")) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss"))
+    return word.slice(0, -1);
+  return word;
+}
+const recallAliases: Record<string, string[]> = {
+  direction: [
+    "direction",
+    "become",
+    "becomes",
+    "becoming",
+    "purpose",
+    "vision",
+  ],
+  choose: [
+    "choose",
+    "chooses",
+    "chosen",
+    "select",
+    "selected",
+    "adopt",
+    "adopted",
+    "use",
+    "used",
+  ],
+  lead: [
+    "lead",
+    "leads",
+    "led",
+    "head",
+    "heads",
+    "supervise",
+    "supervises",
+    "supervised",
+    "manage",
+    "manages",
+  ],
+  change: [
+    "change",
+    "changed",
+    "changing",
+    "revised",
+    "revision",
+    "instead",
+    "replace",
+    "replaces",
+    "replaced",
+    "correction",
+    "updated",
+  ],
+  relate: [
+    "relate",
+    "related",
+    "relationship",
+    "depend",
+    "depends",
+    "dependent",
+    "independent",
+    "follow",
+    "follows",
+    "connect",
+  ],
+  maintain: [
+    "maintain",
+    "maintains",
+    "maintainer",
+    "manage",
+    "manages",
+    "owner",
+  ],
+  favor: [
+    "favor",
+    "favors",
+    "favour",
+    "prefer",
+    "prefers",
+    "preference",
+    "like",
+    "likes",
+  ],
+  preserve: [
+    "preserve",
+    "preserves",
+    "include",
+    "includes",
+    "retain",
+    "retains",
+    "keep",
+    "keeps",
+  ],
+  evidence: ["evidence", "support", "supports", "supporting", "proof"],
+};
 export class RecallRepository {
   constructor(
     private readonly pool: Pool,
@@ -182,14 +344,19 @@ export class RecallRepository {
     // Intent words ("decide", "why") steer the decision filter and rationale check below; matching them as
     // keywords would let a generic verb alone pull in an unrelated decision. Keep them only when nothing else
     // remains, so "What have I decided?" still lists decisions.
-    const questionWords = q.match(/[\p{L}\p{N}]+/gu) ?? [];
+    // Calendar years and numeric literals are weak OR terms: they let unrelated
+    // records about the same year fill otherwise unsupported questions.
+    const lexicalQuestion = q.replace(/\b\d+\b/g, " ");
+    const questionWords = lexicalQuestion.match(/[\p{L}\p{N}]+/gu) ?? [];
     const contentWords = questionWords.filter((w) => !intentWord.test(w));
-    const keywordQuery = (
-      contentWords.length ? contentWords : questionWords
-    ).join(" OR ");
-    const contextQuery = (priorQuestion.match(/[\p{L}\p{N}]+/gu) ?? [])
+    const contextQuery = (
+      priorQuestion.replace(/\b\d+\b/g, " ").match(/[\p{L}\p{N}]+/gu) ?? []
+    )
       .filter((w) => !intentWord.test(w))
       .join(" OR ");
+    const keywordQuery = /^why\s*\??$/i.test(q)
+      ? contextQuery
+      : (contentWords.length ? contentWords : questionWords).join(" OR ");
     let vector: string | null = null;
     // Embedding of the current question alone: the only semantic evidence that may admit a candidate
     // when the question has searchable terms of its own (the combined vector only re-ranks).
@@ -257,9 +424,13 @@ export class RecallRepository {
         )
       ).rows;
       const candidates: MemoryEvidence[] = [];
+      const ownSimilarityById = new Map<string, number>();
       // Memories with no embedding row for the API's current model and dimensions.
       const noEmbedding = new Set<string>();
-      const words = new Set(q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+      const entityQuestion = recallTerms(q).length ? q : priorQuestion || q;
+      const words = new Set(
+        entityQuestion.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
+      );
       for (const row of rows) {
         const m = await evidence(row);
         if (!m || m.reviewState === "rejected") continue;
@@ -274,6 +445,7 @@ export class RecallRepository {
         const keyword = Math.min(1, Number(row.keyword) * 5);
         const semantic = Math.max(0, Number(row.semantic) || 0);
         const semanticOwn = Math.max(0, Number(row.semantic_own) || 0);
+        ownSimilarityById.set(m.id, semanticOwn);
         const recency =
           /\b(latest|recent|now|current|changed|earlier|since)\b/i.test(q)
             ? Math.min(
@@ -323,14 +495,421 @@ export class RecallRepository {
             .map((x) => x.split(/\s+/).length),
         );
       const specificity = Math.max(0, ...candidates.map(matchedEntityLength));
-      let relevant =
-        specificity > 1
-          ? candidates.filter((m) => matchedEntityLength(m) >= specificity)
-          : specificity > 0
-            ? candidates.filter(
-                (m) => matchedEntityLength(m) > 0 || m.entities.length === 0,
+      const normalizeEntity = (value: string) =>
+        recallTerms(value).map(recallStem).join(" ");
+      const knownProjectIdentities = new Set(
+        candidates
+          .filter((memory) => memory.kind === "project")
+          .map((memory) => normalizeEntity(memory.subject))
+          .filter(Boolean),
+      );
+      const activeQuestion = recallTerms(q).length ? q : priorQuestion || q;
+      const activeWords = recallTerms(activeQuestion);
+      const queryEntities = new Set(
+        candidates
+          .flatMap((m) => m.entities)
+          .filter((entity) => {
+            const entityWords = recallTerms(entity);
+            return (
+              entityWords.length > 0 &&
+              entityWords.every((w) => activeWords.includes(w))
+            );
+          }),
+      );
+      const entityTerms = new Set(
+        [...queryEntities].flatMap((entity) => recallTerms(entity)),
+      );
+      const focusTerms = activeWords.filter((word) => !entityTerms.has(word));
+      const broadEntityQuestion =
+        queryEntities.size > 0 &&
+        focusTerms.every((word) =>
+          new Set([
+            "know",
+            "tell",
+            "list",
+            "show",
+            "project",
+            "projects",
+            "work",
+            "working",
+            "remember",
+            "fact",
+            "facts",
+          ]).has(word),
+        );
+      const decisionListQuestion =
+        /\bwhat (?:have i decided|did i decide|decisions? have i made)\b|\blist (?:my )?decisions\b/i.test(
+          activeQuestion,
+        );
+      const purposeQuestion = /\bwhat does\b.+\bdo\b/i.test(activeQuestion);
+      const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
+        activeQuestion,
+      );
+      const latestQuestion =
+        /\b(?:latest|newest|most recent|currently|current)\b/i.test(
+          activeQuestion,
+        );
+      const countQuestion = /\b(?:how many|count|number of)\b/i.test(
+        activeQuestion,
+      );
+      const emailQuestion = /\bemail\b/i.test(activeQuestion);
+      const contactQuestion =
+        /\b(?:phone|telephone|cell number|mobile number|email address|phone number)\b/i.test(
+          activeQuestion,
+        );
+      const urlQuestion = /\b(?:url|website|web address|homepage)\b/i.test(
+        activeQuestion,
+      );
+      const relationQuestion =
+        /\b(?:relate|related|relationship|depend|depends|dependency|connected)\b/i.test(
+          activeQuestion,
+        );
+      const whoRole = activeQuestion.match(
+        /\bwho\s+(?:is|was|does|did|has|have|)?\s*(lead(?:s)?|supervise(?:s|d)?|maintain(?:s)?|own(?:s)?|create(?:d|s)?|design(?:ed|s)?|manage(?:s|d)?|build(?:s|t)?|run(?:s)?)\b/i,
+      )?.[1];
+      // Preserve explicit requested subjects even when no stored entity recognizes
+      // their name. This bounds typed-slot lookup; it is not general coreference.
+      const typedQuestion =
+        contactQuestion ||
+        emailQuestion ||
+        urlQuestion ||
+        dateQuestion ||
+        countQuestion;
+      const possessiveSubject = activeQuestion
+        .match(/^(.+?)['’]s\b/i)?.[1]
+        ?.replace(
+          /^(?:(?:what|which|when|where|who|how|did|does|do|has|have|should|can|is|was|are|were|the|a|an|phone|telephone|email|address|number|date|time|url|website|homepage)\s+)+/i,
+          "",
+        );
+      const explicitSubject = typedQuestion
+        ? (possessiveSubject ??
+          activeQuestion.match(/\b(?:of|for)\s+(.+?)[?!.]*$/i)?.[1])
+        : undefined;
+      const requestedSubjectWords =
+        (explicitSubject ?? "")
+          .replace(/^(?:the|a|an|my|our)\s+/i, "")
+          .normalize("NFKC")
+          .toLowerCase()
+          .match(/[\p{L}\p{N}]+/gu) ?? [];
+      const isDateQuote = (quote: string) =>
+        /\b20\d{2}-\d{2}-\d{2}\b/.test(quote) ||
+        /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}\b/i.test(
+          quote,
+        ) ||
+        /\b(?:mon|tue|wed|thu|fri|sat|sun)(?:day)?[,]?\s+[a-z]+\s+\d{1,2}\b/i.test(
+          quote,
+        ) ||
+        /\b20\d{2}\b/.test(quote);
+      const isScheduleQuote = (quote: string) =>
+        (/\b(?:mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i.test(
+          quote,
+        ) &&
+          /\b(?:mornings?|afternoons?|evenings?|nights?|weekly|daily|every)\b/i.test(
+            quote,
+          )) ||
+        /\b\d{1,2}:\d{2}\b/i.test(quote);
+      const isNumberQuote = (quote: string) =>
+        /\d+/.test(quote) ||
+        /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/i.test(
+          quote,
+        );
+      const termsIn = (value: string) =>
+        new Set(recallTerms(value).map(recallStem));
+      const termMatches = (term: string, sourceTerms: Set<string>) => {
+        const stem = recallStem(term);
+        const aliases = Object.values(recallAliases).find((group) =>
+          group.some((word) => recallStem(word) === stem),
+        );
+        return [term, stem, ...(aliases ?? [])].some((word) =>
+          sourceTerms.has(recallStem(word)),
+        );
+      };
+      const sourceSupports = (m: MemoryEvidence) => {
+        const source = `${m.quote} ${m.subject} ${m.predicate} ${m.value}`;
+        const sourceTerms = termsIn(source);
+        const directTerms = focusTerms.filter((term) =>
+          termMatches(term, sourceTerms),
+        );
+        const matchedEntities = [...queryEntities].filter((entity) =>
+          recallTerms(entity).every((word) =>
+            sourceTerms.has(recallStem(word)),
+          ),
+        );
+        const hasEntity = matchedEntityLength(m) > 0;
+        if (queryEntities.size > 0 && !hasEntity) return false;
+        const localIdentityWords = new Set(
+          `${m.subject} ${m.quote}`
+            .normalize("NFKC")
+            .toLowerCase()
+            .match(/[\p{L}\p{N}]+/gu) ?? [],
+        );
+        if (requestedSubjectWords.some((word) => !localIdentityWords.has(word)))
+          return false;
+        if (contactQuestion) {
+          const hasRequestedContact = emailQuestion
+            ? /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(m.quote)
+            : /\b(?:phone|telephone|cell|mobile)\b/i.test(m.quote) &&
+              (m.quote.match(/\d/g) ?? []).length >= 7;
+          if (!hasRequestedContact) return false;
+        }
+        if (
+          emailQuestion &&
+          !/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(m.quote)
+        )
+          return false;
+        if (
+          urlQuestion &&
+          !/(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|org|net|io|gov|edu)\b/i.test(
+            m.quote,
+          )
+        )
+          return false;
+        if (dateQuestion && !isDateQuote(m.quote) && !isScheduleQuote(m.quote))
+          return false;
+        if (dateQuestion) {
+          const dateTopicTerms = focusTerms.filter(
+            (term) =>
+              !new Set([
+                "date",
+                "day",
+                "time",
+                "latest",
+                "newest",
+                "recent",
+                "current",
+                "currently",
+                "when",
+              ]).has(term),
+          );
+          if (
+            dateTopicTerms.length &&
+            !dateTopicTerms.some((term) => termMatches(term, sourceTerms))
+          )
+            return false;
+        }
+        if (countQuestion && !isNumberQuote(m.quote)) return false;
+        if (countQuestion) {
+          const genericCountTerms = new Set([
+            "count",
+            "many",
+            "number",
+            "book",
+            "booked",
+            "total",
+            "how",
+            "change",
+            "changed",
+            "changing",
+            "revised",
+          ]);
+          const requestedNouns = focusTerms.filter(
+            (term) => !genericCountTerms.has(recallStem(term)),
+          );
+          if (
+            requestedNouns.length &&
+            !requestedNouns.some((term) => termMatches(term, sourceTerms))
+          )
+            return false;
+        }
+        if (whoRole) {
+          const roleStem = recallStem(whoRole);
+          const roleAliases = Object.values(recallAliases).find((group) =>
+            group.some((role) => recallStem(role) === roleStem),
+          ) ?? [whoRole];
+          // A role match is not an answer about an unknown requested subject.
+          // Keep the subject words even when no stored entity recognizes them.
+          if (queryEntities.size === 0) {
+            const roleTerms = termsIn(roleAliases.join(" "));
+            const requestedSubjectTerms = focusTerms.filter(
+              (term) => !termMatches(term, roleTerms),
+            );
+            if (
+              requestedSubjectTerms.some(
+                (term) => !termMatches(term, sourceTerms),
               )
-            : candidates;
+            )
+              return false;
+          }
+          const projectPurposeSource =
+            purposeQuestion &&
+            m.kind === "project" &&
+            /\b(?:project|service|system|tool|application|platform)\b/i.test(
+              m.quote,
+            );
+          const localProjectIdentities = m.entities
+            .map(normalizeEntity)
+            .filter((entity) => knownProjectIdentities.has(entity));
+          const localProjectGroups: string[][] = [];
+          for (const identity of localProjectIdentities) {
+            const group = localProjectGroups.find((values) =>
+              values.some(
+                (value) => value.includes(identity) || identity.includes(value),
+              ),
+            );
+            if (group) group.push(identity);
+            else localProjectGroups.push([identity]);
+          }
+          const requestedProjectLinked =
+            localProjectGroups.length === 1 &&
+            [...queryEntities].some((entity) =>
+              localProjectGroups[0]!.some(
+                (identity) => identity === normalizeEntity(entity),
+              ),
+            );
+          const personSubjectRoleFact =
+            m.kind === "relationship" &&
+            m.entities.some((entity) =>
+              [...queryEntities].some(
+                (requested) =>
+                  normalizeEntity(entity) === normalizeEntity(requested),
+              ),
+            ) &&
+            requestedProjectLinked &&
+            roleAliases.some((role) => sourceTerms.has(recallStem(role)));
+          const roleSubjectScoped =
+            queryEntities.size === 0 ||
+            [...queryEntities].some((entity) =>
+              recallTerms(entity).every((word) =>
+                termsIn(m.subject).has(recallStem(word)),
+              ),
+            ) ||
+            personSubjectRoleFact;
+          if (!roleSubjectScoped) return false;
+          if (
+            !projectPurposeSource &&
+            !roleAliases.some((role) => sourceTerms.has(recallStem(role)))
+          )
+            return false;
+        }
+        if (relationQuestion) {
+          const entityMentions = matchedEntities;
+          const relationWords = [
+            "relate",
+            "related",
+            "relationship",
+            "depend",
+            "depends",
+            "dependent",
+            "independent",
+            "follows",
+            "connect",
+          ];
+          if (
+            queryEntities.size > 1 &&
+            (entityMentions.length < 2 ||
+              !relationWords.some((word) => sourceTerms.has(recallStem(word))))
+          )
+            return false;
+          if (
+            queryEntities.size > 1 &&
+            !entityMentions.some((entity) =>
+              m.subject.toLowerCase().includes(entity.toLowerCase()),
+            )
+          )
+            return false;
+        }
+        if (broadEntityQuestion)
+          return (
+            hasEntity &&
+            matchedEntities.some((entity) =>
+              m.subject.toLowerCase().includes(entity.toLowerCase()),
+            )
+          );
+        if (decisionListQuestion && m.kind === "decision") return true;
+        if (
+          purposeQuestion &&
+          m.kind === "project" &&
+          hasEntity &&
+          /\b(?:project|service|system|tool|application|platform)\b/i.test(
+            m.quote,
+          )
+        )
+          return true;
+        if (directTerms.length) {
+          const meaningfulTerms = focusTerms.filter(
+            (word) =>
+              !new Set([
+                "must",
+                "should",
+                "can",
+                "could",
+                "would",
+                "may",
+                "happen",
+                "do",
+                "does",
+                "did",
+                "since",
+                "earlier",
+                "previous",
+                "previously",
+                "originally",
+                "historical",
+              ]).has(word),
+          );
+          const typedSlotQuestion =
+            contactQuestion ||
+            emailQuestion ||
+            urlQuestion ||
+            dateQuestion ||
+            countQuestion;
+          const minimumSupport = typedSlotQuestion
+            ? 1
+            : meaningfulTerms.length >= 3
+              ? 2
+              : 1;
+          if (
+            /\b(?:what|which)\s+fields?\b/i.test(activeQuestion) &&
+            !/\b(?:fields?|schema)\b/i.test(m.predicate) &&
+            !/\b(?:include|preserve|retain|original text|timestamps?|identifiers?)\b/i.test(
+              m.quote,
+            )
+          )
+            return false;
+          if (
+            /\b(?:must happen|what happens|before)\b/i.test(activeQuestion) &&
+            !/\b(?:before|prior to|prerequisite|requirement)\b/i.test(m.quote)
+          )
+            return false;
+          if (
+            /\b(?:must happen|what happens)\b/i.test(activeQuestion) &&
+            !/\b(?:prepare|complete|receive|obtain|consent|confirm|review|approve|submit|create|perform|finish)\b/i.test(
+              m.quote,
+            )
+          )
+            return false;
+          // A weak lexical overlap must not suppress an otherwise supported
+          // semantic paraphrase. The typed/facet rejection guards above still apply.
+          if (directTerms.length >= minimumSupport) return true;
+        }
+        // A semantic paraphrase needs both a strong own-question match and a
+        // matching interpretation type/entity; entity overlap alone never admits it.
+        const preferenceParaphrase =
+          (ownSimilarityById.get(m.id) ?? 0) >= 0.55 &&
+          m.kind === "preference" &&
+          /\b(?:favor|favour|prefer|preference|like|enjoy)\b/i.test(
+            activeQuestion,
+          );
+        const focusedDecision =
+          (ownSimilarityById.get(m.id) ?? 0) >= 0.65 &&
+          hasEntity &&
+          m.kind === "decision" &&
+          /\b(?:database|storage|backend|search|retrieval)\b/i.test(
+            activeQuestion,
+          );
+        return preferenceParaphrase || focusedDecision;
+      };
+      let relevant = candidates.filter(sourceSupports);
+      if (!recallTerms(q).length && /^why\s*\??$/i.test(q))
+        relevant = relevant.filter(
+          (m) =>
+            m.hasRationale ||
+            /\b(?:because|so that|due to|in order to)\b/i.test(m.quote),
+        );
+      if (specificity > 1 && !broadEntityQuestion)
+        relevant = relevant.filter(
+          (m) => matchedEntityLength(m) >= specificity,
+        );
       if (
         /\b(decide|decided|decision|decisions)\b/i.test(q) &&
         relevant.some((m) => m.kind === "decision")
@@ -395,10 +974,25 @@ export class RecallRepository {
         uncertainties.push(
           "The name may refer to different people or entities; inspect the sources.",
         );
-      const ordered = [...selected].sort(
-        (a, b) =>
-          a.capturedAt.localeCompare(b.capturedAt) || a.id.localeCompare(b.id),
-      );
+      const ordered = [...selected].sort((a, b) => {
+        const byTime =
+          a.capturedAt.localeCompare(b.capturedAt) || a.id.localeCompare(b.id);
+        if (!latestQuestion) return byTime;
+        const temporalOrder = {
+          current: 0,
+          uncertain: 1,
+          historical: 2,
+          superseded: 3,
+        };
+        return (
+          temporalOrder[a.temporalState] - temporalOrder[b.temporalState] ||
+          -byTime
+        );
+      });
+      if (latestQuestion && ordered.length > 1)
+        uncertainties.push(
+          "Current interpretations are listed before historical or user-marked superseded sources; capture time alone does not establish supersession.",
+        );
       let answer = ordered.length
         ? ordered
             .map(
@@ -408,13 +1002,15 @@ export class RecallRepository {
             .join("\n")
         : "I could not find supporting memory evidence for that question.";
       const verificationMissing =
-        selected.some((m) => m.github) &&
+        (selected.some((m) => m.github) ||
+          (selected.length === 0 && Boolean(repositoryIds?.length))) &&
         /\b(verify|verified|verification|prove|proven|actually|deployed|implemented|implementation)\b/i.test(
           q,
         );
       if (verificationMissing)
-        answer +=
-          "\nThese repository documents are not independently verified; I cannot verify implementation from these sources.";
+        answer += selected.some((m) => m.github)
+          ? "\nThese repository documents are not independently verified; I cannot verify implementation from these sources."
+          : "\nI cannot verify implementation without supporting, independently verified evidence.";
       const rationaleMissing =
         /\bwhy\b/i.test(q) &&
         !selected.some(
@@ -422,6 +1018,22 @@ export class RecallRepository {
             m.hasRationale ||
             /\b(because|so that|due to|in order to)\b/i.test(m.quote),
         );
+      const confirmationQuestion =
+        /\b(?:confirmed|final|actual|verified|settled)\b/i.test(q);
+      const confirmationMissing =
+        confirmationQuestion &&
+        selected.length > 0 &&
+        selected.every((m) =>
+          /\b(?:not (?:a )?confirmed|unconfirmed|estimate|estimated|unresolved|discrepancy)\b/i.test(
+            m.quote,
+          ),
+        );
+      if (confirmationMissing) {
+        uncertainties.push(
+          "The matching sources contain estimates or unresolved claims, not a confirmed value.",
+        );
+        answer += "\nThe available sources do not establish a confirmed value.";
+      }
       if (rationaleMissing)
         answer +=
           "\nThe available sources do not state why; I cannot supply a rationale.";
@@ -438,6 +1050,7 @@ export class RecallRepository {
         missingEvidence:
           !selected.length ||
           rationaleMissing ||
+          confirmationMissing ||
           personalEvidenceMissing ||
           verificationMissing,
       };
