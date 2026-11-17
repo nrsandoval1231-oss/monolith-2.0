@@ -2,6 +2,13 @@
 
 Assessment updated: November 17, 2026 (America/Chicago).
 
+Latest authorized deployment: the guarded candidate
+725d726b8858a33923068605f2bd5d2b28eee116 is now deployed **disabled** to
+disposable staging. [Current hosted activation receipts](../hosted-ai-activation/README.md)
+supersede the deployed-SHA statements below, which retain their earlier audit
+scope. Credential replacement is pending before provider enablement; no new
+provider calls, production changes or merge occurred.
+
 November 17 live-provider follow-up: the owner authorized USD 20 total for the
 synthetic 20-memory/24-question evaluation. Its [retained evidence and current
 quality findings](../live-ai-evaluation/README.md) supersede the activation-time

@@ -39,6 +39,20 @@ provider call was made in this activation. Credential rotation is a required
 pre-enable gate. The normal API-client Access login expired without completion;
 do not reuse that flow. The existing in-app browser session is available.
 
+Guarded candidate 725d726b8858a33923068605f2bd5d2b28eee116 is now deployed
+**disabled** to the two existing staging Workers and canonical staging Pages.
+All first-party source maps and clean Pages metadata match; Hyperdrive query
+caching stays disabled. Actual new-release disabled cron was observed at 21:15
+UTC. Browser Home reload and served release manifest match; mobile layout has
+no horizontal overflow. Global usage remains USD 0.316587 / 295 completed
+operations, zero unresolved calls and no backlog. No production change or merge.
+Current receipts: tests/evidence/hosted-ai-activation/README.md. Further provider
+activation and live AI acceptance remain blocked on the requested replacement
+credential; no exposed credential was used by this activation. After owner
+confirmation, install the replacement through secret stdin, keep RELEASE_SHA
+pinned to 725d726 when toggling remote mode, and verify both guarded runtimes
+before tests. Do not reuse a timed-out cloudflared login. Preserve all usage rows.
+
 ## Authorized synthetic live-AI evaluation — 2026-11-17
 
 Owner explicitly approved the prepared 20-memory/24-question evaluation and

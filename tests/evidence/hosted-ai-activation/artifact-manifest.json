@@ -1,0 +1,82 @@
+{
+  "createdAt": "2026-11-17T21:24:05.181Z",
+  "deployedCodeSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+  "deployedMode": "disabled",
+  "authorizedTotalMicroUsd": 20000000,
+  "accountedMicroUsdAtLatestInspection": 316587,
+  "providerActivationVerified": false,
+  "method": "SHA-256 over retained raw file bytes, excluding this manifest",
+  "secretMarkerScan": "no matches",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3573,
+      "sha256": "4e052a628b95ed5cdd2e45ce69bc55ad3a52d1094df3524e8e91d14b7d480e19"
+    },
+    {
+      "path": "access-preflight.json",
+      "bytes": 108,
+      "sha256": "82c24d8e65f4eaa9c0c34acd5d44090401d563e2d7d2dcea185252b513327f87"
+    },
+    {
+      "path": "artifacts.json",
+      "bytes": 7871,
+      "sha256": "a8e9543f0fca9cddf5e762111cb23b82029933354bd222caddca8f3146bf6566"
+    },
+    {
+      "path": "browser-pre-enable.json",
+      "bytes": 1020,
+      "sha256": "e5a377c821e68842c8c16dc99d986897dbfc60177d6f67fd45907f7f01df4974"
+    },
+    {
+      "path": "build.txt",
+      "bytes": 5658,
+      "sha256": "706b4200c57dc728c27acd8e29b4e0641399820fb48898d56ae60303c18d79f0"
+    },
+    {
+      "path": "credential-gate.json",
+      "bytes": 402,
+      "sha256": "6c3a84cf1b51dfaaa98c96a39b677e9208bdd24c0552f7529e3c9dd356d4cb8e"
+    },
+    {
+      "path": "deployment-disabled.json",
+      "bytes": 2251,
+      "sha256": "087a9b768e8a9d992c68cba85fdc7283b6d3e91d559d1bdad89282384c3b098f"
+    },
+    {
+      "path": "deployment-review.md",
+      "bytes": 4269,
+      "sha256": "a7eefcaad5b2ac0dac6cb16a8396e4ecaf3b9b03bd74872bfbf6594cf5f7ebe0"
+    },
+    {
+      "path": "disabled-cron.json",
+      "bytes": 359,
+      "sha256": "9609592d0c68c0958723ecaa35f7fd7f42a936dcfeb319a5a2dcc42dcd0c8c53"
+    },
+    {
+      "path": "disabled-postdeploy-state.json",
+      "bytes": 2108,
+      "sha256": "4dedefa361558a59d1f8421181e512de2cdf361775083df7bc7cbb3747b119b6"
+    },
+    {
+      "path": "pre-enable-review.md",
+      "bytes": 5633,
+      "sha256": "bc1e894b7c35e6f8b2dc9550d79fae3a7b5a609f021ffd520559cbc560420be4"
+    },
+    {
+      "path": "preflight.json",
+      "bytes": 2108,
+      "sha256": "b0ef52c744467e57ee9ebea1274bedbb0d7929601c95663b2a8deaa74179b8aa"
+    },
+    {
+      "path": "tests.txt",
+      "bytes": 864,
+      "sha256": "0e4b94704383bec40f2366386dd7aec2070908c06c26b068f6408ba911f69aab"
+    },
+    {
+      "path": "typecheck.txt",
+      "bytes": 43,
+      "sha256": "ade87b0d5b699eb88dd1ff6b7d65b15b51173a67263c75a5c9a7f425213383f9"
+    }
+  ]
+}
