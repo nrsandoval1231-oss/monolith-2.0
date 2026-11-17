@@ -1,5 +1,18 @@
 # Bounded implementation sequence
 
+Live activation checkpoint: owner confirmed replacement credential/revocation;
+replacement installed through stdin on both isolated Workers. Source 725d726
+enabled with the shared USD 20 cumulative cap. Real browser captures, scheduled
+extraction, source inspection, corrected decision recall and complete export
+worked. Lead query failed despite an explicit current source; narrow quotation
+repair independently reviewed and verified with 297/297 tests, typecheck/build.
+Next deploy repaired candidate, retry exact browser question, complete controlled
+disabled-processor/expired-lease recovery and retain final cost/evidence. A
+schedule-pause attempt did not stop an already scheduled event; exact cron was
+restored. Do not label that attempt an outage pass. HTTP harness still lacks a
+normal cached Access token; existing owner browser session works. No production
+change or merge. Earlier checkpoints below are historical.
+
 ## Authorized hosted staging activation — 2026-11-17
 
 Owner explicitly authorizes deployment of the reviewed candidate to disposable

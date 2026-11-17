@@ -254,6 +254,54 @@ test("a source-valid person-subject role survives person, relationship and fact 
   }
 });
 
+test("an explicit role quotation does not require a separately classified project memory", async () => {
+  const original =
+    "Larch Grove is fictional. Mira Chen leads Larch Grove. Its volunteer orientation is scheduled for November 25, 2026.";
+  for (const kind of ["relationship", "person", "fact"]) {
+    const lead = row(
+      "Mira Chen leads Larch Grove.",
+      "Mira Chen",
+      "leads",
+      "2026-11-17T12:00:00Z",
+      "current",
+      original,
+    );
+    lead.memory_type = kind;
+    lead.entities = ["Mira Chen", "Larch Grove"];
+    const repo = repository([lead]);
+    for (const question of [
+      "Who leads Larch Grove?",
+      "who leads larch grove?",
+      "Who manages Larch Grove?",
+    ]) {
+      const answer = await repo.recall("owner", question);
+      expect(answer.evidence.map((item) => item.id)).toEqual([lead.id]);
+      expect(answer.missingEvidence).toBe(false);
+    }
+    const unknown = await repo.recall("owner", "Who leads Orchid?");
+    expect(unknown.evidence).toEqual([]);
+  }
+  for (const text of [
+    "Mira Chen leads Cedar. Larch Grove is independent of Cedar.",
+    "Mira Chen does not lead Larch Grove.",
+    "Mira Chen might lead Larch Grove.",
+  ]) {
+    const unsupported = row(text, "Mira Chen", "leads", "2026-11-17T12:00:00Z");
+    unsupported.memory_type = "relationship";
+    unsupported.entities = [
+      "Mira Chen",
+      "Larch Grove",
+      ...(text.includes("Cedar") ? ["Cedar"] : []),
+    ];
+    const answer = await repository([unsupported]).recall(
+      "owner",
+      "Who leads Larch Grove?",
+    );
+    expect(answer.evidence).toEqual([]);
+    expect(answer.missingEvidence).toBe(true);
+  }
+});
+
 test("split third-party budget reports do not establish a confirmed amount", async () => {
   const estimate = row(
     "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.",

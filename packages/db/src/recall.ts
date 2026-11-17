@@ -758,6 +758,31 @@ export class RecallRepository {
                 (identity) => identity === normalizeEntity(entity),
               ),
             );
+          // An explicit subject-role-object clause already establishes the local
+          // link; it must not depend on a separate "project" classification.
+          // Keep all words here so negation/modality cannot disappear as stopwords.
+          const roleClauseText = (value: string) =>
+            (
+              value
+                .normalize("NFKC")
+                .toLowerCase()
+                .match(/[\p{L}\p{N}]+/gu) ?? []
+            )
+              .map(recallStem)
+              .join(" ");
+          const explicitRoleLinked =
+            Boolean(m.subject.trim()) &&
+            m.quote
+              .split(/[.!?;]/)
+              .some((clause) =>
+                [...queryEntities].some((entity) =>
+                  roleAliases.some(
+                    (role) =>
+                      roleClauseText(clause) ===
+                      `${roleClauseText(m.subject)} ${roleClauseText(role)} ${roleClauseText(entity)}`,
+                  ),
+                ),
+              );
           const personSubjectRoleFact =
             m.entities.some((entity) =>
               [...queryEntities].some(
@@ -765,7 +790,7 @@ export class RecallRepository {
                   normalizeEntity(entity) === normalizeEntity(requested),
               ),
             ) &&
-            requestedProjectLinked &&
+            (requestedProjectLinked || explicitRoleLinked) &&
             roleAliases.some((role) => sourceTerms.has(recallStem(role)));
           const roleSubjectScoped =
             queryEntities.size === 0 ||
