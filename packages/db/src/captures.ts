@@ -1,4 +1,5 @@
 import { githubEvidenceSql, githubEligibleSql } from "./github-sql";
+import { withReadDeadline, type ReadDeadline } from "./deadline";
 import type { Pool, PoolClient } from "pg";
 import type { Capture, CreateCapture } from "@monolith/contracts";
 import { enqueueJob } from "./jobs";
@@ -28,7 +29,10 @@ function fromRow(row: CaptureRow): Capture {
 export class CaptureRepository {
   constructor(
     readonly pool: Pool,
-    readonly options: { processingVersion?: string } = {},
+    readonly options: {
+      processingVersion?: string;
+      readDeadline?: ReadDeadline;
+    } = {},
   ) {}
   async create(
     owner: string,
@@ -53,9 +57,15 @@ export class CaptureRepository {
     }
   }
   async get(owner: string, id: string): Promise<Capture | null> {
-    const result = await this.pool.query<CaptureRow>(
-      `SELECT c.*,${githubEvidenceSql} AS github FROM captures c CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND c.id=$2`,
-      [owner, id],
+    // Bounded by a server-side deadline: opening a source must fail fast, never hang.
+    const result = await withReadDeadline(
+      this.pool,
+      (c) =>
+        c.query<CaptureRow>(
+          `SELECT c.*,${githubEvidenceSql} AS github FROM captures c CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND c.id=$2`,
+          [owner, id],
+        ),
+      this.options.readDeadline,
     );
     return result.rows[0] ? fromRow(result.rows[0]) : null;
   }

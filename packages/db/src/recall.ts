@@ -1,4 +1,5 @@
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
+import { withReadDeadline, type ReadDeadline } from "./deadline";
 import type { Pool, PoolClient } from "pg";
 import type {
   OwnerModel,
@@ -274,6 +275,7 @@ export class RecallRepository {
   constructor(
     private readonly pool: Pool,
     private readonly model: OwnerModel | null,
+    private readonly readDeadline?: ReadDeadline,
   ) {}
   /** Return only owner-scoped links whose two endpoints are among the already validated evidence set. */
   private async connections(
@@ -1114,82 +1116,77 @@ export class RecallRepository {
     owner: string,
     captureId: string,
   ): Promise<CaptureIntelligence | null> {
-    const client = await this.pool.connect();
-    try {
-      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      if (
-        !(
+    return withReadDeadline(
+      this.pool,
+      async (client) => {
+        if (
+          !(
+            await client.query(
+              "SELECT 1 FROM captures WHERE owner_id=$1 AND id=$2",
+              [owner, captureId],
+            )
+          ).rowCount
+        ) {
+          return null;
+        }
+        const rows = (
           await client.query(
-            "SELECT 1 FROM captures WHERE owner_id=$1 AND id=$2",
+            `SELECT ${sourceFields},(${eligibleSql}) AS eligible FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND m.capture_id=$2 ORDER BY m.created_at DESC,m.id LIMIT 60`,
             [owner, captureId],
           )
-        ).rowCount
-      ) {
-        await client.query("COMMIT");
-        return null;
-      }
-      const rows = (
-        await client.query(
-          `SELECT ${sourceFields},(${eligibleSql}) AS eligible FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND m.capture_id=$2 ORDER BY m.created_at DESC,m.id LIMIT 60`,
-          [owner, captureId],
-        )
-      ).rows;
-      const current: MemoryEvidence[] = [];
-      const history: MemoryEvidence[] = [];
-      for (const row of rows) {
-        const m = await evidence(row);
-        if (m) (row.eligible ? current : history).push(m);
-      }
-      const relatedRows = (
-        await client.query(
-          `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) ORDER BY m.created_at DESC,m.id LIMIT 60`,
-          [owner, current.map((m) => m.id)],
-        )
-      ).rows;
-      const related: MemoryEvidence[] = [];
-      for (const row of relatedRows) {
-        const m = await evidence(row);
-        if (m && m.reviewState !== "rejected") related.push(m);
-      }
-      const relationships = await this.connections(client, owner, [
-        ...current.filter((m) => m.reviewState !== "rejected"),
-        ...related,
-      ]);
-      const jobs = (
-        await client.query(
-          "SELECT * FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 ORDER BY created_at DESC LIMIT 30",
-          [owner, captureId],
-        )
-      ).rows.map((r) => ({
-        id: r.id,
-        status: r.status,
-        attempts: r.attempts,
-        processorVersion: r.processor_version,
-        sourceRevision: r.source_revision,
-        generation: r.generation,
-        errorCode: r.error_code,
-      }));
-      const reviews = (
-        await client.query(
-          "SELECT * FROM memory_reviews WHERE owner_id=$1 AND memory_id=ANY($2::uuid[]) ORDER BY created_at DESC LIMIT 30",
-          [owner, [...current, ...history].map((m) => m.id)],
-        )
-      ).rows.map(reviewRow);
-      await client.query("COMMIT");
-      return {
-        mode: this.model?.mode ?? "disabled",
-        jobs,
-        current: current.slice(0, 30),
-        history: history.slice(0, 30),
-        relationships,
-        reviews,
-      };
-    } catch (e) {
-      await client.query("ROLLBACK");
-      throw e;
-    } finally {
-      client.release();
-    }
+        ).rows;
+        const current: MemoryEvidence[] = [];
+        const history: MemoryEvidence[] = [];
+        for (const row of rows) {
+          const m = await evidence(row);
+          if (m) (row.eligible ? current : history).push(m);
+        }
+        const relatedRows = (
+          await client.query(
+            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) ORDER BY m.created_at DESC,m.id LIMIT 60`,
+            [owner, current.map((m) => m.id)],
+          )
+        ).rows;
+        const related: MemoryEvidence[] = [];
+        for (const row of relatedRows) {
+          const m = await evidence(row);
+          if (m && m.reviewState !== "rejected") related.push(m);
+        }
+        const relationships = await this.connections(client, owner, [
+          ...current.filter((m) => m.reviewState !== "rejected"),
+          ...related,
+        ]);
+        const jobs = (
+          await client.query(
+            "SELECT * FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 ORDER BY created_at DESC LIMIT 30",
+            [owner, captureId],
+          )
+        ).rows.map((r) => ({
+          id: r.id,
+          status: r.status,
+          attempts: r.attempts,
+          processorVersion: r.processor_version,
+          sourceRevision: r.source_revision,
+          generation: r.generation,
+          errorCode: r.error_code,
+        }));
+        const reviews = (
+          await client.query(
+            "SELECT * FROM memory_reviews WHERE owner_id=$1 AND memory_id=ANY($2::uuid[]) ORDER BY created_at DESC LIMIT 30",
+            [owner, [...current, ...history].map((m) => m.id)],
+          )
+        ).rows.map(reviewRow);
+        return {
+          mode: this.model?.mode ?? "disabled",
+          jobs,
+          current: current.slice(0, 30),
+          history: history.slice(0, 30),
+          relationships,
+          reviews,
+        };
+      },
+      this.readDeadline,
+    );
   }
   /**
    * Append a direct owner review (origin 'owner') using optimistic versions and
