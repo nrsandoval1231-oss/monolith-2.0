@@ -1,12 +1,12 @@
-backup: monolith-staging-20261118T130950Z.dump.enc
+backup: monolith-staging-20261118T131532Z.dump.enc
 PASS backup decrypts and authenticates
 stripped 186 Neon-only pg_attver column option lines (no other changes)
 PASS backup restores into the scratch database
-restored counts: {"captures":0,"memories":0,"embeddings":0,"tombstones":124}
-live deletion record: 124 tombstones, 0 pending object tasks; 0 deleted after this backup, 0 would have come back without reconciliation
-PASS no capture deleted in the live database survives in the restored copy (by id or idempotency key) (0 survivors of 124 tombstones)
+restored counts: {"captures":1,"memories":0,"embeddings":0,"tombstones":124}
+live deletion record: 125 tombstones, 0 pending object tasks; 1 deleted after this backup, 1 would have come back without reconciliation
+PASS no capture deleted in the live database survives in the restored copy (by id or idempotency key) (0 survivors of 125 tombstones)
 PASS no memories or jobs remain for any deleted capture (0 derived rows)
-PASS every live tombstone is present with its original capture id and deleted_at (124/124)
-reconciled counts: {"captures":0,"memories":0,"embeddings":0,"tombstones":124}
+PASS every live tombstone is present with its original capture id and deleted_at (125/125)
+reconciled counts: {"captures":0,"memories":0,"embeddings":0,"tombstones":125}
 RESTORE CHECK PASSED
 scratch database dropped; decrypted temp file removed
