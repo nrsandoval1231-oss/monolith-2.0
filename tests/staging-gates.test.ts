@@ -198,9 +198,19 @@ test("gate: a cap that fits one call rejects the next one, defers without burnin
   // Daily accounting counts actual usage for completed calls and the full reservation
   // for failed ones: a failed 10,000-token reservation leaves room for one 20,000-token
   // reservation under a 30,000 cap, but not a second.
-  await pool.query(
-    "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES(gen_random_uuid(),'alice','extract','failed',10000,10000)",
-  );
+  const injected = (
+    await pool.query(
+      "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES(gen_random_uuid(),'alice','extract','failed',10000,10000) RETURNING id",
+    )
+  ).rows[0].id;
+  // This gate now relies on the injected failed row above; ledger assertions exclude it.
+  const ledger = async () =>
+    (
+      await pool.query(
+        "SELECT operation,status,reserved_tokens,reserved_cost,cost_microusd FROM model_usage WHERE id<>$1 ORDER BY created_at",
+        [injected],
+      )
+    ).rows;
   const tight = worker("30000");
   expect(await tight.runBatch("alice", 1)).toBe(1);
   // Extraction was admitted and charged; the embedding reservation no longer fits.
@@ -212,7 +222,7 @@ test("gate: a cap that fits one call rejects the next one, defers without burnin
     finished_at: null,
     future: true,
   });
-  const rows = (await usage()).filter((r) => r.reserved_tokens !== 10000);
+  const rows = await ledger();
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({
     operation: "extract",
@@ -231,7 +241,7 @@ test("gate: a cap that fits one call rejects the next one, defers without burnin
   expect(await restored.runBatch("alice", 1)).toBe(1);
   expect((await job(first.id)).status).toBe("completed");
   expect(await queue()).toMatchObject({ waiting: 0, quotaFailed: 0 });
-  const after = (await usage()).filter((r) => r.reserved_tokens !== 10000);
+  const after = await ledger();
   expect(after.every((r) => r.status === "completed")).toBe(true);
   expect(after.map((r) => r.operation)).toEqual([
     "extract",

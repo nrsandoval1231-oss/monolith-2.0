@@ -36,7 +36,9 @@ const successfulResponse = () =>
 beforeAll(() => migrate(pool));
 beforeEach(async () => {
   await pool.query("TRUNCATE users CASCADE");
-  await pool.query("INSERT INTO users(id) VALUES('alice'),('bob')");
+  await pool.query(
+    "INSERT INTO users(id) VALUES('alice'),('bob'),('carol'),('dave')",
+  );
 });
 afterAll(() => pool.end());
 
@@ -128,6 +130,22 @@ test("daily quota counts actual usage for completed rows and reservations only f
     await expect(model.extract("alice", source)).resolves.toMatchObject({
       candidates: [],
     });
+    // A completed row with missing actuals is untrusted: it keeps its full reservation.
+    await pool.query(
+      `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost)
+       SELECT gen_random_uuid(),'carol','extract','completed',20000,20000 FROM generate_series(1,5)`,
+    );
+    await expect(model.extract("carol", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    // Cost dimension alone: tiny tokens, cost at the daily cost cap.
+    await pool.query(
+      `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,input_tokens,output_tokens,embedding_tokens,cost_microusd)
+       VALUES (gen_random_uuid(),'dave','extract','completed',20000,20000,1,0,0,90000)`,
+    );
+    await expect(model.extract("dave", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
     // Failed and in-flight reservations still count at their reserved size.
     await pool.query(
       `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost)
