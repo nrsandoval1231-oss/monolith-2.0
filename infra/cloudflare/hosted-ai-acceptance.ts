@@ -130,13 +130,13 @@ function makeState(target: string, expectedRevision: string): HostedState {
     expectedRevision,
     createAttempted: false,
     create: {
-      originalText: `Synthetic hosted acceptance ${runId}. My fictional acceptance marker is ${marker}.`,
+      originalText: `Synthetic hosted acceptance ${runId}. I decided that my fictional acceptance marker is ${marker}.`,
       capturedAt: new Date().toISOString(),
       idempotencyKey: randomUUID(),
     },
     captureId: null,
     correction: {
-      text: `Correction: My fictional acceptance marker is ${marker}-corrected.`,
+      text: `Correction: I decided that my fictional acceptance marker is ${marker}-corrected.`,
       expectedVersion: 0,
       idempotencyKey: randomUUID(),
     },
