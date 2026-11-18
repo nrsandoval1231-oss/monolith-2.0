@@ -106,6 +106,40 @@ Future external indexes still require verified transactional cleanup consumers.
 
 ## Backups and deployment gate
 
+**Gate 1 backup (owner decision D015, 2026-11-17): free daily encrypted backup plus
+Neon's 6-hour history.** Expect up to 24 hours of loss after a total failure, less
+(down to the 6-hour window) when Neon's history can still serve the restore point.
+A deleted capture can remain in a retained backup for up to 14 days; restore-check
+re-applies deletions before any restored copy is used.
+
+- `npm run backup`: `pg_dump -Fc` of the staging database, encrypted (AES-256-GCM,
+  scrypt key) with `BACKUP_PASSPHRASE`, written to `BACKUP_DIR` (an absolute folder
+  outside the repo; the script refuses a folder inside it), verified decryptable and
+  a valid archive before it counts, newest 14 kept. pg_dump comes from PATH or the
+  pinned `pgvector/pgvector:pg17` Docker image. Never prints secrets.
+- `npm run restore-check`: decrypts the newest backup, restores into a local scratch
+  database (`RESTORE_SCRATCH_URL`, localhost, name ending `_scratch`, dropped
+  afterwards), reads the content-free tombstone and pending object-task record from
+  the live database (read-only), re-applies every deletion through the application
+  delete path, and verifies that nothing deleted survives and every tombstone is
+  present with its original `deleted_at`. It reports how many captures would have
+  reappeared without that step.
+- Private settings live in `%USERPROFILE%\.monolith-backup.env` (outside the repo):
+  `BACKUP_DATABASE_URL` (Neon direct URL of a role that can read every table),
+  `BACKUP_PASSPHRASE` (16+ characters), `BACKUP_DIR`, `RESTORE_SCRATCH_URL`. Keep the
+  passphrase also in the owner's password manager: a backup without it is
+  unrecoverable. The env file and the backup folder should not be synced to the
+  same place.
+- Schedule: `npm run backup:schedule` creates a per-user Windows task at 03:00 local
+  time (output appended to `%USERPROFILE%\monolith-backup.log`). Remove with
+  `schtasks /Delete /TN MonolithStagingBackup /F`. The computer must be on; a missed
+  day widens the loss window and is visible as a missing file.
+- Not covered: a Neon dump may include Neon-specific column metadata that ordinary
+  PostgreSQL rejects (`pg_attver`, see staging-activation receipts). If restore-check
+  fails on this, the failure is reported rather than worked around.
+
+Superseded by the above for Gate 1; the earlier staging selection follows.
+
 **Selected for private staging (owner decision, 2026-11-16): the Neon Free plan's
 6-hour history window, with no snapshots.** This records a choice, not a
 verification. Before real personal data is deployed the operator must still record
