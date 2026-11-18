@@ -41,7 +41,10 @@ test("writes and recall are never retried automatically", async () => {
   await expect(
     api("/api/recall", { method: "POST", body: "{}" }),
   ).rejects.toBeInstanceOf(ApiError);
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  // Two requests plus one session probe each; the requests themselves are not repeated.
+  expect(
+    fetchMock.mock.calls.filter(([url]) => String(url) !== "/api/session"),
+  ).toHaveLength(2);
 });
 
 test("timeout and network failure have distinct messages", async () => {
@@ -53,4 +56,48 @@ test("timeout and network failure have distinct messages", async () => {
   expect(timeout.message).toMatch(/taking too long/i);
   expect(network.message).toBe("Could not reach the server. Please try again.");
   expect(timeout.message).not.toBe(network.message);
+});
+
+const expiredProbe = () =>
+  ({ type: "opaqueredirect", status: 0, ok: false }) as unknown as Response;
+
+test("a failed request whose session probe is redirected reports the session has ended", async () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const events: string[] = [];
+  target.addEventListener("monolith:session-ended", () => events.push("ended"));
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (input, init) => {
+      // The cross-origin Access redirect is blocked by connect-src, so a followed fetch fails...
+      if (String(input) === "/api/session") {
+        expect(init?.redirect).toBe("manual");
+        return expiredProbe();
+      }
+      throw new TypeError("Failed to fetch");
+    });
+  const error = (await api("/api/captures/x").catch((e) => e)) as ApiError;
+  expect(error.status).toBe(401);
+  expect(error.message).toBe(
+    "Your session has ended. Sign in again to continue.",
+  );
+  expect(events).toEqual(["ended"]);
+  // ...and the same holds for a write, which must not claim the save was merely unconfirmed.
+  const write = (await api("/api/captures", {
+    method: "POST",
+    body: "{}",
+  }).catch((e) => e)) as ApiError;
+  expect(write.status).toBe(401);
+  expect(fetchMock).toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});
+
+test("a failed request with a healthy session probe keeps the network message", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    if (String(input) === "/api/session") return ok();
+    throw new TypeError("Failed to fetch");
+  });
+  const error = (await api("/api/captures/x").catch((e) => e)) as ApiError;
+  expect(error.status).toBe(0);
+  expect(error.message).toBe("Could not reach the server. Please try again.");
 });

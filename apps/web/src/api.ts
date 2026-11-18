@@ -6,6 +6,34 @@ export class ApiError extends Error {
     super(message);
   }
 }
+const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
+/** Tell the app shell (which shows a sign-in link and keeps drafts) that the Access session is gone. */
+let sessionEndedAnnounced = false;
+function announceSessionEnded() {
+  sessionEndedAnnounced = true;
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("monolith:session-ended"));
+}
+/**
+ * An expired Access session answers with a cross-origin redirect, which the page's connect-src policy blocks,
+ * so the original request looks like a network failure. A same-origin probe that is not followed distinguishes it.
+ */
+async function sessionHasEnded(): Promise<boolean> {
+  try {
+    const probe = await fetch("/api/session", {
+      redirect: "manual",
+      credentials: "same-origin",
+      signal: AbortSignal.timeout(5000),
+    });
+    return (
+      probe.type === "opaqueredirect" ||
+      probe.status === 401 ||
+      probe.status === 403
+    );
+  } catch {
+    return false;
+  }
+}
 const isTimeout = (e: unknown) =>
   e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
 export async function api<T>(
@@ -27,6 +55,10 @@ export async function api<T>(
       });
     } catch (e) {
       if (attempt < attempts) continue;
+      if (await sessionHasEnded()) {
+        announceSessionEnded();
+        throw new ApiError(SESSION_ENDED, 401);
+      }
       throw new ApiError(
         isTimeout(e) && idempotent
           ? "This is taking too long. Please try again."
@@ -49,11 +81,14 @@ export async function api<T>(
     break;
   }
   if (!response) throw new ApiError("Could not reach the server.", 0);
-  if (response.status === 401 || response.redirected)
-    throw new ApiError(
-      "Your session has ended. Sign in again to continue.",
-      401,
-    );
+  if (response.status === 401 || response.redirected) {
+    announceSessionEnded();
+    throw new ApiError(SESSION_ENDED, 401);
+  }
+  if (sessionEndedAnnounced && typeof window !== "undefined") {
+    sessionEndedAnnounced = false;
+    window.dispatchEvent(new Event("monolith:session-restored"));
+  }
   let result;
   try {
     result = await response.json();
