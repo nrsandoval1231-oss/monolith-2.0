@@ -248,8 +248,11 @@ the source while keeping the conflict visible; network and 429 failures retain t
 same input and idempotency key because a previous request may have committed.
 
 If query embedding fails, recall continues with keyword/entity signals and an
-explicit semantic-unavailable uncertainty. Application `model_quota_exceeded`
-continues to return 429; API admission rate limits are unchanged. No missing
+explicit semantic-unavailable uncertainty. This includes an exhausted model
+budget (`model_quota_exceeded`): recall degrades rather than returning 429, while
+capture processing still defers to the next budget day. The daily budget counts
+actual usage for completed calls and the reservation for reserved/failed calls.
+API admission rate limits are unchanged. No missing
 semantic evidence is fabricated and no degraded quality is claimed equivalent.
 When the query embedding succeeds but some returned memories have no embedding
 for the API's current embedding model and dimensions (for example a worker used a

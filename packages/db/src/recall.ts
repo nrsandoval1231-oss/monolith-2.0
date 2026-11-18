@@ -387,7 +387,7 @@ export class RecallRepository {
         const own = priorQuestion ? valid(embedded.vectors[1]) : combined;
         vector = combined;
         ownVector = own;
-      } catch (error) {
+      } catch {
         // Neither a provider failure nor an exhausted model budget may turn usable
         // keyword/entity evidence into an error: answer without semantic matching
         // and say so (captures still defer processing to the next budget period).

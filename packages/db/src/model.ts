@@ -112,15 +112,18 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
         [`quota:${owner}`],
       );
+      // A completed row missing any actual column is untrusted and keeps its reservation.
+      const fullyRecorded =
+        "input_tokens IS NOT NULL AND output_tokens IS NOT NULL AND embedding_tokens IS NOT NULL AND cost_microusd IS NOT NULL";
       const used = await client.query(
         // Completed calls count what they actually used; reserved (in flight) and
         // failed (outcome unknown) calls keep counting their worst-case reservation.
         `SELECT
-           coalesce(sum(CASE WHEN status='completed'
-             THEN coalesce(input_tokens,0)+coalesce(output_tokens,0)+coalesce(embedding_tokens,0)
+           coalesce(sum(CASE WHEN status='completed' AND ${fullyRecorded}
+             THEN input_tokens+output_tokens+embedding_tokens
              ELSE reserved_tokens END),0)::float tokens,
-           coalesce(sum(CASE WHEN status='completed'
-             THEN coalesce(cost_microusd,0) ELSE reserved_cost END),0)::float cost
+           coalesce(sum(CASE WHEN status='completed' AND ${fullyRecorded}
+             THEN cost_microusd ELSE reserved_cost END),0)::float cost
          FROM model_usage WHERE owner_id=$1 AND created_at>=date_trunc('day',now())`,
         [owner],
       );
