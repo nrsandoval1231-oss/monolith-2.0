@@ -16,31 +16,50 @@ const outDir = process.env.SOAK_OUT ?? join(homedir(), "MonolithSoak");
 mkdirSync(outDir, { recursive: true });
 const log = join(outDir, "soak.jsonl");
 const startedAt = Date.now();
-const write = (o) => appendFileSync(log, JSON.stringify({ at: new Date().toISOString(), ...o }) + "\n");
+const write = (o) =>
+  appendFileSync(
+    log,
+    JSON.stringify({ at: new Date().toISOString(), ...o }) + "\n",
+  );
 
 const token = () => {
   try {
-    return execFileSync("cloudflared", ["access", "token", "-app=" + O], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return execFileSync("cloudflared", ["access", "token", "-app=" + O], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
   } catch {
     return "";
   }
 };
 async function call(path, init = {}) {
+  const t = token(); // fetched before the clock starts: only the request itself is timed
   const t0 = Date.now();
-  const t = token();
   try {
     const r = await fetch(O + path, {
       ...init,
-      headers: { "Cf-Access-Token": t, "Content-Type": "application/json", Origin: O },
+      headers: {
+        "Cf-Access-Token": t,
+        "Content-Type": "application/json",
+        Origin: O,
+      },
       redirect: "manual",
       signal: AbortSignal.timeout(20_000),
     });
     const text = await r.text();
     let body = null;
-    try { body = JSON.parse(text); } catch { /* not json (e.g. an Access redirect page) */ }
+    try {
+      body = JSON.parse(text);
+    } catch {
+      /* not json (e.g. an Access redirect page) */
+    }
     return { status: r.status, ms: Date.now() - t0, body };
   } catch (e) {
-    return { status: e.name === "TimeoutError" ? -1 : -2, ms: Date.now() - t0, body: null };
+    return {
+      status: e.name === "TimeoutError" ? -1 : -2,
+      ms: Date.now() - t0,
+      body: null,
+    };
   }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -65,17 +84,39 @@ async function cycle(n) {
   while (Date.now() - t0 < 20 * 60_000) {
     await sleep(15_000);
     const d = await call(`/api/captures/${id}/intelligence`);
-    write({ ev: "open", route: route(`/api/captures/${id}/intelligence`), status: d.status, ms: d.ms, phase: "wait" });
+    write({
+      ev: "open",
+      route: route(`/api/captures/${id}/intelligence`),
+      status: d.status,
+      ms: d.ms,
+      phase: "wait",
+    });
     const jobs = d.body?.jobs ?? [];
-    if (jobs.some((j) => j.status === "failed")) { write({ ev: "job_failed", n }); break; }
-    if (jobs.some((j) => j.status === "completed")) { processedMs = Date.now() - t0; break; }
+    if (jobs.some((j) => j.status === "failed")) {
+      write({ ev: "job_failed", n });
+      break;
+    }
+    if (jobs.some((j) => j.status === "completed")) {
+      processedMs = Date.now() - t0;
+      break;
+    }
   }
   write({ ev: "processed", n, ms: processedMs, memories: undefined });
   // Source-opening burst: 5 rounds of the three source reads.
   for (let i = 0; i < 5; i++)
-    for (const p of [`/api/captures/${id}`, `/api/captures/${id}/corrections`, `/api/captures/${id}/intelligence`]) {
+    for (const p of [
+      `/api/captures/${id}`,
+      `/api/captures/${id}/corrections`,
+      `/api/captures/${id}/intelligence`,
+    ]) {
       const r = await call(p);
-      write({ ev: "open", route: route(p), status: r.status, ms: r.ms, phase: "burst" });
+      write({
+        ev: "open",
+        route: route(p),
+        status: r.status,
+        ms: r.ms,
+        phase: "burst",
+      });
       await sleep(1000);
     }
   const q = await call("/api/recall", {
@@ -89,7 +130,9 @@ async function cycle(n) {
     ms: q.ms,
     evidence: q.body?.evidence?.length ?? null,
     missing: q.body?.missingEvidence ?? null,
-    degraded: (q.body?.uncertainties ?? []).some((u) => /Semantic matching was unavailable/.test(u)),
+    degraded: (q.body?.uncertainties ?? []).some((u) =>
+      /Semantic matching was unavailable/.test(u),
+    ),
   });
   const del = await call(`/api/captures/${id}`, { method: "DELETE" });
   write({ ev: "delete", n, status: del.status });
@@ -103,7 +146,11 @@ for (let n = 1; Date.now() - startedAt < hours * 3_600_000; n++) {
   try {
     await cycle(n);
   } catch (e) {
-    write({ ev: "cycle_error", n, error: e instanceof Error ? e.name : "unknown" });
+    write({
+      ev: "cycle_error",
+      n,
+      error: e instanceof Error ? e.name : "unknown",
+    });
   }
   const wait = cycleMs - (Date.now() - c0);
   if (wait > 0) await sleep(wait);
