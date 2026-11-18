@@ -134,9 +134,10 @@ re-applies deletions before any restored copy is used.
   time (output appended to `%USERPROFILE%\monolith-backup.log`). Remove with
   `schtasks /Delete /TN MonolithStagingBackup /F`. The computer must be on; a missed
   day widens the loss window and is visible as a missing file.
-- Not covered: a Neon dump may include Neon-specific column metadata that ordinary
-  PostgreSQL rejects (`pg_attver`, see staging-activation receipts). If restore-check
-  fails on this, the failure is reported rather than worked around.
+- Neon metadata: a Neon dump carries Neon-only `ALTER COLUMN ... SET (pg_attver=N)` lines that
+  ordinary PostgreSQL rejects. restore-check removes exactly those lines, reports the count
+  in its receipt (186 on 2026-11-18), and loads everything else with `ON_ERROR_STOP`. Any other
+  difference fails the check.
 
 Superseded by the above for Gate 1; the earlier staging selection follows.
 

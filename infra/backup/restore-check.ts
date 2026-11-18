@@ -85,21 +85,50 @@ export async function runRestoreCheck(env: NodeJS.ProcessEnv = process.env) {
       `DROP DATABASE IF EXISTS ${scratch.database} WITH (FORCE)`,
     );
     await admin.query(`CREATE DATABASE ${scratch.database}`);
-    const restore = spawnPg(
+    // Neon dumps carry Neon-only column options (`ALTER COLUMN ... SET (pg_attver=N)`) that ordinary PostgreSQL
+    // rejects. They are storage metadata, not data or schema. Strip exactly those lines, count them, and load
+    // everything else with psql stopping on the first other error.
+    const sql = spawnPg(
       "pg_restore",
       scratch,
-      [
-        "--no-owner",
-        "--no-privileges",
-        "--exit-on-error",
-        "-d",
-        scratch.database,
-      ],
+      ["--no-owner", "--no-privileges", "-f", "-"],
       ["pipe", "pipe", "pipe"],
     );
-    createReadStream(plain).pipe(restore.stdin!);
-    restore.stdout!.resume();
-    await done(restore, "pg_restore");
+    createReadStream(plain).pipe(sql.stdin!);
+    const load = spawnPg(
+      "psql",
+      scratch,
+      ["-v", "ON_ERROR_STOP=1", "-q", "-d", scratch.database, "-f", "-"],
+      ["pipe", "pipe", "pipe"],
+    );
+    let stripped = 0,
+      tail = "";
+    const neonOnly =
+      /^ALTER TABLE ONLY .+ ALTER COLUMN .+ SET \(pg_attver=\d+\);$/;
+    sql.stdout!.on("data", (chunk: Buffer) => {
+      const lines = (tail + chunk.toString("utf8")).split("\n");
+      tail = lines.pop() ?? "";
+      const keep = lines.filter((l) => {
+        if (neonOnly.test(l.trimEnd())) {
+          stripped++;
+          return false;
+        }
+        return true;
+      });
+      if (keep.length) load.stdin!.write(keep.join("\n") + "\n");
+    });
+    sql.stdout!.on("end", () => {
+      if (tail) load.stdin!.write(tail + "\n");
+      load.stdin!.end();
+    });
+    load.stdout!.resume();
+    await Promise.all([
+      done(sql, "pg_restore (to SQL)"),
+      done(load, "psql restore"),
+    ]);
+    log(
+      `stripped ${stripped} Neon-only pg_attver column option lines (no other changes)`,
+    );
     check("backup restores into the scratch database", true);
     restored = new Pool({ connectionString: env.RESTORE_SCRATCH_URL });
 
