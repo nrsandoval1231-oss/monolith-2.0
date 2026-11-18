@@ -112,6 +112,41 @@ test("cumulative spend counts completed ledger rows across owners and dates", as
   }
 });
 
+test("daily quota counts actual usage for completed rows and reservations only for reserved/failed rows", async () => {
+  // 10 completed embeddings used 90 real tokens but reserved 20,000 each (200,000).
+  await pool.query(
+    `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,
+       input_tokens,output_tokens,embedding_tokens,cost_microusd)
+     SELECT gen_random_uuid(),'alice','embed','completed',20000,20000,0,0,9,9
+     FROM generate_series(1,10)`,
+  );
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => successfulResponse());
+  try {
+    const model = createOwnerModel(pool, baseEnv)!;
+    await expect(model.extract("alice", source)).resolves.toMatchObject({
+      candidates: [],
+    });
+    // Failed and in-flight reservations still count at their reserved size.
+    await pool.query(
+      `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost)
+       VALUES (gen_random_uuid(),'bob','extract','failed',20000,20000),
+              (gen_random_uuid(),'bob','extract','failed',20000,20000),
+              (gen_random_uuid(),'bob','extract','failed',20000,20000),
+              (gen_random_uuid(),'bob','extract','failed',20000,20000),
+              (gen_random_uuid(),'bob','extract','reserved',20000,20000)`,
+    );
+    const before = fetchMock.mock.calls.length;
+    await expect(model.extract("bob", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    expect(fetchMock.mock.calls.length).toBe(before);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
 test("global reservations serialize competing owners before provider calls", async () => {
   const model = createOwnerModel(pool, {
     ...baseEnv,

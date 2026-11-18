@@ -113,7 +113,15 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         [`quota:${owner}`],
       );
       const used = await client.query(
-        "SELECT coalesce(sum(reserved_tokens),0)::float tokens,coalesce(sum(reserved_cost),0)::float cost FROM model_usage WHERE owner_id=$1 AND created_at>=date_trunc('day',now())",
+        // Completed calls count what they actually used; reserved (in flight) and
+        // failed (outcome unknown) calls keep counting their worst-case reservation.
+        `SELECT
+           coalesce(sum(CASE WHEN status='completed'
+             THEN coalesce(input_tokens,0)+coalesce(output_tokens,0)+coalesce(embedding_tokens,0)
+             ELSE reserved_tokens END),0)::float tokens,
+           coalesce(sum(CASE WHEN status='completed'
+             THEN coalesce(cost_microusd,0) ELSE reserved_cost END),0)::float cost
+         FROM model_usage WHERE owner_id=$1 AND created_at>=date_trunc('day',now())`,
         [owner],
       );
       if (

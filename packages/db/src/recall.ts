@@ -386,10 +386,9 @@ export class RecallRepository {
         vector = combined;
         ownVector = own;
       } catch (error) {
-        // Keep the explicit owner budget contract (HTTP 429). Provider failures
-        // must not turn usable keyword/entity evidence into a storage outage.
-        if (error instanceof Error && error.message === "model_quota_exceeded")
-          throw error;
+        // Neither a provider failure nor an exhausted model budget may turn usable
+        // keyword/entity evidence into an error: answer without semantic matching
+        // and say so (captures still defer processing to the next budget period).
         semanticUnavailable = true;
       }
     }
