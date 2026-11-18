@@ -1,0 +1,81 @@
+{
+  "checkedAt": "2026-11-17T22:56:11.340Z",
+  "expectedSourceSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+  "expectedMode": "remote",
+  "productionTouched": false,
+  "passed": true,
+  "resources": [
+    {
+      "worker": "monolith-staging-api",
+      "releaseSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+      "memoryMode": "remote",
+      "totalCapMicroUsd": "20000000",
+      "githubImportApproved": "false",
+      "pinnedModelsAndPrices": true,
+      "ownerMatchesAPI": true,
+      "modelSecretPresent": true,
+      "version": [
+        {
+          "version_id": "e482e68b-3e8d-42f3-8fe7-50e7378d195a",
+          "percentage": 100
+        }
+      ],
+      "defaultAndPreviewHostsDisabled": true,
+      "schedules": {
+        "schedules": []
+      },
+      "hyperdrive": {
+        "database": "monolith_activation_staging",
+        "cachingDisabled": true,
+        "tlsMode": "verify-full"
+      },
+      "sourceMap": {
+        "firstPartySources": 28,
+        "mismatches": [],
+        "allMatch": true
+      }
+    },
+    {
+      "worker": "monolith-staging-processor",
+      "releaseSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+      "memoryMode": "remote",
+      "totalCapMicroUsd": "20000000",
+      "githubImportApproved": "false",
+      "pinnedModelsAndPrices": true,
+      "ownerMatchesAPI": true,
+      "modelSecretPresent": true,
+      "version": [
+        {
+          "version_id": "ca72b360-4477-4831-8eed-165438d0908b",
+          "percentage": 100
+        }
+      ],
+      "defaultAndPreviewHostsDisabled": true,
+      "schedules": {
+        "schedules": [
+          {
+            "cron": "*/5 * * * *",
+            "created_on": "2026-11-17T04:40:13.605007Z",
+            "modified_on": "2026-11-17T04:40:13.605007Z"
+          }
+        ]
+      },
+      "hyperdrive": {
+        "database": "monolith_activation_staging",
+        "cachingDisabled": true,
+        "tlsMode": "verify-full"
+      },
+      "sourceMap": {
+        "firstPartySources": 13,
+        "mismatches": [],
+        "allMatch": true
+      }
+    }
+  ],
+  "pages": {
+    "project": "monolith-private-staging",
+    "id": "001d5cfa-33aa-4a42-bed9-1dc99455ffb6",
+    "commitHash": "725d726b8858a33923068605f2bd5d2b28eee116",
+    "dirty": false
+  }
+}

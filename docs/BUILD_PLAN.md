@@ -1,5 +1,22 @@
 # Bounded implementation sequence
 
+Final hosted checkpoint: exact 6ce4300ef58e7d72b240e17f8e4a0065d7a762ee deployed
+and source-certified across both enabled staging Workers and clean Pages.
+297 tests/typecheck/build and independent role-repair review passed; exact live
+lead query now cites its source. Browser capture/correction/reprocess/export,
+refresh/new-tab persistence and desktop/mobile layout checked. Disabled processor
+preserved a queued source; a guarded expired-lease simulation was reclaimed by
+the actual cron, completed at attempt 2, then idle cron did no work. This was
+simulated interruption, not a real crash. Four synthetic sources deleted via UI;
+cross-tab/stale bookmark/recall/export/Explore exclusions observed. Final global
+ledger USD 0.344259 / 312 operations / zero unresolved; zero captures/memories/jobs,
+123 retained tombstones and usage intact. Remaining: intermittent source-open
+timeouts, session/device/HTTP cases, media, approved GitHub integration, durable
+recovery/privacy/total operating cost. Final evidence review and publication of
+evidence-only checkpoint pending. Separate final Astra review now accepts the
+bounded synthetic evidence with no new code/budget/attribution blocker and keeps
+private pilot NO-GO. No production change or merge.
+
 Live activation checkpoint: owner confirmed replacement credential/revocation;
 replacement installed through stdin on both isolated Workers. Source 725d726
 enabled with the shared USD 20 cumulative cap. Real browser captures, scheduled
@@ -187,25 +204,25 @@ or provider call. Preserve legacy staging data. File/image/voice capture remains
 unavailable under the existing architecture; test and report this boundary.
 
 - [x] Three bounded Luna builders: API release header, scheduled entry reliability,
-  and guarded live acceptance tooling. Shared checkout uses disjoint ownership.
+      and guarded live acceptance tooling. Shared checkout uses disjoint ownership.
 - [x] New empty `monolith_activation_staging` in the existing staging-only Neon
-  project, migrations 001–010, distinct API/processor LOGIN roles and Hyperdrives.
-  Verify-full TLS, cache-off and forbidden original/tombstone grants checked.
+      project, migrations 001–010, distinct API/processor LOGIN roles and Hyperdrives.
+      Verify-full TLS, cache-off and forbidden original/tombstone grants checked.
 - [x] Live synthetic logical backup and isolated Neon scratch restoration: 15
-  checks including processed fixture derivatives, deletion reconciliation and stale
-  POST 410. Failed tooling attempts retained; no owner data copied or restored.
+      checks including processed fixture derivatives, deletion reconciliation and stale
+      POST 410. Failed tooling attempts retained; no owner data copied or restored.
 - [x] Independent Astra review found cleanup/assertion defects; repairs and scoped
-  re-review passed. Real provider, PITR and private-pilot readiness remain excluded.
+      re-review passed. Real provider, PITR and private-pilot readiness remain excluded.
 - [x] Final integrated verification: 240/240 tests, typecheck/builds; exact source
-  `20d8ae545ced19cc5d3b93a49a923a722c6d469d` committed and deployed disabled.
-  API/processor source maps and Pages clean metadata match; isolation verified.
+      `20d8ae545ced19cc5d3b93a49a923a722c6d469d` committed and deployed disabled.
+      API/processor source maps and Pages clean metadata match; isolation verified.
 - [x] Actual five-minute cron: platform ok, disabled, zero processed/failed and
-  matching release SHA. No provider/DB work claimed.
+      matching release SHA. No provider/DB work claimed.
 - [x] Local desktop/mobile fixture intelligence browser suite: 10/10 pass.
 - [x] November 17 authenticated owner, served release manifest and disabled-mode
-  browser capture/export/deletion journey; phone-width layout observed.
+      browser capture/export/deletion journey; phone-width layout observed.
 - [ ] Full served-asset/header capture, standalone HTTP retries/outages,
-  real-provider/GitHub, physical-device and WebKit acceptance.
+      real-provider/GitHub, physical-device and WebKit acceptance.
 
 The expired owner session was manually renewed on November 17. Remaining
 boundaries: paid provider calls and account controls, a selected GitHub test
@@ -238,17 +255,17 @@ Branch `fix/launch-acceptance-question`, starting HEAD
 `d635c294ac48f613d543521f2a7a58e6cc4a8b3a`. PR #27 remains draft/unmerged.
 
 - [x] Read-only Cloudflare deployment/settings/source and Neon metadata inspection;
-  retain sanitized receipts in `tests/evidence/launch-audit/continuation/`.
+      retain sanitized receipts in `tests/evidence/launch-audit/continuation/`.
 - [x] Independent Astra review of PR #27: no material findings in the bounded
-  test/evidence change; runtime/live acceptance excluded from that review.
+      test/evidence change; runtime/live acceptance excluded from that review.
 - [x] Fresh 221-test/typecheck/build verification and sequential standalone fixture
-  acceptance, including DB restart. Retain failed dynamic-port attempt and rerun.
+      acceptance, including DB restart. Retain failed dynamic-port attempt and rerun.
 - [ ] Complete owner Access sign-in and authenticated deployed acceptance. First
-  owner attempt returned `invalid state`; fresh login flow reopened.
+      owner attempt returned `invalid state`; fresh login flow reopened.
 - [ ] Establish durable recovery and provider account privacy/spending controls;
-  real-provider corpus and imports remain unrun.
+      real-provider corpus and imports remain unrun.
 - [ ] Obtain explicit release authorization before applying migrations, grants,
-  deployment or production-mode changes; no such changes authorized by this task.
+      deployment or production-mode changes; no such changes authorized by this task.
 
 Findings: live API mode is remote (`extract-v4`), latest version
 `76d495cd-1465-4cf6-9186-0ac994b1c234`; no processor Worker or cron. Neon live
@@ -272,14 +289,14 @@ Working branch: `deploy/monolith-private-staging-20261111`.
 - [x] Fresh typecheck, build, format and production audit (zero vulnerabilities).
 - [x] Fresh isolated browser suite: 72/72; Pages CSP: 1/1.
 - [x] Read-only live check: signed owner, exact CSP, deployed bundle hash, API
-  access, processing disabled and protected alternate hostnames; no memories read.
+      access, processing disabled and protected alternate hostnames; no memories read.
 - [x] Independent source/security/artifact audit; qualify retained RED evidence,
-  redact remaining local paths and distinguish checkout-byte/Git-blob hashes.
+      redact remaining local paths and distinguish checkout-byte/Git-blob hashes.
 - [x] Full database/API suite: 160/160 across 20 files, with explicit remote-DB
-  test/hook timeouts of 60 seconds; no application deadlines changed.
+      test/hook timeouts of 60 seconds; no application deadlines changed.
 - [x] Final independent review and fresh sanitized receipts retained. The owner
-  authorized merge; GitHub records the authoritative PR/merge result. No GitHub
-  Actions or new deployment is part of this integration.
+      authorized merge; GitHub records the authoritative PR/merge result. No GitHub
+      Actions or new deployment is part of this integration.
 
 ## Private staging deployment — 2026-11-11
 
@@ -289,23 +306,23 @@ Baseline `21507f781b5676a7642184c28e38c56ad5f0d594`; branch
 `deploy/monolith-private-staging-20261111`.
 
 - [x] Preserve the interrupted deployment receipts; use dedicated synthetic Neon
-  databases without changing the unavailable Docker installation or other apps.
+      databases without changing the unavailable Docker installation or other apps.
 - [x] Prevent duplicate StrictMode session initialization from resetting an open
-  composer. Retain the passing regression and reviewed source hashes; the dedicated
-  unguarded reproduction was local, not a committed RED test receipt.
+      composer. Retain the passing regression and reviewed source hashes; the dedicated
+      unguarded reproduction was local, not a committed RED test receipt.
 - [x] Repair temporary-role membership and pooled-connection identity in the
-  PostgreSQL tests; check actual permission denials and preserve the concurrent
-  processing assertion with bounded condition polling.
+      PostgreSQL tests; check actual permission denials and preserve the concurrent
+      processing assertion with bounded condition polling.
 - [x] Verify typecheck/build/format, zero production audit vulnerabilities,
-  retrieval fixtures, 72 browser cases, one Pages CSP case and 31 focused runtime
-  cases. The earlier full run was 157 passed/3 failed; those three failures were
-  repaired and covered by the focused final run, not relabeled a full-suite pass.
+      retrieval fixtures, 72 browser cases, one Pages CSP case and 31 focused runtime
+      cases. The earlier full run was 157 passed/3 failed; those three failures were
+      repaired and covered by the focused final run, not relabeled a full-suite pass.
 - [x] Independently review security, source preservation and lifecycle; create
-  owner-only Access over the custom/default/wildcard Pages hosts, restricted
-  runtime LOGIN, TLS-verified/cache-disabled Hyperdrive, Pages and API routing.
+      owner-only Access over the custom/default/wildcard Pages hosts, restricted
+      runtime LOGIN, TLS-verified/cache-disabled Hyperdrive, Pages and API routing.
 - [x] Verify live headers, owner access, origin/bypass denial and synthetic
-  capture/reload/retry/correction/export/delete/tombstone behavior. Remove test
-  captures; retain sanitized receipts, source/asset hashes and review.
+      capture/reload/retry/correction/export/delete/tombstone behavior. Remove test
+      captures; retain sanitized receipts, source/asset hashes and review.
 
 Deployed Pages `050931bd`; API `6d02131b-01b5-4bb9-8457-e99bb409f400`.
 Processing remains disabled; no provider key, processor cron or uploads enabled.
@@ -355,7 +372,6 @@ Dependencies provide the requested stack, SQL driver, JWT verification, runtime
 validation, and repeatable tests; existing modules contain documentation only.
 No extra service beyond the canonical database, and no GitHub Actions.
 
-
 Verification completed: 16 database/API tests, 14 desktop/mobile browser checks,
 strict typecheck, formatting, production bundles (Worker dry-run), production
 package audit, and live local database restart/reconnect. Receipts and independent
@@ -371,32 +387,31 @@ Hono, React and test harness cover this milestone. This section records the
 implementation choices rather than introducing a parallel product specification.
 
 - [x] Add migration 003: content-free deletion tombstones and retained audit
-  metadata; append-only user corrections; transactional future-object cleanup
-  intents. Existing derivative foreign keys cascade on capture deletion.
+      metadata; append-only user corrections; transactional future-object cleanup
+      intents. Existing derivative foreign keys cascade on capture deletion.
 - [x] Implement owner-scoped lifecycle repository/API. Serialize creation and
-  deletion by submission key; 410 on attempts to reuse deleted keys. DELETE is
-  200 with a receipt for an owned original or tombstone; 404 for unknown/foreign
-  IDs. Corrections append with optimistic version checks and retry keys; never
-  mutate originals. History is paginated and inspectable.
+      deletion by submission key; 410 on attempts to reuse deleted keys. DELETE is
+      200 with a receipt for an owned original or tombstone; 404 for unknown/foreign
+      IDs. Corrections append with optimistic version checks and retry keys; never
+      mutate originals. History is paginated and inspectable.
 - [x] Implement JSON schema v1 export using one repeatable-read transaction,
-  cursor batches and explicit byte/row/time limits. Fail before sending a file
-  if limits/storage fail; never present a partial export as complete. Include
-  all active originals, correction versions and available derived metadata.
+      cursor batches and explicit byte/row/time limits. Fail before sending a file
+      if limits/storage fail; never present a partial export as complete. Include
+      all active originals, correction versions and available derived metadata.
 - [x] Integrate restrained detail controls, confirmation, correction history,
-  export and local-draft cleanup. Keep text from failed corrections in memory;
-  on deletion invalidate saved views and matching pending draft keys in open tabs.
+      export and local-draft cleanup. Keep text from failed corrections in memory;
+      on deletion invalidate saved views and matching pending draft keys in open tabs.
 - [x] Document active data, browser storage, future objects/derivatives, audit,
-  exported files and operator-owned backup expiration. Do not invent a retention
-  period or imply that backup/R2 cleanup exists.
+      exported files and operator-owned backup expiration. Do not invent a retention
+      period or imply that backup/R2 cleanup exists.
 - [x] Run migrations twice, regression and new tests, desktop/mobile browsers,
-  typecheck/build, formatting and dependency/security checks. Retain receipts and
-  independent review; fix material findings, open PR, never merge or deploy.
+      typecheck/build, formatting and dependency/security checks. Retain receipts and
+      independent review; fix material findings, open PR, never merge or deploy.
 
 Review focus: delete/create and delete/correction races; partial export or mixed
 snapshots; cross-owner metadata leaks; browser copies resurrecting deleted keys;
 truthful active-data versus backup/object deletion status. All receive targeted
 regression tests. Production backup retention remains an explicit operator gate.
-
 
 PR #3 verification: 33 real-DB/API tests, 28 desktop/mobile browser checks,
 migrations/rerun, typecheck, web/Worker dry-run builds, formatting, dependency
@@ -447,26 +462,26 @@ or correction deletion. Capture originals and existing user corrections stay imm
 ### Implementation tasks
 
 - [x] A: migration, configurable disabled/fixture/remote model adapter, source-span
-  validation, atomic enqueue on opted-in captures and corrections, leased bounded
-  PostgreSQL job runner, retry/reprocess, durable usage budgets and safe errors.
-  Expose ProcessingRepository(pool,model): enqueue(owner,captureId,requestKey?),
-  runBatch(owner,limit?), status(owner,captureId). Expose createOwnerModel(pool,env)
-  in packages/db/src/model.ts, returning OwnerModel or null when disabled.
+      validation, atomic enqueue on opted-in captures and corrections, leased bounded
+      PostgreSQL job runner, retry/reprocess, durable usage budgets and safe errors.
+      Expose ProcessingRepository(pool,model): enqueue(owner,captureId,requestKey?),
+      runBatch(owner,limit?), status(owner,captureId). Expose createOwnerModel(pool,env)
+      in packages/db/src/model.ts, returning OwnerModel or null when disabled.
 - [x] B: reconcile(client,owner,captureId) transaction helper in db/src/reconcile.ts;
-  RecallRepository(pool,model): recall(owner,question,limit?), detail(owner,captureId),
-  review(owner,memoryId,input). Return shared contracts. Exact owner/source/revision
-  eligibility, hybrid vector/FTS/entity scoring, suggested relationships/conflicts,
-  inspectable user overrides, chronological evidence and extractive cited answers.
-  Build deterministic evaluation covering all user-specified classes with explicit
-  fixture-only thresholds; no invented live model scores.
+      RecallRepository(pool,model): recall(owner,question,limit?), detail(owner,captureId),
+      review(owner,memoryId,input). Return shared contracts. Exact owner/source/revision
+      eligibility, hybrid vector/FTS/entity scoring, suggested relationships/conflicts,
+      inspectable user overrides, chronological evidence and extractive cited answers.
+      Build deterministic evaluation covering all user-specified classes with explicit
+      fixture-only thresholds; no invented live model scores.
 - [x] Coordinator: authenticated recall/detail/reprocess/review APIs, minimal recall
-  sheet and evidence inspection reusing source dialogs, new data in bounded export,
-  owner-scoped worker CLI and scheduled Cloudflare boundary, env examples, policy,
-  production operations and grants. No UI redesign or unrelated features.
+      sheet and evidence inspection reusing source dialogs, new data in bounded export,
+      owner-scoped worker CLI and scheduled Cloudflare boundary, env examples, policy,
+      production operations and grants. No UI redesign or unrelated features.
 - [x] Integrated deterministic DB/API/evaluation tests, full prior regressions,
-  desktop/mobile recall evidence screenshots, real-API acceptance/delete/isolation/
-  restart proof, clean install/build/format/security/migrations, retained receipts,
-  independent final review and material fixes, then PR #4. Never merge or deploy.
+      desktop/mobile recall evidence screenshots, real-API acceptance/delete/isolation/
+      restart proof, clean install/build/format/security/migrations, retained receipts,
+      independent final review and material fixes, then PR #4. Never merge or deploy.
 
 Recall is evidence-led, not unconstrained generation: model classifications are
 unreviewed interpretations, source quotes are validated, missing rationales must

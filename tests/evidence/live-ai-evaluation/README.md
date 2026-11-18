@@ -1,5 +1,11 @@
 # MONOLITH 2.0 — PRIVATE PILOT READINESS REPORT
 
+Current hosted follow-up: source 6ce4300ef58e7d72b240e17f8e4a0065d7a762ee is
+enabled on disposable staging. The [current readiness report](../hosted-ai-activation/README.md)
+records real browser/cron acceptance and cumulative USD 0.344259 estimated AI
+cost, including this evaluation. Private pilot remains NO-GO. The standalone
+evaluation and earlier deployment statements below retain their historical scope.
+
 November 17, 2026. **NO-GO for the private pilot. GO for continued disposable synthetic staging.**
 
 The final standalone live text-intelligence sample passes. Hosted AI is still disabled;

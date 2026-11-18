@@ -1,0 +1,8 @@
+{
+  "recordedAt": "2026-11-17T23:43:00.247Z",
+  "action": "pause",
+  "worker": "monolith-staging-processor",
+  "scheduleCount": 0,
+  "previousScheduleCount": 1,
+  "verified": true
+}

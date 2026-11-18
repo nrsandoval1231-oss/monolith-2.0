@@ -1,0 +1,310 @@
+{
+  "checkedAt": "2026-11-18T00:08:22.878Z",
+  "sourceSha": "6ce4300ef58e7d72b240e17f8e4a0065d7a762ee",
+  "allOwnerUsage": {
+    "operations": 311,
+    "owner_scopes": 2,
+    "unresolved_operations": 0,
+    "accounted_microusd": "344258",
+    "known_cost_microusd": "344258"
+  },
+  "notes": [
+    {
+      "ref": "decision",
+      "originalSha256": "3760d5904bf049cb307747aad564fced642a74fd812774c87d931ec7cde3de0a",
+      "matchingCaptures": 1,
+      "sources": [
+        {
+          "captureId": "b1e97ae2-e055-4073-8ba0-3334fd602638",
+          "state": "ready",
+          "capturedAt": "2026-11-17T23:01:17.286Z",
+          "createdAt": "2026-11-17T23:01:17.952Z",
+          "jobs": [
+            {
+              "id": "6a1a635a-a386-4500-9a6d-34ae0811edec",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 0,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:01:17.952Z",
+              "finished_at": "2026-11-17T23:05:22.890Z"
+            },
+            {
+              "id": "70565c34-486e-4b27-bb19-be71c10f67d0",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 1,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:14:37.898Z",
+              "finished_at": "2026-11-17T23:15:19.993Z"
+            }
+          ],
+          "current": [
+            {
+              "quote": "The pilot has five volunteers instead of three.",
+              "text": "The pilot has five volunteers instead of three.",
+              "kind": "project",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "correction",
+              "sourceSha256": "1d7d8e65b81426de65edb94bd5dc7c63d1be2d2f7697db409eb00bc0fc6dd56a",
+              "spanStart": 96,
+              "spanEnd": 143,
+              "subject": "",
+              "predicate": "volunteer count",
+              "entities": [
+                "Larch Grove"
+              ]
+            },
+            {
+              "quote": "Larch Grove revised decision: use PostgreSQL because shared server-side search is now required.",
+              "text": "Larch Grove revised decision: use PostgreSQL because shared server-side search is now required.",
+              "kind": "decision",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "correction",
+              "sourceSha256": "1d7d8e65b81426de65edb94bd5dc7c63d1be2d2f7697db409eb00bc0fc6dd56a",
+              "spanStart": 0,
+              "spanEnd": 95,
+              "subject": "Larch Grove",
+              "predicate": "database choice",
+              "entities": [
+                "Larch Grove",
+                "PostgreSQL"
+              ]
+            }
+          ],
+          "historyCount": 3,
+          "relationshipCount": 2
+        }
+      ]
+    },
+    {
+      "ref": "lead",
+      "originalSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+      "matchingCaptures": 1,
+      "sources": [
+        {
+          "captureId": "cc321857-b0f8-4712-8ba8-efbd8a01e594",
+          "state": "ready",
+          "capturedAt": "2026-11-17T23:04:00.836Z",
+          "createdAt": "2026-11-17T23:04:01.581Z",
+          "jobs": [
+            {
+              "id": "58d4732c-e875-4d94-a6c4-91335e487faf",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 0,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:04:01.580Z",
+              "finished_at": "2026-11-17T23:05:31.706Z"
+            },
+            {
+              "id": "67559ba5-8946-414d-b14d-459908c58695",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 0,
+              "generation": 2,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:41:40.953Z",
+              "finished_at": "2026-11-17T23:45:20.413Z"
+            }
+          ],
+          "current": [
+            {
+              "quote": "Larch Grove is fictional.",
+              "text": "Larch Grove is fictional.",
+              "kind": "fact",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+              "spanStart": 0,
+              "spanEnd": 25,
+              "subject": "Larch Grove",
+              "predicate": "is",
+              "entities": [
+                "Larch Grove"
+              ]
+            },
+            {
+              "quote": "Mira Chen leads Larch Grove.",
+              "text": "Mira Chen leads Larch Grove.",
+              "kind": "relationship",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+              "spanStart": 26,
+              "spanEnd": 54,
+              "subject": "Mira Chen",
+              "predicate": "leads",
+              "entities": [
+                "Mira Chen",
+                "Larch Grove"
+              ]
+            },
+            {
+              "quote": "Its volunteer orientation is scheduled for November 25, 2026.",
+              "text": "Its volunteer orientation is scheduled for November 25, 2026.",
+              "kind": "event",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+              "spanStart": 55,
+              "spanEnd": 116,
+              "subject": "",
+              "predicate": "is scheduled for",
+              "entities": [
+                "Larch Grove"
+              ]
+            }
+          ],
+          "historyCount": 3,
+          "relationshipCount": 2
+        }
+      ]
+    },
+    {
+      "ref": "schedule-propagation",
+      "originalSha256": "35260c782460ffbfaefec4d487ce8e13dc5afbe837d624d07091fca0d76333bc",
+      "matchingCaptures": 1,
+      "sources": [
+        {
+          "captureId": "214513dd-5d1d-426c-a787-898cbe33cfbf",
+          "state": "ready",
+          "capturedAt": "2026-11-17T23:45:00.648Z",
+          "createdAt": "2026-11-17T23:45:00.918Z",
+          "jobs": [
+            {
+              "id": "831a7416-09f0-43bd-a755-4ea6ed82a1e0",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 0,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:45:00.917Z",
+              "finished_at": "2026-11-17T23:45:35.037Z"
+            }
+          ],
+          "current": [
+            {
+              "quote": "We chose paper checklists for the field drill because the tablet battery failed.",
+              "text": "We chose paper checklists for the field drill because the tablet battery failed.",
+              "kind": "decision",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "historical",
+              "sourceKind": "capture",
+              "sourceSha256": "35260c782460ffbfaefec4d487ce8e13dc5afbe837d624d07091fca0d76333bc",
+              "spanStart": 79,
+              "spanEnd": 159,
+              "subject": "",
+              "predicate": "chose",
+              "entities": [
+                "Cedar Lantern"
+              ]
+            },
+            {
+              "quote": "Cedar Lantern is a fictional recovery-test project.",
+              "text": "Cedar Lantern is a fictional recovery-test project.",
+              "kind": "project",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "35260c782460ffbfaefec4d487ce8e13dc5afbe837d624d07091fca0d76333bc",
+              "spanStart": 27,
+              "spanEnd": 78,
+              "subject": "Cedar Lantern",
+              "predicate": "is",
+              "entities": [
+                "Cedar Lantern"
+              ]
+            }
+          ],
+          "historyCount": 0,
+          "relationshipCount": 0
+        }
+      ]
+    },
+    {
+      "ref": "recovery",
+      "originalSha256": "fe9e85e70c75eb7329defa3dbaf6380d91c22526c1b95af384401125cf0ea579",
+      "matchingCaptures": 1,
+      "sources": [
+        {
+          "captureId": "c4bd5e67-62e0-4927-aebd-2f9fa4ac40ff",
+          "state": "ready",
+          "capturedAt": "2026-11-17T23:57:14.866Z",
+          "createdAt": "2026-11-17T23:57:16.307Z",
+          "jobs": [
+            {
+              "id": "d965eef0-82c0-4737-bbce-2afd2a38b7d2",
+              "status": "completed",
+              "attempts": 2,
+              "source_revision": 0,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:57:16.307Z",
+              "finished_at": "2026-11-18T00:05:34.936Z"
+            }
+          ],
+          "current": [
+            {
+              "quote": "We chose printed maps because the network was unavailable.",
+              "text": "We chose printed maps because the network was unavailable.",
+              "kind": "decision",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "historical",
+              "sourceKind": "capture",
+              "sourceSha256": "fe9e85e70c75eb7329defa3dbaf6380d91c22526c1b95af384401125cf0ea579",
+              "spanStart": 82,
+              "spanEnd": 140,
+              "subject": "",
+              "predicate": "chose",
+              "entities": [
+                "Birch Harbor"
+              ]
+            },
+            {
+              "quote": "Birch Harbor is a fictional interruption-test project.",
+              "text": "Birch Harbor is a fictional interruption-test project.",
+              "kind": "project",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "fe9e85e70c75eb7329defa3dbaf6380d91c22526c1b95af384401125cf0ea579",
+              "spanStart": 27,
+              "spanEnd": 81,
+              "subject": "Birch Harbor",
+              "predicate": "is",
+              "entities": [
+                "Birch Harbor"
+              ]
+            }
+          ],
+          "historyCount": 0,
+          "relationshipCount": 0
+        }
+      ]
+    }
+  ]
+}

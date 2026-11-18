@@ -1,22 +1,27 @@
 {
-  "createdAt": "2026-11-17T21:24:05.181Z",
-  "deployedCodeSha": "725d726b8858a33923068605f2bd5d2b28eee116",
-  "deployedMode": "disabled",
+  "createdAt": "2026-11-18T01:07:06.255Z",
+  "deployedCodeSha": "6ce4300ef58e7d72b240e17f8e4a0065d7a762ee",
+  "deployedMode": "remote",
   "authorizedTotalMicroUsd": 20000000,
-  "accountedMicroUsdAtLatestInspection": 316587,
-  "providerActivationVerified": false,
+  "accountedMicroUsdAtLatestInspection": 344259,
+  "providerActivationVerified": true,
   "method": "SHA-256 over retained raw file bytes, excluding this manifest",
   "secretMarkerScan": "no matches",
   "files": [
     {
       "path": "README.md",
-      "bytes": 3573,
-      "sha256": "4e052a628b95ed5cdd2e45ce69bc55ad3a52d1094df3524e8e91d14b7d480e19"
+      "bytes": 6932,
+      "sha256": "8722a9a410536b699c3b45b10eeb751b2fc3bb912fbeb1449458753d23498a01"
     },
     {
       "path": "access-preflight.json",
       "bytes": 108,
-      "sha256": "82c24d8e65f4eaa9c0c34acd5d44090401d563e2d7d2dcea185252b513327f87"
+      "sha256": "5c5c2a24296548ec0408cefcf6e7601c97a469a8d4d2aa29b2ffe8e467bf21e1"
+    },
+    {
+      "path": "api-timings.jsonl",
+      "bytes": 3165,
+      "sha256": "24c289877e4fd5406abac4b7463b0b2d5bba90eaa8b3f06aa65d8ce20a5b67ea"
     },
     {
       "path": "artifacts.json",
@@ -24,9 +29,74 @@
       "sha256": "a8e9543f0fca9cddf5e762111cb23b82029933354bd222caddca8f3146bf6566"
     },
     {
+      "path": "before-enable-state.json",
+      "bytes": 2367,
+      "sha256": "64f5206283d10b9a609aeaede66714a6500addc1ddf6e061c722ebf5659ab583"
+    },
+    {
+      "path": "browser-deleted-bookmark.txt",
+      "bytes": 1149,
+      "sha256": "d45fcbe95d8031ca93b619db22bf306e19c213b8295d6126a877bbed5f8641e4"
+    },
+    {
+      "path": "browser-deleted-recall.txt",
+      "bytes": 1265,
+      "sha256": "47ef6dbe1eeebe7f79f3d3b5dadd67c7b129dce8f90ac6618f00bdf73c4ddbe5"
+    },
+    {
+      "path": "browser-enabled.json",
+      "bytes": 5466,
+      "sha256": "12d2da06e7e53ac1f7243662b92c2f1dea0aa5ded4902757a9c1ca603424ddb8"
+    },
+    {
+      "path": "browser-explore-after-deletion.txt",
+      "bytes": 1513,
+      "sha256": "1489ed6c9f90efd4205bc01648b9a3156a3d7b05db9f61c5b00a7aa24658cbef"
+    },
+    {
+      "path": "browser-file-gate.txt",
+      "bytes": 1235,
+      "sha256": "3f4ebfc58312efcde55f4ef938a61e4fb2d3fc2b022cc0fa19de8eed5a730268"
+    },
+    {
+      "path": "browser-github-gate.txt",
+      "bytes": 1546,
+      "sha256": "13d404ad84bb8528afa959bfeeac1da57de95cced7aba0804d788b6391e26b9d"
+    },
+    {
+      "path": "browser-image-gate.txt",
+      "bytes": 1242,
+      "sha256": "1a48333f41ac371b69552c6454794116a805cf77ac6b233b257403da1257a5c3"
+    },
+    {
+      "path": "browser-mobile-recall.txt",
+      "bytes": 1605,
+      "sha256": "de7d70940525d0b8db9e5939e3bbb0700b6821b1b1a84ce4c08f3daf4b217483"
+    },
+    {
       "path": "browser-pre-enable.json",
       "bytes": 1020,
       "sha256": "e5a377c821e68842c8c16dc99d986897dbfc60177d6f67fd45907f7f01df4974"
+    },
+    {
+      "path": "browser-recall-corrected.txt",
+      "bytes": 2155,
+      "sha256": "4ba80fa96cb718c951f8499bc9c50275dbca96f2115eaca52c3ffe183c95bc2f"
+    },
+    {
+      "path": "browser-recall-lead-repaired.txt",
+      "bytes": 2230,
+      "sha256": "7fc349474bb1184385edb43bb2db507822cd41026fbc32bbe6aeafab35fc0b0f"
+    },
+    {
+      "path": "browser-source-lead-repaired.txt",
+      "bytes": 3829,
+      "sha256": "d299d71958d03652a7b8600ea29e6f4ce40b99a9cf446b9ef96697a19462ee9c"
+    },
+    {
+      "path": "browser-voice-gate.txt",
+      "bytes": 1234,
+      "sha256": "81e6db86dc3e549f50f914897a1e28d5eddb763ab41e39d79bb78a2616ecec50"
     },
     {
       "path": "build.txt",
@@ -34,14 +104,34 @@
       "sha256": "706b4200c57dc728c27acd8e29b4e0641399820fb48898d56ae60303c18d79f0"
     },
     {
+      "path": "correction-state.json",
+      "bytes": 6236,
+      "sha256": "cd51abbca81fb5797293fce915d8f979e226e2c69fad7e3ffd745a9332345ef8"
+    },
+    {
       "path": "credential-gate.json",
-      "bytes": 402,
-      "sha256": "6c3a84cf1b51dfaaa98c96a39b677e9208bdd24c0552f7529e3c9dd356d4cb8e"
+      "bytes": 452,
+      "sha256": "264ad22209202347022d27adf74c3cbf438ff9581c33da1fccf04d62954d4906"
+    },
+    {
+      "path": "cron-tail-observations.jsonl",
+      "bytes": 5343,
+      "sha256": "3679b241726b8d159978bb2fe8c27605dcab0b8639f9b00fe8f9c39443d2f206"
     },
     {
       "path": "deployment-disabled.json",
       "bytes": 2251,
       "sha256": "087a9b768e8a9d992c68cba85fdc7283b6d3e91d559d1bdad89282384c3b098f"
+    },
+    {
+      "path": "deployment-enabled.json",
+      "bytes": 2244,
+      "sha256": "0e64b4104d20920ba829c6d862ea52a7329dd3bf5e9afb8d80e4527b6555cd2d"
+    },
+    {
+      "path": "deployment-initial-enabled.json",
+      "bytes": 2244,
+      "sha256": "604d353edf6792cde3f93b0266045fdfc965879dd521780eb87114260291df23"
     },
     {
       "path": "deployment-review.md",
@@ -59,6 +149,41 @@
       "sha256": "4dedefa361558a59d1f8421181e512de2cdf361775083df7bc7cbb3747b119b6"
     },
     {
+      "path": "disabled-queued-state.json",
+      "bytes": 10079,
+      "sha256": "092168b03e65ad6a2177219863dc491322ae32996a4d1444afc87bc3d9a439c4"
+    },
+    {
+      "path": "enabled-cron-events.jsonl",
+      "bytes": 5509,
+      "sha256": "9abfa8f7f1336db1b63c25c28b80c188ad41b2baf82e9deaa9546dc70cf9045f"
+    },
+    {
+      "path": "expired-lease-injection.json",
+      "bytes": 314,
+      "sha256": "530680a9c39025f87d443d6baa42cc5a2f933f49fc8be5f8916fc3b6b7f22c99"
+    },
+    {
+      "path": "final-preflight.json",
+      "bytes": 2367,
+      "sha256": "444f95cf2eac3066095fdbe9dd0b48a7a1f25dea3e46a4ccfa402b7fe1fffb15"
+    },
+    {
+      "path": "final-review.md",
+      "bytes": 9195,
+      "sha256": "e895ec1e378f98db2436a4ab384472288b0a8f26e6cf152ccc105e334d8d26d6"
+    },
+    {
+      "path": "final-state.json",
+      "bytes": 1022,
+      "sha256": "34880cd915e76f0cbc86f054547dd81d84deeb28d871fcd3af1108c7630e76a2"
+    },
+    {
+      "path": "initial-processing-state.json",
+      "bytes": 6344,
+      "sha256": "8ee624e4ee083f0e6bca8e7aa0132cda9c70775871828d45f68b0aa582886c61"
+    },
+    {
       "path": "pre-enable-review.md",
       "bytes": 5633,
       "sha256": "bc1e894b7c35e6f8b2dc9550d79fae3a7b5a609f021ffd520559cbc560420be4"
@@ -67,6 +192,56 @@
       "path": "preflight.json",
       "bytes": 2108,
       "sha256": "b0ef52c744467e57ee9ebea1274bedbb0d7929601c95663b2a8deaa74179b8aa"
+    },
+    {
+      "path": "recovery-completed-state.json",
+      "bytes": 11500,
+      "sha256": "93834f965e00a41c5280b14b2d698ae8c0a1de33afb2bda7eea0dd1abd4b21d9"
+    },
+    {
+      "path": "repaired-artifacts.json",
+      "bytes": 7871,
+      "sha256": "d336f4fd3e251ef31fc81f9a95c4644bb89e1db7a2a9b38b6d78a9c17f2f93af"
+    },
+    {
+      "path": "role-repair-build.txt",
+      "bytes": 5883,
+      "sha256": "312d853579c0c8a2b176b48bd7ba6a92986c7967937348ba713042e1fdf732f2"
+    },
+    {
+      "path": "role-repair-review.md",
+      "bytes": 2194,
+      "sha256": "05befdd478bfcb0a670c6c1d5dfb649cfd4a88e312a927c37a194058de72e193"
+    },
+    {
+      "path": "role-repair-tests.txt",
+      "bytes": 916,
+      "sha256": "2b384acba95b2a95a988da44b2cf2adad1d0285a5bb2e664601cb3200e70b0fa"
+    },
+    {
+      "path": "role-repair-typecheck.txt",
+      "bytes": 48,
+      "sha256": "846a871e0d92edfd7fd37d68f6bc9bc74c80caa58f3d877cff8639aad4aaf679"
+    },
+    {
+      "path": "schedule-pause.json",
+      "bytes": 182,
+      "sha256": "e9f11daea2a11e2e1be4f04f13062a4149067a7698e64984dc232c973498bf5c"
+    },
+    {
+      "path": "schedule-propagation-state.json",
+      "bytes": 9112,
+      "sha256": "72cc5808ae6f694ab76e83802676ab2e85b7b5394658cd63ef8e8bceac28f932"
+    },
+    {
+      "path": "schedule-restore.json",
+      "bytes": 154,
+      "sha256": "f21f01282f3d5dbe5a526077d0f3f97aa7bb506c398498ae0a9ef166a792746c"
+    },
+    {
+      "path": "secret-installation.json",
+      "bytes": 544,
+      "sha256": "dbdf005c8fb6acdc84ec0450b484d2c7afd2ea74cdff73ab804e8002bc873e12"
     },
     {
       "path": "tests.txt",

@@ -1,0 +1,58 @@
+- banner:
+  - link:
+    - /url: /
+  - navigation:
+    - button: Home
+    - button: Remember
+    - button: Explore
+  - button:
+    - generic: Saved thoughts
+- main:
+  - region:
+    - paragraph: Good afternoon.
+    - heading [level=1]: WHAT’S ON YOUR MIND?
+    - generic: Capture a thought
+    - textbox:
+      - /placeholder: Capture a thought, decision, or experience…
+    - button [disabled]:
+    - button:
+      - generic: Speak
+    - button:
+      - generic: Write
+    - button:
+      - generic: Capture
+    - button:
+      - generic: Add File
+    - textbox:
+      - /placeholder: Ask something from your world…
+      - text: What database does Larch Grove use now, and why?
+    - button:
+    - region:
+      - heading [level=2]: Recent Memories
+      - button:
+        - text: View all
+      - button:
+        - generic: Larch Grove is fictional.
+        - generic: Mira Chen leads Larch Grove. Its volunteer orientation is scheduled for November 25, 2026.
+        - time: Nov 17, 2026, 5:04 PM
+      - button:
+        - generic: Larch Grove is a fictional field-notes project.
+        - generic: We chose SQLite for Larch Grove because volunteers need offline capture. The pilot has three volunteers.
+        - time: Nov 17, 2026, 5:01 PM
+- contentinfo:
+  - generic: YOUR WORLD. CONNECTED.
+  - generic: Private by design
+- dialog "Remembered, with evidence":
+  - heading "Remembered, with evidence" [level=2]
+  - button "Close" [active]:
+  - region "Memory recall":
+    - paragraph: SOURCE-GROUNDED RECALL
+    - generic: "Owner source: “Larch Grove revised decision: use PostgreSQL because shared server-side search is now required.” [1]"
+    - heading "What remains uncertain" [level=3]
+    - list:
+      - listitem: Extracted interpretations have not been confirmed by you.
+    - list:
+      - paragraph: "[1] decision · current"
+      - blockquote: "Larch Grove revised decision: use PostgreSQL because shared server-side search is now required."
+      - paragraph: Extracted interpretation · unreviewed · Owner statement · User interpretation source · 11/17/2026
+      - button "Inspect source 1": Inspect interpretation source →

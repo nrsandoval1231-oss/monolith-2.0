@@ -1,0 +1,177 @@
+{
+  "checkedAt": "2026-11-17T23:06:13.681Z",
+  "sourceSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+  "allOwnerUsage": {
+    "operations": 299,
+    "owner_scopes": 2,
+    "unresolved_operations": 0,
+    "accounted_microusd": "326491",
+    "known_cost_microusd": "326491"
+  },
+  "notes": [
+    {
+      "ref": "decision",
+      "originalSha256": "3760d5904bf049cb307747aad564fced642a74fd812774c87d931ec7cde3de0a",
+      "matchingCaptures": 1,
+      "sources": [
+        {
+          "captureId": "b1e97ae2-e055-4073-8ba0-3334fd602638",
+          "state": "ready",
+          "capturedAt": "2026-11-17T23:01:17.286Z",
+          "createdAt": "2026-11-17T23:01:17.952Z",
+          "jobs": [
+            {
+              "id": "6a1a635a-a386-4500-9a6d-34ae0811edec",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 0,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:01:17.952Z",
+              "finished_at": "2026-11-17T23:05:22.890Z"
+            }
+          ],
+          "current": [
+            {
+              "quote": "The pilot has three volunteers.",
+              "text": "The pilot has three volunteers.",
+              "kind": "project",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "3760d5904bf049cb307747aad564fced642a74fd812774c87d931ec7cde3de0a",
+              "spanStart": 121,
+              "spanEnd": 152,
+              "subject": "",
+              "predicate": "has",
+              "entities": [
+                "Larch Grove"
+              ]
+            },
+            {
+              "quote": "We chose SQLite for Larch Grove because volunteers need offline capture.",
+              "text": "We chose SQLite for Larch Grove because volunteers need offline capture.",
+              "kind": "decision",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "3760d5904bf049cb307747aad564fced642a74fd812774c87d931ec7cde3de0a",
+              "spanStart": 48,
+              "spanEnd": 120,
+              "subject": "Larch Grove",
+              "predicate": "uses",
+              "entities": [
+                "Larch Grove",
+                "SQLite"
+              ]
+            },
+            {
+              "quote": "Larch Grove is a fictional field-notes project.",
+              "text": "Larch Grove is a fictional field-notes project.",
+              "kind": "project",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "3760d5904bf049cb307747aad564fced642a74fd812774c87d931ec7cde3de0a",
+              "spanStart": 0,
+              "spanEnd": 47,
+              "subject": "Larch Grove",
+              "predicate": "is",
+              "entities": [
+                "Larch Grove"
+              ]
+            }
+          ],
+          "historyCount": 0,
+          "relationshipCount": 4
+        }
+      ]
+    },
+    {
+      "ref": "lead",
+      "originalSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+      "matchingCaptures": 1,
+      "sources": [
+        {
+          "captureId": "cc321857-b0f8-4712-8ba8-efbd8a01e594",
+          "state": "ready",
+          "capturedAt": "2026-11-17T23:04:00.836Z",
+          "createdAt": "2026-11-17T23:04:01.581Z",
+          "jobs": [
+            {
+              "id": "58d4732c-e875-4d94-a6c4-91335e487faf",
+              "status": "completed",
+              "attempts": 1,
+              "source_revision": 0,
+              "generation": 1,
+              "processor_version": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+              "error_code": null,
+              "available_at": "2026-11-17T23:04:01.580Z",
+              "finished_at": "2026-11-17T23:05:31.706Z"
+            }
+          ],
+          "current": [
+            {
+              "quote": "Mira Chen leads Larch Grove.",
+              "text": "Mira Chen leads Larch Grove.",
+              "kind": "relationship",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+              "spanStart": 26,
+              "spanEnd": 54,
+              "subject": "Mira Chen",
+              "predicate": "leads",
+              "entities": [
+                "Mira Chen",
+                "Larch Grove"
+              ]
+            },
+            {
+              "quote": "Its volunteer orientation is scheduled for November 25, 2026.",
+              "text": "Its volunteer orientation is scheduled for November 25, 2026.",
+              "kind": "event",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+              "spanStart": 55,
+              "spanEnd": 116,
+              "subject": "",
+              "predicate": "is scheduled for",
+              "entities": [
+                "Larch Grove"
+              ]
+            },
+            {
+              "quote": "Larch Grove is fictional.",
+              "text": "Larch Grove is fictional.",
+              "kind": "fact",
+              "attribution": "owner",
+              "reviewState": "unreviewed",
+              "temporalState": "current",
+              "sourceKind": "capture",
+              "sourceSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+              "spanStart": 0,
+              "spanEnd": 25,
+              "subject": "Larch Grove",
+              "predicate": "is",
+              "entities": [
+                "Larch Grove"
+              ]
+            }
+          ],
+          "historyCount": 0,
+          "relationshipCount": 4
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,14 @@
 
 Assessment updated: November 17, 2026 (America/Chicago).
 
+**Current result: hosted AI is enabled on exact source
+6ce4300ef58e7d72b240e17f8e4a0065d7a762ee.** The
+[current readiness report](../hosted-ai-activation/README.md) supersedes all
+deployment, cost and pending-credential statements below. It records real browser
+and scheduled processing, a repaired recall defect, simulated expired-lease
+recovery, 297 passing tests and USD 0.344259 total estimated AI cost. Private
+pilot remains NO-GO; earlier sections below are retained historical assessments.
+
 Latest authorized deployment: the guarded candidate
 725d726b8858a33923068605f2bd5d2b28eee116 is now deployed **disabled** to
 disposable staging. [Current hosted activation receipts](../hosted-ai-activation/README.md)
