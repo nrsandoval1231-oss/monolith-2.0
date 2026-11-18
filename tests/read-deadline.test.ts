@@ -25,8 +25,7 @@ function stalledPool(real: Pool): Pool {
         get(target, prop) {
           if (prop === "query")
             return (text: unknown, ...rest: unknown[]) =>
-              typeof text === "string" &&
-              /^(BEGIN|SET|COMMIT|ROLLBACK)/.test(text)
+              typeof text === "string" && !/SELECT/i.test(text)
                 ? (target.query as any)(text, ...rest)
                 : new Promise(() => {});
           const value = (target as any)[prop];
@@ -107,4 +106,49 @@ test("the API maps a source read timeout to a fast 503 without exposing details"
     expect(body.error.code).toBe("source_timeout");
     expect(Date.now() - started).toBeLessThan(2000);
   }
+});
+
+test("single-statement source reads cost one database round trip and inline parameters safely", async () => {
+  const real = pool;
+  let trips = 0;
+  const counted = {
+    async connect() {
+      const client = await real.connect();
+      return new Proxy(client, {
+        get(target, prop) {
+          if (prop === "query")
+            return (...args: unknown[]) => {
+              trips++;
+              return (target.query as any)(...args);
+            };
+          const value = (target as any)[prop];
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    },
+  } as unknown as Pool;
+  await pool.query("TRUNCATE users CASCADE");
+  const captures = new CaptureRepository(counted);
+  const { capture } = await new CaptureRepository(pool).create("o'brien", {
+    originalText: "Owner with a quote in the id.",
+    capturedAt: "2026-11-07T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  trips = 0;
+  expect((await captures.get("o'brien", capture.id))?.id).toBe(capture.id);
+  expect(trips).toBe(1);
+  // A hostile owner string is data, not SQL, and finds nothing.
+  trips = 0;
+  expect(
+    await captures.get("x'; DROP TABLE captures; --", capture.id),
+  ).toBeNull();
+  expect(
+    (await pool.query("SELECT count(*)::int n FROM captures")).rows[0].n,
+  ).toBe(1);
+  const history = await new LifecycleRepository(counted).history(
+    "o'brien",
+    capture.id,
+    5,
+  );
+  expect(history?.corrections).toEqual([]);
 });
