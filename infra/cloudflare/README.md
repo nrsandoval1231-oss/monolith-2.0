@@ -25,7 +25,8 @@ Before any production use, an operator must:
    UPDATE on originals/corrections/audits or DELETE on tombstones/audits. These read grants also cover graph/source/export requests while processing is
    disabled. Grant processing write permissions only for the explicitly enabled
    rollout described below.
-   Configure backups and a tested recovery/deletion-reconciliation path.
+   Configure backups: Neon's history window plus nightly dumps from the VPS (`infra/vps/`, D015),
+   with a tested restore and deletion reconciliation (`infra/vps/restore.ts`).
 2. Create a Hyperdrive configuration with **query caching disabled** and bind it
    as `HYPERDRIVE` in `apps/api/wrangler.jsonc` using its real configuration ID.
    Query caching must be off for read-after-write durability and private reads.
@@ -99,9 +100,10 @@ roles have no schema permissions and browsers never receive database credentials
 Choose provider-side spend/no-training/retention controls as well as application
 reservations. App budgets use configured prices and are not a guarantee about a
 provider's invoice. Do not confuse fixture retrieval metrics with live quality.
-Backup retention for private staging is the Neon Free plan's 6-hour history window
-with no snapshots (owner decision, 2026-11-16; see DATA_LIFECYCLE.md). A tested restore,
-restoration/deletion reconciliation and the
+Backups have two layers (owner decisions 2026-11-16 and 2026-11-22; see DATA_LIFECYCLE.md):
+Neon's history window (6 hours on the Free plan) and nightly encrypted `pg_dump` files from the
+VPS, kept 30 days (`infra/vps/README.md`). A deleted memory remains in the dumps for up to 30
+days. A tested live restore, restoration/deletion reconciliation and the
 8 MiB/100,000-record export boundary remain production gates. See
 MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
 
@@ -111,7 +113,7 @@ MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
 
 Ordered steps with a gate after each. Private synthetic staging execution is
 recorded under `tests/evidence/deploy/`; this does not approve real personal data.
-Production retention and the restore/deletion-reconciliation drill remain open.
+The live dump and the restore/deletion-reconciliation drill against real infrastructure remain open.
 Each gate needs its own evidence under `tests/evidence/deploy/`
 (text output, no real memories, no screenshots of private content). Never deploy,
 merge or run a destructive command without explicit owner approval (AGENTS.md).
@@ -136,8 +138,9 @@ application and hostname, loaded only with synthetic data.
 3. Create the **runtime role** with exactly the grants listed above (usage on the
    public schema only; no CREATE; column-level UPDATE only where listed). Keep the
    admin credential off the Workers.
-4. Set the backup retention period explicitly (DATA_LIFECYCLE.md: currently
-   UNSET) and write the chosen value in that document.
+4. Backup retention: Neon history (6 hours on Free) plus 30 days of nightly dumps
+   (DATA_LIFECYCLE.md, D015). Create the read-only backup role with
+   `infra/vps/backup-role.sql` (never in the Neon console, which adds `neon_superuser`).
    Gate: the restricted-role test passes against this database
    (`TEST_DATABASE_URL` must end in `_test`; use a scratch database, never the
    live one), and a manual attempt by the runtime role to UPDATE a capture's
@@ -230,26 +233,23 @@ runtime throws on `redirect: "error"`, which silently disabled semantic recall.
 
 ## 8. Backups and restore drill (do before real memories, then quarterly)
 
-1. Before restoring, copy the live `capture_tombstones` rows (`owner_id`,
-   `capture_id`, `idempotency_key`, `deleted_at`, `object_cleanup`) and any
-   pending `object_deletion_tasks` to a safe file. They hold no memory text. The
-   repo has no automated deletion journal, so the live database is the only
-   record of what was deleted since the snapshot.
-2. Take a snapshot; restore it to a **scratch** database (never over live).
-3. In the scratch copy, for each saved tombstone: insert the tombstone row
-   (with its original `idempotency_key`) **and** delete the capture of that
-   `capture_id` if the snapshot still has it (cascade removes corrections,
-   memories, embeddings, relationships, reviews and jobs). Restore the pending
-   object-deletion tasks too. Deleting rows alone is not enough: the API and the
-   `captures_no_resurrection` trigger use the tombstones to refuse an old
-   submission key, so without them an offline retry could recreate a deleted memory.
-4. Verify before exposing the restored database: none of those captures, memories
-   or embeddings exist; every saved tombstone is present; and re-submitting a
-   deleted submission key is rejected (`GET /api/submissions/:key` reports
-   `deleted: true`, and a capture insert with that key fails).
-   Gate: written result in `tests/evidence/deploy/restore-drill.txt`.
-   Rehearse the procedure first with `npm run test:restore-drill` (throwaway database;
-   see `tests/evidence/staging-gates/README.md`). It is not a substitute for the live drill.
+Two layers: Neon's history window and the VPS nightly dumps, 30 days (`infra/vps/README.md`, "Backups" and
+"Restore"). The drill proves that a dump restores and that deletions made since it are re-applied:
+
+1. Take a dump (`backup.sh --once` on the VPS, or wait for the nightly one) and copy it, with the age
+   private key, to a trusted computer. Never keep the key on the VPS.
+2. Create a **new, empty** database (a new Neon project is cleanest). Never restore over live.
+3. Run `infra/vps/restore.ts restore ... --live-from-env` (or `--tombstone-file` from `export-tombstones`).
+   It loads the dump in one transaction, then re-applies every recorded deletion by id **and** by
+   `(owner_id, idempotency_key)` through the application delete path, restores pending object-deletion tasks,
+   and verifies. A stale offline retry creates a new capture id under the deleted key, and the
+   `captures_no_resurrection` trigger uses tombstones to refuse an old key, so deleting rows alone is not
+   enough; the tool handles both.
+4. Gate: it prints `SAFE TO USE` (exit 0), none of the deleted captures, memories or embeddings exist, every
+   tombstone is present, and re-submitting a deleted key is rejected (`GET /api/submissions/:key` reports
+   `deleted: true`). Save the output (counts only) in `tests/evidence/deploy/restore-drill.txt`.
+   Rehearse first with `npm run test:restore-drill` (throwaway database; `tests/evidence/backup-restore/`).
+   It is not a substitute for the live drill.
 
 ## 9. Operations
 
@@ -258,7 +258,7 @@ runtime throws on `redirect: "error"`, which silently disabled semantic recall.
 - Releases: one change at a time; run migrations with workers stopped; deploy
   matching API and worker versions together (see MEMORY_INTELLIGENCE.md).
 - Rollback: redeploy the previous Worker version with
-  `npx wrangler rollback`; migrations are forward-only, so take a snapshot before
+  `npx wrangler rollback`; migrations are forward-only, so take a dump (`backup.sh --once`) before
   each migration and do not roll back schema without the restore drill steps.
 - Rotate `MODEL_API_KEY` and database credentials on exposure or yearly.
 - Single owner: a second user needs a new decision (D012) before access.

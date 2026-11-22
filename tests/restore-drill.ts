@@ -1,21 +1,27 @@
 /**
- * Local restore drill (runbook section 8 rehearsal). It proves, against a throwaway PostgreSQL, what a
- * restored snapshot does and does not remember about deletions, and that the documented manual
- * reconciliation closes the gap. It is not the live drill: no Neon, Cloudflare or provider is touched.
+ * Local restore drill. Runs the SHIPPED backup and restore tools (infra/vps/backup.sh, backup-role.sql,
+ * restore.ts, reconcile.ts) against a throwaway PostgreSQL and proves what a restored dump does and does not
+ * remember about deletions, and that reconciliation closes the three KNOWN GAPs. It is not the live drill: no Neon,
+ * Cloudflare or provider is touched.
  *
- * Usage:  TEST_DATABASE_URL=postgresql://u:p@127.0.0.1:55441/monolith_test \
- *         RESTORE_DRILL_CONTAINER=<docker container running the same Postgres> npm run test:restore-drill
+ * Usage:  TEST_DATABASE_URL=postgresql://u:p@127.0.0.1:5432/monolith_test npm run test:restore-drill
  *
- * Dump/restore tooling (state which in the receipt): with RESTORE_DRILL_CONTAINER set, `pg_dump -Fc` and
- * `pg_restore` run via `docker exec -i` inside that container (local-socket trust, no password on a
- * command line); otherwise pg_dump/pg_restore must be on PATH. The source database and the scratch database
- * names must both end in `_test`; the script refuses anything else. The scratch database is dropped and
- * recreated on every run (and dropped again at the end) and is never the source.
- *
- * Container mode runs pg_dump/pg_restore inside the container's server, while the scratch database is
- * reached through TEST_DATABASE_URL, so both must refer to the same server.
+ * Needs on PATH, with pg_dump/pg_restore/psql the SAME MAJOR VERSION as the server (backup.sh enforces it):
+ * bash, psql, pg_dump, pg_restore, age, age-keygen. The database user must be a superuser (creates roles).
+ * The source database and every scratch database name must end in `_test`; scratch databases are dropped and
+ * recreated on every run and dropped again at the end. Nothing is ever restored into the source.
  */
 import { spawnSync } from "node:child_process";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Pool } from "pg";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "../packages/db/src/captures";
@@ -25,59 +31,62 @@ import { fixtureModel } from "../packages/memory/src/fixtures";
 import { parseConfig } from "../packages/config/src/env";
 import { createApp } from "../apps/api/src/app";
 import { testDatabaseUrl } from "./db";
+import { parseTombstoneList, verifyReconciled } from "../infra/vps/reconcile";
 
 const source = new URL(testDatabaseUrl);
 const sourceName = decodeURIComponent(source.pathname.slice(1));
-const scratchName =
-  process.env.RESTORE_DRILL_SCRATCH_DB ?? "monolith_restore_drill_test";
+const scratchBase =
+  process.env.RESTORE_DRILL_SCRATCH_DB ?? "monolith_restore_drill";
+const scratchNames = ["a", "b", "c"].map((x) => `${scratchBase}_${x}_test`);
+const roleName = "monolith_backup_drill_test";
+const rolePassword = crypto.randomUUID();
 if (
   !/^[a-z0-9_]+_test$/.test(sourceName) ||
-  !/^[a-z0-9_]+_test$/.test(scratchName) ||
-  scratchName === sourceName
+  scratchNames.some((n) => !/^[a-z0-9_]+_test$/.test(n) || n === sourceName)
 )
   throw new Error(
     "Refusing: source and scratch database names must match [a-z0-9_]+_test and differ.",
   );
-const container = process.env.RESTORE_DRILL_CONTAINER;
-if (container !== undefined && !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(container))
-  throw new Error("Refusing: invalid RESTORE_DRILL_CONTAINER name.");
-const user = decodeURIComponent(source.username);
-const scratch = new URL(testDatabaseUrl);
-scratch.pathname = "/" + scratchName;
-const admin = new URL(testDatabaseUrl);
-admin.pathname = "/postgres";
+const urlFor = (db: string, user?: { name: string; password: string }) => {
+  const u = new URL(testDatabaseUrl);
+  u.pathname = "/" + db;
+  if (user) {
+    u.username = user.name;
+    u.password = user.password;
+  }
+  return u.toString();
+};
+const sourcePassword = decodeURIComponent(source.password);
+const sourceUser = decodeURIComponent(source.username);
+const host = source.hostname;
+const port = source.port || "5432";
+const backupUser = { name: roleName, password: rolePassword };
+const admin = urlFor("postgres");
+const tmp = mkdtempSync(join(tmpdir(), "monolith-restore-drill-"));
+const dumps = join(tmp, "dumps");
 
-function tool(name: string, args: string[], input?: Buffer) {
-  const [cmd, argv, env] = container
-    ? [
-        "docker",
-        ["exec", "-i", container, name, "-U", user, ...args],
-        undefined,
-      ]
-    : [
-        name,
-        [
-          "-h",
-          source.hostname,
-          "-p",
-          source.port || "5432",
-          "-U",
-          user,
-          ...args,
-        ],
-        { ...process.env, PGPASSWORD: decodeURIComponent(source.password) },
-      ];
-  const r = spawnSync(cmd as string, argv as string[], {
-    input,
-    env: env as NodeJS.ProcessEnv | undefined,
-    maxBuffer: 512 * 1024 * 1024,
+/** Run a command; returns status/stdout/stderr text. Secrets travel only in the child's environment. */
+function run(cmd: string, args: string[], env: Record<string, string> = {}) {
+  const r = spawnSync(cmd, args, {
+    env: { PATH: process.env.PATH, HOME: tmp, ...env },
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
   });
-  if (r.error || r.status !== 0)
-    throw new Error(
-      `${name} failed (${r.error?.message ?? "exit " + r.status}): ${String(r.stderr).slice(0, 400)}`,
-    );
-  return r.stdout;
+  if (r.error) throw r.error;
+  return { status: r.status, out: r.stdout, err: r.stderr };
 }
+const adminPg = {
+  PGHOST: host,
+  PGPORT: port,
+  PGUSER: sourceUser,
+  PGPASSWORD: sourcePassword,
+};
+const restoreTool = (args: string[], env: Record<string, string>) =>
+  run(
+    process.execPath,
+    ["--import", "tsx", "infra/vps/restore.ts", ...args],
+    env,
+  );
 
 const results: Array<{ check: string; pass: boolean }> = [];
 const check = (name: string, pass: boolean) => {
@@ -133,12 +142,14 @@ const derived = async (pool: Pool, id: string) => {
 };
 
 const live = new Pool({ connectionString: testDatabaseUrl });
-const adminPool = new Pool({ connectionString: admin.toString() });
+const adminPool = new Pool({ connectionString: admin });
 let restored: Pool | undefined;
 try {
-  process.stdout.write(
-    `tooling: ${container ? `docker exec into container "${container}" (pg_dump -Fc | pg_restore)` : "pg_dump/pg_restore from PATH"}\n`,
+  const tools = ["psql", "pg_dump", "pg_restore", "age", "age-keygen"].map(
+    (t) =>
+      `${t}: ${run(t, ["--version"]).out.trim() || run(t, ["-version"]).out.trim() || "found"}`,
   );
+  process.stdout.write(`tooling (PATH): ${tools.join("; ")}\n`);
   await migrate(live);
   await live.query("TRUNCATE users CASCADE");
   const liveApi = apiFor(live);
@@ -166,11 +177,102 @@ try {
     (await hasDerivedContent(live, deletedAfter.id)) &&
       (await hasDerivedContent(live, kept.id)),
   );
+
+  // Dedicated read-only backup role, created by the shipped SQL.
+  const roleRun = run(
+    "psql",
+    [
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-d",
+      sourceName,
+      "-v",
+      `backup_role=${roleName}`,
+      "-f",
+      "infra/vps/backup-role.sql",
+    ],
+    adminPg,
+  );
+  await adminPool.query(`ALTER ROLE ${roleName} PASSWORD '${rolePassword}'`);
+  check(
+    "backup-role.sql creates a role and verifies its effective privileges",
+    roleRun.status === 0 &&
+      roleRun.err.includes("backup role verification passed"),
+  );
+  const asBackup = new Pool({
+    connectionString: urlFor(sourceName, backupUser),
+  });
+  const canRead = await asBackup
+    .query("SELECT count(*)::int n FROM captures")
+    .then(
+      () => true,
+      () => false,
+    );
+  const cannotWrite = await asBackup.query("DELETE FROM captures").then(
+    () => false,
+    () => true,
+  );
+  const cannotWriteExplicit = await (async () => {
+    const c = await asBackup.connect();
+    try {
+      await c.query("BEGIN READ WRITE");
+      await c.query("DELETE FROM capture_tombstones");
+      return false;
+    } catch {
+      return true;
+    } finally {
+      await c.query("ROLLBACK").catch(() => undefined);
+      c.release();
+    }
+  })();
+  await asBackup.end();
+  check(
+    "the backup role can read, and cannot write even in an explicit READ WRITE transaction",
+    canRead && cannotWrite && cannotWriteExplicit,
+  );
+
   await liveLife.delete("alice", deletedBefore.id);
 
-  // Snapshot: custom-format dump, held in memory only.
-  const snapshot = tool("pg_dump", ["-Fc", "--no-owner", "-d", sourceName]);
-  check("snapshot taken after one deletion", snapshot.length > 0);
+  // Snapshot: the real backup job, encrypted to a public key whose private half stays outside "the VPS".
+  const keyFile = join(tmp, "age-key.txt");
+  run("age-keygen", ["-o", keyFile]);
+  const recipient = run("age-keygen", ["-y", keyFile]).out.trim();
+  const wrongKey = join(tmp, "wrong-key.txt");
+  run("age-keygen", ["-o", wrongKey]);
+  const backupEnv = {
+    BACKUP_DIR: dumps,
+    BACKUP_PGHOST: host,
+    BACKUP_PGPORT: port,
+    BACKUP_PGUSER: roleName,
+    BACKUP_PGPASSWORD: rolePassword,
+    BACKUP_PGDATABASE: sourceName,
+    BACKUP_PGSSLMODE: "disable",
+    BACKUP_AGE_RECIPIENT: recipient,
+  };
+  spawnSync("mkdir", ["-m", "700", dumps]);
+  const backup = run("bash", ["infra/vps/backup.sh", "--once"], backupEnv);
+  const dumpFile = readdirSync(dumps).find((f) => f.endsWith(".dump.age"));
+  const dumpPath = dumpFile ? join(dumps, dumpFile) : "";
+  check(
+    "nightly backup job produced a dated, encrypted dump with a checksum",
+    backup.status === 0 &&
+      /^monolith-\d{8}T\d{6}Z\.dump\.age$/.test(dumpFile ?? "") &&
+      readdirSync(dumps).includes(dumpFile + ".sha256") &&
+      backup.out.includes('"event":"backup_ok"'),
+  );
+  check(
+    "dump files are mode 600 in a mode 700 directory, and the log has no password or capture text",
+    (statSync(dumpPath).mode & 0o777) === 0o600 &&
+      (statSync(dumps).mode & 0o777) === 0o700 &&
+      !(backup.out + backup.err).includes(rolePassword) &&
+      !(backup.out + backup.err).includes(texts[0]),
+  );
+  const raw = readFileSync(dumpPath);
+  check(
+    "the dump on disk is age ciphertext: no capture text appears in it",
+    raw.subarray(0, 21).toString() === "age-encryption.org/v1" &&
+      !raw.includes(texts[1]),
+  );
 
   // After the snapshot: delete one more capture, and create then delete another that the snapshot never saw.
   await liveLife.delete("alice", deletedAfter.id);
@@ -185,32 +287,107 @@ try {
     ).json()
   ).capture.id as string;
   await liveLife.delete("alice", lateCapture);
-
-  // Operator-kept list: tombstone rows copied from the LIVE database before restoring. Content-free.
-  const operatorList = (
-    await live.query(
-      "SELECT owner_id,capture_id,idempotency_key,object_cleanup,deleted_at FROM capture_tombstones WHERE deleted_at > (SELECT max(deleted_at) FROM capture_tombstones WHERE capture_id=$1) ORDER BY deleted_at",
-      [deletedBefore.id],
-    )
-  ).rows;
-  check(
-    "operator list holds exactly the two post-snapshot deletions",
-    operatorList.length === 2,
+  // A pending object-deletion task (future R2 uploads); synthetic captures have none of their own.
+  await live.query(
+    "INSERT INTO object_deletion_tasks(id,owner_id,capture_id,object_key) VALUES(gen_random_uuid(),'alice',$1,'synthetic/object-key')",
+    [lateCapture],
   );
-  const pendingTasks = (
-    await live.query(
-      "SELECT owner_id,capture_id,object_key FROM object_deletion_tasks WHERE status='pending'",
-    )
-  ).rows;
 
-  // Restore into a scratch database (never over the source).
-  await adminPool.query(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`);
-  await adminPool.query(`CREATE DATABASE ${scratchName}`);
-  tool("pg_restore", ["--no-owner", "-d", scratchName], snapshot);
-  restored = new Pool({ connectionString: scratch.toString() });
+  // The deletion record, exported from the live database through the READ-ONLY backup role.
+  const listFile = join(tmp, "tombstones.json");
+  const liveEnv = { RESTORE_LIVE_URL: urlFor(sourceName, backupUser) };
+  const exported = restoreTool(
+    ["export-tombstones", "--out", listFile],
+    liveEnv,
+  );
+  const exportedList = JSON.parse(readFileSync(listFile, "utf8"));
+  check(
+    "the deletion record, exported through the read-only role, holds all three tombstones and the pending object task",
+    exported.status === 0 &&
+      exportedList.tombstones.length === 3 &&
+      exportedList.pendingObjectTasks.length === 1 &&
+      !JSON.stringify(exportedList).includes("productivity dashboard") &&
+      (statSync(listFile).mode & 0o777) === 0o600,
+  );
+
+  const makeScratch = async (name: string) => {
+    await adminPool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await adminPool.query(`CREATE DATABASE ${name}`);
+  };
+  const targetEnv = (name: string) => ({
+    ...adminPg,
+    RESTORE_TARGET_URL: urlFor(name),
+  });
+  const [scratchA, scratchB, scratchC] = scratchNames;
+
+  // Safety refusals, before anything is restored.
+  await makeScratch(scratchC);
+  const sameAsLive = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      listFile,
+    ],
+    { RESTORE_TARGET_URL: testDatabaseUrl, DATABASE_URL: testDatabaseUrl },
+  );
+  const noChoice = restoreTool(
+    ["restore", "--dump", dumpPath, "--identity", keyFile],
+    targetEnv(scratchC),
+  );
+  const wrongKeyRun = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      wrongKey,
+      "--tombstone-file",
+      listFile,
+    ],
+    targetEnv(scratchC),
+  );
+  const cPool = new Pool({ connectionString: urlFor(scratchC) });
+  const cTables = (
+    await cPool.query(
+      "SELECT count(*)::int n FROM pg_tables WHERE schemaname='public'",
+    )
+  ).rows[0].n;
+  await cPool.end();
+  check(
+    "restore refuses the live database as a target, a missing deletion-record choice, and a wrong key (leaving the target empty)",
+    sameAsLive.status === 2 &&
+      sameAsLive.err.includes("target is the live database") &&
+      noChoice.status === 2 &&
+      wrongKeyRun.status === 2 &&
+      cTables === 0,
+  );
+
+  // Restore A WITHOUT reconciliation, to observe the gaps a plain restore leaves.
+  await makeScratch(scratchA);
+  const bare = restoreTool(
+    ["restore", "--dump", dumpPath, "--identity", keyFile, "--no-tombstones"],
+    targetEnv(scratchA),
+  );
+  check(
+    "a restore without a deletion record exits 3 and says NOT SAFE TO USE",
+    bare.status === 3 && bare.out.includes("NOT SAFE TO USE"),
+  );
+  const again = restoreTool(
+    ["restore", "--dump", dumpPath, "--identity", keyFile, "--no-tombstones"],
+    targetEnv(scratchA),
+  );
+  check(
+    "restore refuses a target that is not empty",
+    again.status === 2 && again.err.includes("not empty"),
+  );
+  restored = new Pool({ connectionString: urlFor(scratchA) });
   const restoredApi = apiFor(restored);
 
-  // 1. Tombstones that were in the snapshot still block resubmission (410).
+  // 1. Tombstones that were in the dump still block resubmission (410).
   check(
     "restored tombstone for a pre-snapshot deletion is present",
     await submissionDeleted(restoredApi, deletedBefore.key),
@@ -225,7 +402,7 @@ try {
     replay.status === 410,
   );
 
-  // 2. Known gap: a deletion made after the snapshot is not remembered by the restored copy.
+  // 2. Known gap: a deletion made after the dump is not remembered by the restored copy.
   check(
     "KNOWN GAP: capture deleted after the snapshot reappears with its derived data",
     (await exists(restored, deletedAfter.id)) &&
@@ -237,8 +414,8 @@ try {
     !(await submissionDeleted(restoredApi, lateKey)),
   );
 
-  // A stale offline retry written to the restored copy BEFORE reconciliation gets a NEW capture id with the
-  // same idempotency key, so an id-only delete would miss it. Reconciliation must run before any write.
+  // A stale offline retry written BEFORE reconciliation gets a NEW capture id under the same key, so an
+  // id-only delete would miss it. The restore tool reconciles before anything can write.
   const staleWrite = await post(restoredApi, {
     originalText: "Stale offline retry",
     capturedAt: "2026-11-09T12:00:00.000Z",
@@ -250,46 +427,27 @@ try {
     staleWrite.status === 201 && !!staleId && staleId !== lateCapture,
   );
 
-  // 3. Manual reconciliation from the operator-kept list, through the application delete path:
-  // delete every capture matching capture_id OR (owner_id, idempotency_key), then restore the tombstone.
-  const restoredLife = new LifecycleRepository(restored);
-  for (const row of operatorList) {
-    await restored.query(
-      "INSERT INTO users(id) VALUES($1) ON CONFLICT DO NOTHING",
-      [row.owner_id],
-    );
-    const ids = (
-      await restored.query(
-        "SELECT id FROM captures WHERE owner_id=$1 AND (id=$2 OR idempotency_key=$3)",
-        [row.owner_id, row.capture_id, row.idempotency_key],
-      )
-    ).rows;
-    for (const { id } of ids) await restoredLife.delete(row.owner_id, id);
-    // Tombstone carries the original capture id and deleted_at, not the reconcile time.
-    await restored.query(
-      "UPDATE capture_tombstones SET capture_id=$2 WHERE owner_id=$1 AND idempotency_key=$3 AND capture_id<>$2 AND NOT EXISTS(SELECT 1 FROM capture_tombstones WHERE owner_id=$1 AND capture_id=$2)",
-      [row.owner_id, row.capture_id, row.idempotency_key],
-    );
-    await restored.query(
-      "INSERT INTO capture_tombstones(owner_id,capture_id,idempotency_key,object_cleanup,deleted_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-      [
-        row.owner_id,
-        row.capture_id,
-        row.idempotency_key,
-        row.object_cleanup,
-        row.deleted_at,
-      ],
-    );
-    await restored.query(
-      "UPDATE capture_tombstones SET deleted_at=$3 WHERE owner_id=$1 AND capture_id=$2",
-      [row.owner_id, row.capture_id, row.deleted_at],
-    );
-  }
-  for (const task of pendingTasks)
-    await restored.query(
-      "INSERT INTO object_deletion_tasks(id,owner_id,capture_id,object_key) VALUES(gen_random_uuid(),$1,$2,$3) ON CONFLICT DO NOTHING",
-      [task.owner_id, task.capture_id, task.object_key],
-    );
+  // Positive control: the verifier must flag this unreconciled copy, or "SAFE TO USE" would mean nothing.
+  const problems = await verifyReconciled(
+    restored,
+    parseTombstoneList(exportedList),
+  );
+  check(
+    "verification flags the unreconciled copy (positive control for SAFE TO USE)",
+    problems.length === 3,
+  );
+
+  // 3. Reconciliation with the shipped tool, from the exported record.
+  const reconciled = restoreTool(
+    ["reconcile", "--tombstone-file", listFile],
+    targetEnv(scratchA),
+  );
+  check(
+    "reconcile exits 0, reports SAFE TO USE, and prints no capture text",
+    reconciled.status === 0 &&
+      reconciled.out.includes("SAFE TO USE") &&
+      !(reconciled.out + reconciled.err).includes(texts[1]),
+  );
   check(
     "after reconciliation both post-snapshot deletions are gone from the restored copy",
     !(await exists(restored, deletedAfter.id)) &&
@@ -301,27 +459,32 @@ try {
       await restored.query(
         "SELECT 1 FROM captures c JOIN unnest($1::text[],$2::uuid[]) k(o,key) ON c.owner_id=k.o AND c.idempotency_key=k.key",
         [
-          operatorList.map((r) => r.owner_id),
-          operatorList.map((r) => r.idempotency_key),
+          exportedList.tombstones.map((r: { owner_id: string }) => r.owner_id),
+          exportedList.tombstones.map(
+            (r: { idempotency_key: string }) => r.idempotency_key,
+          ),
         ],
       )
     ).rowCount === 0 && !(await exists(restored, staleId!)),
+  );
+  const original = exportedList.tombstones.find(
+    (t: { capture_id: string }) => t.capture_id === deletedBefore.id,
   );
   check(
     "after reconciliation tombstones keep their original deleted_at",
     (
       await restored.query(
         "SELECT deleted_at FROM capture_tombstones WHERE capture_id=$1",
-        [operatorList[0].capture_id],
+        [deletedBefore.id],
       )
-    ).rows[0].deleted_at.getTime() === operatorList[0].deleted_at.getTime(),
+    ).rows[0].deleted_at.getTime() === Date.parse(original.deleted_at),
   );
   check(
     "after reconciliation no memories, embeddings or jobs remain for the re-deleted capture",
     (await derived(restored, deletedAfter.id)) === 0,
   );
   check(
-    "after reconciliation every tombstone from the operator list is present and blocks its key",
+    "after reconciliation every tombstone from the deletion record is present and blocks its key",
     (await submissionDeleted(restoredApi, deletedAfter.key)) &&
       (await submissionDeleted(restoredApi, lateKey)),
   );
@@ -340,17 +503,56 @@ try {
     stale.status === 410 && staleAfter.status === 410,
   );
   check(
+    "the pending object-deletion task was restored to the reconciled copy (object-task branch)",
+    (
+      await restored.query(
+        "SELECT 1 FROM object_deletion_tasks WHERE object_key='synthetic/object-key' AND status='pending'",
+      )
+    ).rowCount === 1,
+  );
+  check(
     "retained capture is untouched by reconciliation",
     (await exists(restored, kept.id)) &&
       (await hasDerivedContent(restored, kept.id)),
   );
+  check(
+    "reconcile is idempotent: a second run changes nothing and still verifies",
+    restoreTool(
+      ["reconcile", "--tombstone-file", listFile],
+      targetEnv(scratchA),
+    ).out.includes("SAFE TO USE") && (await exists(restored, kept.id)),
+  );
+
+  // One-shot path: restore and reconcile together, reading the deletion record straight from the live database.
+  await makeScratch(scratchB);
+  const oneShot = restoreTool(
+    ["restore", "--dump", dumpPath, "--identity", keyFile, "--live-from-env"],
+    { ...targetEnv(scratchB), ...liveEnv },
+  );
+  const b = new Pool({ connectionString: urlFor(scratchB) });
+  const bApi = apiFor(b);
+  check(
+    "one-shot restore with --live-from-env exits 0 SAFE TO USE; deleted captures are absent, the kept one is intact, deleted keys return 410",
+    oneShot.status === 0 &&
+      oneShot.out.includes("SAFE TO USE") &&
+      !(await exists(b, deletedAfter.id)) &&
+      (await hasDerivedContent(b, kept.id)) &&
+      (await submissionDeleted(bApi, lateKey)),
+  );
+  await b.end();
 } finally {
   await restored?.end();
+  for (const n of scratchNames)
+    await adminPool
+      .query(`DROP DATABASE IF EXISTS ${n} WITH (FORCE)`)
+      .catch(() => undefined);
+  run("psql", ["-d", sourceName, "-c", `DROP OWNED BY ${roleName}`], adminPg);
   await adminPool
-    .query(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`)
+    .query(`DROP ROLE IF EXISTS ${roleName}`)
     .catch(() => undefined);
   await adminPool.end();
   await live.end();
+  rmSync(tmp, { recursive: true, force: true });
 }
 const failed = results.filter((r) => !r.pass);
 process.stdout.write(

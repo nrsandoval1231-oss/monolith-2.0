@@ -1,5 +1,7 @@
-# Memory processor on the VPS (D015). One service, no published ports, no inbound traffic: it only
-# connects OUT to Neon (TLS) and to the model provider.
+# VPS services (D015). No published ports and no inbound traffic anywhere: both only connect OUT
+# (to Neon over TLS and, for the processor, to the model provider).
+#   processor  memory processor (always part of `docker compose up`)
+#   backup     nightly database dumps (profile "backup": `docker compose --profile backup up -d backup`)
 #   cd infra/vps && cp processor.env.example processor.env   (then edit; it is git-ignored)
 #   docker compose up -d --build
 name: monolith-processor
@@ -8,6 +10,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/vps/Dockerfile
+      target: processor
     image: monolith-processor:local
     # Restarts after a crash or reboot, but stays stopped once you run `docker compose stop`.
     restart: unless-stopped
@@ -17,7 +20,6 @@ services:
     # other, each up to ~35 s extraction + ~35 s embedding, so worst case ~140 s; allow 180 s. If
     # Docker still has to kill it, the job's 90 s lease expires and it is retried (at most 3 attempts).
     stop_grace_period: 180s
-    init: true
     read_only: true
     tmpfs:
       - /tmp
@@ -32,3 +34,43 @@ services:
         max-size: "10m"
         max-file: "5"
     # Deliberately no `ports:`. Nothing listens inside the container either.
+
+  # Nightly pg_dump of the live database, 30 days of dated, compressed, encrypted dumps (infra/vps/README.md).
+  backup:
+    profiles: ["backup"]
+    build:
+      context: ../..
+      dockerfile: infra/vps/Dockerfile
+      target: tools
+      args:
+        # Must equal the Neon project's Postgres major version; backup.sh checks it against the server.
+        PG_MAJOR: "${PG_MAJOR:-17}"
+    image: monolith-tools:local
+    restart: unless-stopped
+    env_file: backup.env
+    environment:
+      BACKUP_DIR: /backups
+    volumes:
+      - ${BACKUP_HOST_DIR:-/var/backups/monolith}:/backups
+    init: true
+    stop_grace_period: 60s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    # "unhealthy" in `docker compose ps` means no dump in the last 36 hours.
+    healthcheck:
+      test: ["CMD", "/app/infra/vps/backup.sh", "--check"]
+      interval: 1h
+      timeout: 10s
+      retries: 1
+      start_period: 30h
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

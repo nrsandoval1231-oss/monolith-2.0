@@ -11,7 +11,7 @@ private
 **/.wrangler
 tests
 docs
-infra
+infra/cloudflare
 apps/web
 apps/api/dist
 playwright-report

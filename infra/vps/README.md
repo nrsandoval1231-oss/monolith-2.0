@@ -1,7 +1,7 @@
-# Memory processor on the VPS — operator runbook
+# Memory processor and backups on the VPS — operator runbook
 
 Decision: D015 (`docs/DECISIONS.md`). The VPS runs **the memory processor and nothing else**
-(nightly backups are added separately). The website, API, Access and the live database stay on
+and **nightly database backups**. The website, API, Access and the live database stay on
 Cloudflare and Neon. The **VPS CLI (`apps/worker/src/cli.ts`) is the chosen runner**. The Cloudflare
 scheduled-worker entry (`apps/worker/src/index.ts`) is still in the code but has no schedule and
 must stay that way, or two runners would compete for the same jobs.
@@ -23,7 +23,10 @@ connects in to it: the compose file publishes no ports.
    (see `infra/cloudflare/README.md`, "Memory processing rollout"). It asks for the admin
    connection string (hidden), applies migrations, runs `infra/cloudflare/processing-grants.sql`,
    and checks that the role can do what it needs and nothing more. Give the role a password in the Neon
-   console. The VPS gets only this role's connection string — **never an admin or owner credential**.
+   console. **Check it is not a member of `neon_superuser`:** Neon gives roles created in its console or API
+   that membership, which carries admin privileges and defeats "restricted". If it is (run
+   `SELECT pg_has_role('PROCESSOR_ROLE','neon_superuser','member');` as admin), create the role with SQL
+   (`CREATE ROLE ... LOGIN PASSWORD ...`) and re-run the grants script instead. The VPS gets only this role's connection string — **never an admin or owner credential**.
 4. Your allowlisted Access subject (`ACCESS_SUBJECT` on the API Worker) for `PROCESSOR_OWNER_ID`.
 
 ## Important: Neon Free and the idle poll
@@ -175,9 +178,121 @@ Do the quickest one that applies. None of them deletes data; waiting captures si
 4. **Stop the website's model calls only:** remove `MEMORY_MODE` from the API Worker (a deployment; needs
    your approval).
 
+Pausing the processor does **not** stop backups (they keep running, which is what you want). To stop them
+too: `docker compose --profile backup stop backup`.
+
 To resume: undo the step, then `docker compose up -d`. Check logs for the `memory_worker_started` line.
 A paused queue is safe: jobs keep their place and retry limits, and quota-deferred jobs wait for the next
 database day.
+
+## Backups (nightly dumps, kept 30 days)
+
+Two layers protect the data, and they are different:
+
+| Layer                                                      | Covers                                                     | Restore                                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Neon history** (6 hours on Free; up to 7 days on Launch) | The last few hours: a mistake or damage you notice quickly | Neon console "instant restore"; includes the most recent changes and deletions    |
+| **Nightly dump on this VPS** (30 days)                     | Anything older, or Neon itself being unavailable           | `restore.ts` into a **new empty database**, then deletions are re-applied (below) |
+
+**A deleted memory stays in the dumps for up to 30 days.** Deleting a capture removes it from the live
+database at once, but every dump taken before the deletion still contains its text until that dump
+expires (30 days after it was taken). Neon's history window adds the same for a few hours. Deletion
+does not reach backups; that is why a restore must re-apply deletions before anyone can use it.
+`docs/DATA_LIFECYCLE.md` states the policy.
+
+Each dump is dated (`monolith-20261122T020000Z.dump.age`), compressed, taken as one consistent snapshot, stored
+mode 600 in a mode 700 directory, and **encrypted to a public key**: the VPS holds only the public half, so someone
+who gets into the VPS cannot read the dumps. **Keep the private key (`age-key.txt`) on your own computer and in a
+password manager or a printed copy at home; without it the dumps cannot be opened.** Dumps are also stored on
+the same VPS; for protection against losing the VPS itself, copy them somewhere else now and then (for example
+`scp` to your own computer). They stay encrypted in transit and at rest.
+
+### One-time setup
+
+1. **Find the Postgres major version** of your Neon project (Neon console → project → settings; for example 17).
+   The backup image must carry the same `pg_dump` version, and `backup.sh` refuses to run if they differ.
+   In `infra/vps/.env` (git-ignored) write `PG_MAJOR=17` (your version). I could not check yours.
+2. **Create the read-only backup role** from your own computer (admin connection string, hidden prompts as in
+   `enable-processing.ts`; never on the VPS):
+   ```
+   psql "$ADMIN_DATABASE_URL" -v backup_role=monolith_backup -f infra/vps/backup-role.sql
+   psql "$ADMIN_DATABASE_URL" -c '\password monolith_backup'
+   ```
+   The script verifies the role cannot write, cannot create objects and is not a superuser or `neon_superuser`
+   member, and rolls everything back if any check fails. Do not create this role in the Neon console.
+3. **Create the encryption key** on your own computer (`age` is a free tool: https://age-encryption.org):
+   `age-keygen -o age-key.txt`. It prints `Public key: age1...`. Put only that public line in `backup.env`.
+4. **On the VPS**, create the dump folder and the settings file:
+   ```
+   sudo install -d -m 700 -o 1000 -g 1000 /var/backups/monolith
+   cd ~/monolith-2.0/infra/vps
+   cp backup.env.example backup.env && chmod 600 backup.env
+   nano backup.env      # BACKUP_PGHOST (direct host), BACKUP_PGPASSWORD, BACKUP_PGDATABASE, BACKUP_AGE_RECIPIENT
+   ```
+   (The container user has id 1000, so only it, or root via `sudo`, can read the dumps.)
+5. **Build and try one dump now:**
+   ```
+   docker compose --profile backup build backup
+   docker compose --profile backup run --rm backup /app/infra/vps/backup.sh --once
+   sudo ls -l /var/backups/monolith
+   ```
+   Expect `{"event":"backup_ok",...}` and one `.dump.age` file with a `.sha256` beside it. A
+   `pg_dump_version_mismatch` message means `PG_MAJOR` is not your Neon version.
+6. **Start the nightly service:** `docker compose --profile backup up -d backup`. It takes a dump once a day after
+   02:00 UTC (and, after a restart, catches up the same day), then deletes dumps older than 30 days. It never
+   deletes anything after a failed dump and never leaves fewer than 3 dumps.
+
+### Checking backups
+
+- `docker compose --profile backup ps`: `backup` should say `healthy`. **`unhealthy` means no dump in the last
+  36 hours.** Nothing emails you; look at this weekly for the first month. A first check at the end of day one
+  will say `starting` for up to 30 hours: that is normal.
+- `docker compose --profile backup logs --tail 20 backup`: `backup_ok`, `backup_pruned` (counts only), or `backup_failed`
+  with a short reason (`cannot_connect`, `pg_dump_version_mismatch`, ...). Logs never contain passwords or content.
+- A dump is only proven restorable by restoring it. Do the drill below once before real memories, then quarterly.
+- Cost: one short database wake-up a day, plus the dump's download (counts toward Neon's 5 GB/month transfer on
+  Free; a pilot-sized database is a few megabytes).
+
+## Restore (new empty database, then re-apply deletions)
+
+Do this **on your own computer** (or another machine you trust): the private key must not be on the VPS. You need
+Docker, a copy of the dump (`scp` it from `/var/backups/monolith`), the `age-key.txt`, and **a new empty database**: a new
+Neon project (free, and cleanest) or a new database in a project, or a local Postgres. **Never restore into the live
+database**; the tool refuses if the target is the same host and database as the live one, or is not empty.
+
+1. Make the **deletion record**, the list of what has been deleted since the dump. Restore reads it from the live
+   database if that is still reachable (`--live-from-env`); otherwise use a file made earlier with
+   `export-tombstones` (it holds ids, dates and keys only, no memory text). **If the live database is gone and you
+   have no recent record, captures deleted since the dump will reappear.** In that case prefer Neon's own history
+   if it still covers the moment before the damage, and say so plainly when you tell anyone what was recovered.
+2. Build the tools image once (use your `PG_MAJOR`):
+   `docker build -f infra/vps/Dockerfile --target tools --build-arg PG_MAJOR=17 -t monolith-tools .`
+3. Restore and re-apply deletions in one step:
+   ```
+   export RESTORE_TARGET_URL='postgresql://ADMIN:PASSWORD@NEW-HOST/NEW_EMPTY_DB?sslmode=verify-full'
+   export RESTORE_LIVE_URL='postgresql://monolith_backup:PASSWORD@LIVE-DIRECT-HOST/DATABASE?sslmode=verify-full'
+   docker run --rm -it -v "$PWD/restore:/restore" -e RESTORE_TARGET_URL -e RESTORE_LIVE_URL monolith-tools \
+     node --import tsx infra/vps/restore.ts restore \
+     --dump /restore/monolith-20261122T020000Z.dump.age --identity /restore/age-key.txt --live-from-env
+   ```
+   (Put the dump and key in a folder named `restore` beside where you run this.) It restores into one transaction,
+   re-applies every recorded deletion through the application's own delete path (including stale retries
+   written under new ids), restores pending object-deletion tasks, verifies, and prints counts only. The read-only backup
+   role is enough to read the deletion record.
+4. **Only if it ends with `SAFE TO USE` (exit 0)** may the restored database be used. Exit 2 means the restore or
+   verification failed; exit 3 means it was restored with `--no-tombstones` and is **not safe**. A restored
+   database has no roles or grants for the application: apply `infra/cloudflare/processing-grants.sql`
+   (and the base grants) before pointing anything at it, and do not point the live app at it without your approval.
+5. With the live database unreachable, use a file instead of `--live-from-env`:
+   `--tombstone-file /restore/tombstones.json`. Make one any time with
+   `restore.ts export-tombstones --out FILE` (needs `RESTORE_LIVE_URL`).
+
+What a restore does **not** bring back: anything written after the dump other than deletions (new captures,
+corrections, reviews). A dump is a point in time; Neon's history window is the better tool for "undo the last
+few hours".
+
+`npm run test:restore-drill` rehearses all of this on a throwaway local database with synthetic data; its latest
+receipt is in `tests/evidence/backup-restore/`. It is a rehearsal, not proof about Neon or Hostinger.
 
 ## Security notes
 
@@ -187,10 +302,18 @@ database day.
   schema objects (verified by `processing-grants.sql`, which aborts on any surprise).
 - Logs hold counts, versions and error codes only. `docker compose logs` is safe to share with a helper,
   but `processor.env` and `docker compose config` output (which prints the environment) are not.
-- Rotate `MODEL_API_KEY` and the processor password if either is ever exposed, and yearly.
+- Rotate `MODEL_API_KEY`, the processor password and the backup password if any is ever exposed, and yearly. If
+  the VPS is ever compromised, the encrypted dumps stay unreadable (the private key is not there), but rotate the
+  database passwords and the OpenAI key anyway, and treat any dump taken with encryption disabled as exposed.
 
 ## Not verified yet
 
 The Docker image has not been built here (no Docker daemon in the build sandbox); the install and CLI start were
 rehearsed with the same `npm ci` commands outside Docker. Nothing has run on Hostinger, against Neon, or against
 OpenAI. Those are first-run checks for you.
+
+Backups and restore: the scripts, role SQL and restore tool were run locally against PostgreSQL 16 (see
+`tests/evidence/backup-restore/`). The `tools` image has not been built, the PGDG install lines have not run, and
+nothing has run against Neon (direct-host TLS, your Postgres major version, the role on Neon, pg_dump transfer
+and compute use), on Hostinger, or with real data. The first live dump and a first restore into a new empty
+database are yours to run and record.

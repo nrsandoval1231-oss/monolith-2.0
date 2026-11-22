@@ -1,0 +1,9 @@
+# docker compose config validation (parse only; no daemon, nothing built or started)
+# env files copied from the committed examples for the run, then deleted
+$ docker compose --profile backup config -q   -> exit 0
+$ docker compose config --services   (no profile)
+processor
+$ docker compose --profile backup config --services
+backup
+processor
+published ports in rendered config: 0

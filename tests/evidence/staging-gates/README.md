@@ -14,3 +14,5 @@ The restore drill's object-task reconcile branch is unexercised: synthetic captu
 Receipts are text only (D013) and contain no credentials, captures or real data. The
 container password is a throwaway local value and is not recorded. Procedure and open
 operator items: `tests/evidence/deploy/README.md` and `docs/DATA_LIFECYCLE.md`.
+
+Note (2026-11-22): `restore-drill.txt` above was produced by the earlier drill, which ran `pg_dump -Fc | pg_restore` through a Docker container and reconciled with inline code. `tests/restore-drill.ts` now runs the shipped backup and restore tools (`infra/vps/`) against a local PostgreSQL on PATH; its receipt is in `tests/evidence/backup-restore/`.

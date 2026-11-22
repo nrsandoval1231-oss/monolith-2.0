@@ -17,6 +17,7 @@ private/
 uploads/
 # VPS processor secrets: only the .example is committed.
 infra/vps/processor.env
+infra/vps/backup.env
 
 test-results/
 playwright-report/
