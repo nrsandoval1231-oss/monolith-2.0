@@ -1,6 +1,6 @@
 # Memory processor and backups on the VPS — operator runbook
 
-Decision: D015 (`docs/DECISIONS.md`). The VPS runs **the memory processor and nothing else**
+Decision: D016 (`docs/DECISIONS.md`). The VPS runs **the memory processor and nothing else**
 and **nightly database backups**. The website, API, Access and the live database stay on
 Cloudflare and Neon. The **VPS CLI (`apps/worker/src/cli.ts`) is the chosen runner**. The Cloudflare
 scheduled-worker entry (`apps/worker/src/index.ts`) is still in the code but has no schedule and

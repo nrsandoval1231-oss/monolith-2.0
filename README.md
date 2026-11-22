@@ -119,7 +119,7 @@ encryption at rest and least-privilege database credentials before real use.
 Individual deletion, versioned interpretations and JSON export are implemented.
 [Data lifecycle policy and export format](docs/DATA_LIFECYCLE.md) describe active
 storage, browser copies, audit metadata, future R2 cleanup, export limits and
-backups. **Backups have two layers (D015): Neon's history window (6 hours on the Free
+backups. **Backups have two layers (D016): Neon's history window (6 hours on the Free
 plan) plus nightly encrypted dumps from a VPS, kept 30 days.** A deleted memory therefore
 remains in backups for up to 30 days. Restores load a dump into a new empty database and
 re-apply deletions before use (`infra/vps/`, `docs/DATA_LIFECYCLE.md`). These are owner

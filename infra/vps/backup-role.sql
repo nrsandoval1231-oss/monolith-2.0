@@ -1,4 +1,4 @@
--- Read-only login role for nightly pg_dump (D015). Run as an ADMIN role, once, from your own computer:
+-- Read-only login role for nightly pg_dump (D016). Run as an ADMIN role, once, from your own computer:
 --
 --   psql "$ADMIN_DATABASE_URL" -v backup_role=monolith_backup -f infra/vps/backup-role.sql
 --   psql "$ADMIN_DATABASE_URL" -c '\password monolith_backup'        # sets the password, prompts, no echo

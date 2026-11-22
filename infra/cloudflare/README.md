@@ -25,7 +25,7 @@ Before any production use, an operator must:
    UPDATE on originals/corrections/audits or DELETE on tombstones/audits. These read grants also cover graph/source/export requests while processing is
    disabled. Grant processing write permissions only for the explicitly enabled
    rollout described below.
-   Configure backups: Neon's history window plus nightly dumps from the VPS (`infra/vps/`, D015),
+   Configure backups: Neon's history window plus nightly dumps from the VPS (`infra/vps/`, D016),
    with a tested restore and deletion reconciliation (`infra/vps/restore.ts`).
 2. Create a Hyperdrive configuration with **query caching disabled** and bind it
    as `HYPERDRIVE` in `apps/api/wrangler.jsonc` using its real configuration ID.
@@ -75,7 +75,7 @@ The scheduled worker needs its own Hyperdrive binding (query caching disabled),
 explicit scheduling frequency and runtime CPU/memory/connection limits. No cron or
 resource is automatically created. Validate provider latency and lease recovery
 under those limits before real data. The chosen runner is the worker CLI in a container on
-a VPS (D015; compose file and runbook in `infra/vps/`), using the restricted processor role
+a VPS (D016; compose file and runbook in `infra/vps/`), using the restricted processor role
 and the grants below. The Cloudflare scheduled entry stays in the code but unscheduled: it is
 bundled/dry-run only, not live-verified, and must not be scheduled alongside the VPS.
 
@@ -139,7 +139,7 @@ application and hostname, loaded only with synthetic data.
    public schema only; no CREATE; column-level UPDATE only where listed). Keep the
    admin credential off the Workers.
 4. Backup retention: Neon history (6 hours on Free) plus 30 days of nightly dumps
-   (DATA_LIFECYCLE.md, D015). Create the read-only backup role with
+   (DATA_LIFECYCLE.md, D016). Create the read-only backup role with
    `infra/vps/backup-role.sql` (never in the Neon console, which adds `neon_superuser`).
    Gate: the restricted-role test passes against this database
    (`TEST_DATABASE_URL` must end in `_test`; use a scratch database, never the

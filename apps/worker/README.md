@@ -5,7 +5,7 @@ request ordering across processing versions. `npm run worker` polls the explicit
 configured owner; `npm run worker:once` drains at most two jobs. No transaction is
 held over model calls. Restart/connection errors are safe; abandoned leases expire.
 
-The chosen runner is this CLI in a container on the VPS (D015; see `infra/vps/README.md`). It polls
+The chosen runner is this CLI in a container on the VPS (D016; see `infra/vps/README.md`). It polls
 every `PROCESSOR_IDLE_POLL_SECONDS` (1–3600, default 1) when idle, so a Neon Free database can
 suspend between checks, logs its processing version at start, and stops promptly on SIGTERM.
 

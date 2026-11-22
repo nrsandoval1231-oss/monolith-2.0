@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly dump of the live Neon database (D015). Runs inside the "backup" service (infra/vps/compose.yaml).
+# Nightly dump of the live Neon database (D016). Runs inside the "backup" service (infra/vps/compose.yaml).
 #
 #   backup.sh --daemon   once a day after BACKUP_HOUR_UTC (also catches up after a restart)  [service default]
 #   backup.sh --once     take one dump now, then prune

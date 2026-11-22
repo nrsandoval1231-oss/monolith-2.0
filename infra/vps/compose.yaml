@@ -1,4 +1,4 @@
-# VPS services (D015). No published ports and no inbound traffic anywhere: both only connect OUT
+# VPS services (D016). No published ports and no inbound traffic anywhere: both only connect OUT
 # (to Neon over TLS and, for the processor, to the model provider).
 #   processor  memory processor (always part of `docker compose up`)
 #   backup     nightly database dumps (profile "backup": `docker compose --profile backup up -d backup`)

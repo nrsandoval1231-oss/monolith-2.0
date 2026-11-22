@@ -106,7 +106,7 @@ Future external indexes still require verified transactional cleanup consumers.
 
 ## Backups and deployment gate
 
-**Two layers (owner decision D015, 2026-11-22; it extends the 2026-11-16 Neon-only choice):**
+**Two layers (owner decision D016, 2026-11-22; it extends the 2026-11-16 Neon-only choice):**
 
 1. **Neon's history window** (point-in-time "instant restore") on the root branch `production` of project
    `monolith-preflight`: **6 hours on the Free plan**, capped at 1 GB of change history (Neon documentation, read
