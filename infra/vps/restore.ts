@@ -18,7 +18,8 @@
  * 0 verified, 2 verification or restore failed, 3 restored but deliberately NOT reconciled.
  */
 import { spawn } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { chmod, readFile, writeFile } from "node:fs/promises";
 import { Pool } from "pg";
 import {
   parseTombstoneList,
@@ -35,15 +36,25 @@ const fail = (message: string, code = 2): never => {
 };
 function flag(name: string) {
   const i = process.argv.indexOf(name);
-  return i < 0 ? undefined : process.argv[i + 1];
+  const value = i < 0 ? undefined : process.argv[i + 1];
+  // A missing value must not silently swallow the next option.
+  return value?.startsWith("--") ? undefined : value;
 }
 const has = (name: string) => process.argv.includes(name);
-function url(name: string): URL | undefined {
+function url(name: string, strict = true): URL | undefined {
   const raw = process.env[name];
   if (!raw) return undefined;
   try {
     const u = new URL(raw);
     if (!/^postgres(ql)?:$/.test(u.protocol)) throw new Error();
+    // Capture text travels over this connection: a remote host needs verified TLS in the URL itself.
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(
+      u.hostname.toLowerCase().replace(/\.+$/, ""),
+    );
+    if (strict && !local && u.searchParams.get("sslmode") !== "verify-full")
+      return fail(
+        `${name} must end with ?sslmode=verify-full for a remote host`,
+      );
     return u;
   } catch {
     return fail(`${name} is not a postgresql:// URL`);
@@ -51,7 +62,14 @@ function url(name: string): URL | undefined {
 }
 /** Host and database with the Neon pooler suffix removed, to recognise "the same database". */
 const identity = (u: URL) =>
-  `${u.hostname.replace(/-pooler(?=\.)/, "")}:${u.port || "5432"}/${decodeURIComponent(u.pathname.slice(1))}`;
+  `${u.hostname
+    .toLowerCase()
+    .replace(/\.+$/, "")
+    .replace(
+      /-pooler(?=\.|$)/,
+      "",
+    )}:${u.port || "5432"}/${decodeURIComponent(u.pathname.slice(1))}`;
+/** Early, best-effort guard only: names and addresses can alias. The real proof is the marker table below. */
 /** libpq environment for a child process: nothing secret appears on a command line. */
 const libpq = (u: URL): NodeJS.ProcessEnv => ({
   PATH: process.env.PATH,
@@ -63,7 +81,7 @@ const libpq = (u: URL): NodeJS.ProcessEnv => ({
   PGUSER: decodeURIComponent(u.username),
   PGPASSWORD: decodeURIComponent(u.password),
   PGDATABASE: decodeURIComponent(u.pathname.slice(1)),
-  PGSSLMODE: u.searchParams.get("sslmode") ?? "prefer",
+  PGSSLMODE: u.searchParams.get("sslmode") ?? "disable", // remote hosts were already required to say verify-full
 });
 const done = (child: ReturnType<typeof spawn>, label: string) =>
   new Promise<void>((resolve, reject) => {
@@ -81,6 +99,35 @@ const done = (child: ReturnType<typeof spawn>, label: string) =>
     );
   });
 
+/** UTC time encoded in a dump file name (monolith-YYYYMMDDTHHMMSSZ.dump[.age]); undefined if it does not match. */
+function dumpTime(file: string): Date | undefined {
+  const m =
+    /monolith-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.dump(\.age)?$/.exec(
+      file,
+    );
+  return m
+    ? new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`)
+    : undefined;
+}
+/** Refuse a deletion record that cannot cover the dump, and warn about one that may be stale. */
+function checkRecord(list: TombstoneList, taken: Date | undefined) {
+  const exported = new Date(list.exportedAt);
+  if (taken && exported < taken)
+    fail(
+      `the deletion record (exported ${list.exportedAt}) is older than the dump (taken ${taken.toISOString()}); export a fresh one`,
+    );
+  if (!taken)
+    say(
+      "WARNING: the dump time is unknown, so the record's freshness was not checked",
+    );
+  if (Date.now() - exported.getTime() > 24 * 3600_000)
+    say(
+      `WARNING: the deletion record is ${Math.round((Date.now() - exported.getTime()) / 3600_000)} hours old; deletions since then are NOT reflected`,
+    );
+  if (!list.tombstones.length)
+    say("WARNING: the deletion record is empty; nothing will be re-applied");
+}
+
 const command = process.argv[2];
 if (command === "export-tombstones") {
   const live = url("RESTORE_LIVE_URL") ?? fail("RESTORE_LIVE_URL is required");
@@ -89,6 +136,8 @@ if (command === "export-tombstones") {
   try {
     const list = await readTombstoneList(pool);
     await writeFile(out!, JSON.stringify(list, null, 1), { mode: 0o600 });
+    await chmod(out!, 0o600); // mode applies only when the file is created
+
     say(
       `exported ${list.tombstones.length} tombstone(s), ${list.pendingObjectTasks.length} pending object task(s) (metadata only)`,
     );
@@ -109,7 +158,7 @@ if (command === "export-tombstones") {
     url("RESTORE_TARGET_URL") ?? fail("RESTORE_TARGET_URL is required");
   const live = url("RESTORE_LIVE_URL");
   if (fromLive && !live) fail("--live-from-env needs RESTORE_LIVE_URL");
-  for (const other of [live, url("DATABASE_URL")])
+  for (const other of [live, url("DATABASE_URL", false)])
     if (other && identity(other) === identity(target!))
       fail(
         "the target is the live database; restore into a new, empty database only",
@@ -133,6 +182,27 @@ if (command === "export-tombstones") {
     say(
       `deletion record: ${list.tombstones.length} tombstone(s), ${list.pendingObjectTasks.length} pending object task(s), exported ${list.exportedAt}`,
     );
+  const dumpArg = command === "restore" ? flag("--dump") : undefined;
+  if (list && dumpArg) checkRecord(list, dumpTime(dumpArg));
+  if (dumpArg) {
+    // Detects truncation or corruption in transfer. It cannot detect a substituted dump: anyone who can write
+    // to the dump directory can make a new valid dump AND checksum (see infra/vps/README.md).
+    const sidecar = await readFile(dumpArg + ".sha256", "utf8").catch(
+      () => undefined,
+    );
+    const actual = createHash("sha256")
+      .update(await readFile(dumpArg))
+      .digest("hex");
+    if (sidecar === undefined)
+      say(
+        "WARNING: no .sha256 file beside the dump; integrity was not checked",
+      );
+    else if (sidecar.split(/\s+/)[0] !== actual)
+      fail(
+        "the dump does not match its .sha256 file; it is damaged or altered",
+      );
+    else say("dump checksum matches");
+  }
 
   const pool = new Pool({ connectionString: target!.toString(), max: 2 });
   /** Re-apply deletions, verify, and report. Sets the exit code; prints SAFE TO USE only when verified. */
@@ -148,9 +218,11 @@ if (command === "export-tombstones") {
       process.exitCode = 2;
     } else {
       say(
-        "verified: no deleted capture or derived row remains; every tombstone is present",
+        "verified: no deleted capture, memory, embedding or job remains; every tombstone is present",
       );
-      say("SAFE TO USE");
+      say(
+        `SAFE TO USE (relative to the deletion record exported ${list!.exportedAt}; deletions after that are not reflected)`,
+      );
     }
   };
   try {
@@ -161,6 +233,25 @@ if (command === "export-tombstones") {
     ).rows[0].n;
     if (command === "reconcile") {
       if (!tables) fail("the target database is empty; nothing to reconcile");
+      // Positive proof this database came from `restore`: the live database never has this table, so
+      // reconcile can never be pointed at it, whatever name or address it is reached by.
+      const present = (
+        await pool.query(
+          "SELECT to_regclass('public.monolith_restore_marker') IS NOT NULL AS present",
+        )
+      ).rows[0].present as boolean;
+      if (!present)
+        fail(
+          "the target was not created by `restore` (no restore marker); refusing to change it",
+        );
+      const marker = {
+        taken: (
+          await pool.query(
+            "SELECT dump_taken_at FROM public.monolith_restore_marker LIMIT 1",
+          )
+        ).rows[0]?.dump_taken_at as Date | null | undefined,
+      };
+      checkRecord(list!, marker.taken ?? undefined);
       await finish();
     } else {
       const dump = flag("--dump") ?? fail("--dump FILE is required");
@@ -171,6 +262,12 @@ if (command === "export-tombstones") {
       if (tables)
         fail(
           `the target database is not empty (${tables} tables); use a new, empty database`,
+        );
+      const dbname = decodeURIComponent(target!.pathname.slice(1));
+      // pg_restore reads a name containing "=" or a URI prefix as a connection string.
+      if (!/^[A-Za-z0-9_.-]+$/.test(dbname))
+        fail(
+          "the target database name may only contain letters, digits, _ . -",
         );
       say("target is empty; restoring (pg_restore --single-transaction)");
       const restoreArgs = [
@@ -202,6 +299,13 @@ if (command === "export-tombstones") {
         );
       }
       say("restored");
+      await pool.query(
+        "CREATE TABLE public.monolith_restore_marker (restored_at timestamptz NOT NULL DEFAULT now(), dump_taken_at timestamptz)",
+      );
+      await pool.query(
+        "INSERT INTO public.monolith_restore_marker(dump_taken_at) VALUES($1)",
+        [dumpTime(dump!) ?? null],
+      );
       if (!list) {
         say(
           "WARNING: restored WITHOUT re-applying deletions. Captures deleted after this dump WILL reappear\n" +

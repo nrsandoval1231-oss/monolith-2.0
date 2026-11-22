@@ -235,3 +235,89 @@ test("daemon: takes the day's dump when due, stops promptly on SIGTERM, and does
   expect(second.out).not.toContain("backup_ok");
   expect(dumps(dir)).toHaveLength(1);
 }, 90000);
+
+test("a leftover .part or checksum file from a killed run does not count as today's dump", async () => {
+  const dir = newDir("part");
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  writeFileSync(join(dir, `monolith-${today}T000000Z.dump.age.part`), "x");
+  writeFileSync(join(dir, `monolith-${today}T000000Z.dump.sha256`), "x");
+  const run = await daemon(dir, "backup_ok");
+  expect(run.code).toBe(0);
+  expect(dumps(dir)).toHaveLength(1);
+}, 60000);
+
+test("retention days with leading zeros are decimal (030 is 30, 08 is 8), not octal", () => {
+  const a = script(["--once"], {
+    ...base(newDir("zeros-a")),
+    BACKUP_RETENTION_DAYS: "030",
+  });
+  expect(a.status).toBe(0);
+  expect(a.stdout).toContain('"retentionDays":30');
+  const b = script(["--once"], {
+    ...base(newDir("zeros-b")),
+    BACKUP_RETENTION_DAYS: "08",
+  });
+  expect(b.status).toBe(0);
+  expect(b.stdout).toContain('"retentionDays":8');
+});
+
+test("a mistyped database name is refused instead of producing a good-looking backup of the wrong database", () => {
+  const dir = newDir("wrong-db");
+  const run = script(["--once"], {
+    ...base(dir),
+    BACKUP_PGDATABASE: "postgres",
+  });
+  expect(run.status).toBe(1);
+  expect(run.stdout).toContain("not_a_monolith_database");
+  expect(dumps(dir)).toEqual([]);
+});
+
+test("a dump that cannot be promoted is reported as a failure, not logged as ok, and prunes nothing (errexit is off under ||)", () => {
+  const dir = newDir("promote");
+  aged(dir, "monolith-20250101T020000Z.dump", 400);
+  const shim = newDir("mv-shim");
+  writeFileSync(join(shim, "mv"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const run = script(["--once"], {
+    ...base(dir),
+    PATH: `${shim}:${process.env.PATH}`,
+  });
+  expect(run.status).toBe(1);
+  expect(run.stdout).toContain("cannot_promote");
+  expect(run.stdout).not.toContain("backup_ok");
+  expect(readdirSync(dir)).toEqual(["monolith-20250101T020000Z.dump"]);
+});
+
+test("backup-role.sql refuses a role that has gained write access, and rolls back", () => {
+  const extra = "monolith_backup_unit_test_b";
+  const sql = (args: string[]) =>
+    spawnSync("psql", ["-v", "ON_ERROR_STOP=1", "-d", dbName, ...args], {
+      env: adminEnv,
+      encoding: "utf8",
+    });
+  try {
+    expect(
+      sql(["-v", `backup_role=${extra}`, "-f", "infra/vps/backup-role.sql"])
+        .status,
+    ).toBe(0);
+    expect(sql(["-c", `GRANT INSERT ON users TO ${extra}`]).status).toBe(0);
+    const again = sql([
+      "-v",
+      `backup_role=${extra}`,
+      "-f",
+      "infra/vps/backup-role.sql",
+    ]);
+    expect(again.status).not.toBe(0);
+    expect(again.stderr).toContain("can write users");
+    expect(
+      sql([
+        "-c",
+        `GRANT UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${extra}`,
+        "-c",
+        `REVOKE INSERT ON users FROM ${extra}`,
+      ]).status,
+    ).toBe(0);
+  } finally {
+    sql(["-c", `DROP OWNED BY ${extra}`]);
+    sql(["-c", `DROP ROLE IF EXISTS ${extra}`]);
+  }
+});

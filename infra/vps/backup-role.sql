@@ -54,6 +54,20 @@ BEGIN
       bad := bad || ('can write ' || t.relname);
     END IF;
   END LOOP;
+  -- Beyond tables: other privileged built-in roles, creating anything in the database or any non-system
+  -- schema, and sequences (UPDATE on one allows nextval()/setval()).
+  FOR t IN SELECT rolname FROM pg_roles WHERE rolname IN ('pg_execute_server_program','pg_read_server_files',
+           'pg_write_server_files','pg_signal_backend','pg_database_owner') LOOP
+    IF pg_has_role(r, t.rolname, 'member') THEN bad := bad || ('member of ' || t.rolname); END IF;
+  END LOOP;
+  IF has_database_privilege(r, current_database(), 'CREATE') THEN bad := bad || 'role can CREATE in the database'; END IF;
+  FOR t IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP
+    IF has_schema_privilege(r, t.nspname, 'CREATE') THEN bad := bad || ('role can CREATE in schema ' || t.nspname); END IF;
+  END LOOP;
+  FOR t IN SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+           WHERE n.nspname = 'public' AND c.relkind = 'S' LOOP
+    IF has_sequence_privilege(r, t.oid, 'UPDATE') THEN bad := bad || ('can update sequence ' || t.relname); END IF;
+  END LOOP;
   IF array_length(bad, 1) IS NOT NULL THEN
     RAISE EXCEPTION 'backup role verification failed for %: %', r, array_to_string(bad, '; ');
   END IF;

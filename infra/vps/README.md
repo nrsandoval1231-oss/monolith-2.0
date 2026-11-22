@@ -249,6 +249,12 @@ the same VPS; for protection against losing the VPS itself, copy them somewhere 
   will say `starting` for up to 30 hours: that is normal.
 - `docker compose --profile backup logs --tail 20 backup`: `backup_ok`, `backup_pruned` (counts only), or `backup_failed`
   with a short reason (`cannot_connect`, `pg_dump_version_mismatch`, ...). Logs never contain passwords or content.
+- **If backups fail for a long time, expired dumps are not pruned** (pruning follows a successful dump and the newest
+  three are always kept), so deleted memories can outlive 30 days in old dumps until it is fixed. Treat `unhealthy` as
+  urgent.
+- Anyone who can write to `/var/backups/monolith` can plant a forged dump (the VPS holds the public key). The restore
+  checks the checksum for damage only; keep that directory root-only and compare a dump's checksum with one recorded
+  elsewhere when it matters.
 - A dump is only proven restorable by restoring it. Do the drill below once before real memories, then quarterly.
 - Cost: one short database wake-up a day, plus the dump's download (counts toward Neon's 5 GB/month transfer on
   Free; a pilot-sized database is a few megabytes).
@@ -267,7 +273,9 @@ database**; the tool refuses if the target is the same host and database as the 
    if it still covers the moment before the damage, and say so plainly when you tell anyone what was recovered.
 2. Build the tools image once (use your `PG_MAJOR`):
    `docker build -f infra/vps/Dockerfile --target tools --build-arg PG_MAJOR=17 -t monolith-tools .`
-3. Restore and re-apply deletions in one step:
+3. Restore and re-apply deletions in one step. Every remote URL **must end with `?sslmode=verify-full`** (private text
+   travels over it) or the tool refuses. It also refuses a non-empty target, checks the dump's `.sha256` file, and refuses a
+   deletion record older than the dump:
    ```
    export RESTORE_TARGET_URL='postgresql://ADMIN:PASSWORD@NEW-HOST/NEW_EMPTY_DB?sslmode=verify-full'
    export RESTORE_LIVE_URL='postgresql://monolith_backup:PASSWORD@LIVE-DIRECT-HOST/DATABASE?sslmode=verify-full'
@@ -279,10 +287,13 @@ database**; the tool refuses if the target is the same host and database as the 
    re-applies every recorded deletion through the application's own delete path (including stale retries
    written under new ids), restores pending object-deletion tasks, verifies, and prints counts only. The read-only backup
    role is enough to read the deletion record.
-4. **Only if it ends with `SAFE TO USE` (exit 0)** may the restored database be used. Exit 2 means the restore or
-   verification failed; exit 3 means it was restored with `--no-tombstones` and is **not safe**. A restored
-   database has no roles or grants for the application: apply `infra/cloudflare/processing-grants.sql`
-   (and the base grants) before pointing anything at it, and do not point the live app at it without your approval.
+4. **Only if it ends with `SAFE TO USE (relative to the deletion record exported ...)` (exit 0)** may the restored
+   database be used. It is only as current as that record: deletions after its export time are not reflected, so use a
+   fresh record (`--live-from-env`) and cut over promptly. Exit 2 means the restore or verification failed; exit 3
+   means it was restored with `--no-tombstones` and is **not safe**. The restored database holds one extra table,
+   `monolith_restore_marker` (proof it came from this tool; `reconcile` works only on such a database). Leave it. A
+   restored database has no roles or grants for the application: apply `infra/cloudflare/processing-grants.sql` (and
+   the base grants) before pointing anything at it, and do not point the live app at it without your approval.
 5. With the live database unreachable, use a file instead of `--live-from-env`:
    `--tombstone-file /restore/tombstones.json`. Make one any time with
    `restore.ts export-tombstones --out FILE` (needs `RESTORE_LIVE_URL`).

@@ -1,0 +1,107 @@
+
+ RUN  v3.2.7 /home/user/monolith-2.0
+
+ ❯ tests/backup.test.ts (13 tests | 4 failed) 35914ms
+   ✓ an unencrypted dump is refused unless explicitly allowed; bad settings are rejected without touching the database 29ms
+   ✓ a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret  333ms
+   ✓ a pg_dump whose major version differs from the server is refused and nothing is written 53ms
+   ✓ retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials  357ms
+   ✓ pruning never leaves fewer than three dumps, however old 290ms
+   ✓ a failed dump never prunes older dumps and leaves no partial file 44ms
+   ✓ healthcheck: fresh dump passes; a dump over 36 hours old, or none, fails 24ms
+   ✓ daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day  3419ms
+   × a leftover .part or checksum file from a killed run does not count as today's dump 30015ms
+     → expected [] to have a length of 1 but got +0
+   × retention days with leading zeros are decimal (030 is 30, 08 is 8), not octal 292ms
+     → expected '{"event":"backup_ok","file":"monolith…' to contain '"retentionDays":30'
+   × a mistyped database name is refused instead of producing a good-looking backup of the wrong database 306ms
+     → expected +0 to be 1 // Object.is equality
+   × a dump that cannot be promoted is reported as a failure, not logged as ok, and prunes nothing (errexit is off under ||) 261ms
+     → expected '' to contain 'cannot_promote'
+   ✓ backup-role.sql refuses a role that has gained write access, and rolls back  314ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/backup.test.ts > a leftover .part or checksum file from a killed run does not count as today's dump
+AssertionError: expected [] to have a length of 1 but got +0
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+ ❯ tests/backup.test.ts:246:22
+    244|   const run = await daemon(dir, "backup_ok");
+    245|   expect(run.code).toBe(0);
+    246|   expect(dumps(dir)).toHaveLength(1);
+       |                      ^
+    247| }, 60000);
+    248| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/backup.test.ts > retention days with leading zeros are decimal (030 is 30, 08 is 8), not octal
+AssertionError: expected '{"event":"backup_ok","file":"monolith…' to contain '"retentionDays":30'
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- "retentionDays":30[39m
+[31m+ {"event":"backup_ok","file":"monolith-20261122T151413Z.dump","bytes":65379,"encrypted":false}[39m
+[31m+ [7m{"event":"backup_pruned","removed":0,[27m"retentionDays":[7m0[27m30[7m}[27m[39m
+[31m+[39m
+
+ ❯ tests/backup.test.ts:255:20
+    253|   });
+    254|   expect(a.status).toBe(0);
+    255|   expect(a.stdout).toContain('"retentionDays":30');
+       |                    ^
+    256|   const b = script(["--once"], {
+    257|     ...base(newDir("zeros-b")),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/backup.test.ts > a mistyped database name is refused instead of producing a good-looking backup of the wrong database
+AssertionError: expected +0 to be 1 // Object.is equality
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+ ❯ tests/backup.test.ts:270:22
+    268|     BACKUP_PGDATABASE: "postgres",
+    269|   });
+    270|   expect(run.status).toBe(1);
+       |                      ^
+    271|   expect(run.stdout).toContain("not_a_monolith_database");
+    272|   expect(dumps(dir)).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/backup.test.ts > a dump that cannot be promoted is reported as a failure, not logged as ok, and prunes nothing (errexit is off under ||)
+AssertionError: expected '' to contain 'cannot_promote'
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- cannot_promote[39m
+
+ ❯ tests/backup.test.ts:285:22
+    283|   });
+    284|   expect(run.status).toBe(1);
+    285|   expect(run.stdout).toContain("cannot_promote");
+       |                      ^
+    286|   expect(run.stdout).not.toContain("backup_ok");
+    287|   expect(readdirSync(dir)).toEqual(["monolith-20250101T020000Z.dump"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 9 passed (13)
+   Start at  15:13:38
+   Duration  36.20s (transform 73ms, setup 0ms, collect 94ms, tests 35.91s, environment 0ms, prepare 63ms)
+

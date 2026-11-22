@@ -366,6 +366,63 @@ try {
       cTables === 0,
   );
 
+  // Inputs that must be refused before anything is restored.
+  const staleList = join(tmp, "stale-tombstones.json");
+  writeFileSync(
+    staleList,
+    JSON.stringify({ ...exportedList, exportedAt: "2020-01-01T00:00:00.000Z" }),
+  );
+  const staleRun = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      staleList,
+    ],
+    targetEnv(scratchC),
+  );
+  const damaged = join(tmp, dumpFile!);
+  const bytes = Buffer.from(readFileSync(dumpPath));
+  bytes[bytes.length - 1] ^= 0xff;
+  writeFileSync(damaged, bytes);
+  writeFileSync(damaged + ".sha256", readFileSync(dumpPath + ".sha256"));
+  const damagedRun = restoreTool(
+    [
+      "restore",
+      "--dump",
+      damaged,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      listFile,
+    ],
+    targetEnv(scratchC),
+  );
+  const plainRemote = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      listFile,
+    ],
+    { RESTORE_TARGET_URL: "postgresql://u:p@db.example.invalid/restored" },
+  );
+  check(
+    "restore refuses a deletion record older than the dump, a damaged dump (checksum mismatch), and a remote URL without sslmode=verify-full",
+    staleRun.status === 2 &&
+      staleRun.err.includes("older than the dump") &&
+      damagedRun.status === 2 &&
+      damagedRun.err.includes(".sha256") &&
+      plainRemote.status === 2 &&
+      plainRemote.err.includes("sslmode=verify-full"),
+  );
+
   // Restore A WITHOUT reconciliation, to observe the gaps a plain restore leaves.
   await makeScratch(scratchA);
   const bare = restoreTool(
@@ -521,6 +578,41 @@ try {
       ["reconcile", "--tombstone-file", listFile],
       targetEnv(scratchA),
     ).out.includes("SAFE TO USE") && (await exists(restored, kept.id)),
+  );
+
+  // The live database cannot be reconciled, however it is reached. "localhost" and "127.0.0.1" are different
+  // names for one server, so the name guard cannot catch this; the restore marker does.
+  const liveCountBefore = (
+    await live.query("SELECT count(*)::int n FROM captures")
+  ).rows[0].n;
+  const aliasUrl = new URL(testDatabaseUrl);
+  aliasUrl.hostname = "localhost";
+  const alias = restoreTool(["reconcile", "--tombstone-file", listFile], {
+    ...adminPg,
+    RESTORE_TARGET_URL: aliasUrl.toString(),
+    RESTORE_LIVE_URL: urlFor(sourceName, backupUser),
+  });
+  check(
+    "reconcile refuses the live database reached under another name (localhost vs 127.0.0.1): no restore marker, no change",
+    alias.status === 2 &&
+      alias.err.includes("restore marker") &&
+      (await live.query("SELECT count(*)::int n FROM captures")).rows[0].n ===
+        liveCountBefore,
+  );
+  // The name guard itself ignores case, a trailing dot and the Neon pooler suffix.
+  const spelled = new URL(testDatabaseUrl);
+  spelled.hostname = "LOCALHOST.";
+  const sameLive = new URL(testDatabaseUrl);
+  sameLive.hostname = "localhost-pooler";
+  const guardA = restoreTool(["reconcile", "--tombstone-file", listFile], {
+    RESTORE_TARGET_URL: spelled.toString(),
+    RESTORE_LIVE_URL: new URL(testDatabaseUrl)
+      .toString()
+      .replace("127.0.0.1", "localhost"),
+  });
+  check(
+    "the target-is-live guard ignores host case and a trailing dot (LOCALHOST. equals localhost)",
+    guardA.status === 2 && guardA.err.includes("target is the live database"),
   );
 
   // One-shot path: restore and reconcile together, reading the deletion record straight from the live database.

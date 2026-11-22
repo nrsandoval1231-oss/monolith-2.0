@@ -1,4 +1,4 @@
-# npm run test:restore-drill — 2026-11-22T15:04Z — local PostgreSQL 16.15, synthetic data, no network
+# npm run test:restore-drill — 2026-11-22T15:14Z — local PostgreSQL 16.15, synthetic data, no network
 tooling (PATH): psql: psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1); pg_dump: pg_dump (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1); pg_restore: pg_restore (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1); age: 1.1.1; age-keygen: 1.1.1
 PASS synthetic corpus processed (memories, embeddings and a completed job exist for the capture deleted later and the kept one)
 PASS backup-role.sql creates a role and verifies its effective privileges
@@ -8,6 +8,7 @@ PASS dump files are mode 600 in a mode 700 directory, and the log has no passwor
 PASS the dump on disk is age ciphertext: no capture text appears in it
 PASS the deletion record, exported through the read-only role, holds all three tombstones and the pending object task
 PASS restore refuses the live database as a target, a missing deletion-record choice, and a wrong key (leaving the target empty)
+PASS restore refuses a deletion record older than the dump, a damaged dump (checksum mismatch), and a remote URL without sslmode=verify-full
 PASS a restore without a deletion record exits 3 and says NOT SAFE TO USE
 PASS restore refuses a target that is not empty
 PASS restored tombstone for a pre-snapshot deletion is present
@@ -26,5 +27,7 @@ PASS after reconciliation a stale retry of either deleted key is rejected with 4
 PASS the pending object-deletion task was restored to the reconciled copy (object-task branch)
 PASS retained capture is untouched by reconciliation
 PASS reconcile is idempotent: a second run changes nothing and still verifies
+PASS reconcile refuses the live database reached under another name (localhost vs 127.0.0.1): no restore marker, no change
+PASS the target-is-live guard ignores host case and a trailing dot (LOCALHOST. equals localhost)
 PASS one-shot restore with --live-from-env exits 0 SAFE TO USE; deleted captures are absent, the kept one is intact, deleted keys return 410
-27/27 checks passed
+30/30 checks passed

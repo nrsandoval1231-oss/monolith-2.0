@@ -26,9 +26,10 @@ log() { # event, optional extra JSON fields (no user data, no secrets)
 die() { log "$1" "${2:-}"; exit 1; }
 
 validate() {
-  [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] && ((RETENTION_DAYS >= 1 && RETENTION_DAYS <= 365)) \
+  [[ "$RETENTION_DAYS" =~ ^[0-9]{1,3}$ ]] && RETENTION_DAYS=$((10#$RETENTION_DAYS)) \
+    && ((RETENTION_DAYS >= 1 && RETENTION_DAYS <= 365)) \
     || die backup_invalid_configuration '"setting":"BACKUP_RETENTION_DAYS"'
-  [[ "$HOUR_UTC" =~ ^[0-9]+$ ]] && ((10#$HOUR_UTC <= 23)) \
+  [[ "$HOUR_UTC" =~ ^[0-9]{1,2}$ ]] && ((10#$HOUR_UTC <= 23)) \
     || die backup_invalid_configuration '"setting":"BACKUP_HOUR_UTC"'
   HOUR_UTC=$((10#$HOUR_UTC))
   [[ -d "$DIR" ]] || die backup_invalid_configuration '"setting":"BACKUP_DIR"'
@@ -63,6 +64,9 @@ run_backup() {
     log backup_failed "\"reason\":\"pg_dump_version_mismatch\",\"server\":$server,\"client\":$client"
     return 1
   fi
+  # A mistyped database name must not produce a "good" backup of the wrong (or an empty) database.
+  [[ "$(psql -Atq -c "SELECT to_regclass('public.captures') IS NOT NULL AND to_regclass('public.capture_tombstones') IS NOT NULL" 2>/dev/null)" == "t" ]] \
+    || { log backup_failed '"reason":"not_a_monolith_database"'; return 1; }
   local stamp ext final part
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   ext="dump"; [[ -n "$RECIPIENT" ]] && ext="dump.age"
@@ -80,8 +84,13 @@ run_backup() {
   fi
   local bytes; bytes="$(stat -c %s "$part")"
   ((bytes > 1024)) || { rm -f "$part"; log backup_failed '"reason":"dump_too_small"'; return 1; }
-  mv "$part" "$final"; chmod 600 "$final"
-  (cd "$DIR" && sha256sum "$(basename "$final")" > "$(basename "$final").sha256") && chmod 600 "$final.sha256"
+  # run_backup runs under `||` in the daemon, where errexit is off: every step here is checked by hand.
+  mv "$part" "$final" || { rm -f "$part" "$final"; log backup_failed '"reason":"cannot_promote"'; return 1; }
+  chmod 600 "$final" || { rm -f "$final"; log backup_failed '"reason":"cannot_chmod"'; return 1; }
+  (cd "$DIR" && sha256sum "$(basename "$final")" > "$(basename "$final").sha256") \
+    || { rm -f "$final" "$final.sha256"; log backup_failed '"reason":"checksum_failed"'; return 1; }
+  chmod 600 "$final.sha256" || true
+  [[ -s "$final" && -s "$final.sha256" ]] || { rm -f "$final" "$final.sha256"; log backup_failed '"reason":"promoted_file_missing"'; return 1; }
   log backup_ok "\"file\":\"$(basename "$final")\",\"bytes\":$bytes,\"encrypted\":$([[ -n "$RECIPIENT" ]] && echo true || echo false)"
   prune
 }
@@ -113,8 +122,10 @@ daemon() {
   while true; do
     today="$(date -u +%Y%m%d)"; now="$(date -u +%s)"
     # Due: it is past the hour, and no dump exists for today's date. Restarts therefore catch up.
+    # Only COMPLETED dumps count (not .part or .sha256 files a killed run may leave behind).
     if (( 10#$(date -u +%H) >= HOUR_UTC )) && (( now >= next_try )) \
-       && ! compgen -G "$DIR/monolith-${today}T*.dump*" >/dev/null; then
+       && ! compgen -G "$DIR/monolith-${today}T??????Z.dump" >/dev/null \
+       && ! compgen -G "$DIR/monolith-${today}T??????Z.dump.age" >/dev/null; then
       run_backup || next_try=$((now + RETRY_AFTER_FAILURE))
     fi
     sleep 300 & wait $!

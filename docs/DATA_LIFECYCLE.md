@@ -120,7 +120,10 @@ Future external indexes still require verified transactional cleanup consumers.
 This records choices, not verified recovery. Do not claim a period in application code.
 
 - **Deletion expiry (plainly):** deleting a capture removes it from active data immediately, but **a deleted memory
-  remains in backups for up to 30 days** (in every nightly dump taken before the deletion, until that dump expires)
+  remains in backups for up to 30 days** (in every nightly dump taken before the deletion, until that dump expires;
+  **longer while backups are failing**, because expired dumps are pruned only after a new dump succeeds and the newest
+  three are always kept, so a run of failures leaves old dumps in place until it is fixed; the `backup` service reports
+  `unhealthy` when no dump is under 36 hours old)
   and in Neon's history for up to about 6 hours. Neon's behavior beyond its window has not been verified here; obtain
   it from Neon. Nothing here erases a backup early. A restore therefore must re-apply deletions before use (below).
 - **Recovery consequence:** a mistake noticed within the Neon window is best undone with Neon's history, which also
@@ -159,9 +162,19 @@ sole record of what was deleted since a dump. Reconciliation is automated by `in
    delete path (`LifecycleRepository.delete`, which writes object tasks, tombstone and audit and cascades memories,
    embeddings, relationships, reviews and jobs), then set the tombstone's original `capture_id` and `deleted_at`
    (insert it when absent) and restore pending object tasks. Idempotent.
-4. **Verify,** content-free: no listed capture or derived row remains, `captures` joined to the record on
-   `(owner_id, idempotency_key)` returns nothing, and every tombstone is present. The tool prints `SAFE TO USE` (exit
-   0) only then; a restore without a deletion record (`--no-tombstones`) exits 3 and says it is not safe.
+4. **Verify,** content-free: no listed capture, memory, embedding or job remains (other derived tables follow by
+   foreign-key cascade), `captures` joined to the record on `(owner_id, idempotency_key)` returns nothing, and every
+   tombstone is present. The tool prints `SAFE TO USE (relative to the deletion record exported at X)` (exit 0) only
+   then. That is proof against the record it was given, **not** against deletions made after the record was exported:
+   the tool refuses a record older than the dump and warns about one older than 24 hours or empty, but cannot know
+   about newer deletions. A restore without a record (`--no-tombstones`) exits 3 and is not safe.
+5. **Guards.** `reconcile` changes only a database that `restore` itself created (it leaves a
+   `monolith_restore_marker` table, which the live database never has), so it cannot be pointed at the live database
+   under any name or address; `restore` refuses a non-empty target. Remote connections must say
+   `sslmode=verify-full`. The dump's `.sha256` file is checked to catch damage in transfer. It does **not** stop a
+   substituted dump: the VPS holds the public encryption key, so anyone who can write to the dump directory can create a
+   valid-looking dump and checksum. Treat write access to that directory as sensitive, and compare a dump's checksum
+   with one recorded off the VPS when it matters.
 
 The drill records three KNOWN GAPs of a plain restore and checks that reconciliation closes each: a capture deleted
 after the dump reappears with its derived data; a capture created and deleted after the dump has no tombstone, so a
