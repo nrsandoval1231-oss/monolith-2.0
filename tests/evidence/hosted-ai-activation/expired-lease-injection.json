@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-11-18T00:01:50.437Z",
+  "action": "simulate_expired_lease",
+  "database": "monolith_activation_staging",
+  "captureMatched": true,
+  "jobMatchedExpectedRevisionAndGeneration": true,
+  "resultingStatus": "running",
+  "attempts": 1,
+  "leaseExpired": true,
+  "modelUsageRowsChanged": false
+}

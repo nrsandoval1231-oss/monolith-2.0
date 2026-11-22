@@ -1,0 +1,44 @@
+- banner:
+  - link:
+    - /url: /
+  - navigation:
+    - button: Home
+    - button: Remember
+    - button: Explore
+  - button:
+    - generic: Saved thoughts
+- main:
+  - region:
+    - paragraph: Good evening.
+    - heading [level=1]: WHAT’S ON YOUR MIND?
+    - generic: Capture a thought
+    - textbox:
+      - /placeholder: Capture a thought, decision, or experience…
+    - button [disabled]:
+    - button:
+      - generic: Speak
+    - button:
+      - generic: Write
+    - button:
+      - generic: Capture
+    - button:
+      - generic: Add File
+    - textbox:
+      - /placeholder: Ask something from your world…
+      - text: Who leads Larch Grove?
+    - button:
+    - region:
+      - heading [level=2]: Recent Memories
+      - button:
+        - text: View all
+      - paragraph: Your world begins with a thought. Save something you'd like to return to.
+- contentinfo:
+  - generic: YOUR WORLD. CONNECTED.
+  - generic: Private by design
+- dialog "Let it out":
+  - heading "Let it out" [level=2]
+  - button "Close" [active]:
+  - paragraph: Audio capture is not available yet.
+  - paragraph: For now, leave it in words. Your original text is saved exactly as you write it.
+  - button "Write a thought":
+    - text: Write a thought

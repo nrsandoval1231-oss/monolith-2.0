@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-11-16T22:46:19.894020+00:00",
+  "auditedMain": "d635c294ac48f613d543521f2a7a58e6cc4a8b3a",
+  "recommendation": "CONDITIONAL GO \u2014 DISPOSABLE STAGING",
+  "privatePilotAccepted": false,
+  "deployedCommit": "unverified",
+  "local": {
+    "vitestPassed": 221,
+    "vitestFiles": 33,
+    "standardBrowserPassed": 76,
+    "intelligenceBrowserPassed": 10,
+    "canonicalBrowserPassed": 4,
+    "cspBrowserPassed": 1,
+    "restoreChecksPassed": 15,
+    "typecheck": true,
+    "builds": "web + API/worker dry runs passed",
+    "productionDependencyVulnerabilities": 0,
+    "liveProviderCalls": 0
+  },
+  "live": {
+    "anonymousAccessRedirects": 9,
+    "browser": "Cloudflare Access sign-in observed",
+    "authenticatedOwnerJourney": "blocked",
+    "realProviderAcceptance": "not run",
+    "githubAppAcceptance": "not run",
+    "durableRecovery": "not established"
+  },
+  "failuresRetained": [
+    "stale standalone acceptance assertion; fixed and rerun",
+    "initial browser test failure while restart harness overlapped; sequential rerun passed",
+    "initial CSP 30-second timeout; 90-second CLI rerun passed in 43.6 seconds"
+  ],
+  "independentReview": "not performed; required before merge",
+  "merged": false,
+  "deployed": false
+}

@@ -9,10 +9,10 @@ no Neon, VPS, provider or real capture was touched. No credential appears in any
 | File | What it shows |
 | --- | --- |
 | `restore-drill.txt` | `npm run test:restore-drill`: **33/33 checks**, running the shipped `backup-role.sql`, `backup.sh` (age-encrypted), `restore.ts` and `reconcile.ts`. Includes the three KNOWN GAP checks (capture deleted after the dump reappears; capture created and deleted after the dump has no tombstone; a stale retry before reconciliation creates a new id under the deleted key), their closure after reconciliation, the pending object-task path, a verifier positive control, idempotent re-run, and the safety refusals (live target, no deletion-record choice, wrong key, non-empty target). |
-| `verify.txt` | `npm run verify`: typecheck clean, typecheck clean, **36 test files / 252 tests passed** (PR 2 head: 34 / 237; new `tests/backup.test.ts` 14, `tests/restore-drill.test.ts` 1), builds ok. exit 0. Run after the review fixes. |
+| `verify.txt` | `npm run verify`: typecheck clean, typecheck clean, **36 test files / 252 tests passed** (PR 2 head: 34 / 237; new `tests/vps-backup.test.ts` 14, `tests/restore-drill.test.ts` 1), builds ok. exit 0. Run after the review fixes. |
 | `format-check.txt` | `npm run format:check`: clean. exit 0. |
-| `red-mutated-backup-script.txt` | `tests/backup.test.ts` against a deliberately sabotaged `backup.sh` (minimum-keep 0, directory chmod removed, retention window x10): 3 tests fail. The script was restored afterwards. |
-| `red-reverted-review-fixes.txt` | `tests/backup.test.ts` with four review fixes reverted in `backup.sh` (partial-file glob, octal retention, wrong-database check, unchecked `mv`): 4 tests fail. Script restored afterwards. |
+| `red-mutated-backup-script.txt` | `tests/vps-backup.test.ts` against a deliberately sabotaged `backup.sh` (minimum-keep 0, directory chmod removed, retention window x10): 3 tests fail. The script was restored afterwards. |
+| `red-reverted-review-fixes.txt` | `tests/vps-backup.test.ts` with four review fixes reverted in `backup.sh` (partial-file glob, octal retention, wrong-database check, unchecked `mv`): 4 tests fail. Script restored afterwards. |
 | `compose-config.txt` | `docker compose config` parses `infra/vps/compose.yaml`; plain `up` starts only `processor`; no published ports. (This check found a duplicate-key bug in PR 2's compose file, fixed there as `8140c3f`.) |
 
 Bugs the tests found in this PR's own code before it was committed: `pg_restore` needs an explicit `-d` (the

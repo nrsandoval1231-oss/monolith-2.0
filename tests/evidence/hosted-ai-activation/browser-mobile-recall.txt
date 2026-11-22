@@ -1,0 +1,54 @@
+- banner:
+  - button:
+- main:
+  - region:
+    - generic: MONOLITH 2.0
+    - heading [level=1]: WHAT’S ON YOUR MIND?
+    - button:
+      - generic: Capture
+    - button:
+      - generic: Speak
+    - button:
+      - generic: Write
+    - button:
+      - generic: Add File
+    - generic: Capture a thought
+    - textbox:
+      - /placeholder: Capture a thought, decision, or experience…
+    - button [disabled]:
+    - textbox:
+      - /placeholder: Ask something from your world…
+      - text: Who leads Larch Grove?
+    - button:
+    - region:
+      - heading [level=2]: Recent Memories
+      - button:
+        - text: View all
+      - button:
+        - generic: Larch Grove is fictional.
+        - generic: Mira Chen leads Larch Grove. Its volunteer orientation is scheduled for November 25, 2026.
+        - time: Nov 17, 2026, 5:04 PM
+      - button:
+        - generic: Larch Grove is a fictional field-notes project.
+        - generic: We chose SQLite for Larch Grove because volunteers need offline capture. The pilot has three volunteers.
+        - time: Nov 17, 2026, 5:01 PM
+- contentinfo:
+  - generic: YOUR WORLD. CONNECTED.
+  - generic: Private by design
+- navigation:
+  - button:
+    - generic: ⌂
+    - text: Home
+  - button:
+    - generic: ◷
+    - text: Remember
+  - button:
+    - generic: ◎
+    - text: Explore
+- dialog "Remembered, with evidence":
+  - heading "Remembered, with evidence" [level=2]
+  - button "Close" [active]:
+  - region "Memory recall":
+    - paragraph: SOURCE-GROUNDED RECALL
+    - generic: I could not find supporting memory evidence for that question.
+    - list

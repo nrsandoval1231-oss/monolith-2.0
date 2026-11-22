@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-11-18T00:40:00.174Z",
+  "sourceSha": "6ce4300ef58e7d72b240e17f8e4a0065d7a762ee",
+  "allOwnerUsage": {
+    "operations": 312,
+    "owner_scopes": 2,
+    "unresolved_operations": 0,
+    "accounted_microusd": "344259",
+    "known_cost_microusd": "344259"
+  },
+  "notes": [
+    {
+      "ref": "decision",
+      "originalSha256": "3760d5904bf049cb307747aad564fced642a74fd812774c87d931ec7cde3de0a",
+      "matchingCaptures": 0,
+      "sources": []
+    },
+    {
+      "ref": "lead",
+      "originalSha256": "e5faa79dc46c8ea20eaf028950f1fa1d94dcb90cba8d5b1652814bb471408693",
+      "matchingCaptures": 0,
+      "sources": []
+    },
+    {
+      "ref": "schedule-propagation",
+      "originalSha256": "35260c782460ffbfaefec4d487ce8e13dc5afbe837d624d07091fca0d76333bc",
+      "matchingCaptures": 0,
+      "sources": []
+    },
+    {
+      "ref": "recovery",
+      "originalSha256": "fe9e85e70c75eb7329defa3dbaf6380d91c22526c1b95af384401125cf0ea579",
+      "matchingCaptures": 0,
+      "sources": []
+    }
+  ]
+}

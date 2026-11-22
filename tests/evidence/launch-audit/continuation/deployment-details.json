@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-11-17T01:26:49.433Z",
+  "readOnly": true,
+  "accessApps": {
+    "status": 403,
+    "codes": [
+      10000
+    ]
+  },
+  "routes": [
+    {
+      "id": "aadf8b60936e4b4087f274a3c7396963",
+      "pattern": "monolith.sabrathena.com/api/*",
+      "script": "monolith-staging-api",
+      "request_limit_fail_open": false
+    }
+  ],
+  "subdomain": {
+    "enabled": false,
+    "previews_enabled": false
+  },
+  "schedules": {
+    "schedules": []
+  },
+  "source": {
+    "status": 200,
+    "sha256": "7f0a9fd5b4c811709a912178214b8ff09235d0c2fc5634e7a2d4ca9b56f905ac",
+    "bytes": 3245763,
+    "containsGitHubAdapter": false,
+    "containsContextCurrentTermsGate": false,
+    "processingVersionMarkers": [
+      "monolith-memories-v1"
+    ]
+  }
+}

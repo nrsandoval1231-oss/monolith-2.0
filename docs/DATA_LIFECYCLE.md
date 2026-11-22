@@ -135,7 +135,10 @@ This records choices, not verified recovery. Do not claim a period in applicatio
   are encrypted with `age` to a public key; the VPS holds only the public key, and the private key is kept off the
   VPS by the owner. Unencrypted dumps are refused unless explicitly enabled. Disk or provider-level encryption on
   the VPS has **not** been reviewed.
-- **Tested locally:** `npm run test:restore-drill` and `tests/backup.test.ts` run the shipped scripts against a
+- **Neon dump quirk:** a real Neon dump carries `ALTER ... SET (pg_attver=N)` column options that ordinary PostgreSQL
+  rejects (found by the earlier staging restore drill, below). `infra/vps/restore.ts` removes exactly those lines, reports
+  the count, rolls back on any other load error, and the drill covers both.
+- **Tested locally:** `npm run test:restore-drill` and `tests/vps-backup.test.ts` run the shipped scripts against a
   throwaway PostgreSQL with synthetic data (receipt: `tests/evidence/backup-restore/`). On 2026-11-16 a scratch Neon
   branch was restored from a past point in time and manually reconciled (`tests/evidence/deploy/restore-drill.txt`);
   that coverage was partial (no memories or embeddings, no full restore over `production`).
@@ -186,6 +189,49 @@ unreconciled copy. It does not prove any provider's backup, PITR or retention be
 A tested retention/recovery mechanism on the real infrastructure is a production blocker, not a delivered guarantee.
 The existing container restart test proves local persistence and reconnection, not backup restoration or secure
 backup erasure.
+
+### Earlier backup arrangements (superseded by D016, retained for the evidence they hold)
+
+**Gate 1 backup (owner decision D015, 2026-11-17): free daily encrypted backup plus
+Neon's 6-hour history.** _Superseded for alpha by D016 (above); `infra/backup/` and its `npm run backup*` scripts remain in the repository, unscheduled, and its real staging drill below is retained as evidence._ Expect up to 24 hours of loss after a total failure, less
+(down to the 6-hour window) when Neon's history can still serve the restore point.
+A deleted capture can remain in a retained backup for up to 14 days; restore-check
+re-applies deletions before any restored copy is used.
+
+- `npm run backup`: `pg_dump -Fc` of the staging database, encrypted (AES-256-GCM,
+  scrypt key) with `BACKUP_PASSPHRASE`, written to `BACKUP_DIR` (an absolute folder
+  outside the repo; the script refuses a folder inside it), verified decryptable and
+  a valid archive before it counts, newest 14 kept. pg_dump comes from PATH or the
+  pinned `pgvector/pgvector:pg17` Docker image. Never prints secrets.
+- `npm run restore-check`: decrypts the newest backup, restores into a local scratch
+  database (`RESTORE_SCRATCH_URL`, localhost, name ending `_scratch`, dropped
+  afterwards), reads the content-free tombstone and pending object-task record from
+  the live database (read-only), re-applies every deletion through the application
+  delete path, and verifies that nothing deleted survives and every tombstone is
+  present with its original `deleted_at`. It reports how many captures would have
+  reappeared without that step.
+- Private settings live in `%USERPROFILE%\.monolith-backup.env` (outside the repo):
+  `BACKUP_DATABASE_URL` (Neon direct URL of a role that can read every table),
+  `BACKUP_PASSPHRASE` (16+ characters), `BACKUP_DIR`, `RESTORE_SCRATCH_URL`. Keep the
+  passphrase also in the owner's password manager: a backup without it is
+  unrecoverable. The env file and the backup folder should not be synced to the
+  same place.
+- Schedule: `npm run backup:schedule` creates a per-user Windows task at 03:00 local
+  time (output appended to `%USERPROFILE%\monolith-backup.log`). Remove with
+  `schtasks /Delete /TN MonolithStagingBackup /F`. The computer must be on; a missed
+  day widens the loss window and is visible as a missing file.
+- Neon metadata: a Neon dump carries Neon-only `ALTER COLUMN ... SET (pg_attver=N)` lines that
+  ordinary PostgreSQL rejects. restore-check removes exactly those lines, reports the count
+  in its receipt (186 on 2026-11-18), and loads everything else with `ON_ERROR_STOP`. Any other
+  difference fails the check.
+
+The earlier staging selection follows.
+
+**Selected for private staging (owner decision, 2026-11-16): the Neon Free plan's
+6-hour history window, with no snapshots.** This records a choice, not a
+verification. Before real personal data is deployed the operator must still record
+encryption/access controls and provider commitments, and show evidence of a
+recovery test. Do not claim a period in application code.
 
 ## Personal JSON export v1
 

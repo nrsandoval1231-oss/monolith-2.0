@@ -1,0 +1,9 @@
+{
+  "at": "2026-11-17T04:48:40.256Z",
+  "database": "monolith_activation_staging",
+  "database_bytes": "9224192",
+  "captures": 0,
+  "jobs": 0,
+  "model_usage_rows": 0,
+  "migrations": 10
+}

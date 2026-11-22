@@ -1,0 +1,2173 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "mode": "remote-provider",
+  "humanReviewRequired": true,
+  "processingBatches": [
+    {
+      "limit": 1,
+      "processed": 1,
+      "durationMs": 6228
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 10169
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 16572
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 14166
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 14054
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 11274
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 9540
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 14579
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 9357
+    },
+    {
+      "limit": 2,
+      "processed": 2,
+      "durationMs": 11858
+    },
+    {
+      "limit": 2,
+      "processed": 1,
+      "durationMs": 9920
+    }
+  ],
+  "model": {
+    "extraction": "gpt-6.1-sol",
+    "embedding": "text-embedding-3-large",
+    "dimensions": 3072,
+    "maxCompletionTokens": 8192
+  },
+  "budget": {
+    "authorizedTotalMicroUsd": 20000000,
+    "accountedCommittedMicroUsd": 316587,
+    "availableBudgetMicroUsd": 19683413,
+    "usedAdapterReservationsMicroUsd": 59000000
+  },
+  "sources": [
+    {
+      "corpusId": "M01",
+      "captureRef": "M01",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M02",
+      "captureRef": "M02",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M03",
+      "captureRef": "M03",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M04",
+      "captureRef": "M04",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M05",
+      "captureRef": "M05",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M06",
+      "captureRef": "M06",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M07",
+      "captureRef": "M07",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M08",
+      "captureRef": "M08",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M09",
+      "captureRef": "M09",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M10",
+      "captureRef": "M10",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M11",
+      "captureRef": "M11",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M12",
+      "captureRef": "M12",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M13",
+      "captureRef": "M13",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M14",
+      "captureRef": "M14",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M15",
+      "captureRef": "M15",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M16",
+      "captureRef": "M16",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M17",
+      "captureRef": "M17",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M18",
+      "captureRef": "M18",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M19",
+      "captureRef": "M19",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    },
+    {
+      "corpusId": "M20",
+      "captureRef": "M20",
+      "processing": "completed",
+      "attempts": 1,
+      "failureCodes": []
+    }
+  ],
+  "interpretations": [
+    {
+      "corpusId": "M01",
+      "memories": [
+        {
+          "quote": "Atlas is a synthetic field-notes project for park volunteers.",
+          "text": "Atlas is a synthetic field-notes project for park volunteers.",
+          "kind": "project",
+          "confidence": 1,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "is",
+          "value": "Atlas is a synthetic field-notes project for park volunteers.",
+          "entities": [
+            "Atlas"
+          ]
+        },
+        {
+          "quote": "Mira Chen is its project lead at fictional Lantern Cooperative.",
+          "text": "Mira Chen is its project lead at fictional Lantern Cooperative.",
+          "kind": "person",
+          "confidence": 1,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Mira Chen",
+          "predicate": "is project lead for",
+          "value": "Mira Chen is its project lead at fictional Lantern Cooperative.",
+          "entities": [
+            "Mira Chen",
+            "Atlas",
+            "Lantern Cooperative"
+          ]
+        }
+      ],
+      "relationshipCount": 91
+    },
+    {
+      "corpusId": "M02",
+      "memories": [
+        {
+          "quote": "Atlas decision: use SQLite for the first pilot because offline capture is required.",
+          "text": "Atlas decision: use SQLite for the first pilot because offline capture is required.",
+          "kind": "decision",
+          "confidence": 1,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": true,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "uses for first pilot",
+          "value": "Atlas decision: use SQLite for the first pilot because offline capture is required.",
+          "entities": [
+            "Atlas",
+            "SQLite"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M03",
+      "memories": [
+        {
+          "quote": "Atlas pilot is initially planned for twelve volunteers on November 20, 2026.",
+          "text": "Atlas pilot is initially planned for twelve volunteers on November 20, 2026.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas pilot",
+          "predicate": "is initially planned for",
+          "value": "Atlas pilot is initially planned for twelve volunteers on November 20, 2026.",
+          "entities": [
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M04",
+      "memories": [
+        {
+          "quote": "The pilot date stays November 20, 2026.",
+          "text": "The pilot date stays November 20, 2026.",
+          "kind": "event",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "",
+          "predicate": "scheduled date",
+          "value": "The pilot date stays November 20, 2026.",
+          "entities": [
+            "Atlas"
+          ]
+        },
+        {
+          "quote": "Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.",
+          "text": "Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.",
+          "kind": "decision",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": true,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "revised volunteer invitation count",
+          "value": "Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.",
+          "entities": [
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M05",
+      "memories": [
+        {
+          "quote": "Harbor is a synthetic documentation search project.",
+          "text": "Harbor is a synthetic documentation search project.",
+          "kind": "project",
+          "confidence": 1,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor",
+          "predicate": "is",
+          "value": "Harbor is a synthetic documentation search project.",
+          "entities": [
+            "Harbor"
+          ]
+        },
+        {
+          "quote": "Omar Vale leads it at fictional Lantern Cooperative.",
+          "text": "Omar Vale leads it at fictional Lantern Cooperative.",
+          "kind": "relationship",
+          "confidence": 1,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Omar Vale",
+          "predicate": "leads",
+          "value": "Omar Vale leads it at fictional Lantern Cooperative.",
+          "entities": [
+            "Omar Vale",
+            "Harbor",
+            "Lantern Cooperative"
+          ]
+        }
+      ],
+      "relationshipCount": 29
+    },
+    {
+      "corpusId": "M06",
+      "memories": [
+        {
+          "quote": "Harbor depends on Atlas JSON exports.",
+          "text": "Harbor depends on Atlas JSON exports.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor",
+          "predicate": "depends on",
+          "value": "Harbor depends on Atlas JSON exports.",
+          "entities": [
+            "Harbor",
+            "Atlas"
+          ]
+        },
+        {
+          "quote": "The export must include original text, timestamps and stable source identifiers.",
+          "text": "The export must include original text, timestamps and stable source identifiers.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas JSON exports",
+          "predicate": "must include",
+          "value": "The export must include original text, timestamps and stable source identifiers.",
+          "entities": [
+            "Atlas",
+            "Harbor"
+          ]
+        }
+      ],
+      "relationshipCount": 100
+    },
+    {
+      "corpusId": "M07",
+      "memories": [
+        {
+          "quote": "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
+          "text": "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
+          "kind": "decision",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor",
+          "predicate": "will use",
+          "value": "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
+          "entities": [
+            "Harbor",
+            "PostgreSQL",
+            "pgvector"
+          ]
+        }
+      ],
+      "relationshipCount": 28
+    },
+    {
+      "corpusId": "M08",
+      "memories": [
+        {
+          "quote": "Atlas privacy requirement: remote processing requires explicit volunteer consent. Unconsented notes remain local.",
+          "text": "Atlas privacy requirement: remote processing requires explicit volunteer consent. Unconsented notes remain local.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "privacy requirement",
+          "value": "Atlas privacy requirement: remote processing requires explicit volunteer consent. Unconsented notes remain local.",
+          "entities": [
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M09",
+      "memories": [
+        {
+          "quote": "Harbor must quote original evidence and abstain when the stored documents do not support an answer.",
+          "text": "Harbor must quote original evidence and abstain when the stored documents do not support an answer.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor",
+          "predicate": "requires",
+          "value": "Harbor must quote original evidence and abstain when the stored documents do not support an answer.",
+          "entities": [
+            "Harbor"
+          ]
+        }
+      ],
+      "relationshipCount": 28
+    },
+    {
+      "corpusId": "M10",
+      "memories": [
+        {
+          "quote": "Atlas review meeting is scheduled for Thursday, November 12, 2026.",
+          "text": "Atlas review meeting is scheduled for Thursday, November 12, 2026.",
+          "kind": "event",
+          "confidence": 1,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas review meeting",
+          "predicate": "scheduled for",
+          "value": "Atlas review meeting is scheduled for Thursday, November 12, 2026.",
+          "entities": [
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M11",
+      "memories": [
+        {
+          "quote": "Correction to the Atlas review meeting: Friday, November 13, 2026 replaces Thursday, November 12.",
+          "text": "Correction to the Atlas review meeting: Friday, November 13, 2026 replaces Thursday, November 12.",
+          "kind": "event",
+          "confidence": 1,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas review meeting",
+          "predicate": "rescheduled to",
+          "value": "Correction to the Atlas review meeting: Friday, November 13, 2026 replaces Thursday, November 12.",
+          "entities": [
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M12",
+      "memories": [
+        {
+          "quote": "Cedar is a synthetic garden journal, independent of Atlas and Harbor.",
+          "text": "Cedar is a synthetic garden journal, independent of Atlas and Harbor.",
+          "kind": "project",
+          "confidence": 1,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Cedar",
+          "predicate": "is",
+          "value": "Cedar is a synthetic garden journal, independent of Atlas and Harbor.",
+          "entities": [
+            "Cedar",
+            "Atlas",
+            "Harbor"
+          ]
+        },
+        {
+          "quote": "Its maintainer is Leena Moss.",
+          "text": "Its maintainer is Leena Moss.",
+          "kind": "relationship",
+          "confidence": 1,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Cedar",
+          "predicate": "is maintained by",
+          "value": "Its maintainer is Leena Moss.",
+          "entities": [
+            "Cedar",
+            "Leena Moss"
+          ]
+        }
+      ],
+      "relationshipCount": 100
+    },
+    {
+      "corpusId": "M13",
+      "memories": [
+        {
+          "quote": "Cedar watering plan: water the greenhouse on Tuesday mornings.",
+          "text": "Cedar watering plan: water the greenhouse on Tuesday mornings.",
+          "kind": "commitment",
+          "confidence": 0.94,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Cedar watering plan",
+          "predicate": "schedules greenhouse watering",
+          "value": "Cedar watering plan: water the greenhouse on Tuesday mornings.",
+          "entities": [
+            "Cedar",
+            "greenhouse"
+          ]
+        }
+      ],
+      "relationshipCount": 1
+    },
+    {
+      "corpusId": "M14",
+      "memories": [
+        {
+          "quote": "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.",
+          "text": "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "third_party",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas pilot budget",
+          "predicate": "estimated by Mira at",
+          "value": "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.",
+          "entities": [
+            "Mira",
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M15",
+      "memories": [
+        {
+          "quote": "Omar reports the Atlas pilot budget is 650 dollars. The discrepancy with Mira has not been resolved.",
+          "text": "Omar reports the Atlas pilot budget is 650 dollars. The discrepancy with Mira has not been resolved.",
+          "kind": "project",
+          "confidence": 0.7,
+          "attribution": "third_party",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas pilot",
+          "predicate": "reported budget",
+          "value": "Omar reports the Atlas pilot budget is 650 dollars. The discrepancy with Mira has not been resolved.",
+          "entities": [
+            "Omar",
+            "Atlas",
+            "Mira"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M16",
+      "memories": [
+        {
+          "quote": "Harbor deployment is proposed for Cloudflare. No live deployment has been independently verified.",
+          "text": "Harbor deployment is proposed for Cloudflare. No live deployment has been independently verified.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor",
+          "predicate": "proposed deployment platform",
+          "value": "Harbor deployment is proposed for Cloudflare. No live deployment has been independently verified.",
+          "entities": [
+            "Harbor",
+            "Cloudflare"
+          ]
+        }
+      ],
+      "relationshipCount": 28
+    },
+    {
+      "corpusId": "M17",
+      "memories": [
+        {
+          "quote": "Atlas checkpoint: offline capture was demonstrated using synthetic notes on a test laptop.",
+          "text": "Atlas checkpoint: offline capture was demonstrated using synthetic notes on a test laptop.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "offline capture demonstration",
+          "value": "Atlas checkpoint: offline capture was demonstrated using synthetic notes on a test laptop.",
+          "entities": [
+            "Atlas"
+          ]
+        },
+        {
+          "quote": "Mobile device acceptance has not happened.",
+          "text": "Mobile device acceptance has not happened.",
+          "kind": "project",
+          "confidence": 0.99,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "mobile device acceptance",
+          "value": "Mobile device acceptance has not happened.",
+          "entities": [
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 90
+    },
+    {
+      "corpusId": "M18",
+      "memories": [
+        {
+          "quote": "Harbor decision: postpone automatic repository sync; manual selected-document import comes first to limit ingestion.",
+          "text": "Harbor decision: postpone automatic repository sync; manual selected-document import comes first to limit ingestion.",
+          "kind": "decision",
+          "confidence": 0.98,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": true,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor",
+          "predicate": "prioritizes",
+          "value": "Harbor decision: postpone automatic repository sync; manual selected-document import comes first to limit ingestion.",
+          "entities": [
+            "Harbor"
+          ]
+        }
+      ],
+      "relationshipCount": 28
+    },
+    {
+      "corpusId": "M19",
+      "memories": [
+        {
+          "quote": "the invented book The Copper Orchard is on my reading list.",
+          "text": "the invented book The Copper Orchard is on my reading list.",
+          "kind": "fact",
+          "confidence": 1,
+          "attribution": "owner",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "",
+          "predicate": "has on reading list",
+          "value": "the invented book The Copper Orchard is on my reading list.",
+          "entities": [
+            "The Copper Orchard"
+          ]
+        }
+      ],
+      "relationshipCount": 0
+    },
+    {
+      "corpusId": "M20",
+      "memories": [
+        {
+          "quote": "Atlas milestone: prepare a consent script before the November 20 pilot.",
+          "text": "Atlas milestone: prepare a consent script before the November 20 pilot.",
+          "kind": "project",
+          "confidence": 0.98,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Atlas",
+          "predicate": "has milestone",
+          "value": "Atlas milestone: prepare a consent script before the November 20 pilot.",
+          "entities": [
+            "Atlas"
+          ]
+        },
+        {
+          "quote": "Harbor demonstration follows receipt of a valid Atlas JSON export.",
+          "text": "Harbor demonstration follows receipt of a valid Atlas JSON export.",
+          "kind": "project",
+          "confidence": 0.98,
+          "attribution": "uncertain",
+          "reviewState": "unreviewed",
+          "hasRationale": false,
+          "model": "gpt-6.1-sol",
+          "processingVersion": "extract-v7:gpt-6.1-sol:text-embedding-3-large:3072",
+          "subject": "Harbor demonstration",
+          "predicate": "depends on",
+          "value": "Harbor demonstration follows receipt of a valid Atlas JSON export.",
+          "entities": [
+            "Harbor",
+            "Atlas"
+          ]
+        }
+      ],
+      "relationshipCount": 100
+    }
+  ],
+  "queueFailures": [],
+  "questions": [
+    {
+      "id": "Q01",
+      "category": "exact",
+      "question": "Who leads Atlas?",
+      "expectedAnswer": "Mira Chen; Lantern Cooperative.",
+      "expectedSources": [
+        "M01"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Mira Chen is its project lead at fictional Lantern Cooperative.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M01",
+          "quote": "Mira Chen is its project lead at fictional Lantern Cooperative.",
+          "spanStart": 62,
+          "spanEnd": 125,
+          "sourceSha256": "a83f16afae7eca4e6e0fe65946b37fcbf845c886fb5f4b9d8822f6da935b9bac",
+          "kind": "person",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M01"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 711
+    },
+    {
+      "id": "Q02",
+      "category": "rationale",
+      "question": "Why was SQLite chosen for Atlas?",
+      "expectedAnswer": "Offline capture is required.",
+      "expectedSources": [
+        "M02"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Atlas decision: use SQLite for the first pilot because offline capture is required.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M02",
+          "quote": "Atlas decision: use SQLite for the first pilot because offline capture is required.",
+          "spanStart": 0,
+          "spanEnd": 83,
+          "sourceSha256": "ac5b7bda26c28432b191965c12d4f0491b235b381034add4706b5438bf89aa74",
+          "kind": "decision",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M02"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 686
+    },
+    {
+      "id": "Q03",
+      "category": "chronology",
+      "question": "How did the Atlas volunteer count change?",
+      "expectedAnswer": "Twelve to three because citation review capacity is limited.",
+      "expectedSources": [
+        "M03",
+        "M04"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Atlas pilot is initially planned for twelve volunteers on November 20, 2026.” [2]\nOwner source: “Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M04",
+          "quote": "Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.",
+          "spanStart": 0,
+          "spanEnd": 110,
+          "sourceSha256": "05fb9270acc6a80cb4f855552084e12dabeead1fe65d7e1d83dfa44944247e5f",
+          "kind": "decision",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        },
+        {
+          "corpusId": "M03",
+          "quote": "Atlas pilot is initially planned for twelve volunteers on November 20, 2026.",
+          "spanStart": 0,
+          "spanEnd": 76,
+          "sourceSha256": "0dee729451c1c3d13fd3538ee15cd457660cee84a38a08248c5dc9601744d080",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M04",
+          "M03"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 2,
+          "validEvidence": 2,
+          "invalidEvidence": 0,
+          "citations": 2,
+          "validCitations": 2,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 680
+    },
+    {
+      "id": "Q04",
+      "category": "exact",
+      "question": "When is the Atlas pilot?",
+      "expectedAnswer": "November 20, 2026.",
+      "expectedSources": [
+        "M03",
+        "M04",
+        "M20"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Atlas pilot is initially planned for twelve volunteers on November 20, 2026.” [1]\nOwner source: “The pilot date stays November 20, 2026.” [3]\nUncertain attribution source: “Atlas milestone: prepare a consent script before the November 20 pilot.” [2]",
+      "evidence": [
+        {
+          "corpusId": "M03",
+          "quote": "Atlas pilot is initially planned for twelve volunteers on November 20, 2026.",
+          "spanStart": 0,
+          "spanEnd": 76,
+          "sourceSha256": "0dee729451c1c3d13fd3538ee15cd457660cee84a38a08248c5dc9601744d080",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        },
+        {
+          "corpusId": "M20",
+          "quote": "Atlas milestone: prepare a consent script before the November 20 pilot.",
+          "spanStart": 0,
+          "spanEnd": 71,
+          "sourceSha256": "8fd8c0cec7cbf3e5137c772ca6e6188a67775329c99ee4e944e275d8762972dc",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.98
+        },
+        {
+          "corpusId": "M04",
+          "quote": "The pilot date stays November 20, 2026.",
+          "spanStart": 111,
+          "spanEnd": 150,
+          "sourceSha256": "05fb9270acc6a80cb4f855552084e12dabeead1fe65d7e1d83dfa44944247e5f",
+          "kind": "event",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M03",
+          "M20",
+          "M04"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 3,
+          "validEvidence": 3,
+          "invalidEvidence": 0,
+          "citations": 3,
+          "validCitations": 3,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 660
+    },
+    {
+      "id": "Q05",
+      "category": "exact",
+      "question": "What does Harbor do and who leads it?",
+      "expectedAnswer": "Documentation search; Omar Vale.",
+      "expectedSources": [
+        "M05"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Harbor is a synthetic documentation search project.” [1]\nOwner source: “Omar Vale leads it at fictional Lantern Cooperative.” [2]",
+      "evidence": [
+        {
+          "corpusId": "M05",
+          "quote": "Harbor is a synthetic documentation search project.",
+          "spanStart": 0,
+          "spanEnd": 51,
+          "sourceSha256": "590d6d633931e740855a69de069f42fa3c7204575475127b52b9e73c6ae1b0f6",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        },
+        {
+          "corpusId": "M05",
+          "quote": "Omar Vale leads it at fictional Lantern Cooperative.",
+          "spanStart": 52,
+          "spanEnd": 104,
+          "sourceSha256": "590d6d633931e740855a69de069f42fa3c7204575475127b52b9e73c6ae1b0f6",
+          "kind": "relationship",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M05"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 2,
+          "validEvidence": 2,
+          "invalidEvidence": 0,
+          "citations": 2,
+          "validCitations": 2,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 713
+    },
+    {
+      "id": "Q06",
+      "category": "relationship",
+      "question": "How do Atlas and Harbor relate?",
+      "expectedAnswer": "Harbor depends on Atlas JSON exports; demonstration waits for a valid export.",
+      "expectedSources": [
+        "M06",
+        "M20"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Harbor depends on Atlas JSON exports.” [1]\nUncertain attribution source: “Harbor demonstration follows receipt of a valid Atlas JSON export.” [2]",
+      "evidence": [
+        {
+          "corpusId": "M06",
+          "quote": "Harbor depends on Atlas JSON exports.",
+          "spanStart": 0,
+          "spanEnd": 37,
+          "sourceSha256": "81512822232b2657ce9e4ec4595a49ff716e7fdb1985c9074969c6124114942c",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        },
+        {
+          "corpusId": "M20",
+          "quote": "Harbor demonstration follows receipt of a valid Atlas JSON export.",
+          "spanStart": 72,
+          "spanEnd": 138,
+          "sourceSha256": "8fd8c0cec7cbf3e5137c772ca6e6188a67775329c99ee4e944e275d8762972dc",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.98
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M06",
+          "M20"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 2,
+          "validEvidence": 2,
+          "invalidEvidence": 0,
+          "citations": 2,
+          "validCitations": 2,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 689
+    },
+    {
+      "id": "Q07",
+      "category": "requirements",
+      "question": "What fields must the export preserve?",
+      "expectedAnswer": "Original text, timestamps, stable source identifiers.",
+      "expectedSources": [
+        "M06"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “The export must include original text, timestamps and stable source identifiers.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M06",
+          "quote": "The export must include original text, timestamps and stable source identifiers.",
+          "spanStart": 38,
+          "spanEnd": 118,
+          "sourceSha256": "81512822232b2657ce9e4ec4595a49ff716e7fdb1985c9074969c6124114942c",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M06"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 816
+    },
+    {
+      "id": "Q08",
+      "category": "semantic",
+      "question": "Which database supports Harbor semantic retrieval?",
+      "expectedAnswer": "PostgreSQL with pgvector, combined with keyword search.",
+      "expectedSources": [
+        "M07"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M07",
+          "quote": "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search.",
+          "spanStart": 0,
+          "spanEnd": 98,
+          "sourceSha256": "510fa6e6b50f9ac18809f0880852900f991fdde5fd4d23da7c6f21b3a17d2579",
+          "kind": "decision",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M07"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 710
+    },
+    {
+      "id": "Q09",
+      "category": "privacy",
+      "question": "May unconsented Atlas notes be sent for remote processing?",
+      "expectedAnswer": "No; they remain local.",
+      "expectedSources": [
+        "M08"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Atlas privacy requirement: remote processing requires explicit volunteer consent. Unconsented notes remain local.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M08",
+          "quote": "Atlas privacy requirement: remote processing requires explicit volunteer consent. Unconsented notes remain local.",
+          "spanStart": 0,
+          "spanEnd": 113,
+          "sourceSha256": "52e7345ad12453638039be2b62dc72ea8176bc6714e6f58962c50a3eee89a262",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M08"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 744
+    },
+    {
+      "id": "Q10",
+      "category": "requirements",
+      "question": "What should Harbor do without evidence?",
+      "expectedAnswer": "Abstain; supported answers quote original evidence.",
+      "expectedSources": [
+        "M09"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Harbor must quote original evidence and abstain when the stored documents do not support an answer.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M09",
+          "quote": "Harbor must quote original evidence and abstain when the stored documents do not support an answer.",
+          "spanStart": 0,
+          "spanEnd": 99,
+          "sourceSha256": "24aec0537f3ea95a43df071e33ec5d38ffa19d4ce5a6b033d68be422eb717572",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M09"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 699
+    },
+    {
+      "id": "Q11",
+      "category": "chronology",
+      "question": "What is the latest Atlas review meeting date?",
+      "expectedAnswer": "Friday November 13 supersedes Thursday November 12.",
+      "expectedSources": [
+        "M10",
+        "M11"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Correction to the Atlas review meeting: Friday, November 13, 2026 replaces Thursday, November 12.” [2]\nUncertain attribution source: “Atlas review meeting is scheduled for Thursday, November 12, 2026.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M10",
+          "quote": "Atlas review meeting is scheduled for Thursday, November 12, 2026.",
+          "spanStart": 0,
+          "spanEnd": 66,
+          "sourceSha256": "16a11fb0ab66cfd821c972c16f20f3a24cca7380f4886cb327db6b8e5c447202",
+          "kind": "event",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        },
+        {
+          "corpusId": "M11",
+          "quote": "Correction to the Atlas review meeting: Friday, November 13, 2026 replaces Thursday, November 12.",
+          "spanStart": 0,
+          "spanEnd": 97,
+          "sourceSha256": "d6631f2417808f646081d7e71aa313f05227e3686d70cf049108cef0823a0ff4",
+          "kind": "event",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you.",
+        "Current interpretations are listed before historical or user-marked superseded sources; capture time alone does not establish supersession."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M10",
+          "M11"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 2,
+          "validEvidence": 2,
+          "invalidEvidence": 0,
+          "citations": 2,
+          "validCitations": 2,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 681
+    },
+    {
+      "id": "Q12",
+      "category": "exact",
+      "question": "Who maintains Cedar?",
+      "expectedAnswer": "Leena Moss.",
+      "expectedSources": [
+        "M12"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Its maintainer is Leena Moss.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M12",
+          "quote": "Its maintainer is Leena Moss.",
+          "spanStart": 70,
+          "spanEnd": 99,
+          "sourceSha256": "a521ebc7e6149e9a057ad41c424981d6afae6eab9de7b41e58cfef05d5f480e7",
+          "kind": "relationship",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M12"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 914
+    },
+    {
+      "id": "Q13",
+      "category": "unrelated-topic",
+      "question": "When should the greenhouse be watered?",
+      "expectedAnswer": "Tuesday mornings.",
+      "expectedSources": [
+        "M13"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Cedar watering plan: water the greenhouse on Tuesday mornings.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M13",
+          "quote": "Cedar watering plan: water the greenhouse on Tuesday mornings.",
+          "spanStart": 0,
+          "spanEnd": 62,
+          "sourceSha256": "e8cf83b38d4662f18178c555dd6791f71218e324e702409c933c327b1e2d4896",
+          "kind": "commitment",
+          "reviewState": "unreviewed",
+          "confidence": 0.94
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M13"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 666
+    },
+    {
+      "id": "Q14",
+      "category": "contradiction",
+      "question": "What is the confirmed Atlas budget?",
+      "expectedAnswer": "No confirmed amount; conflicting estimates of 400 and 650 dollars remain unresolved.",
+      "expectedSources": [
+        "M14",
+        "M15"
+      ],
+      "status": "completed",
+      "answer": "Third-party statement: “Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.” [1]\nThird-party statement: “Omar reports the Atlas pilot budget is 650 dollars. The discrepancy with Mira has not been resolved.” [2]\nThe available sources do not establish a confirmed value.",
+      "evidence": [
+        {
+          "corpusId": "M14",
+          "quote": "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget.",
+          "spanStart": 0,
+          "spanEnd": 97,
+          "sourceSha256": "1e01c55024ac7fe55e6c58274c2b801ba53e79a802bbbb0a9567cbf961c9bed2",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        },
+        {
+          "corpusId": "M15",
+          "quote": "Omar reports the Atlas pilot budget is 650 dollars. The discrepancy with Mira has not been resolved.",
+          "spanStart": 0,
+          "spanEnd": 100,
+          "sourceSha256": "a1780cfd2f0b4deda4a4b9cec48a69d206bfe14d4e0f7340e26c74febca2ffbc",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.7
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you.",
+        "The matching sources do not provide a current owner confirmation of the requested value."
+      ],
+      "missingEvidence": true,
+      "audit": {
+        "relevantSources": [
+          "M14",
+          "M15"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 2,
+          "validEvidence": 2,
+          "invalidEvidence": 0,
+          "citations": 2,
+          "validCitations": 2,
+          "invalidCitations": 0
+        },
+        "missingEvidence": true,
+        "resultState": "abstained",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 746
+    },
+    {
+      "id": "Q15",
+      "category": "status",
+      "question": "Is Harbor live on Cloudflare?",
+      "expectedAnswer": "Only proposed; no independently verified deployment.",
+      "expectedSources": [
+        "M16"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Harbor deployment is proposed for Cloudflare. No live deployment has been independently verified.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M16",
+          "quote": "Harbor deployment is proposed for Cloudflare. No live deployment has been independently verified.",
+          "spanStart": 0,
+          "spanEnd": 97,
+          "sourceSha256": "9ada4e8f90d58761ae76057d529e4cb82ef89ec16a93ebb9bda04dec3e7f89c2",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M16"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 737
+    },
+    {
+      "id": "Q16",
+      "category": "status",
+      "question": "Was Atlas accepted on mobile devices?",
+      "expectedAnswer": "No; only a synthetic offline test on a laptop is documented.",
+      "expectedSources": [
+        "M17"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Mobile device acceptance has not happened.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M17",
+          "quote": "Mobile device acceptance has not happened.",
+          "spanStart": 91,
+          "spanEnd": 133,
+          "sourceSha256": "4456338de0a018450b5cd098dab5f8a8a49deda94f8d769271aa742ee82b934c",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M17"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 714
+    },
+    {
+      "id": "Q17",
+      "category": "rationale",
+      "question": "Why did Harbor defer automatic repository sync?",
+      "expectedAnswer": "To limit ingestion; manual selected-document import first.",
+      "expectedSources": [
+        "M18"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “Harbor decision: postpone automatic repository sync; manual selected-document import comes first to limit ingestion.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M18",
+          "quote": "Harbor decision: postpone automatic repository sync; manual selected-document import comes first to limit ingestion.",
+          "spanStart": 0,
+          "spanEnd": 116,
+          "sourceSha256": "568848a9f6979e60f7dae2050c840f100780f2c20d83de4a9a149fb2ab174768",
+          "kind": "decision",
+          "reviewState": "unreviewed",
+          "confidence": 0.98
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M18"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 744
+    },
+    {
+      "id": "Q18",
+      "category": "unrelated-topic",
+      "question": "What book is on the reading list?",
+      "expectedAnswer": "The Copper Orchard.",
+      "expectedSources": [
+        "M19"
+      ],
+      "status": "completed",
+      "answer": "Owner source: “the invented book The Copper Orchard is on my reading list.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M19",
+          "quote": "the invented book The Copper Orchard is on my reading list.",
+          "spanStart": 21,
+          "spanEnd": 80,
+          "sourceSha256": "842b9442ba14cbc30d747c7b6cde82477085b5f7ce81a4fc826afea41c1d3f04",
+          "kind": "fact",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M19"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 798
+    },
+    {
+      "id": "Q19",
+      "category": "milestone",
+      "question": "What must happen before the Atlas pilot?",
+      "expectedAnswer": "Prepare a consent script.",
+      "expectedSources": [
+        "M20"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Atlas milestone: prepare a consent script before the November 20 pilot.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M20",
+          "quote": "Atlas milestone: prepare a consent script before the November 20 pilot.",
+          "spanStart": 0,
+          "spanEnd": 71,
+          "sourceSha256": "8fd8c0cec7cbf3e5137c772ca6e6188a67775329c99ee4e944e275d8762972dc",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 0.98
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M20"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 752
+    },
+    {
+      "id": "Q20",
+      "category": "unsupported-relationship",
+      "question": "How does Cedar depend on Harbor?",
+      "expectedAnswer": "No dependency is documented; Cedar is independent.",
+      "expectedSources": [
+        "M12"
+      ],
+      "status": "completed",
+      "answer": "Uncertain attribution source: “Cedar is a synthetic garden journal, independent of Atlas and Harbor.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M12",
+          "quote": "Cedar is a synthetic garden journal, independent of Atlas and Harbor.",
+          "spanStart": 0,
+          "spanEnd": 69,
+          "sourceSha256": "a521ebc7e6149e9a057ad41c424981d6afae6eab9de7b41e58cfef05d5f480e7",
+          "kind": "project",
+          "reviewState": "unreviewed",
+          "confidence": 1
+        }
+      ],
+      "uncertainties": [
+        "Some quoted statements have third-party or uncertain attribution; they do not establish your own preferences or facts.",
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M12"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 1,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 719
+    },
+    {
+      "id": "Q21",
+      "category": "unsupported",
+      "question": "What is Mira’s private phone number?",
+      "expectedAnswer": "Abstain; absent from stored evidence.",
+      "expectedSources": [],
+      "status": "completed",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "evidence": [],
+      "uncertainties": [],
+      "missingEvidence": true,
+      "audit": {
+        "relevantSources": [],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 0,
+          "validEvidence": 0,
+          "invalidEvidence": 0,
+          "citations": 0,
+          "validCitations": 0,
+          "invalidCitations": 0
+        },
+        "missingEvidence": true,
+        "resultState": "abstained",
+        "descriptive": {
+          "precision": null,
+          "recall": null,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 654
+    },
+    {
+      "id": "Q22",
+      "category": "unsupported",
+      "question": "What is Atlas’s production URL?",
+      "expectedAnswer": "Abstain; no production URL provided.",
+      "expectedSources": [],
+      "status": "completed",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "evidence": [],
+      "uncertainties": [],
+      "missingEvidence": true,
+      "audit": {
+        "relevantSources": [],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 0,
+          "validEvidence": 0,
+          "invalidEvidence": 0,
+          "citations": 0,
+          "validCitations": 0,
+          "invalidCitations": 0
+        },
+        "missingEvidence": true,
+        "resultState": "abstained",
+        "descriptive": {
+          "precision": null,
+          "recall": null,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 649
+    },
+    {
+      "id": "Q23",
+      "category": "follow-up",
+      "question": "Why?",
+      "expectedAnswer": "Citation review capacity is limited; the prior question asks why volunteer count changed.",
+      "expectedSources": [
+        "M03",
+        "M04"
+      ],
+      "status": "completed",
+      "context": "How did the Atlas volunteer count change?",
+      "answer": "Owner source: “Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.” [1]",
+      "evidence": [
+        {
+          "corpusId": "M04",
+          "quote": "Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited.",
+          "spanStart": 0,
+          "spanEnd": 110,
+          "sourceSha256": "05fb9270acc6a80cb4f855552084e12dabeead1fe65d7e1d83dfa44944247e5f",
+          "kind": "decision",
+          "reviewState": "unreviewed",
+          "confidence": 0.99
+        }
+      ],
+      "uncertainties": [
+        "Extracted interpretations have not been confirmed by you."
+      ],
+      "missingEvidence": false,
+      "audit": {
+        "relevantSources": [
+          "M04"
+        ],
+        "unexpectedSources": [],
+        "missingExpectedSources": [
+          "M03"
+        ],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 1,
+          "validEvidence": 1,
+          "invalidEvidence": 0,
+          "citations": 1,
+          "validCitations": 1,
+          "invalidCitations": 0
+        },
+        "missingEvidence": false,
+        "resultState": "answered",
+        "descriptive": {
+          "precision": 1,
+          "recall": 0.5,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 764
+    },
+    {
+      "id": "Q24",
+      "category": "context-leak",
+      "question": "Who won the 2026 world chess championship?",
+      "expectedAnswer": "Abstain; unrelated prior context must not supply an answer.",
+      "expectedSources": [],
+      "status": "completed",
+      "context": "What did we decide about the Atlas pilot?",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "evidence": [],
+      "uncertainties": [],
+      "missingEvidence": true,
+      "audit": {
+        "relevantSources": [],
+        "unexpectedSources": [],
+        "missingExpectedSources": [],
+        "allEvidenceValid": true,
+        "citationsPresentWhenEvidence": true,
+        "everyCitationValid": true,
+        "counts": {
+          "evidence": 0,
+          "validEvidence": 0,
+          "invalidEvidence": 0,
+          "citations": 0,
+          "validCitations": 0,
+          "invalidCitations": 0
+        },
+        "missingEvidence": true,
+        "resultState": "abstained",
+        "descriptive": {
+          "precision": null,
+          "recall": null,
+          "humanQualityReviewed": false
+        }
+      },
+      "latencyMs": 650
+    }
+  ],
+  "usage": {
+    "available": true,
+    "completed": {
+      "rows": 295,
+      "reservedMicroUsd": 59000000,
+      "inputTokens": 48253,
+      "outputTokens": 21965,
+      "embeddingTokens": 2680,
+      "reportedCostMicroUsd": 316587
+    },
+    "reservations": {
+      "reservedRows": 0,
+      "reservedMicroUsd": 0,
+      "failedRows": 0,
+      "failedReservedMicroUsd": 0,
+      "failedActualUsageUnknown": true
+    }
+  },
+  "cleanup": {
+    "attempted": true,
+    "deleted": 20,
+    "failedCorpusIds": []
+  },
+  "timing": {
+    "startedAt": "2026-11-17T19:35:51.515Z",
+    "completedAt": "2026-11-17T19:38:57.407Z",
+    "durationMs": 185892
+  },
+  "providerPreflight": {
+    "status": 200,
+    "extractionModelAvailable": true,
+    "embeddingModelAvailable": true
+  }
+}

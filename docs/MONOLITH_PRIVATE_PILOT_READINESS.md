@@ -75,3 +75,57 @@ The pre-PR #6 merge continuation retained 105 automated tests/builds and 74 desk
 Main advanced to `e015e87f38e2548c3d946b62733ebe9ca9e081a3` (PR #6) before the authorized UI merge. The integration preserves carried owner-review provenance, adds capture-local monotonic review ordering for a reproduced concurrency defect, and introduces migration 007 after main's migration 006. Before any later deployment, explicitly stop all older API/worker/CLI writers, apply the reviewed migrations through the existing migrator, start matching current binaries and rerun synthetic review/reprocess/retry/export/delete checks. Old writers intentionally fail the NOT NULL order constraint rather than silently lose ordering. No production database was migrated here. Current integration receipts/review are in [main-integration](../tests/evidence/main-integration/README.md); earlier 105/74 receipts above are historical to the pre-PR #6 runtime.
 
 Final local HTTP/retrieval/restart and built-bundle checks also passed on the integrated runtime. Current receipts and independent review: [main-integration](../tests/evidence/main-integration/README.md). These close local engineering checks, not real-provider, physical-device, aesthetic or live operational gates.
+
+## Owner-only alpha: go/no-go (added 2026-11-22; D016)
+
+Scope (owner decision): **owner only** — one person, real use over time, the PRD's 100-capture pilot. Multi-user stays out
+of scope under D012. Write capture only: See (image) and Speak (audio) are deliberately unavailable. **Status: NO-GO until
+the "Owner actions" below have named pass artifacts.** This section sorts the rows above by who can close them; it
+adds no policy and ticks nothing.
+
+### Engineering state (branch `claude/alpha-candidate`; receipts in `tests/evidence/alpha-candidate/`)
+
+Integrates the earlier staging stack (live staging, hosted AI activation, budget on actual usage, source-read deadlines,
+expired-session message, live evaluation harness) with PRs #36–#38 (model configuration, VPS processor, encrypted
+backups and restore). Local verification: typecheck, 50 test files / 344 tests, builds and format pass; the restore drill
+passes 33/33. Synthetic data, local PostgreSQL 16, no provider, no live database. **Nothing here is deployed.**
+
+### Work still open in code (no live access needed)
+
+1. **Runner cutover.** Staging runs the processor as a Cloudflare cron Worker (every 5 minutes). D016 makes the VPS CLI the
+   runner. Both must never run at once: the cutover is (a) stop the cron trigger on the processor Worker (a deployment,
+   needs approval), then (b) start the VPS. Also check Neon usage: a query every 5 minutes keeps a Free compute awake
+   (suspend is after 5 idle minutes), the same CU-hour problem the VPS idle interval avoids.
+2. **Live quality was measured at effort `low`.** The retained evaluation (20 memories, 24 questions, about USD 0.32) ran
+   with the old fixed `low` effort. The target configuration is `medium`, which changes extraction output (so it is in the
+   processing version). Re-run the evaluation harness at `medium` before relying on those results.
+3. **Truncated responses and usage.** A reply cut off by the output cap still returns billed token counts; record them
+   (review finding on #36) on top of the actual-usage budget now in this branch.
+4. **Timeouts at medium effort are unmeasured** (30 s provider timeout, 35 s processing bound, 90 s lease); judge by the first
+   live run's `model_timeout` count and change the three together, never one.
+5. **Version agreement.** The API Worker and the processor must carry identical extraction model, embedding model,
+   dimensions and `MODEL_REASONING_EFFORT` (`infra/vps/README.md`); deploy them together.
+
+### Owner actions (live; nothing below can be done or verified from the repository)
+
+| # | Action | Pass artifact |
+| --- | --- | --- |
+| 1 | Approve and deploy the integrated release to staging (API Worker, Pages, processor cutover) | Receipt with exact SHA and served-manifest match |
+| 2 | Hostinger VPS: set up per `infra/vps/README.md`; processor role created with SQL (not a console role: `neon_superuser` membership is admin) | `docker compose ps`, `memory_worker_started` line, `pg_has_role(...)` = false |
+| 3 | Backups: backup role (`backup-role.sql`), `PG_MAJOR` = the Neon project's version, age key kept off the VPS, first live dump | `backup_ok` line, dump listed, `unhealthy` not shown |
+| 4 | Live restore into a new empty database ending `SAFE TO USE`, then check that a deleted synthetic capture stays deleted | Counts-only receipt in `tests/evidence/deploy/` |
+| 5 | OpenAI: no-training/retention terms read and recorded; a spend control that really stops requests (a prepaid balance or key revocation; project budgets can be alerts only) | Dated note, no key material |
+| 6 | First live run on the final configuration (one synthetic capture), then the re-run evaluation at `medium` | Latency, `model_timeout` count, actual cost |
+| 7 | Access: whole-hostname policy, session expiry, foreign-subject denial; Cloudflare API Worker variables match the VPS | Redacted settings list, denial test result |
+| 8 | Physical iPhone/desktop use, visual acceptance, performance (Explore) | Owner sign-off and device receipt |
+| 9 | Personal-data admission: decide when real captures begin; start the 100-capture pilot with daily checks (below) | Written start date and stop contact |
+
+### Alpha daily routine and stop criteria (owner-only)
+
+Daily (two minutes): `docker compose ps` (processor running, `backup` healthy), a glance at the Neon usage page and the
+provider spend page, and one recall question about yesterday's capture that should cite it. Weekly: a keyword search
+for a deleted synthetic capture (must not appear), and a dump listing (30 days of files, none older).
+
+**Stop and pause the processor** (`docker compose stop`; runbook "Emergency pause") on any of: a citation that points at
+the wrong or a missing source, an answer asserting something the sources do not say, a deleted capture reachable by search
+or recall, provider spend above plan, `backup` unhealthy for more than a day, or any sign of private text in a log.

@@ -1,3 +1,4 @@
+import { requestLog } from "./request-log";
 import { GithubRepository } from "../../../packages/db/src/github";
 import { GithubService, githubSettings } from "./github-service";
 import { Pool } from "pg";
@@ -5,6 +6,7 @@ import { parseConfig } from "@monolith/config";
 import { CaptureRepository } from "@monolith/db";
 import { createIntelligence } from "./intelligence";
 import { createApp } from "./app";
+import { withReleaseRevision } from "./release";
 interface Env {
   CAPTURE_LIMITER: {
     limit(input: { key: string }): Promise<{ success: boolean }>;
@@ -44,8 +46,9 @@ export default {
       NODE_ENV: "production",
     });
     const gs = githubSettings(env, config.APP_ORIGIN);
+    const startedAt = Date.now();
     try {
-      return await createApp(
+      const response = await createApp(
         new CaptureRepository(pool, {
           processingVersion: intelligence.model?.version,
         }),
@@ -55,6 +58,11 @@ export default {
         intelligence,
         gs ? new GithubService(new GithubRepository(pool), gs) : undefined,
       ).fetch(request);
+      console.log(requestLog(request, response.status, startedAt));
+      return withReleaseRevision(response, request, env.RELEASE_SHA);
+    } catch (failure) {
+      console.error(requestLog(request, 500, startedAt, failure));
+      throw failure;
     } finally {
       ctx.waitUntil(pool.end());
     }

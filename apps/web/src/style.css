@@ -1650,3 +1650,14 @@ footer {
 .sources-panel h4 {
   margin: 1rem 0 0.5rem;
 }
+
+.session-banner {
+  margin: 0;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  border-bottom: 1px solid currentColor;
+}
+.session-banner a {
+  text-decoration: underline;
+}

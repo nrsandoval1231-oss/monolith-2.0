@@ -148,7 +148,7 @@ test("disabled and fixture modes ignore the new settings and never call fetch", 
 test("effort is part of the processing version; the output cap is not", () => {
   const version = (settings: Record<string, string> = {}) =>
     createModel({ ...env, ...settings })!.version;
-  const base = "extract-v5:test-extract:test-embed:32";
+  const base = "extract-v7:test-extract:test-embed:32";
   expect(version()).toBe(`${base}:effort=medium`);
   expect(version({ MODEL_REASONING_EFFORT: "high" })).toBe(
     `${base}:effort=high`,
@@ -162,8 +162,10 @@ test("effort is part of the processing version; the output cap is not", () => {
 test("a changed effort needs explicit compatibility; the pre-effort v5 and v4 strings drain by default", () => {
   const model = createModel(env)!;
   expect(model.compatibleVersions).toEqual([
-    "extract-v4:test-extract:test-embed:32",
+    "extract-v7:test-extract:test-embed:32",
+    "extract-v6:test-extract:test-embed:32",
     "extract-v5:test-extract:test-embed:32",
+    "extract-v4:test-extract:test-embed:32",
   ]);
   // A different effort is deliberately NOT adopted until the operator lists it.
   expect(model.compatibleVersions).not.toContain(

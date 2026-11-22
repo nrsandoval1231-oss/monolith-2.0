@@ -254,6 +254,34 @@ test("a failed read does not claim a save could not be confirmed", async ({
   );
 });
 
+test("an expired Access session shows a sign-in message and keeps the draft", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Write", exact: true }).click();
+  const text = "A synthetic draft that must survive session expiry.";
+  await page.getByLabel("Your thought").fill(text);
+  // The Access redirect is cross-origin and blocked by connect-src, so a followed request fails;
+  // an unfollowed same-origin probe sees the redirect.
+  await page.route("**/api/captures", (route) =>
+    route.request().method() === "POST"
+      ? route.abort("failed")
+      : route.continue(),
+  );
+  await page.route("**/api/session", (route) =>
+    route.fulfill({
+      status: 302,
+      headers: { location: "https://team.cloudflareaccess.invalid/login" },
+    }),
+  );
+  await page.getByRole("button", { name: "Save thought", exact: true }).click();
+  await expect(page.getByText(/Your session has ended/).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveAttribute("href", "/cdn-cgi/access/login");
+  await expect(page.getByLabel("Your thought")).toHaveValue(text);
+});
+
 /** Close the way a user does; page.close returns before a prompt is answered, so wait for the close. */
 async function closeWithPrompts(tab: Page) {
   const closed = tab.waitForEvent("close");

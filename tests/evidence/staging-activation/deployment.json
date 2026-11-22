@@ -1,0 +1,126 @@
+{
+  "checkedAt": "2026-11-17T04:45:46.758Z",
+  "sourceSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+  "resources": [
+    {
+      "worker": "monolith-staging-api",
+      "version": [
+        {
+          "version_id": "b734cba2-4de8-4e56-bf49-0e624441a5b9",
+          "percentage": 100
+        }
+      ],
+      "releaseSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+      "memoryMode": "disabled",
+      "githubImportApproved": "false",
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      },
+      "schedules": {
+        "schedules": []
+      },
+      "hyperdrive": {
+        "id": "de124e7afe554d698aeeca45879a65cb",
+        "database": "monolith_activation_staging",
+        "cachingDisabled": true,
+        "tlsMode": "verify-full",
+        "distinctRuntimeRole": "monolith_activation_api"
+      },
+      "sourceMap": {
+        "downloadStatus": 200,
+        "firstPartySources": 28,
+        "mismatches": [],
+        "allMatch": true
+      },
+      "logpush": false,
+      "tailConsumerCount": 0
+    },
+    {
+      "worker": "monolith-staging-processor",
+      "version": [
+        {
+          "version_id": "d02f9c53-c619-4878-8829-f797848095c1",
+          "percentage": 100
+        }
+      ],
+      "releaseSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+      "memoryMode": "disabled",
+      "githubImportApproved": "false",
+      "ownerMatchesAPI": true,
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      },
+      "schedules": {
+        "schedules": [
+          {
+            "cron": "*/5 * * * *",
+            "created_on": "2026-11-17T04:40:13.605007Z",
+            "modified_on": "2026-11-17T04:40:13.605007Z"
+          }
+        ]
+      },
+      "hyperdrive": {
+        "id": "b104372b860f43c0bec4ae0c863e034a",
+        "database": "monolith_activation_staging",
+        "cachingDisabled": true,
+        "tlsMode": "verify-full",
+        "distinctRuntimeRole": "monolith_activation_processor"
+      },
+      "sourceMap": {
+        "downloadStatus": 200,
+        "firstPartySources": 13,
+        "mismatches": [],
+        "allMatch": true
+      },
+      "logpush": false,
+      "tailConsumerCount": 0
+    }
+  ],
+  "anonymous": [
+    {
+      "host": "https://monolith.sabrathena.com",
+      "status": 302,
+      "redirectedToAccess": true,
+      "noStore": true
+    },
+    {
+      "host": "https://monolith-private-staging.pages.dev",
+      "status": 302,
+      "redirectedToAccess": true,
+      "noStore": true
+    },
+    {
+      "host": "https://c1d41c42.monolith-private-staging.pages.dev",
+      "status": 302,
+      "redirectedToAccess": true,
+      "noStore": true
+    }
+  ],
+  "pages": {
+    "id": "c1d41c42-dd7f-4593-a7fe-8402a38f5771",
+    "url": "https://c1d41c42.monolith-private-staging.pages.dev",
+    "metadata": {
+      "branch": "main",
+      "commitHash": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+      "dirty": false
+    },
+    "domains": [
+      "monolith-private-staging.pages.dev",
+      "monolith.sabrathena.com"
+    ]
+  },
+  "passed": true,
+  "providerAccountTotalsMeasured": false,
+  "monolithRuntimeProviderModes": [
+    {
+      "worker": "monolith-staging-api",
+      "mode": "disabled"
+    },
+    {
+      "worker": "monolith-staging-processor",
+      "mode": "disabled"
+    }
+  ]
+}

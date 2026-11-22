@@ -228,7 +228,7 @@ test("standard export retains embedding metadata without regenerable vector payl
   );
 });
 
-test("recall API degrades provider failures but preserves owner budget HTTP 429", async () => {
+test("recall API degrades provider failures and an exhausted model budget to keyword evidence", async () => {
   await populate();
   const originalEmbed = services.model!.embed;
   try {
@@ -246,8 +246,13 @@ test("recall API degrades provider failures but preserves owner budget HTTP 429"
       throw new Error("model_quota_exceeded");
     };
     const quota = await post("/api/recall", { question });
-    expect(quota.status).toBe(429);
-    expect((await quota.json()).error.code).toBe("model_budget");
+    // An exhausted daily model budget degrades recall to keyword/entity evidence.
+    expect(quota.status).toBe(200);
+    const quotaBody = await quota.json();
+    expect(quotaBody.evidence).toHaveLength(2);
+    expect(quotaBody.uncertainties.join(" ")).toContain(
+      "Semantic matching was unavailable",
+    );
   } finally {
     services.model!.embed = originalEmbed;
   }

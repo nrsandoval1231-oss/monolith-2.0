@@ -1,0 +1,106 @@
+- banner:
+  - link:
+    - /url: /
+  - navigation:
+    - button: Home
+    - button: Remember
+    - button: Explore
+  - button:
+    - generic: Saved thoughts
+- main:
+  - region:
+    - paragraph: Good evening.
+    - heading [level=1]: WHAT’S ON YOUR MIND?
+    - generic: Capture a thought
+    - textbox:
+      - /placeholder: Capture a thought, decision, or experience…
+    - button [disabled]:
+    - button:
+      - generic: Speak
+    - button:
+      - generic: Write
+    - button:
+      - generic: Capture
+    - button:
+      - generic: Add File
+    - textbox:
+      - /placeholder: Ask something from your world…
+      - text: Who leads Larch Grove?
+    - button:
+    - region:
+      - heading [level=2]: Recent Memories
+      - button:
+        - text: View all
+      - button:
+        - generic: "HOSTED-RECOVERY-SYNTHETIC: Birch Harbor is a fictional interruption-test project."
+        - generic: We chose printed maps because the network was unavailable.
+        - time: Nov 17, 2026, 5:57 PM
+      - button:
+        - generic: "HOSTED-RECOVERY-SYNTHETIC: Cedar Lantern is a fictional recovery-test project."
+        - generic: We chose paper checklists for the field drill because the tablet battery failed.
+        - time: Nov 17, 2026, 5:45 PM
+      - button:
+        - generic: Larch Grove is fictional.
+        - generic: Mira Chen leads Larch Grove. Its volunteer orientation is scheduled for November 25, 2026.
+        - time: Nov 17, 2026, 5:04 PM
+- contentinfo:
+  - generic: YOUR WORLD. CONNECTED.
+  - generic: Private by design
+- dialog "The original":
+  - heading "The original" [level=2]
+  - button "Close":
+  - paragraph: TEXT CAPTURE · ORIGINAL SOURCE
+  - generic: Larch Grove is fictional. Mira Chen leads Larch Grove. Its volunteer orientation is scheduled for November 25, 2026.
+  - term: Captured
+  - definition:
+    - time: Nov 17, 2026, 5:04 PM
+  - term: Saved
+  - definition:
+    - time: Nov 17, 2026, 5:04 PM
+  - term: Source
+  - definition: Written in Monolith
+  - term: Processing
+  - definition: Original retained · interpretations below
+  - region "Memory intelligence":
+    - heading "Extracted interpretations" [level=3]
+    - paragraph: These are interpretations of your source, never automatically verified facts.
+    - paragraph: Processing complete
+    - article:
+      - paragraph: fact · current
+      - paragraph: Larch Grove is fictional.
+      - paragraph: Unreviewed · Owner statement
+      - generic "Source evidence"
+      - button "Accept interpretation"
+      - button "Reject interpretation"
+      - button "Mark superseded"
+      - button "Mark current"
+    - article:
+      - paragraph: relationship · current
+      - paragraph: Mira Chen leads Larch Grove.
+      - paragraph: Unreviewed · Owner statement
+      - generic "Source evidence"
+      - button "Accept interpretation"
+      - button "Reject interpretation"
+      - button "Mark superseded"
+      - button "Mark current"
+    - article:
+      - paragraph: event · current
+      - paragraph: Its volunteer orientation is scheduled for November 25, 2026.
+      - paragraph: Unreviewed · Owner statement
+      - generic "Source evidence"
+      - button "Accept interpretation"
+      - button "Reject interpretation"
+      - button "Mark superseded"
+      - button "Mark current"
+    - generic "Connected memories"
+    - generic "Interpretation history"
+    - button "Process again"
+  - region "Your memory, your control":
+    - paragraph: YOUR INTERPRETATION · WRITTEN BY YOU
+    - paragraph: Add context or correct your understanding. The original stays untouched.
+    - generic: Your interpretation
+    - textbox "Your interpretation":
+      - /placeholder: What does this thought mean to you now?
+    - button "Save interpretation" [disabled]
+    - button "Correction history"
+    - button "Delete thought"

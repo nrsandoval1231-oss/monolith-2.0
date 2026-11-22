@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-17T03:35:40.163Z",
+  "passed": false,
+  "source": "live Neon disposable staging; synthetic sources only",
+  "restoreTarget": "isolated Neon scratch database",
+  "model": "deterministic fixture; no provider calls",
+  "backupSha256": "8782f284ba75b08fc8f223114a9036e86e493a534857c5e280235185d79c7dcd",
+  "backupBytes": 107384,
+  "checks": [
+    {
+      "name": "fixture_processed_derivatives_present",
+      "pass": true
+    },
+    {
+      "name": "neon_backup_created",
+      "pass": true
+    },
+    {
+      "name": "pre_backup_tombstone_survives",
+      "pass": true
+    },
+    {
+      "name": "known_gap_post_backup_deletion_reappears",
+      "pass": true
+    },
+    {
+      "name": "deleted_sources_absent",
+      "pass": true
+    },
+    {
+      "name": "deleted_memories_absent",
+      "pass": true
+    }
+  ],
+  "cleanup": true,
+  "limitations": [
+    "Logical backup/restore only; not Neon PITR or full service rollback",
+    "Local synthetic backup retained ignored; no independent automated deletion journal",
+    "Neon six-hour retention unchanged; no paid retention selected"
+  ]
+}

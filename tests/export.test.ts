@@ -1,11 +1,16 @@
 import { createHash } from "node:crypto";
 import { beforeAll, beforeEach, afterAll, test, expect } from "vitest";
-import { testPool } from "./db";
+import { Pool } from "pg";
+import { testDatabaseUrl } from "./db";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "@monolith/db";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
 import { ExportRepository } from "../packages/db/src/export";
-const pool = testPool();
+// A non-UTC session timezone: export timestamps must still be UTC.
+const pool = new Pool({
+  connectionString: testDatabaseUrl,
+  options: "-c timezone=America/Chicago",
+});
 const captures = new CaptureRepository(pool);
 const lifecycle = new LifecycleRepository(pool);
 const exporter = new ExportRepository(pool);
