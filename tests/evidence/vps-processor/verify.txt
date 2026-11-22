@@ -13,102 +13,102 @@
 
  RUN  v3.2.7 /home/user/monolith-2.0
 
- ✓ tests/retrieval-integration.test.ts (50 tests) 18001ms
-   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  421ms
-   ✓ persisted hybrid memory recall > treats a model-classified rationale flag as stated rationale without any keyword  311ms
-   ✓ persisted hybrid memory recall > does not let a generic intent word like decide match an unrelated decision  359ms
-   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  464ms
-   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  450ms
-   ✓ persisted hybrid memory recall > invalidates old derived evidence immediately on correction and inspects historical evidence offline  373ms
-   ✓ meets the documented deterministic fixture relevance and attribution gates  345ms
-   ✓ degrades invalid query embeddings and serializes competing review versions  307ms
-   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  346ms
-   ✓ never infers a conflict from empty or unsupported subject/property metadata  363ms
-   ✓ uses bounded interpretation confidence when relevance signals are identical  371ms
-   ✓ keeps content acceptance and temporal overrides independent throughout review history  382ms
-   ✓ returns each displayed memory review version independently of the latest thirty reviews  372ms
-   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  312ms
+ ✓ tests/retrieval-integration.test.ts (50 tests) 17136ms
+   ✓ persisted hybrid memory recall > returns original historical and new decisions with exact citations and abstains about absent rationale  411ms
+   ✓ persisted hybrid memory recall > treats a model-classified rationale flag as stated rationale without any keyword  343ms
+   ✓ persisted hybrid memory recall > does not let a generic intent word like decide match an unrelated decision  349ms
+   ✓ persisted hybrid memory recall > isolates owner, cascades deleted embeddings/links and excludes tampered source spans  363ms
+   ✓ persisted hybrid memory recall > keeps append-only idempotent user review history and rejects stale/cross-owner writes  304ms
+   ✓ meets the documented deterministic fixture relevance and attribution gates  353ms
+   ✓ degrades invalid query embeddings and serializes competing review versions  361ms
+   ✓ retrieves a paraphrase with semantic evidence when no entity or keyword conjunction matches  327ms
+   ✓ never infers a conflict from empty or unsupported subject/property metadata  321ms
+   ✓ uses bounded interpretation confidence when relevance signals are identical  378ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  445ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  320ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_http_error  321ms
    ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_empty_response  304ms
-   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: timeout-dom  361ms
-   ✓ keeps intentional quota enforcement instead of silently bypassing it during degraded recall  338ms
-   ✓ does not let rejected related memories take detail slots from valid ones  336ms
-   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  439ms
-   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  310ms
-   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  358ms
-   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  419ms
-   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  424ms
-   ✓ owner review decisions across reprocessing > reports no review origin until the owner reviews directly  391ms
-   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  465ms
-   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  363ms
-   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  684ms
-   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  461ms
-   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  390ms
-   ✓ owner review decisions across reprocessing > serializes a review behind the capture lock used by publication  344ms
-   ✓ owner review decisions across reprocessing > never carries another owner's decisions  729ms
-   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  476ms
-   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  358ms
-   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  388ms
-   ✓ owner review decisions across reprocessing > still carries decisions when only fields outside the interpretation change  301ms
-   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  329ms
-   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  381ms
-   ✓ per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with a different embedding model name  319ms
-   ✓ per-memory embedding model/dimension mismatch note > does not flag memories embedded with the current model and dimensions  311ms
-   ✓ per-memory embedding model/dimension mismatch note > flags only when a selected memory lacks a matching embedding (mixed and missing rows)  398ms
-   ✓ per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag  392ms
-   ✓ per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails  307ms
- ✓ tests/recall-context.test.ts (13 tests) 4111ms
-   ✓ follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode)  362ms
-   ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  309ms
-   ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency  376ms
-   ✓ follow-up context is a separate low-weight signal > keeps current-question evidence when more than 200 prior-topic memories match the context  417ms
-   ✓ recall API context field > validates context: too long, non-string, blank and unknown fields are 400  355ms
-   ✓ recall API context field > accepts a trimmed context and uses it for a content-free follow-up  307ms
-   ✓ recall API context field > leaves plain-question requests unchanged  325ms
- ✓ tests/export.test.ts (7 tests) 2960ms
-   ✓ cursor batches export every record and enforce budgets before returning any document  344ms
-   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2082ms
- ✓ tests/processing.test.ts (29 tests) 2988ms
- ✓ tests/worker.test.ts (7 tests) 2662ms
-   ✓ an idle worker announces its version, then stops promptly on SIGTERM instead of finishing a long idle wait  1773ms
- ✓ tests/github-lifecycle-budget.test.ts (6 tests) 2079ms
-   ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  857ms
-   ✓ call-budget-routes: the same repo completes through the real step route with a new app and service per request  658ms
- ✓ tests/intelligence-api.test.ts (8 tests) 1310ms
- ✓ tests/graph.test.ts (6 tests) 1040ms
- ✓ tests/github-evaluation.test.ts (2 tests) 872ms
-   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  665ms
- ✓ tests/api.test.ts (9 tests) 691ms
- ✓ tests/github-security.test.ts (7 tests) 792ms
- ✓ tests/github-lifecycle-retire.test.ts (2 tests) 708ms
-   ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  409ms
- ✓ tests/staging-gates.test.ts (4 tests) 663ms
- ✓ tests/processing-model.test.ts (10 tests) 729ms
- ✓ tests/lifecycle.test.ts (7 tests) 626ms
- ✓ tests/correction-version.test.ts (6 tests) 555ms
- ✓ tests/lifecycle-api.test.ts (6 tests) 610ms
- ✓ tests/capture.test.ts (7 tests) 601ms
- ✓ tests/github-sync.test.ts (5 tests) 529ms
- ✓ tests/review-order.test.ts (2 tests) 534ms
-   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  438ms
- ✓ tests/github-storage.test.ts (3 tests) 430ms
- ✓ tests/intelligence-grants.test.ts (1 test) 226ms
- ✓ tests/github-lifecycle-removal.test.ts (1 test) 237ms
- ✓ tests/github-api.test.ts (2 tests) 149ms
- ✓ tests/least-privilege.test.ts (1 test) 165ms
- ✓ tests/github-grants.test.ts (1 test) 136ms
- ✓ tests/evaluation-cleanup.test.ts (1 test) 51ms
- ✓ tests/model-config.test.ts (10 tests) 23ms
- ✓ tests/github-lifecycle-routes.test.ts (1 test) 16ms
- ✓ tests/github-client.test.ts (4 tests) 16ms
- ✓ tests/processing-validation.test.ts (9 tests) 14ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_response_too_large  303ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: invalid_embedding_indices  318ms
+   ✓ preserves keyword/entity evidence and uncertainty when semantic recall fails: model_timeout  309ms
+   ✓ does not let rejected related memories take detail slots from valid ones  314ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  428ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  411ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  345ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  386ms
+   ✓ owner review decisions across reprocessing > requires the carried review version for a follow-up review  345ms
+   ✓ owner review decisions across reprocessing > reports no review origin until the owner reviews directly  345ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  430ms
+   ✓ owner review decisions across reprocessing > does not carry a capture-sourced decision onto a correction of the same text  371ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  662ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  444ms
+   ✓ owner review decisions across reprocessing > rejects a review of a replaced memory but replays an already committed one  344ms
+   ✓ owner review decisions across reprocessing > serializes a review behind the capture lock used by publication  316ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  645ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  412ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  395ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  376ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  309ms
+   ✓ owner review decisions across reprocessing > carries an acceptance when a prior value differs only by whitespace  361ms
+   ✓ per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with different dimensions  349ms
+   ✓ per-memory embedding model/dimension mismatch note > flags only when a selected memory lacks a matching embedding (mixed and missing rows)  334ms
+   ✓ per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag  364ms
+   ✓ per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails  311ms
+   ✓ per-memory embedding model/dimension mismatch note > never puts memory ids or text in the note  338ms
+ ✓ tests/recall-context.test.ts (13 tests) 4218ms
+   ✓ follow-up context is a separate low-weight signal > does not retrieve the prior topic on its keywords alone (keyword-only mode)  320ms
+   ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  324ms
+   ✓ follow-up context is a separate low-weight signal > documents the original bug: the old concatenated scaffold leaked the prior topic and recency  527ms
+   ✓ follow-up context is a separate low-weight signal > treats stopword-only questions as having no terms, but not questions with a real term  318ms
+   ✓ follow-up context is a separate low-weight signal > abstains on an unrelated follow-up with context on, with and without embeddings (staging gap)  327ms
+   ✓ follow-up context is a separate low-weight signal > keeps current-question evidence when more than 200 prior-topic memories match the context  310ms
+   ✓ recall API context field > accepts a trimmed context and uses it for a content-free follow-up  323ms
+   ✓ recall API context field > leaves plain-question requests unchanged  305ms
+ ✓ tests/processing.test.ts (29 tests) 2915ms
+ ✓ tests/export.test.ts (7 tests) 2829ms
+   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2072ms
+ ✓ tests/worker.test.ts (7 tests) 2651ms
+   ✓ an idle worker announces its version, then stops promptly on SIGTERM instead of finishing a long idle wait  1769ms
+ ✓ tests/github-lifecycle-budget.test.ts (6 tests) 2125ms
+   ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  702ms
+   ✓ call-budget-routes: the same repo completes through the real step route with a new app and service per request  629ms
+ ✓ tests/intelligence-api.test.ts (8 tests) 1255ms
+ ✓ tests/graph.test.ts (6 tests) 988ms
+ ✓ tests/github-evaluation.test.ts (2 tests) 805ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  593ms
+ ✓ tests/github-security.test.ts (7 tests) 659ms
+ ✓ tests/processing-model.test.ts (10 tests) 656ms
+ ✓ tests/github-lifecycle-retire.test.ts (2 tests) 801ms
+   ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  453ms
+   ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  324ms
+ ✓ tests/api.test.ts (9 tests) 542ms
+ ✓ tests/staging-gates.test.ts (4 tests) 684ms
+ ✓ tests/lifecycle.test.ts (7 tests) 617ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 526ms
+ ✓ tests/capture.test.ts (7 tests) 484ms
+ ✓ tests/correction-version.test.ts (6 tests) 565ms
+ ✓ tests/review-order.test.ts (2 tests) 479ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  391ms
+ ✓ tests/github-sync.test.ts (5 tests) 661ms
+ ✓ tests/github-storage.test.ts (3 tests) 372ms
+ ✓ tests/github-lifecycle-removal.test.ts (1 test) 210ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 193ms
+ ✓ tests/least-privilege.test.ts (1 test) 145ms
+ ✓ tests/github-api.test.ts (2 tests) 138ms
+ ✓ tests/github-grants.test.ts (1 test) 103ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 37ms
+ ✓ tests/model-config.test.ts (10 tests) 17ms
+ ✓ tests/github-client.test.ts (4 tests) 15ms
+ ✓ tests/github-lifecycle-routes.test.ts (1 test) 15ms
+ ✓ tests/processing-validation.test.ts (9 tests) 9ms
  ✓ tests/graph-layout.test.ts (5 tests) 8ms
- ✓ tests/retrieval.test.ts (1 test) 4ms
- ✓ tests/acceptance-run.test.ts (3 tests) 5ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 7ms
+ ✓ tests/retrieval.test.ts (1 test) 6ms
 
  Test Files  34 passed (34)
       Tests  236 passed (236)
-   Start at  14:30:15
-   Duration  54.11s (transform 700ms, setup 0ms, collect 3.24s, tests 44.54s, environment 7ms, prepare 1.97s)
+   Start at  14:53:21
+   Duration  51.97s (transform 608ms, setup 0ms, collect 3.11s, tests 42.87s, environment 9ms, prepare 1.78s)
 
 
 > monolith@0.1.0 build
@@ -189,7 +189,7 @@ dist/assets/ExploreScene-BnUuI5I1.js                      960.56 kB │ gzip: 25
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 5.85s
+✓ built in 5.42s
 
 > build
 > wrangler deploy --dry-run --outdir dist
@@ -198,8 +198,8 @@ dist/assets/ExploreScene-BnUuI5I1.js                      960.56 kB │ gzip: 25
 
 
 
- ⛅️ wrangler 4.158.0
-────────────────────
+ ⛅️ wrangler 4.158.0 (update available 4.166.0)
+───────────────────────────────────────────────
 Total Upload: 1234.48 KiB / gzip: 227.24 KiB
 Your Worker has access to the following bindings:
 Binding                                    Resource        

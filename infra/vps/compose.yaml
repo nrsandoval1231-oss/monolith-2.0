@@ -13,8 +13,11 @@ services:
     restart: unless-stopped
     env_file: processor.env
     init: true
-    # A model call may take ~35 s and the worker finishes the current tick on stop.
-    stop_grace_period: 90s
+    # On stop the worker finishes the batch it is in. A batch is up to two jobs run one after the
+    # other, each up to ~35 s extraction + ~35 s embedding, so worst case ~140 s; allow 180 s. If
+    # Docker still has to kill it, the job's 90 s lease expires and it is retried (at most 3 attempts).
+    stop_grace_period: 180s
+    init: true
     read_only: true
     tmpfs:
       - /tmp

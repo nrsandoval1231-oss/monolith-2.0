@@ -114,27 +114,37 @@ test("an idle worker announces its version, then stops promptly on SIGTERM inste
   );
   let out = "";
   child.stdout.on("data", (d) => (out += d));
-  const started = Date.now();
-  // Wait for the startup line, then give the first (empty) tick time to reach its idle wait.
-  while (!out.includes("memory_worker_started") && Date.now() - started < 20000)
-    await new Promise((r) => setTimeout(r, 100));
-  await new Promise((r) => setTimeout(r, 1500));
-  const line = JSON.parse(out.split("\n").find((l) => l.includes("started"))!);
-  expect(line).toMatchObject({
-    event: "memory_worker_started",
-    idlePollSeconds: 3600,
-    version: expect.stringMatching(/^fixture-/),
-  });
   const exited = new Promise<number | null>((resolve) =>
     child.on("exit", resolve),
   );
-  child.kill("SIGTERM");
-  const result = await Promise.race([
-    exited,
-    new Promise((r) => setTimeout(() => r("still-running"), 10000)),
-  ]);
-  if (result === "still-running") child.kill("SIGKILL");
-  expect(result).toBe(0);
+  try {
+    const started = Date.now();
+    // Wait for the startup line, then give the first (empty) tick time to reach its idle wait.
+    while (
+      !out.includes("memory_worker_started") &&
+      Date.now() - started < 20000
+    )
+      await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 1500));
+    const line = JSON.parse(
+      out.split("\n").find((l) => l.includes("started"))!,
+    );
+    expect(line).toMatchObject({
+      event: "memory_worker_started",
+      idlePollSeconds: 3600,
+      version: expect.stringMatching(/^fixture-/),
+    });
+    child.kill("SIGTERM");
+    const result = await Promise.race([
+      exited,
+      new Promise((r) => setTimeout(() => r("still-running"), 10000)),
+    ]);
+    expect(result).toBe(0);
+  } finally {
+    // Never leave the worker running if startup or an assertion failed.
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGKILL");
+  }
 }, 60000);
 test("an API/processor effort mismatch is visible in the idle log line and no job is claimed", async () => {
   const remote = {
