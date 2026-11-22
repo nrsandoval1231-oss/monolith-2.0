@@ -83,12 +83,15 @@ of scope under D012. Write capture only: See (image) and Speak (audio) are delib
 the "Owner actions" below have named pass artifacts.** This section sorts the rows above by who can close them; it
 adds no policy and ticks nothing.
 
-### Engineering state (branch `claude/alpha-candidate`; receipts in `tests/evidence/alpha-candidate/`)
+### Engineering state (merged to `main` on 2026-11-22, merge commit `d013448`; receipts in `tests/evidence/alpha-candidate/`)
 
 Integrates the earlier staging stack (live staging, hosted AI activation, budget on actual usage, source-read deadlines,
 expired-session message, live evaluation harness) with PRs #36–#38 (model configuration, VPS processor, encrypted
 backups and restore). Local verification: typecheck, 50 test files / 344 tests, builds and format pass; the restore drill
-passes 33/33. Synthetic data, local PostgreSQL 16, no provider, no live database. **Nothing here is deployed.**
+passes 33/33. Synthetic data, local PostgreSQL 16, no provider, no live database. **Nothing here is deployed**: merging to
+`main` does not deploy (there are no GitHub Actions; deployment stays a manual, owner-approved step). Later changes since the
+first receipts: truncated replies are recorded at actual usage, and `GET /api/intelligence/status` returns `processingVersion`
+(346 tests / 50 files, `verify-second.txt`).
 
 ### Work still open in code (no live access needed)
 
@@ -132,3 +135,14 @@ for a deleted synthetic capture (must not appear), and a dump listing (30 days o
 **Stop and pause the processor** (`docker compose stop`; runbook "Emergency pause") on any of: a citation that points at
 the wrong or a missing source, an answer asserting something the sources do not say, a deleted capture reachable by search
 or recall, provider spend above plan, `backup` unhealthy for more than a day, or any sign of private text in a log.
+
+### Housekeeping after the merge (2026-11-22)
+
+- The earlier draft PRs #27-#35 (the staging stack) and the closed PRs #36-#38 are fully contained in `main`; the remaining drafts
+  can be closed by the owner. Branches are kept until then.
+- Decision numbering: D015 is the 2026-11-17 Gate 1 backup decision (Windows PC, 14 days; superseded for alpha, code kept in
+  `infra/backup/`, unscheduled); D016 is the 2026-11-22 hosting, provider, VPS and backup decision.
+- The retained staging receipts contain Cloudflare resource identifiers (Hyperdrive/binding IDs). They are not credentials, but
+  review them before ever making the repository public.
+- Next, in order: owner actions 1-3 in the table above (deploy approval, VPS, backup role and key), after checking the Neon usage
+  page for compute-hours burned by the 5-minute staging cron.
