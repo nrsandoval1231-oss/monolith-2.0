@@ -1,5 +1,10 @@
 import { Pool } from "pg";
-import { runOwnerBatch, processingDisabledLine, idlePollMs } from "./runner";
+import {
+  runOwnerBatch,
+  processingDisabledLine,
+  idlePollMs,
+  nextDelayMs,
+} from "./runner";
 import { createOwnerModel } from "@monolith/db/model";
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
 pool.on("error", () => console.error("memory_database_connection_failed"));
@@ -58,7 +63,11 @@ try {
       const count = await runOwnerBatch(pool, process.env, (code, detail) =>
         failed.push({ code, ...detail }),
       );
-      delay = count ? 1000 : idle;
+      delay = nextDelayMs(
+        count,
+        failed.map((f) => (f as { code: string }).code),
+        idle,
+      );
       if (count || process.argv.includes("--once"))
         console.log(JSON.stringify({ processed: count, failed }));
     } catch {
@@ -67,7 +76,7 @@ try {
       if (process.argv.includes("--once")) process.exitCode = 1;
     }
     if (process.argv.includes("--once")) break;
-    // Keep draining quickly after work; wait the configured interval when idle.
+    // Drain quickly after work, retry soon after a retryable failure, wait the idle interval when truly idle.
     if (!stopping) await pause(delay);
   }
 } finally {
