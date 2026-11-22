@@ -17,7 +17,6 @@ services:
     # other, each up to ~35 s extraction + ~35 s embedding, so worst case ~140 s; allow 180 s. If
     # Docker still has to kill it, the job's 90 s lease expires and it is retried (at most 3 attempts).
     stop_grace_period: 180s
-    init: true
     read_only: true
     tmpfs:
       - /tmp
