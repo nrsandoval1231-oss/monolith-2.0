@@ -20,6 +20,28 @@ export function idlePollMs(env: Record<string, string | undefined>) {
     throw new Error("Invalid PROCESSOR_IDLE_POLL_SECONDS");
   return n * 1000;
 }
+/** Failure codes that retry after the short (5 s) backoff; the others are deferred to tomorrow or finished for good. */
+const SHORT_RETRY_EXCLUDED = new Set([
+  "model_quota_exceeded",
+  "model_request_over_budget",
+  "source_revision_changed",
+  "generation_superseded",
+  "source_or_lease_invalid",
+  "github_source_inactive",
+]);
+/**
+ * How long to wait before the next tick. A failed attempt that will retry becomes eligible again after 5 s, so the
+ * long idle interval must not apply to it (a transient provider error would otherwise wait ~20 minutes).
+ */
+export function nextDelayMs(
+  processed: number,
+  failedCodes: readonly string[],
+  idleMs: number,
+) {
+  if (failedCodes.some((code) => !SHORT_RETRY_EXCLUDED.has(code)))
+    return Math.min(idleMs, 6000);
+  return processed ? 1000 : idleMs;
+}
 let lastUnclaimableCheck = 0;
 /** Run a bounded batch for an explicitly configured owner; development identity fallback is forbidden in production. */
 export async function runOwnerBatch(

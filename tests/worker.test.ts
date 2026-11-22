@@ -4,7 +4,11 @@ import { testPool, testDatabaseUrl } from "./db";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "@monolith/db";
 import { fixtureSources } from "@monolith/memory";
-import { runOwnerBatch, idlePollMs } from "../apps/worker/src/runner";
+import {
+  runOwnerBatch,
+  idlePollMs,
+  nextDelayMs,
+} from "../apps/worker/src/runner";
 const pool = testPool();
 beforeAll(() => migrate(pool));
 beforeEach(() => pool.query("TRUNCATE users CASCADE"));
@@ -193,4 +197,26 @@ test("an API/processor effort mismatch is visible in the idle log line and no jo
     log.mockRestore();
     fetchSpy.mockRestore();
   }
+});
+
+test("after a retryable failure the worker retries within seconds, not after the long idle interval", () => {
+  const idle = 1200000;
+  expect(nextDelayMs(0, [], idle)).toBe(idle); // empty queue: sleep the full interval
+  expect(nextDelayMs(2, [], idle)).toBe(1000); // work done: drain quickly
+  expect(nextDelayMs(1, ["model_timeout"], idle)).toBe(6000); // retry backoff is 5 s
+  expect(nextDelayMs(1, ["processing_failed"], idle)).toBe(6000);
+  expect(nextDelayMs(1, ["model_http_error"], 3000)).toBe(3000); // never longer than the idle interval
+  // Deferred to tomorrow, or finished for good: nothing to retry soon, so no hot polling all day.
+  expect(nextDelayMs(1, ["model_quota_exceeded"], idle)).toBe(1000);
+  expect(
+    nextDelayMs(
+      1,
+      ["generation_superseded", "model_request_over_budget"],
+      idle,
+    ),
+  ).toBe(1000);
+  // One retryable failure among others still shortens the wait.
+  expect(nextDelayMs(2, ["model_quota_exceeded", "model_timeout"], idle)).toBe(
+    6000,
+  );
 });
