@@ -31,23 +31,41 @@ export interface TombstoneList {
   pendingObjectTasks: ObjectTaskRow[];
 }
 
-/** Read the deletion record from a database. Read-only: SELECT on two metadata tables. */
+/**
+ * Read the deletion record from a database. Read-only: SELECT on two metadata tables.
+ *
+ * Both tables are read in ONE repeatable-read transaction, so the record is a single consistent snapshot, and
+ * `exportedAt` is the database's transaction start time, which is never later than the snapshot. A deletion that
+ * committed after the snapshot cannot hide behind a timestamp that claims to be newer than it.
+ */
 export async function readTombstoneList(pool: Pool): Promise<TombstoneList> {
-  const t = await pool.query(
-    "SELECT owner_id,capture_id,idempotency_key,object_cleanup,deleted_at FROM capture_tombstones ORDER BY deleted_at,capture_id",
-  );
-  const o = await pool.query(
-    "SELECT owner_id,capture_id,object_key FROM object_deletion_tasks WHERE status='pending' ORDER BY created_at,id",
-  );
-  return {
-    format: "monolith-tombstones-v1",
-    exportedAt: new Date().toISOString(),
-    tombstones: t.rows.map((r) => ({
-      ...r,
-      deleted_at: (r.deleted_at as Date).toISOString(),
-    })),
-    pendingObjectTasks: o.rows,
-  };
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const started = (await client.query("SELECT transaction_timestamp() AS t"))
+      .rows[0].t as Date;
+    const t = await client.query(
+      "SELECT owner_id,capture_id,idempotency_key,object_cleanup,deleted_at FROM capture_tombstones ORDER BY deleted_at,capture_id",
+    );
+    const o = await client.query(
+      "SELECT owner_id,capture_id,object_key FROM object_deletion_tasks WHERE status='pending' ORDER BY created_at,id",
+    );
+    await client.query("COMMIT");
+    return {
+      format: "monolith-tombstones-v1",
+      exportedAt: started.toISOString(),
+      tombstones: t.rows.map((r) => ({
+        ...r,
+        deleted_at: (r.deleted_at as Date).toISOString(),
+      })),
+      pendingObjectTasks: o.rows,
+    };
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 /** Validate an operator-supplied file before it is allowed to delete anything. */
@@ -60,7 +78,9 @@ export function parseTombstoneList(raw: unknown): TombstoneList {
     !list ||
     list.format !== "monolith-tombstones-v1" ||
     !Array.isArray(list.tombstones) ||
-    !Array.isArray(list.pendingObjectTasks)
+    !Array.isArray(list.pendingObjectTasks) ||
+    typeof list.exportedAt !== "string" ||
+    !Number.isFinite(Date.parse(list.exportedAt))
   )
     throw bad();
   for (const t of list.tombstones)

@@ -321,3 +321,17 @@ test("backup-role.sql refuses a role that has gained write access, and rolls bac
     sql(["-c", `DROP ROLE IF EXISTS ${extra}`]);
   }
 });
+
+test("a remote host with anything but verify-full is refused before any connection", () => {
+  const dir = newDir("ssl");
+  for (const mode of ["disable", "require", "prefer"]) {
+    const run = script(["--once"], {
+      ...base(dir),
+      BACKUP_PGHOST: "db.example.invalid",
+      BACKUP_PGSSLMODE: mode,
+    });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain("BACKUP_PGSSLMODE");
+  }
+  expect(dumps(dir)).toEqual([]);
+});

@@ -81,12 +81,13 @@ const adminPg = {
   PGUSER: sourceUser,
   PGPASSWORD: sourcePassword,
 };
+// The drill exports its deletion record seconds after the dump, inside the 60 s safety margin the tool applies by
+// default; happy-path calls disable the margin, and a dedicated check proves the default refuses.
 const restoreTool = (args: string[], env: Record<string, string>) =>
-  run(
-    process.execPath,
-    ["--import", "tsx", "infra/vps/restore.ts", ...args],
-    env,
-  );
+  run(process.execPath, ["--import", "tsx", "infra/vps/restore.ts", ...args], {
+    RESTORE_RECORD_MARGIN_SECONDS: "0",
+    ...env,
+  });
 
 const results: Array<{ check: string; pass: boolean }> = [];
 const check = (name: string, pass: boolean) => {
@@ -416,12 +417,95 @@ try {
   check(
     "restore refuses a deletion record older than the dump, a damaged dump (checksum mismatch), and a remote URL without sslmode=verify-full",
     staleRun.status === 2 &&
-      staleRun.err.includes("older than the dump") &&
+      staleRun.err.includes("newer than the dump") &&
       damagedRun.status === 2 &&
       damagedRun.err.includes(".sha256") &&
       plainRemote.status === 2 &&
       plainRemote.err.includes("sslmode=verify-full"),
   );
+
+  const tooFresh = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      listFile,
+    ],
+    { ...targetEnv(scratchC), RESTORE_RECORD_MARGIN_SECONDS: "60" },
+  );
+  check(
+    "with the default 60 s margin, a deletion record exported moments after the dump is refused as not provably newer",
+    tooFresh.status === 2 && tooFresh.err.includes("not at least 60s newer"),
+  );
+
+  // Neon dumps carry `SET (pg_attver=N)` column options that ordinary PostgreSQL rejects. A shim pg_restore
+  // appends such a line: the load must strip exactly that and succeed; any other bad line must fail and ROLL BACK.
+  const realPgRestore = run("sh", ["-c", "command -v pg_restore"]).out.trim();
+  const shimDir = join(tmp, "neon-shim");
+  const shim = (name: string, line: string) => {
+    spawnSync("mkdir", ["-p", join(shimDir, name)]);
+    writeFileSync(
+      join(shimDir, name, "pg_restore"),
+      `#!/bin/sh\n"${realPgRestore}" "$@" || exit $?\nprintf '%s\\n' '${line}'\n`,
+      { mode: 0o755 },
+    );
+    return `${join(shimDir, name)}:${process.env.PATH}`;
+  };
+  const neonPath = shim(
+    "neon",
+    "ALTER TABLE ONLY public.users ALTER COLUMN id SET (pg_attver=7);",
+  );
+  const badPath = shim(
+    "bad",
+    "ALTER TABLE ONLY public.users ALTER COLUMN id SET (not_a_neon_option=1);",
+  );
+  await makeScratch(scratchC);
+  const neonRun = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      listFile,
+    ],
+    { ...targetEnv(scratchC), PATH: neonPath },
+  );
+  await makeScratch(scratchC);
+  const badRun = restoreTool(
+    [
+      "restore",
+      "--dump",
+      dumpPath,
+      "--identity",
+      keyFile,
+      "--tombstone-file",
+      listFile,
+    ],
+    { ...targetEnv(scratchC), PATH: badPath },
+  );
+  const cAfter = new Pool({ connectionString: urlFor(scratchC) });
+  const leftBehind = (
+    await cAfter.query(
+      "SELECT count(*)::int n FROM pg_tables WHERE schemaname='public'",
+    )
+  ).rows[0].n;
+  await cAfter.end();
+  check(
+    "a Neon-style dump (pg_attver column option) loads with exactly those lines stripped and counted",
+    neonRun.status === 0 &&
+      neonRun.out.includes("pg_attver column options removed: 1 line(s)") &&
+      neonRun.out.includes("SAFE TO USE"),
+  );
+  check(
+    "any other incompatible line still fails the load, and the transaction is rolled back (target left empty)",
+    badRun.status === 2 && leftBehind === 0,
+  );
+  await makeScratch(scratchC);
 
   // Restore A WITHOUT reconciliation, to observe the gaps a plain restore leaves.
   await makeScratch(scratchA);

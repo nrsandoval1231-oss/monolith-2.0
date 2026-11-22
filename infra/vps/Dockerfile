@@ -33,6 +33,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends "postgresql-client-${PG_MAJOR}" \
  && apt-get purge -y curl gnupg && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
-COPY infra/vps ./infra/vps
+# Only the scripts the tools image runs: nothing else under infra/vps (such as a local env file) can reach a layer.
+COPY infra/vps/backup.sh infra/vps/restore.ts infra/vps/reconcile.ts infra/vps/neon-dump.ts ./infra/vps/
 USER node
 CMD ["/app/infra/vps/backup.sh", "--daemon"]

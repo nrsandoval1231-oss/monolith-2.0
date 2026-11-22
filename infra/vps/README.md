@@ -11,13 +11,15 @@ interpreted, sends their text to OpenAI, and saves the result. It reaches out to
 connects in to it: the compose file publishes no ports.
 
 > **Status.** Written and checked locally only. No VPS, Neon database or OpenAI account was touched while
-> preparing this. The first live run is yours; follow "First run" and keep the OpenAI spend limit on.
+> preparing this. The first live run is yours; follow "First run" and keep your OpenAI limits and alerts on.
 
 ## What you need first
 
 1. A Hostinger VPS with Ubuntu 24.04 LTS (or 22.04), at least 1 vCPU and 2 GB RAM, and an SSH key.
-2. An **OpenAI API key** for this project, with a **monthly spend limit set in the OpenAI dashboard**.
-   That limit is the real backstop; the app's own budget only estimates.
+2. An **OpenAI API key** for this project, with spending limits set in the OpenAI dashboard. **Check in your own
+   dashboard whether a limit actually stops requests or only sends an alert**: project budgets can be alert-only. The
+   app's own budget only estimates. The reliable hard stops are a prepaid balance with auto-recharge off (if your
+   account uses one) and revoking the key (see "Emergency pause").
 3. The **processor database role**, created from your own computer (never the VPS):
    `node --import tsx infra/cloudflare/enable-processing.ts <processor_role> <database>`
    (see `infra/cloudflare/README.md`, "Memory processing rollout"). It asks for the admin
@@ -173,7 +175,7 @@ Do the quickest one that applies. None of them deletes data; waiting captures si
 2. **VPS unreachable, or you want the database door shut:** in the Neon console, reset the processor role's
    password. Its connections then fail and it cannot process.
 3. **Stop all OpenAI spending** (processor _and_ recall questions from the website): disable the key or
-   lower the spend limit to the current level in the OpenAI dashboard. The website keeps working without
+   revoke the key in the OpenAI dashboard (a spend limit may only alert). The website keeps working without
    semantic recall.
 4. **Stop the website's model calls only:** remove `MEMORY_MODE` from the API Worker (a deployment; needs
    your approval).
@@ -283,7 +285,8 @@ database**; the tool refuses if the target is the same host and database as the 
      node --import tsx infra/vps/restore.ts restore \
      --dump /restore/monolith-20261122T020000Z.dump.age --identity /restore/age-key.txt --live-from-env
    ```
-   (Put the dump and key in a folder named `restore` beside where you run this.) It restores into one transaction,
+   (Put the dump and key in a folder named `restore` beside where you run this.) It restores into one transaction (rolled back if anything fails; Neon's `pg_attver` column options, which
+   ordinary PostgreSQL rejects, are removed and counted, nothing else is changed),
    re-applies every recorded deletion through the application's own delete path (including stale retries
    written under new ids), restores pending object-deletion tasks, verifies, and prints counts only. The read-only backup
    role is enough to read the deletion record.
@@ -291,8 +294,10 @@ database**; the tool refuses if the target is the same host and database as the 
    database be used. It is only as current as that record: deletions after its export time are not reflected, so use a
    fresh record (`--live-from-env`) and cut over promptly. Exit 2 means the restore or verification failed; exit 3
    means it was restored with `--no-tombstones` and is **not safe**. The restored database holds one extra table,
-   `monolith_restore_marker` (proof it came from this tool; `reconcile` works only on such a database). Leave it. A
-   restored database has no roles or grants for the application: apply `infra/cloudflare/processing-grants.sql` (and
+   `monolith_restore_marker` (proof it came from this tool; `reconcile` works only on such a database, and only within 24 hours of the
+   restore). **Before promoting the database to live, drop it** (`DROP TABLE public.monolith_restore_marker;`) so
+   `reconcile` can never be pointed at live data; a later dump that still contains it restores fine anyway (the tool
+   replaces it). A restored database has no roles or grants for the application: apply `infra/cloudflare/processing-grants.sql` (and
    the base grants) before pointing anything at it, and do not point the live app at it without your approval.
 5. With the live database unreachable, use a file instead of `--live-from-env`:
    `--tombstone-file /restore/tombstones.json`. Make one any time with

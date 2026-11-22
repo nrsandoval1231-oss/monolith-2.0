@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 
 // Runs the complete drill (backup role, encrypted nightly dump, restore, reconciliation, the three KNOWN GAPs
 // and their closure) so `npm run verify` covers the shipped restore path, not only the drill script by hand.
+// The drill truncates the shared test database. Vitest runs files one at a time (`fileParallelism: false` in
+// vitest.config.ts), so no other database test is running; do not enable file parallelism without isolating this.
 test("the restore drill passes every check", () => {
   const run = spawnSync(
     process.execPath,

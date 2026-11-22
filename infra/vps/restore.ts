@@ -19,6 +19,7 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { chmod, readFile, writeFile } from "node:fs/promises";
 import { Pool } from "pg";
 import {
@@ -28,6 +29,7 @@ import {
   verifyReconciled,
   type TombstoneList,
 } from "./reconcile";
+import { NeonOnlyFilter } from "./neon-dump";
 
 const say = (line: string) => process.stdout.write(line + "\n");
 const fail = (message: string, code = 2): never => {
@@ -112,9 +114,14 @@ function dumpTime(file: string): Date | undefined {
 /** Refuse a deletion record that cannot cover the dump, and warn about one that may be stale. */
 function checkRecord(list: TombstoneList, taken: Date | undefined) {
   const exported = new Date(list.exportedAt);
-  if (taken && exported < taken)
+  // The dump's snapshot is taken shortly AFTER the time in its file name (connection and lock wait), so a
+  // record must have been exported a safety margin after that name to be certain to cover everything newer.
+  const margin = Number(process.env.RESTORE_RECORD_MARGIN_SECONDS ?? "60");
+  if (!Number.isFinite(margin) || margin < 0)
+    fail("RESTORE_RECORD_MARGIN_SECONDS must be a non-negative number");
+  if (taken && exported.getTime() < taken.getTime() + margin * 1000)
     fail(
-      `the deletion record (exported ${list.exportedAt}) is older than the dump (taken ${taken.toISOString()}); export a fresh one`,
+      `the deletion record (snapshot ${list.exportedAt}) is not at least ${margin}s newer than the dump (taken ${taken.toISOString()}); export a fresh one`,
     );
   if (!taken)
     say(
@@ -190,9 +197,9 @@ if (command === "export-tombstones") {
     const sidecar = await readFile(dumpArg + ".sha256", "utf8").catch(
       () => undefined,
     );
-    const actual = createHash("sha256")
-      .update(await readFile(dumpArg))
-      .digest("hex");
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(dumpArg)) hash.update(chunk);
+    const actual = hash.digest("hex");
     if (sidecar === undefined)
       say(
         "WARNING: no .sha256 file beside the dump; integrity was not checked",
@@ -251,6 +258,16 @@ if (command === "export-tombstones") {
           )
         ).rows[0]?.dump_taken_at as Date | null | undefined,
       };
+      // A marker left on a database that was later promoted must not keep it reconcilable for ever.
+      const young = (
+        await pool.query(
+          "SELECT count(*)::int n FROM public.monolith_restore_marker WHERE restored_at > now() - interval '24 hours'",
+        )
+      ).rows[0].n;
+      if (!young)
+        fail(
+          "the restore marker is older than 24 hours; restore again into a new database instead of reconciling this one",
+        );
       checkRecord(list!, marker.taken ?? undefined);
       await finish();
     } else {
@@ -270,38 +287,62 @@ if (command === "export-tombstones") {
           "the target database name may only contain letters, digits, _ . -",
         );
       say("target is empty; restoring (pg_restore --single-transaction)");
-      const restoreArgs = [
-        "--no-owner",
-        "--no-acl",
-        "--single-transaction",
-        "--exit-on-error",
-        "--dbname",
-        decodeURIComponent(target!.pathname.slice(1)),
-      ];
       const env = libpq(target!);
+      // archive -> SQL -> (strip Neon-only lines) -> psql in ONE explicit transaction. COMMIT is sent only if
+      // pg_restore finished cleanly; a truncated or failed read ROLLS BACK instead of committing a partial load.
+      const toSql = spawn("pg_restore", ["--no-owner", "--no-acl", "-f", "-"], {
+        env,
+        stdio: [encrypted ? "pipe" : "ignore", "pipe", "pipe"],
+      });
+      // pg_restore reads a file argument itself, or the decrypted stream on stdin.
+      let age: ReturnType<typeof spawn> | undefined;
       if (encrypted) {
-        const age = spawn("age", ["-d", "-i", identityFile!, dump!], {
+        age = spawn("age", ["-d", "-i", identityFile!, dump!], {
           stdio: ["ignore", "pipe", "pipe"],
         });
-        const pg = spawn("pg_restore", restoreArgs, {
-          env,
-          stdio: ["pipe", "ignore", "pipe"],
-        });
-        age.stdout.pipe(pg.stdin);
-        await Promise.all([done(age, "age"), done(pg, "pg_restore")]);
-      } else {
-        await done(
-          spawn("pg_restore", [...restoreArgs, dump!], {
-            env,
-            stdio: ["ignore", "ignore", "pipe"],
-          }),
-          "pg_restore",
-        );
-      }
-      say("restored");
-      await pool.query(
-        "CREATE TABLE public.monolith_restore_marker (restored_at timestamptz NOT NULL DEFAULT now(), dump_taken_at timestamptz)",
+        age.stdout!.pipe(toSql.stdin!);
+      } else toSql.stdin?.end();
+      const load = spawn("psql", ["-v", "ON_ERROR_STOP=1", "-q", "-f", "-"], {
+        env,
+        stdio: ["pipe", "ignore", "pipe"],
+      });
+      const filter = new NeonOnlyFilter();
+      load.stdin!.write("BEGIN;\n");
+      toSql.stdout!.pipe(filter).pipe(load.stdin!, { end: false });
+      let restoreError = "";
+      toSql.stderr!.on("data", (d) => (restoreError += d));
+      const filterEnded = new Promise<void>((resolve) =>
+        filter.once("end", () => resolve()),
       );
+      const exited = new Promise<number | null>((resolve) =>
+        toSql.once("close", (code) => resolve(code)),
+      );
+      // Finish the transaction exactly once, after the SQL stream ended AND pg_restore reported its status.
+      const converted = Promise.all([exited, filterEnded]).then(([code]) => {
+        load.stdin!.write(code === 0 ? "COMMIT;\n" : "ROLLBACK;\n");
+        load.stdin!.end();
+        if (code !== 0)
+          throw new Error(
+            `pg_restore failed (exit ${code}): ${restoreError.slice(0, 300)}`,
+          );
+      });
+      const results = await Promise.allSettled([
+        converted,
+        done(load, "psql"),
+        ...(age ? [done(age, "age")] : []),
+      ]);
+      const rejected = results.find((r) => r.status === "rejected") as
+        PromiseRejectedResult | undefined;
+      if (rejected) throw rejected.reason;
+      say(
+        `Neon-only pg_attver column options removed: ${filter.stripped} line(s) (no other changes)`,
+      );
+      say("restored");
+      // A dump of a database that was itself restored (and promoted with the marker left in) already has this table.
+      await pool.query(
+        "CREATE TABLE IF NOT EXISTS public.monolith_restore_marker (restored_at timestamptz NOT NULL DEFAULT now(), dump_taken_at timestamptz)",
+      );
+      await pool.query("DELETE FROM public.monolith_restore_marker");
       await pool.query(
         "INSERT INTO public.monolith_restore_marker(dump_taken_at) VALUES($1)",
         [dumpTime(dump!) ?? null],

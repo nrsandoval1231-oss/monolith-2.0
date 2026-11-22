@@ -45,6 +45,12 @@ connection() {
   for v in BACKUP_PGHOST BACKUP_PGUSER BACKUP_PGPASSWORD BACKUP_PGDATABASE; do
     [[ -n "${!v:-}" ]] || die backup_invalid_configuration "\"setting\":\"$v\""
   done
+  # Private text travels over this connection: anything but verified TLS is refused for a remote host.
+  case "$BACKUP_PGHOST" in
+    localhost | 127.0.0.1 | ::1) ;;
+    *) [[ "${BACKUP_PGSSLMODE:-verify-full}" == "verify-full" ]] \
+         || die backup_invalid_configuration '"setting":"BACKUP_PGSSLMODE","reason":"a remote host requires verify-full"' ;;
+  esac
   export PGHOST="$BACKUP_PGHOST" PGPORT="${BACKUP_PGPORT:-5432}" PGUSER="$BACKUP_PGUSER" \
     PGPASSWORD="$BACKUP_PGPASSWORD" PGDATABASE="$BACKUP_PGDATABASE" \
     PGSSLMODE="${BACKUP_PGSSLMODE:-verify-full}" PGSSLROOTCERT="${PGSSLROOTCERT:-/etc/ssl/certs/ca-certificates.crt}" \
