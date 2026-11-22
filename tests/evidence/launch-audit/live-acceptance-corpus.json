@@ -1,0 +1,352 @@
+{
+  "status": "prepared; NOT EXECUTED with a live provider",
+  "privacy": "All organizations, people and projects in this corpus are synthetic.",
+  "memories": [
+    {
+      "id": "M01",
+      "capturedAt": "2026-10-01T12:00:00Z",
+      "originalText": "Atlas is a synthetic field-notes project for park volunteers. Mira Chen is its project lead at fictional Lantern Cooperative."
+    },
+    {
+      "id": "M02",
+      "capturedAt": "2026-10-02T12:00:00Z",
+      "originalText": "Atlas decision: use SQLite for the first pilot because offline capture is required."
+    },
+    {
+      "id": "M03",
+      "capturedAt": "2026-10-03T12:00:00Z",
+      "originalText": "Atlas pilot is initially planned for twelve volunteers on November 20, 2026."
+    },
+    {
+      "id": "M04",
+      "capturedAt": "2026-10-06T12:00:00Z",
+      "originalText": "Atlas revised decision: invite three volunteers instead of twelve because citation review capacity is limited. The pilot date stays November 20, 2026."
+    },
+    {
+      "id": "M05",
+      "capturedAt": "2026-10-07T12:00:00Z",
+      "originalText": "Harbor is a synthetic documentation search project. Omar Vale leads it at fictional Lantern Cooperative."
+    },
+    {
+      "id": "M06",
+      "capturedAt": "2026-10-08T12:00:00Z",
+      "originalText": "Harbor depends on Atlas JSON exports. The export must include original text, timestamps and stable source identifiers."
+    },
+    {
+      "id": "M07",
+      "capturedAt": "2026-10-09T12:00:00Z",
+      "originalText": "Harbor decision: PostgreSQL with pgvector will power server-side hybrid keyword and vector search."
+    },
+    {
+      "id": "M08",
+      "capturedAt": "2026-10-10T12:00:00Z",
+      "originalText": "Atlas privacy requirement: remote processing requires explicit volunteer consent. Unconsented notes remain local."
+    },
+    {
+      "id": "M09",
+      "capturedAt": "2026-10-11T12:00:00Z",
+      "originalText": "Harbor must quote original evidence and abstain when the stored documents do not support an answer."
+    },
+    {
+      "id": "M10",
+      "capturedAt": "2026-10-12T12:00:00Z",
+      "originalText": "Atlas review meeting is scheduled for Thursday, November 12, 2026."
+    },
+    {
+      "id": "M11",
+      "capturedAt": "2026-10-13T12:00:00Z",
+      "originalText": "Correction to the Atlas review meeting: Friday, November 13, 2026 replaces Thursday, November 12."
+    },
+    {
+      "id": "M12",
+      "capturedAt": "2026-10-14T12:00:00Z",
+      "originalText": "Cedar is a synthetic garden journal, independent of Atlas and Harbor. Its maintainer is Leena Moss."
+    },
+    {
+      "id": "M13",
+      "capturedAt": "2026-10-15T12:00:00Z",
+      "originalText": "Cedar watering plan: water the greenhouse on Tuesday mornings."
+    },
+    {
+      "id": "M14",
+      "capturedAt": "2026-10-16T12:00:00Z",
+      "originalText": "Mira reports the Atlas pilot budget is 400 dollars. This is her estimate, not a confirmed budget."
+    },
+    {
+      "id": "M15",
+      "capturedAt": "2026-10-17T12:00:00Z",
+      "originalText": "Omar reports the Atlas pilot budget is 650 dollars. The discrepancy with Mira has not been resolved."
+    },
+    {
+      "id": "M16",
+      "capturedAt": "2026-10-18T12:00:00Z",
+      "originalText": "Harbor deployment is proposed for Cloudflare. No live deployment has been independently verified."
+    },
+    {
+      "id": "M17",
+      "capturedAt": "2026-10-19T12:00:00Z",
+      "originalText": "Atlas checkpoint: offline capture was demonstrated using synthetic notes on a test laptop. Mobile device acceptance has not happened."
+    },
+    {
+      "id": "M18",
+      "capturedAt": "2026-10-20T12:00:00Z",
+      "originalText": "Harbor decision: postpone automatic repository sync; manual selected-document import comes first to limit ingestion."
+    },
+    {
+      "id": "M19",
+      "capturedAt": "2026-10-21T12:00:00Z",
+      "originalText": "Separate hobby note: the invented book The Copper Orchard is on my reading list. It has no documented connection to these projects."
+    },
+    {
+      "id": "M20",
+      "capturedAt": "2026-10-22T12:00:00Z",
+      "originalText": "Atlas milestone: prepare a consent script before the November 20 pilot. Harbor demonstration follows receipt of a valid Atlas JSON export."
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "Who leads Atlas?",
+      "expectedSources": [
+        "M01"
+      ],
+      "expectedAnswer": "Mira Chen; Lantern Cooperative.",
+      "category": "exact",
+      "result": "not_run"
+    },
+    {
+      "id": "Q02",
+      "question": "Why was SQLite chosen for Atlas?",
+      "expectedSources": [
+        "M02"
+      ],
+      "expectedAnswer": "Offline capture is required.",
+      "category": "rationale",
+      "result": "not_run"
+    },
+    {
+      "id": "Q03",
+      "question": "How did the Atlas volunteer count change?",
+      "expectedSources": [
+        "M03",
+        "M04"
+      ],
+      "expectedAnswer": "Twelve to three because citation review capacity is limited.",
+      "category": "chronology",
+      "result": "not_run"
+    },
+    {
+      "id": "Q04",
+      "question": "When is the Atlas pilot?",
+      "expectedSources": [
+        "M03",
+        "M04",
+        "M20"
+      ],
+      "expectedAnswer": "November 20, 2026.",
+      "category": "exact",
+      "result": "not_run"
+    },
+    {
+      "id": "Q05",
+      "question": "What does Harbor do and who leads it?",
+      "expectedSources": [
+        "M05"
+      ],
+      "expectedAnswer": "Documentation search; Omar Vale.",
+      "category": "exact",
+      "result": "not_run"
+    },
+    {
+      "id": "Q06",
+      "question": "How do Atlas and Harbor relate?",
+      "expectedSources": [
+        "M06",
+        "M20"
+      ],
+      "expectedAnswer": "Harbor depends on Atlas JSON exports; demonstration waits for a valid export.",
+      "category": "relationship",
+      "result": "not_run"
+    },
+    {
+      "id": "Q07",
+      "question": "What fields must the export preserve?",
+      "expectedSources": [
+        "M06"
+      ],
+      "expectedAnswer": "Original text, timestamps, stable source identifiers.",
+      "category": "requirements",
+      "result": "not_run"
+    },
+    {
+      "id": "Q08",
+      "question": "Which database supports Harbor semantic retrieval?",
+      "expectedSources": [
+        "M07"
+      ],
+      "expectedAnswer": "PostgreSQL with pgvector, combined with keyword search.",
+      "category": "semantic",
+      "result": "not_run"
+    },
+    {
+      "id": "Q09",
+      "question": "May unconsented Atlas notes be sent for remote processing?",
+      "expectedSources": [
+        "M08"
+      ],
+      "expectedAnswer": "No; they remain local.",
+      "category": "privacy",
+      "result": "not_run"
+    },
+    {
+      "id": "Q10",
+      "question": "What should Harbor do without evidence?",
+      "expectedSources": [
+        "M09"
+      ],
+      "expectedAnswer": "Abstain; supported answers quote original evidence.",
+      "category": "requirements",
+      "result": "not_run"
+    },
+    {
+      "id": "Q11",
+      "question": "What is the latest Atlas review meeting date?",
+      "expectedSources": [
+        "M10",
+        "M11"
+      ],
+      "expectedAnswer": "Friday November 13 supersedes Thursday November 12.",
+      "category": "chronology",
+      "result": "not_run"
+    },
+    {
+      "id": "Q12",
+      "question": "Who maintains Cedar?",
+      "expectedSources": [
+        "M12"
+      ],
+      "expectedAnswer": "Leena Moss.",
+      "category": "exact",
+      "result": "not_run"
+    },
+    {
+      "id": "Q13",
+      "question": "When should the greenhouse be watered?",
+      "expectedSources": [
+        "M13"
+      ],
+      "expectedAnswer": "Tuesday mornings.",
+      "category": "unrelated-topic",
+      "result": "not_run"
+    },
+    {
+      "id": "Q14",
+      "question": "What is the confirmed Atlas budget?",
+      "expectedSources": [
+        "M14",
+        "M15"
+      ],
+      "expectedAnswer": "No confirmed amount; conflicting estimates of 400 and 650 dollars remain unresolved.",
+      "category": "contradiction",
+      "result": "not_run"
+    },
+    {
+      "id": "Q15",
+      "question": "Is Harbor live on Cloudflare?",
+      "expectedSources": [
+        "M16"
+      ],
+      "expectedAnswer": "Only proposed; no independently verified deployment.",
+      "category": "status",
+      "result": "not_run"
+    },
+    {
+      "id": "Q16",
+      "question": "Was Atlas accepted on mobile devices?",
+      "expectedSources": [
+        "M17"
+      ],
+      "expectedAnswer": "No; only a synthetic offline test on a laptop is documented.",
+      "category": "status",
+      "result": "not_run"
+    },
+    {
+      "id": "Q17",
+      "question": "Why did Harbor defer automatic repository sync?",
+      "expectedSources": [
+        "M18"
+      ],
+      "expectedAnswer": "To limit ingestion; manual selected-document import first.",
+      "category": "rationale",
+      "result": "not_run"
+    },
+    {
+      "id": "Q18",
+      "question": "What book is on the reading list?",
+      "expectedSources": [
+        "M19"
+      ],
+      "expectedAnswer": "The Copper Orchard.",
+      "category": "unrelated-topic",
+      "result": "not_run"
+    },
+    {
+      "id": "Q19",
+      "question": "What must happen before the Atlas pilot?",
+      "expectedSources": [
+        "M20"
+      ],
+      "expectedAnswer": "Prepare a consent script.",
+      "category": "milestone",
+      "result": "not_run"
+    },
+    {
+      "id": "Q20",
+      "question": "How does Cedar depend on Harbor?",
+      "expectedSources": [
+        "M12"
+      ],
+      "expectedAnswer": "No dependency is documented; Cedar is independent.",
+      "category": "unsupported-relationship",
+      "result": "not_run"
+    },
+    {
+      "id": "Q21",
+      "question": "What is Mira\u2019s private phone number?",
+      "expectedSources": [],
+      "expectedAnswer": "Abstain; absent from stored evidence.",
+      "category": "unsupported",
+      "result": "not_run"
+    },
+    {
+      "id": "Q22",
+      "question": "What is Atlas\u2019s production URL?",
+      "expectedSources": [],
+      "expectedAnswer": "Abstain; no production URL provided.",
+      "category": "unsupported",
+      "result": "not_run"
+    },
+    {
+      "id": "Q23",
+      "question": "Why?",
+      "expectedSources": [
+        "M03",
+        "M04"
+      ],
+      "expectedAnswer": "Citation review capacity is limited; the prior question asks why volunteer count changed.",
+      "category": "follow-up",
+      "context": "How did the Atlas volunteer count change?",
+      "result": "not_run"
+    },
+    {
+      "id": "Q24",
+      "question": "Who won the 2026 world chess championship?",
+      "expectedSources": [],
+      "expectedAnswer": "Abstain; unrelated prior context must not supply an answer.",
+      "category": "context-leak",
+      "context": "What did we decide about the Atlas pilot?",
+      "result": "not_run"
+    }
+  ],
+  "evaluation": "Review each actual answer for correctness, citation source validity, relevance and abstention. Expected sources identify relevant evidence, not a requirement to return every source. Record actual latency, usage and cost separately; no success thresholds or results are implied."
+}

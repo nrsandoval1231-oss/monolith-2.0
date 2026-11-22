@@ -17,6 +17,7 @@ import {
   CorrectionConflictError,
 } from "@monolith/db/lifecycle";
 import { ExportRepository, ExportLimitError } from "@monolith/db/export";
+import { SourceReadTimeoutError } from "@monolith/db/deadline";
 import { graphRoutes } from "./graph-routes";
 import { GraphRepository } from "@monolith/db/graph";
 import { memoryRoutes } from "./memory-routes";
@@ -34,6 +35,7 @@ export function createApp(
 ) {
   const lifecycle = new LifecycleRepository(repository.pool, {
     processingVersion: repository.options.processingVersion,
+    readDeadline: repository.options.readDeadline,
   });
   const exporter = new ExportRepository(repository.pool);
   const app = new Hono<{ Variables: { user: Session } }>();
@@ -334,6 +336,14 @@ export function createApp(
           "The interpretation changed in another session. Review the latest version before saving.",
         ),
         409,
+      );
+    if (err instanceof SourceReadTimeoutError)
+      return c.json(
+        error(
+          "source_timeout",
+          "Reading this took too long. Your saved memories are unchanged; please try again.",
+        ),
+        503,
       );
     if (err instanceof ExportLimitError)
       return c.json(

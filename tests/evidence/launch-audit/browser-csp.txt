@@ -1,0 +1,69 @@
+
+> monolith@0.1.0 test:browser:csp
+> playwright test --config=playwright.csp.config.ts
+
+[WebServer] (node:6740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer]
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[WebServer] (node:7415) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] ▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+[WebServer]
+[WebServer]
+[WebServer] ▲ [WARNING] No compatibility_date was specified. Using the default compatibility date: 2026-11-04.
+[WebServer]
+[WebServer]   ❯❯ Add one to your Wrangler configuration file: compatibility_date = "2026-11-04", or
+[WebServer]   ❯❯ Pass it in your terminal: wrangler pages dev [<DIRECTORY>] --compatibility-date=2026-11-04
+[WebServer]
+[WebServer]   See https://developers.cloudflare.com/workers/platform/compatibility-dates/ for more information.
+[WebServer]
+[WebServer]
+[WebServer] (node:7508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:7538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Explore render path: webgl-canvas
+  ✘  1 [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it (30.3s)
+
+
+  1) [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.evaluate: Test timeout of 30000ms exceeded.
+    CSP violations: []
+    CSP console: []
+    Page errors: []
+
+      150 |     await expect(write).toBeVisible();
+      151 |   } catch (e) {
+    > 152 |     throw new Error(
+          |           ^
+      153 |       `${(e as Error).message}
+      154 | CSP violations: ${JSON.stringify(seen)}
+      155 | CSP console: ${JSON.stringify(consoleCsp)}
+        at /workspace/monolith-2.0/tests/browser/csp.spec.ts:152:11
+
+    Error Context: test-results/csp/csp-shipped-CSP-is-applied-dc208-duction-build-runs-under-it-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/csp/csp-shipped-CSP-is-applied-dc208-duction-build-runs-under-it-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/csp/csp-shipped-CSP-is-applied-dc208-duction-build-runs-under-it-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/browser/csp.spec.ts:29:1 › shipped CSP is applied and the production build runs under it

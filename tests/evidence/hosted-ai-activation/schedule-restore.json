@@ -1,0 +1,7 @@
+{
+  "recordedAt": "2026-11-17T23:46:34.863Z",
+  "action": "restore",
+  "worker": "monolith-staging-processor",
+  "scheduleCount": 1,
+  "verified": true
+}

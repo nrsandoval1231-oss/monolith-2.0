@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-11-17T19:13:48.746Z",
+  "candidateCodeSha": "d3b712231f3dd7b989cc357bca8a23d494b7d267",
+  "deployedCodeSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+  "hostedProcessingRemainsDisabled": true,
+  "deployedRevisionMatches": true,
+  "workers": [
+    {
+      "worker": "monolith-staging-api",
+      "memoryMode": "disabled",
+      "releaseSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+      "githubImportApproved": "false"
+    },
+    {
+      "worker": "monolith-staging-processor",
+      "memoryMode": "disabled",
+      "releaseSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+      "githubImportApproved": "false"
+    }
+  ]
+}

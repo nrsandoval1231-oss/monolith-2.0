@@ -79,7 +79,19 @@ try {
   }
   for (let tick = 0; tick < 4; tick++)
     await services.processing!.runBatch(owner, 2);
-  const question = "What did we decide Monolith should become, and why?";
+  // Direction and interface are separate decisions. A direction-only question
+  // must not require the interface source merely because both mention Monolith.
+  const directionResponse = await request(alice, "/api/recall", "POST", {
+    question: "What did we decide Monolith should become, and why?",
+  });
+  assert.equal(directionResponse.status, 200);
+  const direction = await directionResponse.json();
+  assert.deepEqual(
+    new Set(direction.evidence.map((e: { captureId: string }) => e.captureId)),
+    new Set(captures.slice(0, 2).map((c) => c.id)),
+  );
+  const question =
+    "What did we decide Monolith should become, what interface should we keep, and why?";
   const beforeResponse = await request(alice, "/api/recall", "POST", {
     question,
   });
@@ -188,7 +200,8 @@ try {
     mode: "deterministic-fixture; live provider unverified",
     transport: "real HTTP Hono APIs",
     database: "persisted PostgreSQL + pgvector",
-    before: { answer: before.answer, evidence: before.evidence },
+    directionOnly: { answer: direction.answer, evidence: direction.evidence },
+    before: { question, answer: before.answer, evidence: before.evidence },
     afterDeletion: {
       answer: after.answer,
       evidence: after.evidence,

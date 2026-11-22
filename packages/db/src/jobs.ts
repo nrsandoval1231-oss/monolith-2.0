@@ -95,16 +95,24 @@ export async function unclaimableJobs(
   pool: Pool,
   owner: string,
   versions: readonly string[],
-): Promise<{ count: number; oldestSeconds: number }> {
+): Promise<{ count: number; oldestSeconds: number; versions: string[] }> {
   const row = (
     await pool.query(
       `WITH latest AS (
          SELECT DISTINCT ON (capture_id) status,finished_at,attempts,processor_version,created_at
-         FROM processing_jobs WHERE owner_id=$1 ORDER BY capture_id,source_revision DESC,generation DESC)
-       SELECT count(*)::int AS n,COALESCE(EXTRACT(EPOCH FROM now()-min(created_at)),0)::int AS oldest
-       FROM latest WHERE status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND NOT (processor_version=ANY($2::text[]))`,
+         FROM processing_jobs WHERE owner_id=$1 ORDER BY capture_id,source_revision DESC,generation DESC),
+       waiting AS (
+         SELECT * FROM latest WHERE status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND NOT (processor_version=ANY($2::text[])))
+       SELECT count(*)::int AS n,COALESCE(EXTRACT(EPOCH FROM now()-min(created_at)),0)::int AS oldest,
+         COALESCE((SELECT array_agg(v) FROM (SELECT DISTINCT processor_version v FROM waiting ORDER BY 1 LIMIT 3) d),'{}') AS versions
+       FROM waiting`,
       [owner, [...versions]],
     )
   ).rows[0];
-  return { count: row.n, oldestSeconds: Math.max(0, row.oldest) };
+  // Versions are model/effort identifiers, never capture content; at most three are reported.
+  return {
+    count: row.n,
+    oldestSeconds: Math.max(0, row.oldest),
+    versions: row.versions,
+  };
 }

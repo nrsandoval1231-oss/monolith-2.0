@@ -392,12 +392,13 @@ test("recovering a failed initial interpretation load shows saved text without d
     },
   });
   // React StrictMode runs the mount effect twice in development, so both
-  // attempts must fail before the recovery alert appears.
+  // attempts must fail before the recovery alert appears. Each attempt's idempotent
+  // GET is retried once by the client, so four requests must fail.
   let failures = 0;
   await page.route(
     "**/api/captures/" + capture.id + "/corrections",
     async (route) => {
-      if (route.request().method() === "GET" && failures < 2) {
+      if (route.request().method() === "GET" && failures < 4) {
         failures++;
         await route.abort("failed");
       } else await route.continue();

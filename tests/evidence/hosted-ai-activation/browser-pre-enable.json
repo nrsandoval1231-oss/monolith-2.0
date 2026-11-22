@@ -1,0 +1,25 @@
+{
+  "sourceSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+  "origin": "https://monolith.sabrathena.com",
+  "surface": "existing authenticated in-app browser session",
+  "homeReloadedSuccessfully": true,
+  "homeFinishedLoading": true,
+  "servedReleaseManifestSourceMatches": true,
+  "servedReleaseManifestAssetCount": 64,
+  "servedAssetBytesIndividuallyHashed": false,
+  "desktopHomeObserved": true,
+  "mobileViewportRequested": { "width": 390, "height": 844 },
+  "mobileDocumentClientWidth": 375,
+  "mobileDocumentScrollWidth": 375,
+  "mobileHorizontalOverflow": false,
+  "temporaryViewportReset": true,
+  "screenshotsShownInToolOutput": true,
+  "liveAiBrowserWorkflowVerified": false,
+  "providerCallsMade": 0,
+  "limitations": [
+    "AI remains disabled pending replacement credential",
+    "This is a pre-enable page and layout check, not full live AI acceptance",
+    "Chrome extension connection timed out twice; existing in-app session was used",
+    "No physical mobile device or WebKit check performed"
+  ]
+}

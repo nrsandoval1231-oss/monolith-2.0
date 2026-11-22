@@ -18,6 +18,7 @@
     "apps/**/*.tsx",
     "packages/**/*.ts",
     "tests/**/*.ts",
+    "infra/vps/**/*.ts",
     "*.ts"
   ]
 }

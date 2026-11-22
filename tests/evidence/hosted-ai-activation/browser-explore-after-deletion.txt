@@ -1,0 +1,46 @@
+- banner:
+  - link "Monolith home":
+    - /url: /
+    - img "Monolith 2.0 — YOUR WORLD. CONNECTED."
+  - navigation "Main navigation":
+    - button "Home"
+    - button "Remember"
+    - button "Explore" [active]
+  - button "Saved thoughts":
+    - generic: Saved thoughts
+- main:
+  - region "Explore your memories":
+    - text: EXPLORE
+    - heading "The Living Mind" [level=1]
+    - paragraph: Your memories, ideas, decisions, projects, and experiences — all connected.
+    - generic: Search this projection
+    - textbox "Search this projection":
+      - /placeholder: Find a thought…
+    - generic: ⌕
+    - heading "A world begins with a thought." [level=2]
+    - paragraph: Save a memory to see it here. Connections appear when supported by evidence.
+    - complementary:
+      - generic: YOUR WORLD
+      - heading "Your World" [level=2]
+      - paragraph: In this projection
+      - generic: Captures
+      - strong: "0"
+      - generic: Projects
+      - strong: "0"
+      - generic: People
+      - strong: "0"
+      - generic: Connections
+      - strong: "0"
+      - text: Discover
+      - navigation "Memory clusters"
+      - generic: Showing a recent view of your world.
+      - button "Ask Monolith":
+        - text: Ask Monolith
+    - generic: Drag to orbit · Scroll to discover
+    - button "Zoom in": +
+    - button "Zoom out": −
+    - button "Recenter constellation": ◎ Recenter
+    - button "☷ List view"
+- contentinfo:
+  - generic: YOUR WORLD. CONNECTED.
+  - generic: Private by design

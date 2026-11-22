@@ -1,0 +1,158 @@
+{
+  "checkedAt": "2026-11-18T00:43:57.252Z",
+  "sourceSha": "6ce4300ef58e7d72b240e17f8e4a0065d7a762ee",
+  "method": "Real authenticated in-app browser, deployed application; UI mutations, read-only staging DB inspection and Cloudflare tail",
+  "syntheticOnly": true,
+  "desktop": true,
+  "mobile": {
+    "width": 390,
+    "height": 844,
+    "documentWidth": 375,
+    "horizontalOverflow": false,
+    "physicalDevice": false
+  },
+  "results": {
+    "sessionRefresh": "pass",
+    "newTabPersistence": "pass",
+    "typedCapture": "pass: four sources, one durable capture each",
+    "initialScheduledProcessing": "pass: two jobs, one attempt each",
+    "sourceInspection": "pass with intermittent failures retained below",
+    "correction": "pass: original SQLite source preserved; current PostgreSQL correction cited",
+    "leadRecall": "failed on 725d726; repaired and passed exact question on 6ce4300",
+    "reprocess": "pass: exact lead job generation 2 completed once",
+    "exportBeforeDeletion": {
+      "complete": true,
+      "captures": 2,
+      "corrections": 1,
+      "memories": 8,
+      "embeddings": 8,
+      "processingJobs": 3
+    },
+    "crossTabDeletion": "pass: other tab cleared active detail and list",
+    "deletedBookmark": "pass: Capture not found",
+    "deletedRecall": "pass: no supporting evidence",
+    "exportAfterDeletion": {
+      "complete": true,
+      "captures": 0,
+      "corrections": 0,
+      "memories": 0,
+      "embeddings": 0,
+      "processingJobs": 0,
+      "modelUsageRetained": 17
+    },
+    "exploreAfterDeletion": "pass: 0 captures/projects/people/connections",
+    "fileUpload": "unavailable",
+    "imageCapture": "unavailable",
+    "voiceTranscription": "unavailable",
+    "githubImport": "unconfigured; no approved repository",
+    "logoutReauthentication": "not run",
+    "expiredSession": "not run",
+    "httpAcceptance": "not run: normal CLI Access JWT absent"
+  },
+  "failures": [
+    {
+      "case": "Who leads Larch Grove?",
+      "outcome": "false abstention on preceding deployed candidate",
+      "resolution": "narrow quoted role-clause fix, 297 tests and independent review, exact hosted query passed"
+    },
+    {
+      "case": "source inspection",
+      "outcome": "two intermittent network/15s timeout errors; failing invocation trace unavailable",
+      "resolution": "unresolved; new-tab retry succeeded, successful traced reads retained"
+    },
+    {
+      "case": "schedule pause",
+      "outcome": "already scheduled event processed Cedar source after schedule removal",
+      "resolution": "not an outage pass; restored exact cron; used disabled processor and a different source for lease simulation"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "mobile-lead-repaired.jpg",
+      "sha256": "cb792c9bfd806cf55e2f42a3fe8165037751a6d704897f218e8c97743ee99c4f",
+      "bytes": 22931,
+      "retained": "ignored local operator evidence"
+    },
+    {
+      "file": "mobile-recall.jpg",
+      "sha256": "48284766b75b6b73291728a537c7d40b4fd78760cff433a8b9eeb5fa4567abfd",
+      "bytes": 15774,
+      "retained": "ignored local operator evidence"
+    },
+    {
+      "file": "recall-corrected.jpg",
+      "sha256": "7348948245e8b3648562c5032b7a4e1fe288633b450b0688557d3050298fbe8a",
+      "bytes": 41671,
+      "retained": "ignored local operator evidence"
+    },
+    {
+      "file": "recall-original.jpg",
+      "sha256": "c22e7929987f35620f519acbe5da70b1cabd8e7ea245d4f1ce5a17984091f51c",
+      "bytes": 37035,
+      "retained": "ignored local operator evidence"
+    },
+    {
+      "file": "source-lead-repaired.jpg",
+      "sha256": "6561e305a436e6538cb03ad1ea6ac98a8e062283e45c3a56d6d8569bf509ad77",
+      "bytes": 40031,
+      "retained": "ignored local operator evidence"
+    }
+  ],
+  "domEvidence": [
+    {
+      "file": "deleted-bookmark.txt",
+      "sha256": "d45fcbe95d8031ca93b619db22bf306e19c213b8295d6126a877bbed5f8641e4",
+      "bytes": 1149
+    },
+    {
+      "file": "deleted-recall.txt",
+      "sha256": "47ef6dbe1eeebe7f79f3d3b5dadd67c7b129dce8f90ac6618f00bdf73c4ddbe5",
+      "bytes": 1265
+    },
+    {
+      "file": "explore-after-deletion.txt",
+      "sha256": "1489ed6c9f90efd4205bc01648b9a3156a3d7b05db9f61c5b00a7aa24658cbef",
+      "bytes": 1513
+    },
+    {
+      "file": "file-gate.txt",
+      "sha256": "3f4ebfc58312efcde55f4ef938a61e4fb2d3fc2b022cc0fa19de8eed5a730268",
+      "bytes": 1235
+    },
+    {
+      "file": "github-gate.txt",
+      "sha256": "13d404ad84bb8528afa959bfeeac1da57de95cced7aba0804d788b6391e26b9d",
+      "bytes": 1546
+    },
+    {
+      "file": "image-gate.txt",
+      "sha256": "1a48333f41ac371b69552c6454794116a805cf77ac6b233b257403da1257a5c3",
+      "bytes": 1242
+    },
+    {
+      "file": "mobile-recall.txt",
+      "sha256": "de7d70940525d0b8db9e5939e3bbb0700b6821b1b1a84ce4c08f3daf4b217483",
+      "bytes": 1605
+    },
+    {
+      "file": "recall-corrected.txt",
+      "sha256": "4ba80fa96cb718c951f8499bc9c50275dbca96f2115eaca52c3ffe183c95bc2f",
+      "bytes": 2155
+    },
+    {
+      "file": "recall-lead-repaired.txt",
+      "sha256": "7fc349474bb1184385edb43bb2db507822cd41026fbc32bbe6aeafab35fc0b0f",
+      "bytes": 2230
+    },
+    {
+      "file": "source-lead-repaired.txt",
+      "sha256": "d299d71958d03652a7b8600ea29e6f4ce40b99a9cf446b9ef96697a19462ee9c",
+      "bytes": 3829
+    },
+    {
+      "file": "voice-gate.txt",
+      "sha256": "81e6db86dc3e549f50f914897a1e28d5eddb763ab41e39d79bb78a2616ecec50",
+      "bytes": 1234
+    }
+  ]
+}

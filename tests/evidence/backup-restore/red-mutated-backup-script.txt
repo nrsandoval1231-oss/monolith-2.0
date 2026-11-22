@@ -1,0 +1,74 @@
+
+ RUN  v3.2.7 /home/user/monolith-2.0
+
+ ❯ tests/backup.test.ts (8 tests | 3 failed) 4467ms
+   ✓ an unencrypted dump is refused unless explicitly allowed; bad settings are rejected without touching the database 26ms
+   × a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret 274ms
+     → expected 493 to be 448 // Object.is equality
+   ✓ a pg_dump whose major version differs from the server is refused and nothing is written 58ms
+   × retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials 297ms
+     → expected [ …(8) ] to not include 'monolith-20260101T020000Z.dump'
+   × pruning never leaves fewer than three dumps, however old 275ms
+     → expected [ 'monolith-20261122T150309Z.dump' ] to have a length of 3 but got 1
+   ✓ a failed dump never prunes older dumps and leaves no partial file 43ms
+   ✓ healthcheck: fresh dump passes; a dump over 36 hours old, or none, fails 24ms
+   ✓ daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day  3320ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/backup.test.ts > a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret
+AssertionError: expected 493 to be 448 // Object.is equality
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 448[39m
+[31m+ 493[39m
+
+ ❯ tests/backup.test.ts:123:38
+    121|   expect(files[0]).toMatch(/^monolith-\d{8}T\d{6}Z\.dump$/);
+    122|   expect(statSync(join(dir, files[0])).mode & 0o777).toBe(0o600);
+    123|   expect(statSync(dir).mode & 0o777).toBe(0o700);
+       |                                      ^
+    124|   expect(existsSync(join(dir, files[0] + ".sha256"))).toBe(true);
+    125|   expect(spawnSync("pg_restore", ["--list", join(dir, files[0])]).stat…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/backup.test.ts > retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials
+AssertionError: expected [ …(8) ] to not include 'monolith-20260101T020000Z.dump'
+ ❯ tests/backup.test.ts:161:20
+    159|   expect(run.status).toBe(0);
+    160|   const left = readdirSync(dir).sort();
+    161|   expect(left).not.toContain("monolith-20260101T020000Z.dump");
+       |                    ^
+    162|   expect(left).not.toContain("monolith-20260101T020000Z.dump.sha256");
+    163|   expect(left).not.toContain("monolith-20260301T020000Z.dump");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/backup.test.ts > pruning never leaves fewer than three dumps, however old
+AssertionError: expected [ 'monolith-20261122T150309Z.dump' ] to have a length of 3 but got 1
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 3[39m
+[31m+ 1[39m
+
+ ❯ tests/backup.test.ts:176:22
+    174|   aged(dir, "monolith-20250102T020000Z.dump", 399);
+    175|   expect(script(["--once"], base(dir)).status).toBe(0);
+    176|   expect(dumps(dir)).toHaveLength(3);
+       |                      ^
+    177| });
+    178| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 5 passed (8)
+   Start at  15:03:08
+   Duration  4.76s (transform 72ms, setup 0ms, collect 85ms, tests 4.47s, environment 0ms, prepare 58ms)
+

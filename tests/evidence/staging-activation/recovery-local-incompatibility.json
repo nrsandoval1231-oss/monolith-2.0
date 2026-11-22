@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-17T03:31:48.354Z",
+  "passed": false,
+  "source": "live Neon disposable staging; synthetic sources only",
+  "restoreTarget": "isolated local PostgreSQL scratch",
+  "model": "deterministic fixture; no provider calls",
+  "backupSha256": "0ed1439bf3fc101976b56595f959015837f7ad25f8b87fed7b64f248e815e68b",
+  "backupBytes": 106879,
+  "checks": [
+    {
+      "name": "fixture_processed_derivatives_present",
+      "pass": true
+    },
+    {
+      "name": "neon_backup_created",
+      "pass": true
+    }
+  ],
+  "cleanup": true,
+  "limitations": [
+    "Logical backup/restore only; not Neon PITR or full service rollback",
+    "Local synthetic backup retained ignored; no independent automated deletion journal",
+    "Neon six-hour retention unchanged; no paid retention selected"
+  ]
+}

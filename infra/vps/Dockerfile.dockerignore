@@ -1,0 +1,18 @@
+# Keeps secrets, captures, evidence and unrelated apps out of the build context (BuildKit reads
+# <Dockerfile>.dockerignore). Credentials must never be baked into the image.
+**/.env
+**/.env.*
+**/*.env
+**/processor.env
+private
+.git
+**/node_modules
+**/dist
+**/.wrangler
+tests
+docs
+infra/cloudflare
+apps/web
+apps/api/dist
+playwright-report
+test-results

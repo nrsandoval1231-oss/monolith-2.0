@@ -1,0 +1,10 @@
+{
+  "observedAt": "2026-11-17T21:15:09.533Z",
+  "worker": "monolith-staging-processor",
+  "version": "d8678f2f-30c5-49d4-9db2-cbb5ba2980f8",
+  "sourceSha": "725d726b8858a33923068605f2bd5d2b28eee116",
+  "reason": "scheduled_disabled_outcome",
+  "scheduledDisabledOutcomeObserved": true,
+  "enabledProviderProcessingVerified": false,
+  "providerCallsMade": 0
+}

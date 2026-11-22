@@ -95,6 +95,8 @@ export class ExportRepository {
     let broken = false;
     try {
       await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      // Timestamps in the export are always UTC, whatever the session or database timezone.
+      await c.query("SET LOCAL TIME ZONE 'UTC'");
       await c.query("SET LOCAL statement_timeout='5s'");
       await c.query("SET LOCAL lock_timeout='2s'");
       await c.query("SET LOCAL idle_in_transaction_session_timeout='10s'");

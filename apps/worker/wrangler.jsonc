@@ -7,6 +7,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": false },
+  // Kept but deliberately unscheduled: the VPS CLI is the chosen runner (D016, infra/vps/).
   // Operator must configure HYPERDRIVE, PROCESSOR_OWNER_ID, remote model credentials,
   // pricing and budgets. No cron or live resource is provisioned here.
 }

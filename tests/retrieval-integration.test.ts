@@ -501,7 +501,7 @@ it.each([
   },
 );
 
-it("keeps intentional quota enforcement instead of silently bypassing it during degraded recall", async () => {
+it("degrades to keyword/entity recall, marked semantic-unavailable, when the model budget is exhausted", async () => {
   const { owner, model } = await seedRetrieval(pool);
   const exhausted = {
     ...model,
@@ -509,9 +509,14 @@ it("keeps intentional quota enforcement instead of silently bypassing it during 
       throw new Error("model_quota_exceeded");
     },
   };
-  await expect(
-    new RecallRepository(pool, exhausted).recall(owner, "Monolith"),
-  ).rejects.toThrow("model_quota_exceeded");
+  const result = await new RecallRepository(pool, exhausted).recall(
+    owner,
+    "Monolith",
+  );
+  expect(result.evidence.length).toBeGreaterThan(0);
+  expect(result.uncertainties.join(" ")).toContain(
+    "Semantic matching was unavailable",
+  );
 });
 
 it("does not let rejected memories fill the candidate limit and hide valid evidence", async () => {

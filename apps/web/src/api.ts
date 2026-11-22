@@ -6,36 +6,89 @@ export class ApiError extends Error {
     super(message);
   }
 }
+const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
+/** Tell the app shell (which shows a sign-in link and keeps drafts) that the Access session is gone. */
+let sessionEndedAnnounced = false;
+function announceSessionEnded() {
+  sessionEndedAnnounced = true;
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("monolith:session-ended"));
+}
+/**
+ * An expired Access session answers with a cross-origin redirect, which the page's connect-src policy blocks,
+ * so the original request looks like a network failure. A same-origin probe that is not followed distinguishes it.
+ */
+async function sessionHasEnded(): Promise<boolean> {
+  try {
+    const probe = await fetch("/api/session", {
+      redirect: "manual",
+      credentials: "same-origin",
+      signal: AbortSignal.timeout(5000),
+    });
+    return (
+      probe.type === "opaqueredirect" ||
+      probe.status === 401 ||
+      probe.status === 403
+    );
+  } catch {
+    return false;
+  }
+}
+const isTimeout = (e: unknown) =>
+  e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
 export async function api<T>(
   path: string,
   init?: RequestInit,
   timeoutMs = 15000,
 ): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...init,
-      credentials: "same-origin",
-      signal: AbortSignal.timeout(timeoutMs),
-      headers: { "Content-Type": "application/json", ...init?.headers },
-    });
-  } catch {
-    throw new ApiError(
-      path === "/api/export"
-        ? "Could not prepare your export. No file was created; please retry."
-        : init?.method === "DELETE"
-          ? "Could not confirm deletion. Please retry."
-          : !init?.method || init.method === "GET" || path === "/api/recall"
-            ? "Could not reach the server. Please try again."
-            : "Could not confirm the save. Your text is still here; please retry.",
-      0,
-    );
+  const idempotent = !init?.method || init.method === "GET";
+  // Reads are safe to repeat: one retry hides a transient hiccup. Writes and recall are not retried.
+  const attempts = idempotent ? 2 : 1;
+  let response: Response | undefined;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      response = await fetch(path, {
+        ...init,
+        credentials: "same-origin",
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { "Content-Type": "application/json", ...init?.headers },
+      });
+    } catch (e) {
+      if (attempt < attempts) continue;
+      if (await sessionHasEnded()) {
+        announceSessionEnded();
+        throw new ApiError(SESSION_ENDED, 401);
+      }
+      throw new ApiError(
+        isTimeout(e) && idempotent
+          ? "This is taking too long. Please try again."
+          : path === "/api/export"
+            ? "Could not prepare your export. No file was created; please retry."
+            : init?.method === "DELETE"
+              ? "Could not confirm deletion. Please retry."
+              : idempotent || path === "/api/recall"
+                ? "Could not reach the server. Please try again."
+                : "Could not confirm the save. Your text is still here; please retry.",
+        0,
+      );
+    }
+    if (
+      idempotent &&
+      attempt < attempts &&
+      [502, 503, 504].includes(response.status)
+    )
+      continue;
+    break;
   }
-  if (response.status === 401 || response.redirected)
-    throw new ApiError(
-      "Your session has ended. Sign in again to continue.",
-      401,
-    );
+  if (!response) throw new ApiError("Could not reach the server.", 0);
+  if (response.status === 401 || response.redirected) {
+    announceSessionEnded();
+    throw new ApiError(SESSION_ENDED, 401);
+  }
+  if (sessionEndedAnnounced && typeof window !== "undefined") {
+    sessionEndedAnnounced = false;
+    window.dispatchEvent(new Event("monolith:session-restored"));
+  }
   let result;
   try {
     result = await response.json();

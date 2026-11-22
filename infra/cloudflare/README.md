@@ -1,5 +1,92 @@
 # Cloudflare boundary — private staging deployed
 
+## Hosted AI staging activation (2026-11-17)
+
+The owner authorized the reviewed candidate plus a hosted cumulative-budget
+safeguard, disposable staging AI and live acceptance under the same USD 20 total.
+Keep production and merge untouched. Prior USD 0.316587 evaluation usage remains
+in this staging database and counts toward that authorization.
+
+Set MODEL_TOTAL_COST_MICROUSD=20000000 on **both** API and scheduled processor,
+with identical pinned models and nonzero prices. The optional guard uses all
+model_usage owners and dates, validated completed costs and conservative full
+pending/failed reservations. A global lock and READ COMMITTED transaction reserve
+before provider work. Hyperdrive query caching must remain disabled. Never reset
+the ledger through user deletion, TRUNCATE, database replacement or old restore.
+This is a Monolith-call cap, not a provider-account or unrelated-key-usage cap.
+
+Deploy matching clean source SHAs to both Workers and the staging Pages project,
+initially disabled. Verify source maps, bindings, budget and revision metadata.
+Install only an owner-confirmed replacement credential using secret stdin;
+never output secret files, whole bindings or environment objects. A redaction
+failure during this activation requires credential replacement before any call.
+Enable remote mode only after the replacement, independent review and final
+checks. GitHub import stays unapproved. On partial failure or rollback, disable
+remote processing before selecting any older code; preserve the usage ledger.
+
+The live HTTP harness is hosted-ai-acceptance.ts (the disabled-mode harness below
+is unchanged). It takes the normal cloudflared owner token in process-only
+MONOLITH_ACCESS_JWT, sends the documented Cf-Access-Token edge header, and checks
+the exact release. It creates only its synthetic source, observes scheduled
+processing/correction/reprocess, validates provenance and exports, and removes
+its own source. Its overall wait is bounded at 20 minutes for three five-minute
+cron cycles. Authentication dialogs are completed manually by the owner.
+See [Cloudflare CLI authentication](https://developers.cloudflare.com/cloudflare-one/tutorials/cli/).
+
+New receipts belong in tests/evidence/hosted-ai-activation; earlier receipts stay
+unchanged. Browser acceptance is a separate real-UI check, not implied by HTTP
+or fixture success. Any intentional expired-lease fault must be labeled simulated,
+restricted to the exact synthetic job and followed by observed real cron recovery.
+
+## Disposable activation (2026-11-16)
+
+The owner separately authorized a disposable staging update. Its exact execution
+and readiness outcome are recorded in `tests/evidence/staging-activation/`.
+Use the new empty `monolith_activation_staging` database, distinct restricted
+API/processor roles and cache-disabled, verify-full Hyperdrive bindings. Do not
+copy the older database. Local private deploy configurations are ignored.
+
+Release both binaries from the same clean Git commit. Set `RELEASE_SHA` to the
+full commit SHA on both. Authenticated API responses expose
+`X-Monolith-Revision`; invalid/missing values are omitted. Retain uploaded artifact
+hashes and Cloudflare version metadata as supporting provenance, not just a
+self-reported header. The web artifact may include an ignored-build-output
+`release.json` carrying the same commit and asset hashes, protected by Access.
+
+The scheduled-only processor has no HTTP route. It reports content-free batch
+outcomes, throws stable errors for platform-visible failures, and closes its pool.
+With `MEMORY_MODE=disabled`, it creates no DB pool and performs no provider calls.
+An installed cron in this mode proves scheduled invocation only; it does not
+prove extraction or live AI quality. Keep both API and processor disabled until
+provider calls are explicitly authorized. GitHub imports remain separately gated.
+
+`infra/cloudflare/staging-acceptance.ts` exercises the authenticated disabled-mode
+HTTP lifecycle using only its own synthetic capture. Supply the owner Access JWT
+through process-only `MONOLITH_ACCESS_TOKEN`, exact
+`MONOLITH_STAGING_ORIGIN=https://monolith.sabrathena.com`, and optional
+`MONOLITH_ACCEPTANCE_RECEIPT`. The runner verifies disabled mode before mutation,
+rejects redirects, retries ambiguous creates with the same key for cleanup, and
+retains only status/check/timing metadata. Never print the JWT, owner data or full
+exports. Browser acceptance is a separate check.
+
+Logical backup restoration on isolated Neon scratch has been rehearsed with
+processed fixture sources. A Neon dump can contain vendor column storage metadata
+that ordinary PostgreSQL rejects (`pg_attver`); restore to compatible Neon scratch
+rather than silently stripping schema metadata. Preserve tombstones and pending
+object-deletion tasks securely before any planned restore; reconcile before
+application access. Six-hour history and no independent deletion journal still
+prevent treating this as durable storage for important memories. No paid retention
+or production rollback is authorized by this activation.
+
+Rollback is a deliberate staging operation: retain the previous API version,
+Pages deployment and original Hyperdrive binding IDs. Stop the new cron before
+changing processing versions. Never replace/roll back schema in place; restore
+and reconcile on isolated scratch, verify it, then explicitly select the binding.
+Do not blindly restore an old remote-enabled configuration while provider calls
+are unauthorized. Legacy staging data remains in its original database.
+
+## Historical deployment baseline
+
 The repository builds the API as a Worker and web as a Pages static bundle.
 Private synthetic staging is deployed at https://monolith.sabrathena.com with
 processing disabled. Resource bindings and the owner subject stay in ignored
@@ -25,7 +112,8 @@ Before any production use, an operator must:
    UPDATE on originals/corrections/audits or DELETE on tombstones/audits. These read grants also cover graph/source/export requests while processing is
    disabled. Grant processing write permissions only for the explicitly enabled
    rollout described below.
-   Configure backups and a tested recovery/deletion-reconciliation path.
+   Configure backups: Neon's history window plus nightly dumps from the VPS (`infra/vps/`, D016),
+   with a tested restore and deletion reconciliation (`infra/vps/restore.ts`).
 2. Create a Hyperdrive configuration with **query caching disabled** and bind it
    as `HYPERDRIVE` in `apps/api/wrangler.jsonc` using its real configuration ID.
    Query caching must be off for read-after-write durability and private reads.
@@ -73,8 +161,10 @@ subject; a worker never scans other owners' queues.
 The scheduled worker needs its own Hyperdrive binding (query caching disabled),
 explicit scheduling frequency and runtime CPU/memory/connection limits. No cron or
 resource is automatically created. Validate provider latency and lease recovery
-under those limits before real data. A local CLI is the verified async runner;
-Cloudflare scheduled execution is bundled/dry-run only, not live-verified.
+under those limits before real data. The chosen runner is the worker CLI in a container on
+a VPS (D016; compose file and runbook in `infra/vps/`), using the restricted processor role
+and the grants below. The Cloudflare scheduled entry stays in the code but unscheduled: it is
+bundled/dry-run only, not live-verified, and must not be scheduled alongside the VPS.
 
 For an initial combined private runtime role, extend the original table grants:
 SELECT on memory_embeddings, memory_relationships, memory_reviews and model_usage;
@@ -97,9 +187,10 @@ roles have no schema permissions and browsers never receive database credentials
 Choose provider-side spend/no-training/retention controls as well as application
 reservations. App budgets use configured prices and are not a guarantee about a
 provider's invoice. Do not confuse fixture retrieval metrics with live quality.
-Backup retention for private staging is the Neon Free plan's 6-hour history window
-with no snapshots (owner decision, 2026-11-16; see DATA_LIFECYCLE.md). A tested restore,
-restoration/deletion reconciliation and the
+Backups have two layers (owner decisions 2026-11-16 and 2026-11-22; see DATA_LIFECYCLE.md):
+Neon's history window (6 hours on the Free plan) and nightly encrypted `pg_dump` files from the
+VPS, kept 30 days (`infra/vps/README.md`). A deleted memory remains in the dumps for up to 30
+days. A tested live restore, restoration/deletion reconciliation and the
 8 MiB/100,000-record export boundary remain production gates. See
 MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
 
@@ -109,7 +200,7 @@ MEMORY_INTELLIGENCE.md, RETRIEVAL_EVALUATION.md and DATA_LIFECYCLE.md.
 
 Ordered steps with a gate after each. Private synthetic staging execution is
 recorded under `tests/evidence/deploy/`; this does not approve real personal data.
-Production retention and the restore/deletion-reconciliation drill remain open.
+The live dump and the restore/deletion-reconciliation drill against real infrastructure remain open.
 Each gate needs its own evidence under `tests/evidence/deploy/`
 (text output, no real memories, no screenshots of private content). Never deploy,
 merge or run a destructive command without explicit owner approval (AGENTS.md).
@@ -134,8 +225,9 @@ application and hostname, loaded only with synthetic data.
 3. Create the **runtime role** with exactly the grants listed above (usage on the
    public schema only; no CREATE; column-level UPDATE only where listed). Keep the
    admin credential off the Workers.
-4. Set the backup retention period explicitly (DATA_LIFECYCLE.md: currently
-   UNSET) and write the chosen value in that document.
+4. Backup retention: Neon history (6 hours on Free) plus 30 days of nightly dumps
+   (DATA_LIFECYCLE.md, D016). Create the read-only backup role with
+   `infra/vps/backup-role.sql` (never in the Neon console, which adds `neon_superuser`).
    Gate: the restricted-role test passes against this database
    (`TEST_DATABASE_URL` must end in `_test`; use a scratch database, never the
    live one), and a manual attempt by the runtime role to UPDATE a capture's
@@ -228,26 +320,23 @@ runtime throws on `redirect: "error"`, which silently disabled semantic recall.
 
 ## 8. Backups and restore drill (do before real memories, then quarterly)
 
-1. Before restoring, copy the live `capture_tombstones` rows (`owner_id`,
-   `capture_id`, `idempotency_key`, `deleted_at`, `object_cleanup`) and any
-   pending `object_deletion_tasks` to a safe file. They hold no memory text. The
-   repo has no automated deletion journal, so the live database is the only
-   record of what was deleted since the snapshot.
-2. Take a snapshot; restore it to a **scratch** database (never over live).
-3. In the scratch copy, for each saved tombstone: insert the tombstone row
-   (with its original `idempotency_key`) **and** delete the capture of that
-   `capture_id` if the snapshot still has it (cascade removes corrections,
-   memories, embeddings, relationships, reviews and jobs). Restore the pending
-   object-deletion tasks too. Deleting rows alone is not enough: the API and the
-   `captures_no_resurrection` trigger use the tombstones to refuse an old
-   submission key, so without them an offline retry could recreate a deleted memory.
-4. Verify before exposing the restored database: none of those captures, memories
-   or embeddings exist; every saved tombstone is present; and re-submitting a
-   deleted submission key is rejected (`GET /api/submissions/:key` reports
-   `deleted: true`, and a capture insert with that key fails).
-   Gate: written result in `tests/evidence/deploy/restore-drill.txt`.
-   Rehearse the procedure first with `npm run test:restore-drill` (throwaway database;
-   see `tests/evidence/staging-gates/README.md`). It is not a substitute for the live drill.
+Two layers: Neon's history window and the VPS nightly dumps, 30 days (`infra/vps/README.md`, "Backups" and
+"Restore"). The drill proves that a dump restores and that deletions made since it are re-applied:
+
+1. Take a dump (`backup.sh --once` on the VPS, or wait for the nightly one) and copy it, with the age
+   private key, to a trusted computer. Never keep the key on the VPS.
+2. Create a **new, empty** database (a new Neon project is cleanest). Never restore over live.
+3. Run `infra/vps/restore.ts restore ... --live-from-env` (or `--tombstone-file` from `export-tombstones`).
+   It loads the dump in one transaction, then re-applies every recorded deletion by id **and** by
+   `(owner_id, idempotency_key)` through the application delete path, restores pending object-deletion tasks,
+   and verifies. A stale offline retry creates a new capture id under the deleted key, and the
+   `captures_no_resurrection` trigger uses tombstones to refuse an old key, so deleting rows alone is not
+   enough; the tool handles both.
+4. Gate: it prints `SAFE TO USE` (exit 0), none of the deleted captures, memories or embeddings exist, every
+   tombstone is present, and re-submitting a deleted key is rejected (`GET /api/submissions/:key` reports
+   `deleted: true`). Save the output (counts only) in `tests/evidence/deploy/restore-drill.txt`.
+   Rehearse first with `npm run test:restore-drill` (throwaway database; `tests/evidence/backup-restore/`).
+   It is not a substitute for the live drill.
 
 ## 9. Operations
 
@@ -256,7 +345,7 @@ runtime throws on `redirect: "error"`, which silently disabled semantic recall.
 - Releases: one change at a time; run migrations with workers stopped; deploy
   matching API and worker versions together (see MEMORY_INTELLIGENCE.md).
 - Rollback: redeploy the previous Worker version with
-  `npx wrangler rollback`; migrations are forward-only, so take a snapshot before
+  `npx wrangler rollback`; migrations are forward-only, so take a dump (`backup.sh --once`) before
   each migration and do not roll back schema without the restore drill steps.
 - Rotate `MODEL_API_KEY` and database credentials on exposure or yearly.
 - Single owner: a second user needs a new decision (D012) before access.

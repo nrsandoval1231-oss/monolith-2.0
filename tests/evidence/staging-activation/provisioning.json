@@ -1,0 +1,66 @@
+{
+  "startedAt": "2026-11-17T03:23:16.347Z",
+  "database": "monolith_activation_staging",
+  "providerCallsAuthorized": false,
+  "productionTouched": false,
+  "migrations": [
+    "001_foundation.sql",
+    "002_cursor_precision.sql",
+    "003_memory_lifecycle.sql",
+    "004_memory_intelligence.sql",
+    "005_processing_request_order.sql",
+    "006_memory_review_origin.sql",
+    "007_capture_review_order.sql",
+    "008_memory_rationale.sql",
+    "009_github_sources.sql",
+    "010_github_auth_fences.sql"
+  ],
+  "roles": [
+    {
+      "role": "monolith_activation_api",
+      "verified": true,
+      "db": "monolith_activation_staging",
+      "schema_create": false,
+      "original_update": false,
+      "tombstone_delete": false,
+      "github_select": true,
+      "tls": {
+        "encrypted": true,
+        "authorized": true,
+        "protocol": "TLSv1.3"
+      }
+    },
+    {
+      "role": "monolith_activation_processor",
+      "verified": true,
+      "db": "monolith_activation_staging",
+      "schema_create": false,
+      "original_update": false,
+      "tombstone_delete": false,
+      "github_select": true,
+      "tls": {
+        "encrypted": true,
+        "authorized": true,
+        "protocol": "TLSv1.3"
+      }
+    }
+  ],
+  "hyperdrives": [
+    {
+      "name": "monolith-activation-api",
+      "id": "de124e7afe554d698aeeca45879a65cb",
+      "database": "monolith_activation_staging",
+      "cachingDisabled": true,
+      "tlsMode": "verify-full"
+    },
+    {
+      "name": "monolith-activation-processor",
+      "id": "b104372b860f43c0bec4ae0c863e034a",
+      "database": "monolith_activation_staging",
+      "cachingDisabled": true,
+      "tlsMode": "verify-full"
+    }
+  ],
+  "passed": true,
+  "finishedAt": "2026-11-17T03:23:24.352Z"
+}

@@ -1,0 +1,21 @@
+
+> monolith@0.1.0 test:intelligence:acceptance
+> tsx tests/intelligence-acceptance.ts
+
+Acceptance pool reconnecting after database restart.
+<repository>\node_modules\pg-pool\index.js:45
+    Error.captureStackTrace(err)
+          ^
+
+Error: connect ECONNREFUSED 127.0.0.1:51377
+    at <repository>\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (<repository>\tests\intelligence-acceptance.ts:233:3) {
+  errno: -4078,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 51377
+}
+
+Node.js v24.21.0

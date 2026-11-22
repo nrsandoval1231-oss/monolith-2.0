@@ -1,0 +1,90 @@
+{
+  "recordedAt": "2026-11-17T12:37:46.895Z",
+  "target": "https://monolith.sabrathena.com",
+  "sourceSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+  "method": "Manual owner authentication; CUA-controlled real Chrome UI; direct navigation/read-only rendered JSON for session/status/release. Downloaded exports parsed locally without copying owner content into tracked evidence.",
+  "scope": "Disabled-mode live browser acceptance; synthetic NOV17-B source only",
+  "observed": {
+    "captureSave": true,
+    "reloadPersistence": true,
+    "newTabPersistence": true,
+    "originalPreserved": true,
+    "twoInterpretationVersions": true,
+    "literalSearchFoundSource": true,
+    "exploreAccessibleList": true,
+    "exploreInferredConnections": 0,
+    "mobileViewport": {
+      "requestedWidth": 390,
+      "requestedHeight": 844,
+      "observedViewportWidth": 390,
+      "observedDocumentWidth": 375,
+      "noHorizontalOverflow": true,
+      "reset": true
+    },
+    "deletionConfirmed": true,
+    "crossTabInvalidation": true,
+    "deletedBookmarkNotFound": true,
+    "deletedSearchNoMatches": true,
+    "deletedExploreCaptures": 0,
+    "syntheticCleanup": true,
+    "ownerLeftSignedIn": true
+  },
+  "summaries": {
+    "export-before-summary": {
+      "complete": true,
+      "schemaVersion": "monolith.memory-export.v1",
+      "syntheticCaptureIncluded": true,
+      "originalPreserved": true,
+      "syntheticCorrectionCount": 2,
+      "ownerIdentifiersOmitted": true
+    },
+    "export-after-summary": {
+      "complete": true,
+      "captureExcluded": true,
+      "correctionsExcluded": true,
+      "syntheticSourceTextExcluded": true,
+      "tombstonePresent": true
+    },
+    "served-release-summary": {
+      "sourceSha": "20d8ae545ced19cc5d3b93a49a923a722c6d469d",
+      "expectedSourceMatches": true,
+      "assetManifestMatches": true,
+      "assetCount": 60
+    },
+    "owner-session-summary": {
+      "authenticatedOwnerMatches": true,
+      "capabilityFields": []
+    },
+    "intelligence-mode-summary": {
+      "mode": "disabled",
+      "processingEnabled": false,
+      "semanticRecall": false
+    }
+  },
+  "screenshotSha256": {
+    "cleaned-staging-home.jpg": "ef885554f06dbaf86d2ddbf297e2af0add8b48e5459ba7bcef9d3227fa7d9fe1",
+    "deleted-empty-projection.jpg": "cd9ad7d5998e4295dae7cc81726ace64c52dc53adb1ed0f8947eb9072e0278af",
+    "mobile-explore-list.jpg": "cb779140285e04752b0752f3d48d82e505c31d428488da2f6a82a6926c486448",
+    "original-history.jpg": "54d3ecbc95af4db8115a57054f474f330fccc8848ad41076b150c086e77a983f"
+  },
+  "unavailable": [
+    "file upload",
+    "image capture",
+    "audio capture/transcription",
+    "GitHub App connection/import"
+  ],
+  "notRun": [
+    "standalone live HTTP mutation harness: no usable cloudflared owner JWT",
+    "live duplicate/stale-key POST and ambiguous-network retry",
+    "provider calls/AI quality/cost/latency",
+    "full served-asset download/hash and response-header capture",
+    "logout affecting other Access applications",
+    "physical-device/WebKit"
+  ],
+  "automationNotes": [
+    "The first list-view locator used the native checkbox role; DOM inspection identified the actual button and the supported click succeeded. No application defect inferred.",
+    "Export click and local download inspection succeeded without the earlier waitForEvent tool timeout."
+  ],
+  "newRuntimeChanges": false,
+  "providerAccountTelemetryMeasured": false
+}

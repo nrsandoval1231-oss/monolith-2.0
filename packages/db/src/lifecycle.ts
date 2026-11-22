@@ -1,4 +1,5 @@
 import { lockGithub } from "./github-lock";
+import { queryWithDeadline, type ReadDeadline } from "./deadline";
 import type { Pool, PoolClient } from "pg";
 import type {
   Correction,
@@ -42,7 +43,10 @@ export async function lockSubmission(
 export class LifecycleRepository {
   constructor(
     private readonly pool: Pool,
-    private readonly options: { processingVersion?: string } = {},
+    private readonly options: {
+      processingVersion?: string;
+      readDeadline?: ReadDeadline;
+    } = {},
   ) {}
   async submissionDeleted(owner: string, key: string): Promise<boolean> {
     return Boolean(
@@ -217,11 +221,13 @@ export class LifecycleRepository {
     before?: number,
   ): Promise<CorrectionHistory | null> {
     // One statement: existence and history are taken from the same MVCC snapshot.
-    const result = await this.pool.query(
+    const result = await queryWithDeadline(
+      this.pool,
       `SELECT c.id,COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.version DESC) FROM
     (SELECT * FROM corrections WHERE owner_id=$1 AND capture_id=$2 AND ($3::integer IS NULL OR version<$3) ORDER BY version DESC LIMIT 31) r),'[]'::jsonb) AS versions
     FROM captures c WHERE c.owner_id=$1 AND c.id=$2`,
       [owner, id, before ?? null],
+      this.options.readDeadline,
     );
     if (!result.rowCount) return null;
     const rows = result.rows[0].versions as Array<

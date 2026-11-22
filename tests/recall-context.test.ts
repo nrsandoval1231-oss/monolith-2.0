@@ -65,16 +65,9 @@ describe("follow-up context is a separate low-weight signal", () => {
     );
     expect(mentionsCedar(followup)).toBe(true);
   });
-  it("documents the original bug: the old concatenated scaffold leaked the prior topic and recency", async () => {
+  it("keeps separate context from adding prior-topic matches or scaffold recency", async () => {
     const { owner } = await seedRetrieval(pool);
     const repo = new RecallRepository(pool, null);
-    const legacy = await repo.recall(
-      owner,
-      `Prior question (retrieval context): ${cedarQuestion}
-Current question: ${interfaceQuestion}`,
-    );
-    expect(mentionsCedar(legacy)).toBe(true);
-    expect(legacy.evidence.some((e) => e.relevance.recency > 0)).toBe(true);
     const split = await repo.recall(
       owner,
       interfaceQuestion,
@@ -82,6 +75,7 @@ Current question: ${interfaceQuestion}`,
       undefined,
       cedarQuestion,
     );
+    expect(split.evidence.length).toBeGreaterThan(0);
     expect(mentionsCedar(split)).toBe(false);
     expect(split.evidence.every((e) => e.relevance.recency === 0)).toBe(true);
   });

@@ -60,6 +60,9 @@ export function memoryRoutes(services: IntelligenceServices) {
       mode: services.model?.mode ?? "disabled",
       processingEnabled: Boolean(services.processing),
       semanticRecall: Boolean(services.model),
+      // The version this API stamps on new captures. The processor claims only versions it lists, so compare this with the
+      // `version` in its `memory_worker_started` log line: they must match (infra/vps/README.md). Content-free.
+      processingVersion: services.model?.version ?? null,
       queue,
     });
   });

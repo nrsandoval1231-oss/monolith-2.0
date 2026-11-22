@@ -9,8 +9,9 @@ Private R2 upload/cleanup remains future work, not a delivered artifact pipeline
 Flow: authenticated capture → transactional PostgreSQL job → leased extraction →
 source-validated candidates → owner-scoped reconciliation → embeddings → hybrid
 vector/full-text/entity retrieval → extractive answer with exact source citations.
-The worker runs as an owner-scoped local CLI or an explicitly configured Cloudflare
-scheduled handler. Provider calls occur outside DB transactions. Durable leases,
+The worker runs as an owner-scoped CLI; the chosen runner is that CLI in a container on a
+small VPS (D016, `infra/vps/`). The Cloudflare scheduled handler remains in the code,
+unscheduled. Provider calls occur outside DB transactions. Durable leases,
 attempt limits, source revisions and global request generations protect retries,
 corrections, deletion and processing-version upgrades. Defaults make no model calls.
 

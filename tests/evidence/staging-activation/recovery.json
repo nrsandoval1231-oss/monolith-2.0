@@ -1,0 +1,77 @@
+{
+  "at": "2026-11-17T04:26:39.318Z",
+  "passed": true,
+  "source": "live Neon disposable staging; synthetic sources only",
+  "restoreTarget": "isolated Neon scratch database",
+  "model": "deterministic fixture; no provider calls",
+  "backupSha256": "421da8131cdb8284d3ee466f5827342f8918e49195a83579d7e8bd286c7c51d2",
+  "backupBytes": 107901,
+  "checks": [
+    {
+      "name": "fixture_processed_derivatives_present",
+      "pass": true
+    },
+    {
+      "name": "neon_backup_created",
+      "pass": true
+    },
+    {
+      "name": "pre_backup_tombstone_survives",
+      "pass": true
+    },
+    {
+      "name": "known_gap_post_backup_deletion_reappears",
+      "pass": true
+    },
+    {
+      "name": "deleted_sources_absent",
+      "pass": true
+    },
+    {
+      "name": "deleted_memories_absent",
+      "pass": true
+    },
+    {
+      "name": "deleted_processing_jobs_absent",
+      "pass": true
+    },
+    {
+      "name": "deleted_embeddings_absent",
+      "pass": true
+    },
+    {
+      "name": "deleted_relationships_absent",
+      "pass": true
+    },
+    {
+      "name": "tombstone_0_reported",
+      "pass": true
+    },
+    {
+      "name": "stale_submission_0_410",
+      "pass": true
+    },
+    {
+      "name": "tombstone_1_reported",
+      "pass": true
+    },
+    {
+      "name": "stale_submission_1_410",
+      "pass": true
+    },
+    {
+      "name": "retained_capture_present",
+      "pass": true
+    },
+    {
+      "name": "retained_embeddings_present",
+      "pass": true
+    }
+  ],
+  "cleanup": true,
+  "limitations": [
+    "Logical backup/restore only; not Neon PITR or full service rollback",
+    "Local synthetic backup retained ignored; no independent automated deletion journal",
+    "Neon six-hour retention unchanged; no paid retention selected"
+  ]
+}

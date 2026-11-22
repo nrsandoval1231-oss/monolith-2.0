@@ -796,7 +796,7 @@ test("a genuinely exhausted daily budget is still deferred", async () => {
     "INSERT INTO users(id) VALUES('alice') ON CONFLICT DO NOTHING",
   );
   await pool.query(
-    "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,'alice','extract','completed',20000,0)",
+    "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,'alice','extract','reserved',20000,0)",
     [crypto.randomUUID()],
   );
   expect(await reserving("20000").runBatch("alice")).toBe(1);

@@ -6,6 +6,8 @@ import { parseConfig } from "@monolith/config";
 import { queueHealth } from "../packages/db/src/jobs";
 import { beforeAll, beforeEach, afterAll, test, expect } from "vitest";
 import { writeFile, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import type { OwnerModel, CandidateInput } from "@monolith/contracts";
 import { fixtureVector } from "../packages/memory/src/fixtures";
 import { testPool } from "./db";
@@ -182,6 +184,14 @@ test("five-project synthetic intelligence: architecture, rationale, citations, s
       expect(e.github?.url).toContain(`/blob/${sha}/README.md`);
       expect(e.attribution).toBe("third_party");
     }
+    // "<Project> PostgreSQL" asks about PostgreSQL. Since 45b91f6 recall cites only sentences that support
+    // the question's non-entity terms, so "<Project> understands project evidence." (which never mentions
+    // PostgreSQL and matched on the project name alone before) is correctly not returned. Main returned 3.
+    expect(r.evidence).toHaveLength(2);
+    expect(r.evidence.every((e) => e.quote.includes("PostgreSQL"))).toBe(true);
+    expect(r.evidence.map((e) => e.quote).join(" ")).not.toContain(
+      "understands project evidence",
+    );
     results.push({
       project: names[i],
       returned: r.evidence.length,
@@ -276,9 +286,16 @@ test("five-project synthetic intelligence: architecture, rationale, citations, s
         validCitations++;
     }
   }
-  await mkdir("tests/evidence/github", { recursive: true });
+  // Retained evidence changes only through `npm run evidence:github-evaluation`; a normal test run writes to a temp path.
+  const evidencePath =
+    process.env.GITHUB_EVALUATION_EVIDENCE_PATH ??
+    join(tmpdir(), "monolith-github-evaluation.json");
+  await mkdir(dirname(evidencePath), { recursive: true });
+  expect(results.map((r) => [r.returned, r.correct])).toEqual(
+    names.map(() => [2, 2]),
+  );
   await writeFile(
-    "tests/evidence/github/evaluation.json",
+    evidencePath,
     JSON.stringify(
       {
         synthetic: true,

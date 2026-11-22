@@ -1,0 +1,36 @@
+
+> monolith@0.1.0 test:intelligence:acceptance
+> tsx tests/intelligence-acceptance.ts
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ Set(2) {
+- Set(3) {
+-   '4691fa44-0e57-43a9-95dd-124f32660880',
+    '751d3a77-99c6-43bc-952b-0cd39601bd27',
+    '8d5fad37-3321-42a2-87ac-6921d174d3fc'
+  }
+
+    at <anonymous> (/workspace/monolith-2.0/tests/intelligence-acceptance.ts:88:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: Set(2) {
+    '8d5fad37-3321-42a2-87ac-6921d174d3fc',
+    '751d3a77-99c6-43bc-952b-0cd39601bd27'
+  },
+  expected: Set(3) {
+    '8d5fad37-3321-42a2-87ac-6921d174d3fc',
+    '751d3a77-99c6-43bc-952b-0cd39601bd27',
+    '4691fa44-0e57-43a9-95dd-124f32660880'
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

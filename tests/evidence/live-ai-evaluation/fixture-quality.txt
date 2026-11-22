@@ -1,0 +1,13 @@
+
+> monolith@0.1.0 test
+> vitest run --run tests/live-recall-quality.test.ts --reporter=verbose
+
+
+ RUN  v3.2.7 <repository>
+
+ ✓ tests/live-recall-quality.test.ts > deterministic cited recall answers the approved 24-question matrix without entity, numeric, or context leakage 1180ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:06:13
+   Duration  1.68s (transform 101ms, setup 0ms, collect 176ms, tests 1.28s, environment 0ms, prepare 75ms)

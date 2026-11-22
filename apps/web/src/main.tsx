@@ -177,6 +177,17 @@ function App() {
   const [recentRevision, setRecentRevision] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [sessionError, setSessionError] = useState("");
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => {
+    const ended = () => setSessionEnded(true);
+    const restored = () => setSessionEnded(false);
+    window.addEventListener("monolith:session-ended", ended);
+    window.addEventListener("monolith:session-restored", restored);
+    return () => {
+      window.removeEventListener("monolith:session-ended", ended);
+      window.removeEventListener("monolith:session-restored", restored);
+    };
+  }, []);
   const [loadingSession, setLoadingSession] = useState(true);
   const initialSignInStarted = useRef(false);
   const [draft, setDraft] = useState<Draft>(newDraft);
@@ -746,6 +757,15 @@ function App() {
           </button>
         </div>
       </header>
+      {sessionEnded && (
+        <p className="session-banner" role="status">
+          Your session has ended. Your draft is kept here.{" "}
+          <a href="/cdn-cgi/access/login" target="_blank" rel="noopener">
+            Sign in
+          </a>{" "}
+          in a new tab, then try again.
+        </p>
+      )}
       <main className={"app-main page-" + page} aria-hidden={!!view}>
         {page === "home" && (
           <section className="home" aria-labelledby="home-title">

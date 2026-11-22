@@ -1,0 +1,96 @@
+{
+  "checkedAt": "2026-11-17T22:54:15.334Z",
+  "database": "monolith_activation_staging",
+  "allOwnerUsage": {
+    "operations": 295,
+    "owner_scopes": 1,
+    "accounted_microusd": "316587",
+    "unresolved_operations": 0,
+    "valid": true
+  },
+  "backlog": [],
+  "counts": {
+    "all_captures": 0,
+    "configured_owner_captures": 0,
+    "all_memories": 0,
+    "tombstones": 119
+  },
+  "runtimePrivileges": [
+    {
+      "role": "monolith_activation_api",
+      "usage_select": true,
+      "usage_insert": true,
+      "usage_update": false,
+      "usage_delete": false,
+      "usageUpdateColumns": [
+        {
+          "column_name": "status",
+          "allowed": true
+        },
+        {
+          "column_name": "input_tokens",
+          "allowed": true
+        },
+        {
+          "column_name": "output_tokens",
+          "allowed": true
+        },
+        {
+          "column_name": "embedding_tokens",
+          "allowed": true
+        },
+        {
+          "column_name": "cost_microusd",
+          "allowed": true
+        },
+        {
+          "column_name": "reserved_cost",
+          "allowed": false
+        }
+      ]
+    },
+    {
+      "role": "monolith_activation_processor",
+      "usage_select": true,
+      "usage_insert": true,
+      "usage_update": false,
+      "usage_delete": false,
+      "usageUpdateColumns": [
+        {
+          "column_name": "status",
+          "allowed": true
+        },
+        {
+          "column_name": "input_tokens",
+          "allowed": true
+        },
+        {
+          "column_name": "output_tokens",
+          "allowed": true
+        },
+        {
+          "column_name": "embedding_tokens",
+          "allowed": true
+        },
+        {
+          "column_name": "cost_microusd",
+          "allowed": true
+        },
+        {
+          "column_name": "reserved_cost",
+          "allowed": false
+        }
+      ]
+    }
+  ],
+  "localConfigs": {
+    "distinctStagingWorkers": true,
+    "sameConfiguredOwner": true,
+    "apiMode": "disabled",
+    "processorMode": "disabled",
+    "secretsAbsentFromVars": true,
+    "inspectionScope": "private/activation-*.jsonc baseline local configuration, not deployed runtime; deployment-enabled.json certifies current settings"
+  },
+  "providerCallsMade": 0,
+  "providerCallsMadeScope": "Calls initiated by this read-only probe, not aggregate acceptance calls"
+}

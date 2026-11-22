@@ -106,78 +106,132 @@ Future external indexes still require verified transactional cleanup consumers.
 
 ## Backups and deployment gate
 
+**Two layers (owner decision D016, 2026-11-22; it extends the 2026-11-16 Neon-only choice):**
+
+1. **Neon's history window** (point-in-time "instant restore") on the root branch `production` of project
+   `monolith-preflight`: **6 hours on the Free plan**, capped at 1 GB of change history (Neon documentation, read
+   2026-11-22). Paid plans keep longer (Launch up to 7 days); a plan change alters this paragraph and must update it
+   in the same change. No manual or scheduled Neon snapshots are used.
+2. **Nightly dumps taken from a VPS** (`infra/vps/`, runbook `infra/vps/README.md`): `pg_dump` over a direct
+   connection with a read-only role, a client of the same major version as the server, one consistent snapshot,
+   compressed, dated, encrypted to a public key, mode 600. **30 days of dumps are kept; older ones are deleted
+   automatically** (after a new dump succeeds, never below 3 dumps).
+
+This records choices, not verified recovery. Do not claim a period in application code.
+
+- **Deletion expiry (plainly):** deleting a capture removes it from active data immediately, but **a deleted memory
+  remains in backups for up to 30 days** (in every nightly dump taken before the deletion, until that dump expires;
+  **longer while backups are failing**, because expired dumps are pruned only after a new dump succeeds and the newest
+  three are always kept, so a run of failures leaves old dumps in place until it is fixed; the `backup` service reports
+  `unhealthy` when no dump is under 36 hours old)
+  and in Neon's history for up to about 6 hours. Neon's behavior beyond its window has not been verified here; obtain
+  it from Neon. Nothing here erases a backup early. A restore therefore must re-apply deletions before use (below).
+- **Recovery consequence:** a mistake noticed within the Neon window is best undone with Neon's history, which also
+  carries the most recent writes and deletions. A dump is a point in time: a restore from it loses everything
+  written after it except deletions that the deletion record re-applies (new captures, corrections and reviews are
+  not recoverable from it). Beyond 30 days nothing but the owner's own JSON export remains, which Monolith cannot
+  revoke or delete (see Personal JSON export below).
+- **Confidentiality:** dumps contain private capture text. They are written mode 600 in a mode 700 directory and
+  are encrypted with `age` to a public key; the VPS holds only the public key, and the private key is kept off the
+  VPS by the owner. Unencrypted dumps are refused unless explicitly enabled. Disk or provider-level encryption on
+  the VPS has **not** been reviewed.
+- **Neon dump quirk:** a real Neon dump carries `ALTER ... SET (pg_attver=N)` column options that ordinary PostgreSQL
+  rejects (found by the earlier staging restore drill, below). `infra/vps/restore.ts` removes exactly those lines, reports
+  the count, rolls back on any other load error, and the drill covers both.
+- **Tested locally:** `npm run test:restore-drill` and `tests/vps-backup.test.ts` run the shipped scripts against a
+  throwaway PostgreSQL with synthetic data (receipt: `tests/evidence/backup-restore/`). On 2026-11-16 a scratch Neon
+  branch was restored from a past point in time and manually reconciled (`tests/evidence/deploy/restore-drill.txt`);
+  that coverage was partial (no memories or embeddings, no full restore over `production`).
+- **Not done:** a live dump from Neon, a restore of a live dump, the backup role on the real database, the Postgres
+  major version of the Neon project, VPS disk/provider encryption, key custody and access (project ADMIN) review.
+
+Deleting active data does not expire backups. Never expose a restored database until deletions since the dump have
+been re-applied and verified, including the tombstones that prevent old submissions from returning. There is **no
+external deletion journal**: the live database's `capture_tombstones` and pending `object_deletion_tasks` are the
+sole record of what was deleted since a dump. Reconciliation is automated by `infra/vps/restore.ts`
+(`restore` and `reconcile`, sharing `infra/vps/reconcile.ts` with the drill):
+
+1. **The deletion record.** One consistent snapshot (a single repeatable-read transaction; its timestamp is the transaction
+   start, never later than the snapshot). Read from the live database through the read-only backup role (`--live-from-env`), or
+   loaded from a file made earlier with `export-tombstones` (ids, keys and dates only, no memory text). **If the live
+   database is lost and there is no recent file, every deletion since the dump comes back.** Tombstones also cascade
+   from `users` (migration 003), so deleting an owner erases that owner's deletion record; keep an exported file for as
+   long as any backup older than those deletions exists.
+2. **Restore into a new, empty database only,** never over live and never reachable by the application. The tool
+   refuses a non-empty target and a target equal to the live database (same host and database), and loads the dump in
+   one transaction. Reconciliation finishes before anything can write: a stale offline retry creates a new capture id
+   under the same idempotency key, so an id-based delete misses it and the tombstone insert still succeeds.
+3. **Reconcile.** For each recorded tombstone (creating the `users` row first if the owner was created after the dump)
+   delete every capture matching its `capture_id` **or** its `(owner_id, idempotency_key)` through the application
+   delete path (`LifecycleRepository.delete`, which writes object tasks, tombstone and audit and cascades memories,
+   embeddings, relationships, reviews and jobs), then set the tombstone's original `capture_id` and `deleted_at`
+   (insert it when absent) and restore pending object tasks. Idempotent.
+4. **Verify,** content-free: no listed capture, memory, embedding or job remains (other derived tables follow by
+   foreign-key cascade), `captures` joined to the record on `(owner_id, idempotency_key)` returns nothing, and every
+   tombstone is present. The tool prints `SAFE TO USE (relative to the deletion record exported at X)` (exit 0) only
+   then. That is proof against the record it was given, **not** against deletions made after the record was exported:
+   the tool refuses a record that is not at least 60 seconds newer than the dump and warns about one older than 24 hours or empty, but cannot know
+   about newer deletions. A restore without a record (`--no-tombstones`) exits 3 and is not safe.
+5. **Guards.** `reconcile` changes only a database that `restore` itself created (it leaves a
+   `monolith_restore_marker` table, which the live database never has), so it cannot be pointed at the live database
+   under any name or address; `restore` refuses a non-empty target. Remote connections must say
+   `sslmode=verify-full`. The dump's `.sha256` file is checked to catch damage in transfer. It does **not** stop a
+   substituted dump: the VPS holds the public encryption key, so anyone who can write to the dump directory can create a
+   valid-looking dump and checksum. Treat write access to that directory as sensitive, and compare a dump's checksum
+   with one recorded off the VPS when it matters.
+
+The drill records three KNOWN GAPs of a plain restore and checks that reconciliation closes each: a capture deleted
+after the dump reappears with its derived data; a capture created and deleted after the dump has no tombstone, so a
+stale retry of its key would be accepted; and a stale retry written before reconciliation creates a new capture id under
+the deleted key. It also covers the pending object-task path and a positive control that the verifier flags an
+unreconciled copy. It does not prove any provider's backup, PITR or retention behavior.
+
+A tested retention/recovery mechanism on the real infrastructure is a production blocker, not a delivered guarantee.
+The existing container restart test proves local persistence and reconnection, not backup restoration or secure
+backup erasure.
+
+### Earlier backup arrangements (superseded by D016, retained for the evidence they hold)
+
+**Gate 1 backup (owner decision D015, 2026-11-17): free daily encrypted backup plus
+Neon's 6-hour history.** _Superseded for alpha by D016 (above); `infra/backup/` and its `npm run backup*` scripts remain in the repository, unscheduled, and its real staging drill below is retained as evidence._ Expect up to 24 hours of loss after a total failure, less
+(down to the 6-hour window) when Neon's history can still serve the restore point.
+A deleted capture can remain in a retained backup for up to 14 days; restore-check
+re-applies deletions before any restored copy is used.
+
+- `npm run backup`: `pg_dump -Fc` of the staging database, encrypted (AES-256-GCM,
+  scrypt key) with `BACKUP_PASSPHRASE`, written to `BACKUP_DIR` (an absolute folder
+  outside the repo; the script refuses a folder inside it), verified decryptable and
+  a valid archive before it counts, newest 14 kept. pg_dump comes from PATH or the
+  pinned `pgvector/pgvector:pg17` Docker image. Never prints secrets.
+- `npm run restore-check`: decrypts the newest backup, restores into a local scratch
+  database (`RESTORE_SCRATCH_URL`, localhost, name ending `_scratch`, dropped
+  afterwards), reads the content-free tombstone and pending object-task record from
+  the live database (read-only), re-applies every deletion through the application
+  delete path, and verifies that nothing deleted survives and every tombstone is
+  present with its original `deleted_at`. It reports how many captures would have
+  reappeared without that step.
+- Private settings live in `%USERPROFILE%\.monolith-backup.env` (outside the repo):
+  `BACKUP_DATABASE_URL` (Neon direct URL of a role that can read every table),
+  `BACKUP_PASSPHRASE` (16+ characters), `BACKUP_DIR`, `RESTORE_SCRATCH_URL`. Keep the
+  passphrase also in the owner's password manager: a backup without it is
+  unrecoverable. The env file and the backup folder should not be synced to the
+  same place.
+- Schedule: `npm run backup:schedule` creates a per-user Windows task at 03:00 local
+  time (output appended to `%USERPROFILE%\monolith-backup.log`). Remove with
+  `schtasks /Delete /TN MonolithStagingBackup /F`. The computer must be on; a missed
+  day widens the loss window and is visible as a missing file.
+- Neon metadata: a Neon dump carries Neon-only `ALTER COLUMN ... SET (pg_attver=N)` lines that
+  ordinary PostgreSQL rejects. restore-check removes exactly those lines, reports the count
+  in its receipt (186 on 2026-11-18), and loads everything else with `ON_ERROR_STOP`. Any other
+  difference fails the check.
+
+The earlier staging selection follows.
+
 **Selected for private staging (owner decision, 2026-11-16): the Neon Free plan's
 6-hour history window, with no snapshots.** This records a choice, not a
 verification. Before real personal data is deployed the operator must still record
 encryption/access controls and provider commitments, and show evidence of a
 recovery test. Do not claim a period in application code.
-
-- **Coverage:** Neon's history window (point-in-time "instant restore") on the root
-  branch `production` of project `monolith-preflight`. The Free plan keeps 6 hours of
-  history, capped at 1 GB of changes (Neon documentation, read 2026-11-16). No manual
-  or scheduled snapshots exist and no schedule is configured.
-- **Deletion expiry:** a deleted capture or derived memory may remain restorable from
-  history for up to about 6 hours after deletion. Neon's behavior beyond that window
-  has not been verified here; obtain it from Neon rather than assuming it.
-- **Recovery consequence:** a mistake or data loss noticed after the window cannot be
-  restored by Neon. The only longer-lived copy is the owner's own JSON export, which
-  Monolith cannot revoke or delete (see Personal JSON export below). Changing plan or
-  window changes this paragraph; update it in the same change.
-- **Tested:** on 2026-11-16 a scratch branch was created from a past point in time and
-  the SQL reconciliation below was run on it (`tests/evidence/deploy/restore-drill.txt`).
-  Coverage was partial: no memories or embeddings existed, and a full restore over
-  `production` was not attempted.
-- **Not done:** access to restore (project ADMIN) and encryption terms have not been
-  reviewed.
-
-Deleting active data does not expire backups. Never expose a restored database
-until deletions since the backup snapshot have been reapplied and verified,
-including tombstones that prevent old submissions from returning. This project
-does not implement an external deletion journal or automate backup reconciliation.
-Manual post-restore reconciliation (the only mechanism; there is **no deletion
-journal**, so the live database's `capture_tombstones` and pending
-`object_deletion_tasks` are the sole record of what was deleted since a snapshot):
-
-1. Before restoring, copy the live tombstone rows (`owner_id`, `capture_id`,
-   `idempotency_key`, `object_cleanup`, original `deleted_at`) and pending object
-   tasks to an operator-kept file. They hold no memory text. **This list exists only
-   if it is exported regularly (or before every planned restore).** If the live
-   database is lost with no recent export there is no record, and every deletion
-   since the snapshot comes back. Tombstones also cascade from `users` (migration
-   003), so deleting an owner erases that owner's deletion record; keep the list
-   for as long as any snapshot older than those deletions exists.
-2. Restore to a scratch database only, never over live and **never reachable by the
-   app, including writes**. Reconciliation must finish before the restored copy takes
-   any write: a stale offline retry creates a new capture id under the same
-   idempotency key, so an id-based delete misses it and the tombstone insert still
-   succeeds.
-3. For each kept row (creating the `users` row first if that owner was created after
-   the snapshot): delete every capture matching its `capture_id` **or** its
-   `(owner_id, idempotency_key)` through the application delete path
-   (`LifecycleRepository.delete`, which writes object tasks, tombstone and audit and
-   cascades memories, embeddings, relationships, reviews and jobs), not a raw
-   `DELETE`. Then make sure the tombstone exists with the original `capture_id`,
-   idempotency key and `deleted_at` (`ON CONFLICT DO NOTHING`), and restore the
-   pending object tasks. The application delete path stamps the tombstone with the
-   deleted capture's own id and the reconcile time, so when a stale retry created a
-   new capture id, `UPDATE capture_tombstones` to set the original `capture_id` and
-   `deleted_at` (the drill does exactly this). The tombstone is what makes a stale
-   retry return 410.
-4. Verify before exposure: the listed captures and their derived rows are absent;
-   `captures` joined to the kept list on `(owner_id, idempotency_key)` returns
-   nothing; every kept tombstone is present; and re-submitting each deleted key
-   returns 410.
-
-Without step 3 a capture deleted after the snapshot reappears with its derived
-data, and a capture created and deleted after the snapshot has no tombstone, so a
-stale retry would be accepted. `npm run test:restore-drill` demonstrates both gaps
-and the fix on a throwaway database (see
-`tests/evidence/staging-gates/README.md`); it does not prove any provider's
-backup, PITR or retention behavior.
-
-A tested retention/recovery mechanism is a production blocker, not a delivered
-guarantee. The existing container restart test proves local persistence and
-reconnection, not backup restoration or secure backup erasure.
 
 ## Personal JSON export v1
 

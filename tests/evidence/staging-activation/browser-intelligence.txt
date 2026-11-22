@@ -1,0 +1,25 @@
+
+> monolith@0.1.0 test:browser:intelligence
+> playwright test --config=playwright.intelligence.config.ts
+
+[WebServer] (node:73544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:17872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion (3.8s)
+  ok  2 [desktop] › tests\browser\intelligence.spec.ts:143:1 › a saved correction refreshes current intelligence and invalidates open recall (3.2s)
+  ok  3 [desktop] › tests\browser\intelligence.spec.ts:214:1 › review conflicts refresh versions while network and quota retries keep their key (3.1s)
+  ok  4 [desktop] › tests\browser\intelligence.spec.ts:393:1 › a saved review reuses the tab's one lifecycle channel and keeps its confirmation (2.8s)
+  ok  5 [desktop] › tests\browser\intelligence.spec.ts:474:1 › owner acceptance and rejection remain visible and effective after real reprocessing (6.8s)
+(node:40792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  6 [mobile] › tests\browser\intelligence.spec.ts:13:1 › real persisted processing, evidence recall, owner review and deletion (3.3s)
+  ok  7 [mobile] › tests\browser\intelligence.spec.ts:143:1 › a saved correction refreshes current intelligence and invalidates open recall (3.0s)
+  ok  8 [mobile] › tests\browser\intelligence.spec.ts:214:1 › review conflicts refresh versions while network and quota retries keep their key (3.1s)
+  ok  9 [mobile] › tests\browser\intelligence.spec.ts:393:1 › a saved review reuses the tab's one lifecycle channel and keeps its confirmation (2.9s)
+  ok 10 [mobile] › tests\browser\intelligence.spec.ts:474:1 › owner acceptance and rejection remain visible and effective after real reprocessing (6.4s)
+
+  10 passed (44.9s)
