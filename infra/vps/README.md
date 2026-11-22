@@ -31,18 +31,23 @@ connects in to it: the compose file publishes no ports.
    (`CREATE ROLE ... LOGIN PASSWORD ...`) and re-run the grants script instead. The VPS gets only this role's connection string — **never an admin or owner credential**.
 4. Your allowlisted Access subject (`ACCESS_SUBJECT` on the API Worker) for `PROCESSOR_OWNER_ID`.
 
-## Important: Neon Free and the idle poll
+## Important: Neon compute-hours and the idle poll
 
-Neon Free gives 100 compute-hours (CU-hours) a month and suspends the database after 5 idle minutes. If
-the compute runs out, **it is suspended until the next billing period — the whole app goes down, not
-just processing.** A processor that checks every second would keep the database awake day and night
-(about 180 CU-hours a month at the smallest size). So `processor.env.example` sets
-`PROCESSOR_IDLE_POLL_SECONDS=1200`: when the queue is empty it checks every 20 minutes, and drains a backlog
-quickly once it finds work.
+Neon meters compute while the database is awake and suspends it after 5 idle minutes. The Free plan gives 100
+compute-hours (CU-hours) a month; if they run out, **the database is suspended until the next billing period, so the
+whole app goes down, not just processing.** A database kept awake day and night uses about 180 CU-hours a month at the
+smallest size (0.25 CU).
 
-Trade-off: a new capture can wait up to about 20 minutes before it is interpreted (keyword search and
-the original text work immediately). Lower the number for faster processing at the cost of more
-compute-hours; check **Neon console → Billing/Usage → Compute** weekly for the first month.
+**Chosen setup (D017):** the Free plan plus Neon's $5/month add-on (the owner bought it on 2026-11-22; it is shown in the
+console as "run one project 24/7" with 250 compute-hours). 250 covers an always-awake database with about 70 hours to
+spare, so `processor.env.example` sets `PROCESSOR_IDLE_POLL_SECONDS=15`: new captures are picked up within seconds. The
+add-on's exact terms (what happens at the limit; whether it is per project) have **not** been verified by the repository
+authors; read them in your Neon Billing page. Also consider capping the project's maximum compute (it shows 0.25 to 2 CU):
+at 2 CU a busy hour uses 8 times the hours.
+
+If the add-on is ever removed (Free plan only), set `PROCESSOR_IDLE_POLL_SECONDS=1200` so the database can sleep between
+checks; a new capture then waits up to about 20 minutes. Check **Neon console → project Overview → Usage → Compute**
+weekly for the first month either way.
 
 ## First-time setup
 
@@ -115,7 +120,7 @@ approval each time.
 version the API stamps on new captures. It must equal the `version` in the processor's `memory_worker_started` line.
 
 **How a mismatch shows up otherwise.** The processor logs at start:
-`{"event":"memory_worker_started","version":"…","compatibleVersions":[…],"idlePollSeconds":1200}`.
+`{"event":"memory_worker_started","version":"…","compatibleVersions":[…],"idlePollSeconds":15}`.
 When it is idle and finds waiting jobs it cannot claim, it logs (at most once a minute):
 `{"event":"memory_worker_unclaimable_jobs","count":N,"oldestSeconds":S,"workerVersion":"…","waitingVersions":["…"]}`.
 If `waitingVersions` differs from `workerVersion`, the API and the VPS disagree about a setting in the table.
@@ -214,9 +219,9 @@ the same VPS; for protection against losing the VPS itself, copy them somewhere 
 
 ### One-time setup
 
-1. **Find the Postgres major version** of your Neon project (Neon console → project → settings; for example 17).
+1. **Find the Postgres major version** of your Neon project (Neon console → project Overview → Postgres → Version). **Confirmed 17** for `monolith-preflight` (owner screenshot, 2026-11-22).
    The backup image must carry the same `pg_dump` version, and `backup.sh` refuses to run if they differ.
-   In `infra/vps/.env` (git-ignored) write `PG_MAJOR=17` (your version). I could not check yours.
+   In `infra/vps/.env` (git-ignored) write `PG_MAJOR=17`.
 2. **Create the read-only backup role** from your own computer (admin connection string, hidden prompts as in
    `enable-processing.ts`; never on the VPS):
    ```

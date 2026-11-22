@@ -142,8 +142,7 @@ This records choices, not verified recovery. Do not claim a period in applicatio
   throwaway PostgreSQL with synthetic data (receipt: `tests/evidence/backup-restore/`). On 2026-11-16 a scratch Neon
   branch was restored from a past point in time and manually reconciled (`tests/evidence/deploy/restore-drill.txt`);
   that coverage was partial (no memories or embeddings, no full restore over `production`).
-- **Not done:** a live dump from Neon, a restore of a live dump, the backup role on the real database, the Postgres
-  major version of the Neon project, VPS disk/provider encryption, key custody and access (project ADMIN) review.
+- **Not done:** a live dump from Neon, a restore of a live dump, the backup role on the real database, VPS disk/provider encryption, key custody and access (project ADMIN) review.
 
 Deleting active data does not expire backups. Never expose a restored database until deletions since the dump have
 been re-applied and verified, including the tombstones that prevent old submissions from returning. There is **no
