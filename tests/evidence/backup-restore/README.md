@@ -8,8 +8,8 @@ no Neon, VPS, provider or real capture was touched. No credential appears in any
 
 | File | What it shows |
 | --- | --- |
-| `restore-drill.txt` | `npm run test:restore-drill`: **30/30 checks**, running the shipped `backup-role.sql`, `backup.sh` (age-encrypted), `restore.ts` and `reconcile.ts`. Includes the three KNOWN GAP checks (capture deleted after the dump reappears; capture created and deleted after the dump has no tombstone; a stale retry before reconciliation creates a new id under the deleted key), their closure after reconciliation, the pending object-task path, a verifier positive control, idempotent re-run, and the safety refusals (live target, no deletion-record choice, wrong key, non-empty target). |
-| `verify.txt` | `npm run verify`: typecheck clean, typecheck clean, **36 test files / 250 tests passed** (PR 2 head: 34 / 236; new `tests/backup.test.ts` 13, `tests/restore-drill.test.ts` 1), builds ok. exit 0. Run after the review fixes. |
+| `restore-drill.txt` | `npm run test:restore-drill`: **33/33 checks**, running the shipped `backup-role.sql`, `backup.sh` (age-encrypted), `restore.ts` and `reconcile.ts`. Includes the three KNOWN GAP checks (capture deleted after the dump reappears; capture created and deleted after the dump has no tombstone; a stale retry before reconciliation creates a new id under the deleted key), their closure after reconciliation, the pending object-task path, a verifier positive control, idempotent re-run, and the safety refusals (live target, no deletion-record choice, wrong key, non-empty target). |
+| `verify.txt` | `npm run verify`: typecheck clean, typecheck clean, **36 test files / 252 tests passed** (PR 2 head: 34 / 237; new `tests/backup.test.ts` 14, `tests/restore-drill.test.ts` 1), builds ok. exit 0. Run after the review fixes. |
 | `format-check.txt` | `npm run format:check`: clean. exit 0. |
 | `red-mutated-backup-script.txt` | `tests/backup.test.ts` against a deliberately sabotaged `backup.sh` (minimum-keep 0, directory chmod removed, retention window x10): 3 tests fail. The script was restored afterwards. |
 | `red-reverted-review-fixes.txt` | `tests/backup.test.ts` with four review fixes reverted in `backup.sh` (partial-file glob, octal retention, wrong-database check, unchecked `mv`): 4 tests fail. Script restored afterwards. |
@@ -42,3 +42,25 @@ Twelve findings; dispositions:
 | 10 | low | Role verification narrow | Widened (sequences, privileged built-in roles, CREATE on database/any schema); negative test grants INSERT and expects rollback. |
 | 11 | low | Verifier wording broader than checks | Message reworded; cascade explained in docs. |
 | 12 | low | `flag()`, dbname with `=`, file mode on overwrite, PGDG key pin | First three fixed. PGDG fingerprint pin **not done** (not verifiable here, and a wrong pin would break the build); accepted risk: key fetched over TLS from postgresql.org. |
+
+## Second review round (bot reviews on #38 and #37) and the Neon dump finding
+
+Found while reading the earlier staging stack (`fix/5-free-backups`): a **real Neon dump contains
+`ALTER TABLE ONLY ... ALTER COLUMN ... SET (pg_attver=N);` lines that ordinary PostgreSQL rejects**, so the restore in the
+first version of this PR (`pg_restore --exit-on-error`) would have failed on its first live dump. `restore.ts` now
+converts the archive to SQL, strips exactly those lines (counted in its output), loads through `psql` with
+`ON_ERROR_STOP`, and sends COMMIT only if `pg_restore` exited cleanly (otherwise ROLLBACK). The drill proves both a
+Neon-style line (loads, stripped and counted) and a different bad line (fails, target left empty).
+
+| Finding | Disposition |
+| --- | --- |
+| Deletion record read in two queries, timestamp after both | Fixed: one repeatable-read transaction; `exportedAt` is the transaction start time; restore requires it to be 60 s newer than the dump (`RESTORE_RECORD_MARGIN_SECONDS`, 0 only in the drill; default refusal is checked). |
+| `exportedAt` not validated | Fixed. |
+| Checksum read into memory | Fixed (streamed). |
+| Marker already present in a later dump breaks the next restore | Fixed (replaced); runbook says drop it before promotion; `reconcile` refuses a marker older than 24 h. |
+| `BACKUP_PGSSLMODE` could weaken TLS | Fixed for remote hosts; test added. |
+| Env files might reach the image | The ignore file already excluded `**/*.env`; the tools image now also copies only four named files. |
+| Drill mutates the shared test database in `npm test` | Not a defect under this repo's `fileParallelism: false`; the test now says so. |
+| (#37) 20-minute wait after a retryable failure | Real bug in PR 2, fixed there: `nextDelayMs` (retry within 6 s; quota-deferred and finished failures do not poll hot). |
+| (#37) OpenAI spend limit may only alert | Runbook reworded; verify in your dashboard; hard stops are a prepaid balance and revoking the key. |
+| (#36) Truncated responses discard known usage | Not fixed here: the budget accounting is being rewritten in the unmerged `fix/1` stack; handle when integrating (see PR notes). |

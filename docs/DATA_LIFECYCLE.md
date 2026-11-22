@@ -148,7 +148,8 @@ external deletion journal**: the live database's `capture_tombstones` and pendin
 sole record of what was deleted since a dump. Reconciliation is automated by `infra/vps/restore.ts`
 (`restore` and `reconcile`, sharing `infra/vps/reconcile.ts` with the drill):
 
-1. **The deletion record.** Read from the live database through the read-only backup role (`--live-from-env`), or
+1. **The deletion record.** One consistent snapshot (a single repeatable-read transaction; its timestamp is the transaction
+   start, never later than the snapshot). Read from the live database through the read-only backup role (`--live-from-env`), or
    loaded from a file made earlier with `export-tombstones` (ids, keys and dates only, no memory text). **If the live
    database is lost and there is no recent file, every deletion since the dump comes back.** Tombstones also cascade
    from `users` (migration 003), so deleting an owner erases that owner's deletion record; keep an exported file for as
@@ -166,7 +167,7 @@ sole record of what was deleted since a dump. Reconciliation is automated by `in
    foreign-key cascade), `captures` joined to the record on `(owner_id, idempotency_key)` returns nothing, and every
    tombstone is present. The tool prints `SAFE TO USE (relative to the deletion record exported at X)` (exit 0) only
    then. That is proof against the record it was given, **not** against deletions made after the record was exported:
-   the tool refuses a record older than the dump and warns about one older than 24 hours or empty, but cannot know
+   the tool refuses a record that is not at least 60 seconds newer than the dump and warns about one older than 24 hours or empty, but cannot know
    about newer deletions. A restore without a record (`--no-tombstones`) exits 3 and is not safe.
 5. **Guards.** `reconcile` changes only a database that `restore` itself created (it leaves a
    `monolith_restore_marker` table, which the live database never has), so it cannot be pointed at the live database
