@@ -73,8 +73,10 @@ subject; a worker never scans other owners' queues.
 The scheduled worker needs its own Hyperdrive binding (query caching disabled),
 explicit scheduling frequency and runtime CPU/memory/connection limits. No cron or
 resource is automatically created. Validate provider latency and lease recovery
-under those limits before real data. A local CLI is the verified async runner;
-Cloudflare scheduled execution is bundled/dry-run only, not live-verified.
+under those limits before real data. The chosen runner is the worker CLI in a container on
+a VPS (D015; compose file and runbook in `infra/vps/`), using the restricted processor role
+and the grants below. The Cloudflare scheduled entry stays in the code but unscheduled: it is
+bundled/dry-run only, not live-verified, and must not be scheduled alongside the VPS.
 
 For an initial combined private runtime role, extend the original table grants:
 SELECT on memory_embeddings, memory_relationships, memory_reviews and model_usage;

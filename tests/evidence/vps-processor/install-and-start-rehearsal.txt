@@ -1,0 +1,8 @@
+# Rehearsal of the Dockerfile install + CLI start, outside Docker (no daemon in this sandbox)
+# Clean copy of tracked files with apps/web removed (as infra/vps/Dockerfile.dockerignore does)
+$ npm ci -w @monolith/worker --include-workspace-root --ignore-scripts
+contracts db memory worker 
+$ node --import tsx apps/worker/src/cli.ts --once   (fixture mode, local test DB, empty queue)
+{"event":"memory_worker_started","version":"fixture-v1","compatibleVersions":[],"idlePollSeconds":1200}
+{"processed":0,"failed":[]}
+exit=0

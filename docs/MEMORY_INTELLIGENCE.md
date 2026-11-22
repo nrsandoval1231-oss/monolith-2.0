@@ -73,6 +73,13 @@ exhaustion (`model_quota_exceeded`) instead defers the job to the next database-
 boundary (`date_trunc('day', now())` in the database session time zone) without
 consuming an attempt; a single request that can never fit the daily budget fails
 with `model_request_over_budget`. Expired leases are recovered on subsequent ticks.
+The worker CLI polls every second after work and every `PROCESSOR_IDLE_POLL_SECONDS`
+(whole seconds, 1–3600, default 1) when idle; the VPS example uses 1,200 so a Neon Free
+database can suspend between checks. A failed pass retries within 30 seconds. At start it logs
+`memory_worker_started` (version, compatible versions, interval), and an idle worker that
+finds jobs it cannot claim logs `memory_worker_unclaimable_jobs` with `workerVersion` and up to
+three `waitingVersions`, which is how an API/processor version mismatch is detected. It stops
+at once on SIGTERM, even mid-wait.
 The worker CLI exits 1 after logging `memory_worker_processing_disabled` when
 processing is disabled or unconfigured (a Cloudflare scheduled run only logs it),
 so `dev:intelligence` needs `MEMORY_MODE=fixture` or a real provider. Providers have an explicitly configured

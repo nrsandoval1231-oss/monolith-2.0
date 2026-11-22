@@ -1,0 +1,31 @@
+# Memory processor on the VPS (D015). One service, no published ports, no inbound traffic: it only
+# connects OUT to Neon (TLS) and to the model provider.
+#   cd infra/vps && cp processor.env.example processor.env   (then edit; it is git-ignored)
+#   docker compose up -d --build
+name: monolith-processor
+services:
+  processor:
+    build:
+      context: ../..
+      dockerfile: infra/vps/Dockerfile
+    image: monolith-processor:local
+    # Restarts after a crash or reboot, but stays stopped once you run `docker compose stop`.
+    restart: unless-stopped
+    env_file: processor.env
+    init: true
+    # A model call may take ~35 s and the worker finishes the current tick on stop.
+    stop_grace_period: 90s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    # Deliberately no `ports:`. Nothing listens inside the container either.

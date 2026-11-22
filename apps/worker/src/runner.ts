@@ -7,6 +7,19 @@ import { unclaimableJobs } from "@monolith/db/jobs";
 export const processingDisabledLine = JSON.stringify({
   event: "memory_worker_processing_disabled",
 });
+/**
+ * Delay between ticks that found no work. Defaults to the historical 1 second.
+ * Neon Free suspends an idle database after 5 minutes but meters it while awake, so a
+ * long-running processor sets PROCESSOR_IDLE_POLL_SECONDS well above 300.
+ */
+export function idlePollMs(env: Record<string, string | undefined>) {
+  const raw = env.PROCESSOR_IDLE_POLL_SECONDS;
+  if (raw === undefined) return 1000;
+  const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(n) || n < 1 || n > 3600)
+    throw new Error("Invalid PROCESSOR_IDLE_POLL_SECONDS");
+  return n * 1000;
+}
 let lastUnclaimableCheck = 0;
 /** Run a bounded batch for an explicitly configured owner; development identity fallback is forbidden in production. */
 export async function runOwnerBatch(
@@ -40,6 +53,10 @@ export async function runOwnerBatch(
           event: "memory_worker_unclaimable_jobs",
           count: waiting.count,
           oldestSeconds: waiting.oldestSeconds,
+          // A version mismatch between API and processor shows here: compare the
+          // jobs' stamped versions with this worker's own.
+          workerVersion: model.version,
+          waitingVersions: waiting.versions,
         }),
       );
   }
