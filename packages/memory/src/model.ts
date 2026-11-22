@@ -117,7 +117,11 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       // A reasoning model that spends its whole allowance thinking returns no content.
       // Name that case (content-free) instead of reporting it as malformed JSON.
       if (data.choices?.[0]?.finish_reason === "length")
-        throw new Error("model_output_truncated");
+        // The provider answered and billed this call: carry its (validated) usage so the failed attempt
+        // is recorded at its actual cost, not as an unknown outcome.
+        throw Object.assign(new Error("model_output_truncated"), {
+          usage: usage(data),
+        });
       return {
         candidates: anchorCandidates(
           source,

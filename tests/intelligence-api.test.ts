@@ -323,3 +323,10 @@ test("status keeps the configured mode when queue health cannot be read", async 
     services.queueHealth = original;
   }
 });
+
+test("status exposes the processing version the API stamps, so it can be compared with the processor's, and nothing else private", async () => {
+  const status = await (await app.request("/api/intelligence/status")).json();
+  expect(status.processingVersion).toBe(services.model!.version);
+  expect(status.processingVersion).toMatch(/^fixture-/);
+  expect(JSON.stringify(status)).not.toMatch(/api[_-]?key|secret|password/i);
+});

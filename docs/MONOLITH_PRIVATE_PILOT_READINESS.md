@@ -93,18 +93,21 @@ passes 33/33. Synthetic data, local PostgreSQL 16, no provider, no live database
 ### Work still open in code (no live access needed)
 
 1. **Runner cutover.** Staging runs the processor as a Cloudflare cron Worker (every 5 minutes). D016 makes the VPS CLI the
-   runner. Both must never run at once: the cutover is (a) stop the cron trigger on the processor Worker (a deployment,
-   needs approval), then (b) start the VPS. Also check Neon usage: a query every 5 minutes keeps a Free compute awake
+   runner. Job leases make an overlap safe (each job is claimed once; at most two run per owner), but it defeats the idle
+   interval and doubles database wake-ups, so cut over cleanly: (a) stop the cron trigger on the processor Worker (a
+   deployment, needs approval), then (b) start the VPS. Also check Neon usage: a query every 5 minutes keeps a Free compute awake
    (suspend is after 5 idle minutes), the same CU-hour problem the VPS idle interval avoids.
 2. **Live quality was measured at effort `low`.** The retained evaluation (20 memories, 24 questions, about USD 0.32) ran
    with the old fixed `low` effort. The target configuration is `medium`, which changes extraction output (so it is in the
    processing version). Re-run the evaluation harness at `medium` before relying on those results.
-3. **Truncated responses and usage.** A reply cut off by the output cap still returns billed token counts; record them
-   (review finding on #36) on top of the actual-usage budget now in this branch.
+3. ~~Truncated responses and usage.~~ **Done:** a reply cut off by the output cap is recorded at its actual billed usage
+   (not as an unknown failure that keeps its worst-case reservation); `tests/processing-model.test.ts`.
 4. **Timeouts at medium effort are unmeasured** (30 s provider timeout, 35 s processing bound, 90 s lease); judge by the first
    live run's `model_timeout` count and change the three together, never one.
 5. **Version agreement.** The API Worker and the processor must carry identical extraction model, embedding model,
-   dimensions and `MODEL_REASONING_EFFORT` (`infra/vps/README.md`); deploy them together.
+   dimensions and `MODEL_REASONING_EFFORT` (`infra/vps/README.md`); deploy them together. **Check on day one:**
+   `GET /api/intelligence/status` now returns `processingVersion` (what the API stamps); it must equal `version` in the
+   processor's `memory_worker_started` line. Before this, a mismatch only showed as stuck jobs.
 
 ### Owner actions (live; nothing below can be done or verified from the repository)
 

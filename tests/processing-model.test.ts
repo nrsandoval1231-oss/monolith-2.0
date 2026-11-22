@@ -416,3 +416,49 @@ test("an output-truncated extraction is reported under its own safe code and ret
     (await processor.status("alice", capture.capture.id))?.[0],
   ).toMatchObject({ status: "failed", errorCode: "model_output_truncated" });
 });
+
+test("a reply cut off by the output cap is recorded at its actual billed usage, not as an unknown failure", async () => {
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        choices: [{ finish_reason: "length", message: { content: "" } }],
+        usage: { prompt_tokens: 300, completion_tokens: 8192 },
+      }),
+    ),
+  );
+  try {
+    const model = createOwnerModel(pool, env)!;
+    await expect(model.extract("alice", source)).rejects.toThrow(
+      "model_output_truncated",
+    );
+    const row = (
+      await pool.query("SELECT * FROM model_usage WHERE owner_id='alice'")
+    ).rows[0];
+    expect(row).toMatchObject({
+      status: "completed",
+      input_tokens: 300,
+      output_tokens: 8192,
+      embedding_tokens: 0,
+    });
+    // 300 input + 8,192 output at 1,000,000 micro-USD per million each.
+    expect(Number(row.cost_microusd)).toBe(8492);
+    // Truncation without usable usage stays an unknown failure (worst case keeps counting).
+    mock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [{ finish_reason: "length", message: { content: "" } }],
+        }),
+      ),
+    );
+    await expect(model.extract("bob", source)).rejects.toThrow(
+      "invalid_model_usage",
+    );
+    const bob = (
+      await pool.query("SELECT * FROM model_usage WHERE owner_id='bob'")
+    ).rows[0];
+    expect(bob.status).toBe("failed");
+    expect(bob.cost_microusd).toBeNull();
+  } finally {
+    mock.mockRestore();
+  }
+});

@@ -111,7 +111,10 @@ Only the API Worker holds Access settings; only the VPS holds the database URL o
 Do not set `GITHUB_*` on either side. Changing the API Worker's settings is a deployment and needs your
 approval each time.
 
-**How a mismatch shows up.** The processor logs at start:
+**Check it before any job is stuck.** While signed in, `GET /api/intelligence/status` returns `processingVersion`: the
+version the API stamps on new captures. It must equal the `version` in the processor's `memory_worker_started` line.
+
+**How a mismatch shows up otherwise.** The processor logs at start:
 `{"event":"memory_worker_started","version":"…","compatibleVersions":[…],"idlePollSeconds":1200}`.
 When it is idle and finds waiting jobs it cannot claim, it logs (at most once a minute):
 `{"event":"memory_worker_unclaimable_jobs","count":N,"oldestSeconds":S,"workerVersion":"…","waitingVersions":["…"]}`.

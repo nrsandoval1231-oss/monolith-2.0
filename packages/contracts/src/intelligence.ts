@@ -175,6 +175,8 @@ export interface IntelligenceStatus {
   processingEnabled: boolean;
   semanticRecall: boolean;
   queue: QueueHealth | null;
+  /** Processing version this API stamps on new captures; null when processing is disabled. */
+  processingVersion: string | null;
 }
 export interface CaptureIntelligence {
   mode: ModelMode;

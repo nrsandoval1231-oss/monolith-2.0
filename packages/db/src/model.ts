@@ -159,10 +159,35 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       );
       return result;
     } catch (e) {
-      await pool.query(
-        "UPDATE model_usage SET status='failed' WHERE owner_id=$1 AND id=$2",
-        [owner, id],
-      );
+      // A failure that still carries validated provider usage (a reply cut off by the output cap) was billed,
+      // and its cost is known: record it as actual spend. Any other failure has an unknown outcome and keeps
+      // counting its worst-case reservation.
+      const u = (e as { usage?: ModelUsage }).usage;
+      const known =
+        u &&
+        [
+          u.inputTokens,
+          u.outputTokens,
+          u.embeddingTokens,
+          u.costMicrousd,
+        ].every((n) => n != null && Number.isSafeInteger(n) && n >= 0);
+      if (known)
+        await pool.query(
+          "UPDATE model_usage SET status='completed',input_tokens=$3,output_tokens=$4,embedding_tokens=$5,cost_microusd=$6 WHERE owner_id=$1 AND id=$2",
+          [
+            owner,
+            id,
+            u!.inputTokens,
+            u!.outputTokens,
+            u!.embeddingTokens,
+            u!.costMicrousd,
+          ],
+        );
+      else
+        await pool.query(
+          "UPDATE model_usage SET status='failed' WHERE owner_id=$1 AND id=$2",
+          [owner, id],
+        );
       throw e;
     }
   }
