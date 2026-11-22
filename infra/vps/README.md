@@ -11,13 +11,15 @@ interpreted, sends their text to OpenAI, and saves the result. It reaches out to
 connects in to it: the compose file publishes no ports.
 
 > **Status.** Written and checked locally only. No VPS, Neon database or OpenAI account was touched while
-> preparing this. The first live run is yours; follow "First run" and keep the OpenAI spend limit on.
+> preparing this. The first live run is yours; follow "First run" and keep your OpenAI limits and alerts on.
 
 ## What you need first
 
 1. A Hostinger VPS with Ubuntu 24.04 LTS (or 22.04), at least 1 vCPU and 2 GB RAM, and an SSH key.
-2. An **OpenAI API key** for this project, with a **monthly spend limit set in the OpenAI dashboard**.
-   That limit is the real backstop; the app's own budget only estimates.
+2. An **OpenAI API key** for this project, with spending limits set in the OpenAI dashboard. **Check in your own
+   dashboard whether a limit actually stops requests or only sends an alert**: project budgets can be alert-only. The
+   app's own budget only estimates. The reliable hard stops are a prepaid balance with auto-recharge off (if your
+   account uses one) and revoking the key (see "Emergency pause").
 3. The **processor database role**, created from your own computer (never the VPS):
    `node --import tsx infra/cloudflare/enable-processing.ts <processor_role> <database>`
    (see `infra/cloudflare/README.md`, "Memory processing rollout"). It asks for the admin
@@ -170,7 +172,7 @@ Do the quickest one that applies. None of them deletes data; waiting captures si
 2. **VPS unreachable, or you want the database door shut:** in the Neon console, reset the processor role's
    password. Its connections then fail and it cannot process.
 3. **Stop all OpenAI spending** (processor _and_ recall questions from the website): disable the key or
-   lower the spend limit to the current level in the OpenAI dashboard. The website keeps working without
+   revoke the key in the OpenAI dashboard (a spend limit may only alert). The website keeps working without
    semantic recall.
 4. **Stop the website's model calls only:** remove `MEMORY_MODE` from the API Worker (a deployment; needs
    your approval).
