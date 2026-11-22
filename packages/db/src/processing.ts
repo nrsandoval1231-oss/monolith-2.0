@@ -448,6 +448,7 @@ export class ProcessingRepository {
         "model_timeout",
         "model_http_error",
         "model_response_too_large",
+        "model_output_truncated",
       ];
       const code =
         error instanceof Error && safe.includes(error.message)

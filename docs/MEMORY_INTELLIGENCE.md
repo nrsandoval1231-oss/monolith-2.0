@@ -77,6 +77,39 @@ The worker CLI exits 1 after logging `memory_worker_processing_disabled` when
 processing is disabled or unconfigured (a Cloudflare scheduled run only logs it),
 so `dev:intelligence` needs `MEMORY_MODE=fixture` or a real provider. Providers have an explicitly configured
 HTTP timeout at most 30 seconds; processing also bounds adapter waits at 35 seconds.
+Those bounds were set for low-effort extraction and have **not been measured at
+medium reasoning effort**: the retained live-provider run recorded token counts, not
+latency (`tests/evidence/live-provider/`). A reasoning model can spend several
+thousand reasoning tokens before it answers, so a medium-effort extraction may exceed
+30 seconds. A timeout is retried (three attempts, each keeping its budget
+reservation), so check the first live run's `model_timeout` count before trusting
+the setting. If timeouts appear, either lower `MODEL_REASONING_EFFORT` or raise the
+two bounds together in a reviewed change (the 30 s configuration cap in
+`packages/memory/src/config.ts`, the 35 s wait in `packages/db/src/processing.ts`,
+keeping the 90 s job lease longer than extraction plus embedding); do not raise one
+alone.
+
+Extraction request settings (remote mode only): `MODEL_REASONING_EFFORT` is one of
+`none`, `minimal`, `low`, `medium` (default when unset), `high`, `xhigh`, or `omit`,
+which sends no `reasoning_effort` field for a provider that rejects it. An empty or
+unknown value fails startup instead of falling back. Which values a given model
+accepts is the provider's rule and is not checked here; an unsupported value surfaces
+as `model_http_error` (HTTP 400). `MODEL_MAX_OUTPUT_TOKENS` is a plain decimal integer
+from 256 to 16,000 (default 8,192) sent as `max_completion_tokens`; on reasoning models
+the allowance covers reasoning and visible output together. A reply cut off by the
+cap fails with the content-free code `model_output_truncated` (retried like other
+failures). Reported usage must still total at most 20,000 tokens, so raising the cap
+does not widen that bound.
+
+The processing version is `extract-v5:<extraction model>:<embedding model>:<dimensions>:effort=<effort>`
+(`effort=provider-default` for `omit`). Effort is in the version because it changes
+what extraction returns; the output cap is not, because it only decides whether a
+reply is cut off. The API stamps new captures with this string and the processor
+claims only versions it lists, so the API and processor must use identical effort.
+Changing effort, like changing a model, strands queued jobs until the operator sets
+`PROCESSING_COMPATIBLE_VERSIONS` on the processor; `memory_worker_unclaimable_jobs`
+reports them. Existing deployments that queued jobs under the earlier
+effort-less `extract-v5:…` string are adopted by default (see below).
 Model failure never removes an original. New requests have owner-scoped retry
 keys; exact retries return their original job. Explicit reprocessing creates a
 new generation while preserving previous interpretations/reviews.
@@ -206,8 +239,8 @@ cannot constrain a provider's real bill; use provider-side spend limits too.
 Extraction responses are capped at 256 KiB; embedding responses are bounded by
 65,536 + batch count × configured dimensions × 32 bytes (at most 1,114,112 bytes
 for eight 4,096-dimensional vectors). Embedding batches contain 1–8 inputs.
-Extraction output is capped at 2,048 tokens, and reported
-usage at 20,000 tokens. Vector count, dimensions, values and unique response
+Extraction output is capped by `MODEL_MAX_OUTPUT_TOKENS` (default 8,192, matching
+the code), and reported usage at 20,000 tokens. Vector count, dimensions, values and unique response
 indices are verified. Daily tokens accept 10,000–10,000,000; a ceiling below the
 minimum reservation cannot admit a call. Daily micro-USD accepts 1–100,000,000.
 Prices and dimensions are explicit validated config. API admission still applies
@@ -389,7 +422,9 @@ found both apex-3.0 and apex-operating-system; neither is silently assumed.
 
 The document-aware `extract-v5` adapter explicitly accepts only its exact matching
 `extract-v4:<same extraction model>:<same embedding model>:<same dimensions>`
-predecessor by default, because the personal-source prompt is unchanged. This is
+predecessor by default, because the personal-source prompt is unchanged, and the
+effort-less `extract-v5:<same model>:<same embedding model>:<same dimensions>` string
+that earlier builds used (they always requested low effort). This is
 a reviewed compatibility entry, not inferred version ordering. An explicit
 `PROCESSING_COMPATIBLE_VERSIONS` setting replaces that default (including `[]` to
 disable adoption). Other predecessors still require operator approval. Migration

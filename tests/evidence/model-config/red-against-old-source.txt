@@ -1,0 +1,196 @@
+
+ RUN  v3.2.7 /home/user/monolith-2.0
+
+ ❯ tests/processing-model.test.ts (10 tests | 1 failed) 822ms
+   ✓ disabled default and production fixture rejection 56ms
+   ✓ persistent quotas isolate owners and reserve failures without personal payload 69ms
+   ✓ missing provider usage fails with unknown actual cost retained 62ms
+   ✓ provider redirects are returned, not followed, and rejected 72ms
+   ✓ embedding response indices must cover source positions exactly 71ms
+   ✓ model endpoint rejects malformed or credential-bearing URLs without exposing input 44ms
+   ✓ integer settings require nonempty plain decimal safe integers 56ms
+   ✓ embedding response bounds support eight 4096-dimensional vectors without relaxing extraction bounds 86ms
+   ✓ document-aware v5 explicitly drains its unchanged v4 personal predecessor unless operator overrides compatibility 201ms
+   × an output-truncated extraction is reported under its own safe code and retried like other failures 76ms
+     → expected [ 'processing_failed' ] to deeply equal [ 'model_output_truncated' ]
+ ❯ tests/model-config.test.ts (10 tests | 8 failed) 23ms
+   × defaults send medium effort and the documented 8,192-token output cap 10ms
+     → expected 'low' to be 'medium' // Object.is equality
+   × configured effort and output cap reach the request 1ms
+     → expected 'low' to be 'high' // Object.is equality
+   × every allowlisted effort is forwarded verbatim; omit sends no parameter 1ms
+     → expected 'low' to be 'none' // Object.is equality
+   ✓ embedding requests never carry extraction-only parameters 1ms
+   × effort and output cap are validated; nothing falls back silently 3ms
+     → expected [Function] to throw an error
+   × invalid effort or cap stops model construction before any provider call 1ms
+     → expected [Function] to throw an error
+   ✓ disabled and fixture modes ignore the new settings and never call fetch 0ms
+   × effort is part of the processing version; the output cap is not 1ms
+     → expected 'extract-v5:test-extract:test-embed:32' to be 'extract-v5:test-extract:test-embed:32…' // Object.is equality
+   × a changed effort needs explicit compatibility; the pre-effort v5 and v4 strings drain by default 2ms
+     → expected [ Array(1) ] to deeply equal [ …(2) ]
+   × a response cut off by the output cap fails with a content-free code 2ms
+     → expected [Function] to throw error including 'model_output_truncated' but got 'Unexpected end of JSON input'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/model-config.test.ts > defaults send medium effort and the documented 8,192-token output cap
+AssertionError: expected 'low' to be 'medium' // Object.is equality
+
+Expected: [32m"medium"[39m
+Received: [31m"low"[39m
+
+ ❯ tests/model-config.test.ts:52:33
+     50| test("defaults send medium effort and the documented 8,192-token outpu…
+     51|   const body = await sentBody({});
+     52|   expect(body.reasoning_effort).toBe("medium");
+       |                                 ^
+     53|   expect(body.max_completion_tokens).toBe(8192);
+     54|   expect(body.model).toBe("test-extract");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/model-config.test.ts > configured effort and output cap reach the request
+AssertionError: expected 'low' to be 'high' // Object.is equality
+
+Expected: [32m"high"[39m
+Received: [31m"low"[39m
+
+ ❯ tests/model-config.test.ts:62:33
+     60|     MODEL_MAX_OUTPUT_TOKENS: "4096",
+     61|   });
+     62|   expect(body.reasoning_effort).toBe("high");
+       |                                 ^
+     63|   expect(body.max_completion_tokens).toBe(4096);
+     64| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/model-config.test.ts > every allowlisted effort is forwarded verbatim; omit sends no parameter
+AssertionError: expected 'low' to be 'none' // Object.is equality
+
+Expected: [32m"none"[39m
+Received: [31m"low"[39m
+
+ ❯ tests/model-config.test.ts:69:7
+     67|     expect(
+     68|       (await sentBody({ MODEL_REASONING_EFFORT: effort })).reasoning_e…
+     69|     ).toBe(effort);
+       |       ^
+     70|   const body = await sentBody({ MODEL_REASONING_EFFORT: "omit" });
+     71|   expect("reasoning_effort" in body).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/model-config.test.ts > effort and output cap are validated; nothing falls back silently
+AssertionError: expected [Function] to throw an error
+
+[32m- Expected:[39m 
+null
+
+[31m+ Received:[39m 
+undefined
+
+ ❯ tests/model-config.test.ts:98:7
+     96|     expect(() =>
+     97|       configuration({ ...env, MODEL_REASONING_EFFORT: bad }),
+     98|     ).toThrow("Invalid model configuration: MODEL_REASONING_EFFORT");
+       |       ^
+     99|   for (const bad of [
+    100|     "",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/model-config.test.ts > invalid effort or cap stops model construction before any provider call
+AssertionError: expected [Function] to throw an error
+ ❯ tests/model-config.test.ts:133:5
+    131|   expect(() =>
+    132|     createModel({ ...env, MODEL_REASONING_EFFORT: "extreme" }),
+    133|   ).toThrow();
+       |     ^
+    134|   expect(() => createModel({ ...env, MODEL_MAX_OUTPUT_TOKENS: "9" })).…
+    135|   expect(mock).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/model-config.test.ts > effort is part of the processing version; the output cap is not
+AssertionError: expected 'extract-v5:test-extract:test-embed:32' to be 'extract-v5:test-extract:test-embed:32…' // Object.is equality
+
+Expected: [32m"extract-v5:test-extract:test-embed:32[7m:effort=medium[27m"[39m
+Received: [31m"extract-v5:test-extract:test-embed:32"[39m
+
+ ❯ tests/model-config.test.ts:152:21
+    150|     createModel({ ...env, ...settings })!.version;
+    151|   const base = "extract-v5:test-extract:test-embed:32";
+    152|   expect(version()).toBe(`${base}:effort=medium`);
+       |                     ^
+    153|   expect(version({ MODEL_REASONING_EFFORT: "high" })).toBe(
+    154|     `${base}:effort=high`,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/model-config.test.ts > a changed effort needs explicit compatibility; the pre-effort v5 and v4 strings drain by default
+AssertionError: expected [ Array(1) ] to deeply equal [ …(2) ]
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    "extract-v4:test-extract:test-embed:32",[22m
+[32m-   "extract-v5:test-extract:test-embed:32",[39m
+[2m  ][22m
+
+ ❯ tests/model-config.test.ts:164:36
+    162| test("a changed effort needs explicit compatibility; the pre-effort v5…
+    163|   const model = createModel(env)!;
+    164|   expect(model.compatibleVersions).toEqual([
+       |                                    ^
+    165|     "extract-v4:test-extract:test-embed:32",
+    166|     "extract-v5:test-extract:test-embed:32",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/model-config.test.ts > a response cut off by the output cap fails with a content-free code
+AssertionError: expected [Function] to throw error including 'model_output_truncated' but got 'Unexpected end of JSON input'
+
+Expected: [32m"model_output_truncated"[39m
+Received: [31m"Unexpected end of JSON input"[39m
+
+ ❯ tests/model-config.test.ts:178:3
+    176| });
+    177| test("a response cut off by the output cap fails with a content-free c…
+    178|   await expect(
+       |   ^
+    179|     sentBody(
+    180|       {},
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/processing-model.test.ts > an output-truncated extraction is reported under its own safe code and retried like other failures
+AssertionError: expected [ 'processing_failed' ] to deeply equal [ 'model_output_truncated' ]
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[32m-   "model_output_truncated",[39m
+[31m+   "processing_failed",[39m
+[2m  ][22m
+
+ ❯ tests/processing-model.test.ts:312:17
+    310|   );
+    311|   expect(await processor.runBatch("alice")).toBe(1);
+    312|   expect(codes).toEqual(["model_output_truncated"]);
+       |                 ^
+    313|   expect(
+    314|     (await processor.status("alice", capture.capture.id))?.[0],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  9 failed | 11 passed (20)
+   Start at  05:20:03
+   Duration  1.39s (transform 217ms, setup 0ms, collect 205ms, tests 845ms, environment 2ms, prepare 88ms)
+

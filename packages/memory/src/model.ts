@@ -84,17 +84,25 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     model: c.model,
     embeddingModel: c.embeddingModel,
     dimensions: c.dimensions,
-    // Exact, explicitly reviewed predecessor: the personal-source prompt is unchanged.
+    // Exact, explicitly reviewed predecessors (same models and dimensions only):
+    // extract-v4, whose personal-source prompt is unchanged, and the v5 string used
+    // before reasoning effort joined the version, so jobs queued by an older API
+    // build still drain. Both only ever differ from this version by effort/prompt
+    // wording that the operator has already accepted.
     compatibleVersions: [
       `extract-v4:${c.model}:${c.embeddingModel}:${c.dimensions}`,
+      `extract-v5:${c.model}:${c.embeddingModel}:${c.dimensions}`,
     ],
-    version: `extract-v5:${c.model}:${c.embeddingModel}:${c.dimensions}`,
+    // Reasoning effort changes extraction output, so it is part of the version.
+    // The output-token cap is not: it only decides whether a response is cut off
+    // (surfaced as model_output_truncated), never what a complete response says.
+    version: `extract-v5:${c.model}:${c.embeddingModel}:${c.dimensions}:effort=${c.effort ?? "provider-default"}`,
     /** Request bounded classifications from untrusted source text; provenance is validated before persistence. */
     async extract(_owner, source: ProcessingSource) {
       const data = await request("/chat/completions", {
         model: c.model,
-        reasoning_effort: "low",
-        max_completion_tokens: 8192,
+        ...(c.effort ? { reasoning_effort: c.effort } : {}),
+        max_completion_tokens: c.maxOutputTokens,
         response_format: { type: "json_object" },
         messages: [
           {
@@ -106,6 +114,10 @@ export function createModel(env: ModelEnv): OwnerModel | null {
           { role: "user", content: JSON.stringify(source) },
         ],
       });
+      // A reasoning model that spends its whole allowance thinking returns no content.
+      // Name that case (content-free) instead of reporting it as malformed JSON.
+      if (data.choices?.[0]?.finish_reason === "length")
+        throw new Error("model_output_truncated");
       return {
         candidates: anchorCandidates(
           source,

@@ -285,3 +285,32 @@ test("document-aware v5 explicitly drains its unchanged v4 personal predecessor 
     (await processor.status("alice", capture.capture.id))?.[0],
   ).toMatchObject({ status: "completed", processorVersion: model.version });
 });
+test("an output-truncated extraction is reported under its own safe code and retried like other failures", async () => {
+  const { CaptureRepository } = await import("@monolith/db");
+  const { ProcessingRepository } =
+    await import("../packages/db/src/processing");
+  const model = fixtureModel();
+  const capture = await new CaptureRepository(pool, {
+    processingVersion: model.version,
+  }).create("alice", {
+    originalText: fixtureSources[0],
+    capturedAt: new Date().toISOString(),
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const codes: string[] = [];
+  const processor = new ProcessingRepository(
+    pool,
+    {
+      ...model,
+      async extract(): ReturnType<typeof model.extract> {
+        throw new Error("model_output_truncated");
+      },
+    },
+    (code) => codes.push(code),
+  );
+  expect(await processor.runBatch("alice")).toBe(1);
+  expect(codes).toEqual(["model_output_truncated"]);
+  expect(
+    (await processor.status("alice", capture.capture.id))?.[0],
+  ).toMatchObject({ status: "failed", errorCode: "model_output_truncated" });
+});

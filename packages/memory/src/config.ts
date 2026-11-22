@@ -7,6 +7,28 @@ export function integer(env: ModelEnv, key: string, min: number, max: number) {
     throw new Error(`Invalid model configuration: ${key}`);
   return n;
 }
+/** Values forwarded as `reasoning_effort`. "omit" sends no parameter, for providers that reject it. */
+export const REASONING_EFFORTS = [
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "omit",
+] as const;
+/** Extraction output cap (reasoning tokens count toward it on reasoning models). */
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
+/** Optional setting: unset means the documented default; any other value must validate. */
+function optional<T>(
+  env: ModelEnv,
+  key: string,
+  parse: (raw: string) => T,
+  fallback: T,
+) {
+  const raw = env[key];
+  return raw === undefined ? fallback : parse(raw);
+}
 /** Validate opt-in model settings and prohibit synthetic fixture processing in production. */
 export function configuration(env: ModelEnv) {
   if (!env.MEMORY_MODE || env.MEMORY_MODE === "disabled") return null;
@@ -44,6 +66,26 @@ export function configuration(env: ModelEnv) {
     model: env.EXTRACTION_MODEL!,
     embeddingModel: env.EMBEDDING_MODEL!,
     dimensions: integer(env, "EMBEDDING_DIMENSIONS", 1, 4096),
+    // null means "send no reasoning_effort". Unset defaults to medium; an empty
+    // or unknown value is rejected rather than silently falling back.
+    effort: optional<string | null>(
+      env,
+      "MODEL_REASONING_EFFORT",
+      (raw) => {
+        if (!(REASONING_EFFORTS as readonly string[]).includes(raw))
+          throw new Error(
+            "Invalid model configuration: MODEL_REASONING_EFFORT",
+          );
+        return raw === "omit" ? null : raw;
+      },
+      "medium",
+    ),
+    maxOutputTokens: optional(
+      env,
+      "MODEL_MAX_OUTPUT_TOKENS",
+      () => integer(env, "MODEL_MAX_OUTPUT_TOKENS", 256, 16000),
+      DEFAULT_MAX_OUTPUT_TOKENS,
+    ),
     timeout: integer(env, "MODEL_TIMEOUT_MS", 100, 30000),
     dailyTokens: integer(env, "MODEL_DAILY_TOKENS", 10000, 10000000),
     dailyCost: integer(env, "MODEL_DAILY_COST_MICROUSD", 1, 100000000),
