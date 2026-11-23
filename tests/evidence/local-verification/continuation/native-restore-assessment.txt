@@ -1,0 +1,24 @@
+Read-only Luna diagnostic assessment — 2026-11-22
+No tests or live services run for this assessment; this is source inspection.
+
+tests/restore-drill.ts passes Windows tmpdir/join paths through BACKUP_DIR to
+infra/vps/backup.sh, whose Bash builtins/GNU tools require shell-compatible paths.
+It also spawns external mkdir -m 700, creates POSIX shell executable shims, and
+concatenates shim PATH with colon instead of the host path.delimiter.
+
+Native Node stat mode equality to 0600/0700 is not a sufficient Windows DACL
+security proof. Git Bash path conversion does not solve this privacy-contract
+problem. Keep POSIX permission assertions intact. A native Windows port requires
+explicit path-boundary adapters and Windows ACL protection/verification for dumps,
+keys and tombstone files. Merely changing mode expectations or skipping checks is
+not acceptable evidence.
+
+infra/vps/restore.ts defaults to the Linux CA-bundle path for remote TLS. Native
+Windows clients also need a valid configured Windows CA bundle for remote use.
+This assessment authorizes no remote connection and establishes no live result.
+
+Default bash on this PC is WSL GNU Bash 5.3.9; it has PostgreSQL18 clients, which
+are not the required17. Git for Windows Bash is separately installed. Native
+PostgreSQL17 and age installation is the current prerequisite task; no shell
+adapter, assertion relaxation, container replacement, or WSL pass has been used
+to claim a successful native restore drill.

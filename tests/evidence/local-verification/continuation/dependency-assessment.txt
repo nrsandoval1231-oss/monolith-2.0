@@ -1,0 +1,15 @@
+Read-only Luna dependency assessment — 2026-11-22
+No package or lockfile change. Based on the retained npm-audit.json and current
+package/lock/Dockerfile inspection; not a fresh audit or upgrade validation.
+
+Resolved versions: vitest3.2.7, @vitest/mocker3.2.7, tinypool1.1.1, Vite7.3.7.
+Repo Node requirement: >=22.12.0. Existing audit groups3 affected packages:
+2 critical and1 moderate. Suggested audit remediation is Vitest5.1.1, a major
+upgrade requiring explicit compatibility/test validation in a separate bounded
+dependency PR, rather than mixing it into local verification PR42.
+
+The affected packages are development dependencies and are not application
+runtime imports. However infra/vps/Dockerfile includes workspace-root tooling in
+the image install, so these test tools are present in processor/tools image
+layers even though the worker does not execute them. Do not claim they are
+entirely absent from the VPS images. No runtime exposure or exploit was tested.

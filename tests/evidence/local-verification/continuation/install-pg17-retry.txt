@@ -1,0 +1,2 @@
+Attempt 1: Windows launch reported operation canceled; no successful extraction. Owner reported approval; relaunching same verified installer.
+LAUNCH_FAILED: Windows installer could not start; no success claimed.

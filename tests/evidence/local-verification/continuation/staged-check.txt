@@ -1,0 +1,1 @@
+Final staged whitespace check: exit 0
