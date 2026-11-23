@@ -1,0 +1,42 @@
+
+ RUN  v3.2.7 <CHECKOUT>
+
+ ❯ tests/worker.test.ts (8 tests | 1 failed | 7 skipped) 11780ms
+   ↓ worker with processing disabled logs once and exits non-zero (["--once"])
+   ↓ worker with processing disabled logs once and exits non-zero ([])
+   ↓ an idle worker reports jobs it cannot claim at most once a minute, content-free
+   ↓ idle poll interval defaults to one second and rejects anything but 1-3600 whole seconds
+   ↓ worker with an invalid idle interval refuses to start without echoing it
+   × Windows invokes the worker shutdown handler promptly during a long idle wait 11759ms
+     → expected 'still-running' to be +0 // Object.is equality
+   ↓ an API/processor effort mismatch is visible in the idle log line and no job is claimed
+   ↓ after a retryable failure the worker retries within seconds, not after the long idle interval
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/worker.test.ts > Windows invokes the worker shutdown handler promptly during a long idle wait
+AssertionError: expected 'still-running' to be +0 // Object.is equality
+
+- Expected:
+0
+
++ Received:
+"still-running"
+
+ ❯ tests/worker.test.ts:163:20
+    161|       new Promise((r) => setTimeout(() => r("still-running"), 10000)),
+    162|     ]);
+    163|     expect(result).toBe(0);
+       |                    ^
+    164|   } finally {
+    165|     // Never leave the worker running if startup or an assertion faile…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 skipped (8)
+   Start at  19:29:42
+   Duration  12.14s (transform 101ms, setup 0ms, collect 172ms, tests 11.78s, environment 0ms, prepare 61ms)
+
+EXPECTED_FAILURE_EXIT_CODE=1

@@ -1,0 +1,20 @@
+Independent Astra continuation review — 2026-11-22
+Separate runtime astra role (gpt-6-astra / high), /root/local_verification_review.
+
+Disposition: no material source findings; acceptable to update draft PR42 as
+partial verification, not a passing release candidate or alpha admission.
+
+Reviewer inspected current diff/receipts: actual shutdown-handler invocation on
+Windows; real OS SIGTERM on POSIX; focused8/8; mutation fails then restored code
+passes; final native48 passed/2 failed files and333 passed/13 failed tests with
+zero skipped; successful separate builds and format; restore3 checks before
+ENOENT; runtime CLI unchanged. Owner isolation, attribution and lifecycle code
+unchanged. No credential markers found in inspected continuation evidence.
+
+Low-priority doc finding: old missing-tool/worker-failure instructions appeared
+current. Addressed by explicitly historical headings and explanation that tools
+are now installed. Mutation provenance note addressed in worker-mutation-procedure.txt.
+
+Limits remain: native Windows backup paths/DACL protection, existing dependency
+findings, no Linux drill from this continuation and no live owner acceptance.
+No long tests or live services were run by the reviewer.

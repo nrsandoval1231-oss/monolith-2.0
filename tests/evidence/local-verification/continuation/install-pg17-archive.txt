@@ -1,0 +1,10 @@
+Installer launch canceled twice by Windows. Installing official EDB binary ZIP distribution in user directory; no database server/service initialized.
+Vendor page: https://www.enterprisedb.com/download-postgresql-binaries
+Observed vendor link: https://sbp.enterprisedb.com/getfile.jsp?fileid=1260728
+Resolved download: https://get.enterprisedb.com/postgresql/postgresql-17.12-2-windows-x64-binaries.zip
+Downloaded archive SHA256 (local fingerprint; publisher page says checksum unavailable): 520C8C6F19ABB3B31FA83EC5E486E2F769EEDD7593D94E60A7CDA8A5BFB4DF91
+psql (PostgreSQL) 17.12
+pg_dump (PostgreSQL) 17.12
+pg_restore (PostgreSQL) 17.12
+PostgreSQL17 bin added to user PATH. Existing server and services unchanged.
+EXIT_CODE=0

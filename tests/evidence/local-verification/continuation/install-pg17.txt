@@ -1,0 +1,3 @@
+Official EDB installer downloaded and SHA256 verified by winget. Extract-only distribution; no server initialization or service.
+EXIT_CODE=
+LAUNCH_FAILED: operation canceled by Windows; no installer process handle or valid exit code was returned. No extraction succeeded in this attempt.

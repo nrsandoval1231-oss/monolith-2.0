@@ -5,7 +5,43 @@ Branch: `verify/local-windows-alpha`. Synthetic local data only. No merge,
 deployment, live database, provider inference, or VPS command was performed.
 This is a partial local verification result, not alpha admission. **Alpha: NO-GO.**
 
-## Results
+## Continuation after the owner requested further work
+
+The current native Windows results below supersede the initial baseline. Receipts
+are under `continuation/`; earlier receipts remain unchanged as historical evidence.
+
+| Check | Current result | Receipt in `continuation/` |
+| --- | --- | --- |
+| Required native tools | **5/5 version commands passed**: PostgreSQL clients17.12; age/keygen1.3.2. Installed in user locations and on user PATH; no database service created | `native-tool-versions.txt`, `install-pg17-archive.txt`, `install-age.txt` |
+| Worker-focused tests | **8 passed / 0 failed**; Windows invokes the actual CLI shutdown handler through test-only IPC, POSIX retains real OS SIGTERM | `worker-typecheck-fix.txt` |
+| Handler mutation proof | Removing the idle wake call produces **1 failed / 7 unselected**; restoring it produces **1 passed / 7 unselected** | `worker-handler-mutation-red.txt`, `worker-handler-restored-green.txt` |
+| Final native `npm run verify` | Typecheck passed. Files: **48 passed / 2 failed**. Tests: **333 passed / 13 failed / 0 skipped / 346 total**. Build stage not reached. | `verify-native.txt` |
+| Separate final application builds | **3/3 completed**, Worker packaging dry-run only | `build.txt` |
+| Format check | Exit0 | `format-check.txt` |
+| Native restore drill | **3 passed checks**, then aborts before check4; no complete33-check result | `restore-drill-native.txt`, `shell-path-diagnostic.txt` |
+
+The fourteen backup tests previously skipped on missing tools now execute: two
+pass, twelve fail. Together with the restore-drill failure, these account for all
+thirteen current failures. They reject Windows paths passed to the POSIX backup
+script (`BACKUP_DIR`); the drill separately tries to spawn an external `mkdir`
+which does not exist on native Windows. These are retained failures, not skips.
+Native Windows DACL/secret-file protection also requires explicit implementation;
+loosening POSIX mode checks is not an acceptable substitute. See the source-only
+`native-restore-assessment.txt`. The default Bash on this PC launches WSL, whose
+own PostgreSQL18 tools are a separate environment, not the installed native17 tools.
+
+Windows installer launch was canceled twice, despite the owner's reported
+approval. The tools were installed from the official PostgreSQL/EDB ZIP
+distribution instead; no alternative dump program, mock, or container was used
+to make the native drill pass. The vendor page provides no archive checksum;
+the recorded ZIP SHA256 is a local fingerprint, not publisher-checksum validation.
+
+The three existing dependency audit findings remain open. They concern dev
+tooling, which is also present in VPS image layers because root tooling is
+installed there. No dependency upgrade was mixed into this PR; see
+`dependency-assessment.txt`. SSH and the Windows scheduled task remain unchanged.
+
+## Initial baseline results (before continuation)
 
 | Check | Actual result | Text receipt |
 | --- | --- | --- |
@@ -38,7 +74,10 @@ database/test connection ports in agreement. This PC uses 55437 in its ignored
 the fix. No dependencies or services were added. This evidence index is requested
 verification documentation in the existing evidence system.
 
-## What failed and what remains unknown
+## Historical baseline failures and limits (before continuation)
+
+The following describes the first run. Native tools and worker-handler coverage
+have since been repaired, as recorded in the current continuation section above.
 
 - `vps-backup.test.ts`: setup cannot spawn `psql`; all 14 tests skipped. The
   restore-drill test also fails before tooling initialization completes.
@@ -64,7 +103,10 @@ identities are in `image-identities.txt`. Local checkout paths in stack traces
 are replaced with `<CHECKOUT>`; outcomes and counts are unchanged.
 Receipt line endings and trailing whitespace are normalized for Git.
 
-## Install the missing tools, then rerun
+## Historical installation instructions (now completed)
+
+These were the initial next steps. The actual completed installation and rerun
+results are retained in `continuation/`; reinstalling the tools is unnecessary.
 
 1. Use the [official PostgreSQL Windows download page](https://www.postgresql.org/download/windows/)
    to get the **17** installer. Select the command-line tools. A second local server

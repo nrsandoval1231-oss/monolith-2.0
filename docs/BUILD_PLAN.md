@@ -1,5 +1,27 @@
 # Bounded implementation sequence
 
+Local continuation (owner: keep going, 2026-11-22): updating the same PR #42 on
+`verify/local-windows-alpha`, starting at `69f12d97c3b7bf7e737decdc916df06fb712b7da`.
+Install the explicitly required host PostgreSQL 17 and age tools, rerun native
+checks, and repair the Windows worker-handler test without relaxing Linux real
+SIGTERM acceptance. Three bounded Luna tasks cover worker test repair, read-only
+native restore diagnosis, and read-only dependency assessment. No provider/live
+database/VPS/deployment authority is added. Age 1.3.2 and PostgreSQL 17.12 tools are
+installed on Windows user PATH (official binary ZIP after two canceled installer
+launches). Worker handler test now passes 8/8; removing the idle wake call makes
+the test fail, restored code passes. POSIX retains real SIGTERM delivery. Native
+full verify: typecheck passed; 48 files passed/2 failed, 333 tests passed/13 failed,
+zero skipped (346 total). Previously skipped backup tests now run: 2 pass/12 fail
+at Windows-to-Bash path boundaries. Native restore completes3 checks before
+external mkdir fails. Preserve exact privacy assertions; no native restore pass.
+Application builds 3/3 and format pass. Independent continuation review found no
+material source issue; historical doc labels and mutation procedure were clarified.
+Owner was asked whether to add separate local Linux verification or undertake full
+native Windows support. Existing dev-tool audit fixes require a
+separate dependency topic. Retain continuation receipts in the existing
+`tests/evidence/local-verification/continuation/` folder and independently review
+the integrated result before updating PR #42. Alpha remains NO-GO.
+
 Local Windows verification checkpoint (2026-11-22): branch `verify/local-windows-alpha`,
 base `e39bac39c9d16cd809a631c1628a384272eda907`. Scope is local PostgreSQL 17,
 the existing verification commands, and both VPS image builds/runtime packaging;
