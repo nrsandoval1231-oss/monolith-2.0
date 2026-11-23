@@ -1,7 +1,10 @@
 # Bounded implementation sequence
 
-Local continuation (owner: keep going, 2026-11-22): updating the same PR #42 on
-`verify/local-windows-alpha`, starting at `69f12d97c3b7bf7e737decdc916df06fb712b7da`.
+Local continuation (owner: keep going, 2026-11-22): branch
+`fix/windows-local-verification`, based on merged main
+`50fb76be8bf4238dec71f379884153734aabae4a`. PR #42 was merged externally during
+the continuation and contains only the initial `69f12d9` checkpoint. The follow-up
+contains the worker test repair and continuation receipts; no builder merge.
 Install the explicitly required host PostgreSQL 17 and age tools, rerun native
 checks, and repair the Windows worker-handler test without relaxing Linux real
 SIGTERM acceptance. Three bounded Luna tasks cover worker test repair, read-only
@@ -19,8 +22,8 @@ material source issue; historical doc labels and mutation procedure were clarifi
 Owner was asked whether to add separate local Linux verification or undertake full
 native Windows support. Existing dev-tool audit fixes require a
 separate dependency topic. Retain continuation receipts in the existing
-`tests/evidence/local-verification/continuation/` folder and independently review
-the integrated result before updating PR #42. Alpha remains NO-GO.
+`tests/evidence/local-verification/continuation/` folder. Independent review found
+no material source defect; publish one bounded follow-up PR. Alpha remains NO-GO.
 
 Local Windows verification checkpoint (2026-11-22): branch `verify/local-windows-alpha`,
 base `e39bac39c9d16cd809a631c1628a384272eda907`. Scope is local PostgreSQL 17,

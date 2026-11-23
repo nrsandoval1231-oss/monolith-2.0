@@ -18,3 +18,8 @@ are now installed. Mutation provenance note addressed in worker-mutation-procedu
 Limits remain: native Windows backup paths/DACL protection, existing dependency
 findings, no Linux drill from this continuation and no live owner acceptance.
 No long tests or live services were run by the reviewer.
+
+After review, PR42 was discovered already merged at its earlier checkpoint.
+The continuation moved to fix/windows-local-verification based on50fb76b for a
+follow-up PR. integration-base.txt verifies the reviewed/tested worker-file hash
+is identical across that rebase and application sources remain unchanged.

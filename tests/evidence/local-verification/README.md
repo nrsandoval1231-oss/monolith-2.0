@@ -1,7 +1,7 @@
 # Windows local verification — 2026-11-22
 
-Base: `e39bac39c9d16cd809a631c1628a384272eda907` (synced main).
-Branch: `verify/local-windows-alpha`. Synthetic local data only. No merge,
+Initial base: `e39bac39c9d16cd809a631c1628a384272eda907` (synced main).
+Initial branch: `verify/local-windows-alpha`. Synthetic local data only. No builder merge,
 deployment, live database, provider inference, or VPS command was performed.
 This is a partial local verification result, not alpha admission. **Alpha: NO-GO.**
 
@@ -9,6 +9,10 @@ This is a partial local verification result, not alpha admission. **Alpha: NO-GO
 
 The current native Windows results below supersede the initial baseline. Receipts
 are under `continuation/`; earlier receipts remain unchanged as historical evidence.
+PR #42 was merged externally during this work and contains only the baseline.
+The follow-up branch `fix/windows-local-verification` adds the test repair and
+continuation evidence; see `continuation/integration-base.txt`. The rebase did not
+change the tested worker file or application sources.
 
 | Check | Current result | Receipt in `continuation/` |
 | --- | --- | --- |
