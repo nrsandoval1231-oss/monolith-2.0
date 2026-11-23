@@ -1,0 +1,18 @@
+Local source inspection for operational documentation; no worker/live command executed.
+Current model processing-version source:
+99:    version: `extract-v7:${c.model}:${c.embeddingModel}:${c.dimensions}:effort=${c.effort ?? "provider-default"}`,
+Actual batch size:
+63:  ).runBatch(owner, 2);
+CLI calls the batch before its --once exit condition:
+63:      const count = await runOwnerBatch(pool, process.env, (code, detail) =>
+78:    if (process.argv.includes("--once")) break;
+Runbook wording now identifies this as live processing and requires specific approval.
+No app/runtime code change. No new dependency/service/document framework.
+DIFF_CHECK_EXIT_CODE=0
+Processor-role helper also applies migrations:
+60:  await migrate(pool);
+Runbook helper now explicitly requires a pre-migration backup and separate live migration/role approval.
+FINAL_DIFF_CHECK_EXIT_CODE=0
+Runtime-source diff inspection (apps/packages/worker test/manifests): exit0, no changes.
+Staged whitespace check: exit0.
+No runtime test rerun for this documentation-only change; prior Linux receipts retained.

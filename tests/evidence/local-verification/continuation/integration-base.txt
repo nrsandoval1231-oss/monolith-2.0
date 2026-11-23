@@ -1,0 +1,7 @@
+PR42 was merged externally at 2026-11-23T01:23:30Z; GitHub merge commit 50fb76be8bf4238dec71f379884153734aabae4a.
+Ancestor checks: initial69f12d9 is included in origin/main; continuationd2ba98a is not.
+Continuation branch: fix/windows-local-verification. Rebased onto origin/main; no merge performed by this builder.
+Worker test SHA256 before rebase: F903ECB764C7438293C2259AF0B1C51D5BEC6ABBF28E95B6CBF4A29E18BCDB02
+Worker test SHA256 after rebase: F903ECB764C7438293C2259AF0B1C51D5BEC6ABBF28E95B6CBF4A29E18BCDB02
+Application source difference from original tested checkpoint:
+APPLICATION_DIFF_EXIT_CODE=0

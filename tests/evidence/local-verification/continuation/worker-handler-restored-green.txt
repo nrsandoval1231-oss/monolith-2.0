@@ -1,0 +1,12 @@
+
+ RUN  v3.2.7 <CHECKOUT>
+
+ ✓ tests/worker.test.ts (8 tests | 7 skipped) 1770ms
+   ✓ Windows invokes the worker shutdown handler promptly during a long idle wait  1751ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 7 skipped (8)
+   Start at  19:29:56
+   Duration  2.12s (transform 102ms, setup 0ms, collect 173ms, tests 1.77s, environment 0ms, prepare 59ms)
+
+EXIT_CODE=0

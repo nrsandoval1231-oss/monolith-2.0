@@ -1,5 +1,60 @@
 # Bounded implementation sequence
 
+Live-step preparation (owner: keep going, 2026-11-22): local verification is
+complete. Update the existing D018 handoff, correct the VPS runbook's stale
+extract-v5 example and misleading "dry check" label (`--once` processes a live
+batch of up to two jobs), and prepare a specific SSH-only approval request.
+Local inspection found an SSH client and one default key, no project SSH config,
+and no private API deployment config. Offline `ssh -G` accepted strict existing-key
+options with IdentitiesOnly=yes and one effective identity; no server was contacted.
+Independent review's SSH-identity and migration-order findings were repaired and
+scoped re-review found no remaining material issue. Source/preflight/review text
+receipts are retained in the existing local-verification folder. Update PR #43,
+then ask approval for SSH only.
+No deployment, VPS setup, fingerprint acceptance or provider spend is authorized.
+
+Local Linux validation (owner approved, 2026-11-22): test the unchanged backup
+program in Ubuntu WSL on this PC, separate from the retained native Windows
+failures. Start from `49bafb6177f5524f068a8691d8708889dbe5fb69`; use actual
+PostgreSQL 17 clients and age, an isolated Linux source/dependency copy, and only
+the disposable local PostgreSQL 17 `_test` database. Do not replace Windows
+node_modules or relax assertions. No live database/provider/VPS/deployment.
+Installed only client 17 and age (no upgrades/removals; the existing client 18 stays
+default). Process PATH selects PostgreSQL 17.12. Results: restore 33/33, full suite
+50/50 files and 346/346 tests (zero failures/skips), typecheck, all 3 application
+builds, and format pass. Eight source/package hashes match the Windows checkout.
+Receipts and redacted commands are in `tests/evidence/local-verification/linux/`.
+Independent Astra evidence review found no material issue and confirmed all 1,224
+archived files match the tested tree. The owned Linux scratch database and source
+copy were removed successfully; other local databases and installed tools remain.
+Next: update open PR #43 and stop. Native Windows backup failures and all live
+owner gates remain open. No new program code was needed for Linux execution.
+
+Local continuation (owner: keep going, 2026-11-22): branch
+`fix/windows-local-verification`, based on merged main
+`50fb76be8bf4238dec71f379884153734aabae4a`. PR #42 was merged externally during
+the continuation and contains only the initial `69f12d9` checkpoint. The follow-up
+contains the worker test repair and continuation receipts; no builder merge.
+Install the explicitly required host PostgreSQL 17 and age tools, rerun native
+checks, and repair the Windows worker-handler test without relaxing Linux real
+SIGTERM acceptance. Three bounded Luna tasks cover worker test repair, read-only
+native restore diagnosis, and read-only dependency assessment. No provider/live
+database/VPS/deployment authority is added. Age 1.3.2 and PostgreSQL 17.12 tools are
+installed on Windows user PATH (official binary ZIP after two canceled installer
+launches). Worker handler test now passes 8/8; removing the idle wake call makes
+the test fail, restored code passes. POSIX retains real SIGTERM delivery. Native
+full verify: typecheck passed; 48 files passed/2 failed, 333 tests passed/13 failed,
+zero skipped (346 total). Previously skipped backup tests now run: 2 pass/12 fail
+at Windows-to-Bash path boundaries. Native restore completes3 checks before
+external mkdir fails. Preserve exact privacy assertions; no native restore pass.
+Application builds 3/3 and format pass. Independent continuation review found no
+material source issue; historical doc labels and mutation procedure were clarified.
+Owner was asked whether to add separate local Linux verification or undertake full
+native Windows support. Existing dev-tool audit fixes require a
+separate dependency topic. Retain continuation receipts in the existing
+`tests/evidence/local-verification/continuation/` folder. Independent review found
+no material source defect; publish one bounded follow-up PR. Alpha remains NO-GO.
+
 Local Windows verification checkpoint (2026-11-22): branch `verify/local-windows-alpha`,
 base `e39bac39c9d16cd809a631c1628a384272eda907`. Scope is local PostgreSQL 17,
 the existing verification commands, and both VPS image builds/runtime packaging;

@@ -1,0 +1,15 @@
+Found age [FiloSottile.age] Version 1.3.2
+This application is licensed to you by its owner.
+Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.
+Downloading https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-windows-amd64.zip
+Successfully verified installer hash
+Extracting archive...
+Successfully extracted archive
+Starting package install...
+Path environment variable modified; restart your shell to use the new value.
+Command line alias added: "age-inspect"
+Command line alias added: "age-keygen"
+Command line alias added: "age-plugin-batchpass"
+Command line alias added: "age"
+Successfully installed
+EXIT_CODE=0

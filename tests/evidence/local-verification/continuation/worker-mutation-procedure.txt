@@ -1,0 +1,17 @@
+Actual mutation procedure used for worker-handler-mutation-red.txt and
+worker-handler-restored-green.txt. Local disposable database only.
+
+1. Read apps/worker/src/cli.ts as original bytes, retaining the bytes in memory.
+2. Assert exactly one literal wake?.(); call exists.
+3. Temporarily replace that call with:
+   /* mutation check: do not wake idle worker */
+4. Run:
+   npx vitest run tests/worker.test.ts -t 'Windows invokes the worker shutdown handler'
+   Expected and observed: exit1, 1 failed, 7 unselected. The worker cannot wake
+   its idle pause; the retained test times out its 10-second shutdown assertion.
+5. In a PowerShell finally block, restore the original CLI bytes unconditionally.
+6. Rerun the same focused command. Observed: exit0, 1 passed, 7 unselected.
+7. git diff --quiet -- apps/worker/src/cli.ts reports exit0 (final-hygiene.txt).
+
+The selection filter is scoped mutation verification; the full native346-test
+run has no skipped tests. No production code mutation remains in the candidate.

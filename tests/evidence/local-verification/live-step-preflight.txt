@@ -1,0 +1,11 @@
+Local-only readiness inspection; no SSH connection or live service command performed.
+UTC: 2026-11-23T02:08:44.2498089Z
+Checkout commit:
+67e85446b799415130fae68d139731d31ef28970
+SSH client version:
+OpenSSH_for_Windows_9.5p2, LibreSSL 3.8.2
+Existing default private key file count: 1; key material not read or retained.
+Project/provider-matching SSH config block count: 0; no hostnames/addresses retained.
+Known-hosts file exists: True; target fingerprint not verified.
+Private staging API config exists: False; values not inspected.
+SSH connectivity/authentication: UNVERIFIED; specific live-action approval pending.

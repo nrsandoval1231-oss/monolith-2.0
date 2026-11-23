@@ -1,0 +1,9 @@
+PASS infra/vps/backup.sh unchanged across source environments
+PASS infra/vps/restore.ts unchanged across source environments
+PASS infra/vps/reconcile.ts unchanged across source environments
+PASS infra/vps/neon-dump.ts unchanged across source environments
+PASS apps/worker/src/cli.ts unchanged across source environments
+PASS tests/worker.test.ts unchanged across source environments
+PASS package.json unchanged across source environments
+PASS package-lock.json unchanged across source environments
+8/8 source checks passed

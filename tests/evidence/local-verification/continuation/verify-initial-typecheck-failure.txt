@@ -1,0 +1,10 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+tests/worker.test.ts(136,3): error TS18047: 'child.stdout' is possibly 'null'.
+EXIT_CODE=2

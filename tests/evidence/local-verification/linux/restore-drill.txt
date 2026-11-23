@@ -1,0 +1,45 @@
+Local Linux command: npm run test:restore-drill
+UTC: 2026-11-23T01:51:02Z
+npm warn Unknown env config "metrics-registry". This will stop working in the next major version of npm.
+npm warn Unknown env config "globalignorefile". This will stop working in the next major version of npm.
+
+> monolith@0.1.0 test:restore-drill
+> tsx tests/restore-drill.ts
+
+tooling (PATH): psql: psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg26.04+1); pg_dump: pg_dump (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg26.04+1); pg_restore: pg_restore (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg26.04+1); age: 1.2.1; age-keygen: 1.2.1
+PASS synthetic corpus processed (memories, embeddings and a completed job exist for the capture deleted later and the kept one)
+PASS backup-role.sql creates a role and verifies its effective privileges
+PASS the backup role can read, and cannot write even in an explicit READ WRITE transaction
+PASS nightly backup job produced a dated, encrypted dump with a checksum
+PASS dump files are mode 600 in a mode 700 directory, and the log has no password or capture text
+PASS the dump on disk is age ciphertext: no capture text appears in it
+PASS the deletion record, exported through the read-only role, holds all three tombstones and the pending object task
+PASS restore refuses the live database as a target, a missing deletion-record choice, and a wrong key (leaving the target empty)
+PASS restore refuses a deletion record older than the dump, a damaged dump (checksum mismatch), and a remote URL without sslmode=verify-full
+PASS with the default 60 s margin, a deletion record exported moments after the dump is refused as not provably newer
+PASS a Neon-style dump (pg_attver column option) loads with exactly those lines stripped and counted
+PASS any other incompatible line still fails the load, and the transaction is rolled back (target left empty)
+PASS a restore without a deletion record exits 3 and says NOT SAFE TO USE
+PASS restore refuses a target that is not empty
+PASS restored tombstone for a pre-snapshot deletion is present
+PASS resubmitting a pre-snapshot deleted key is rejected with 410
+PASS KNOWN GAP: capture deleted after the snapshot reappears with its derived data
+PASS KNOWN GAP: the restored copy has no tombstone for a capture created and deleted after the snapshot, so a stale retry of that key would be accepted
+PASS KNOWN GAP: a stale retry written before reconciliation creates a new capture id under the deleted key
+PASS verification flags the unreconciled copy (positive control for SAFE TO USE)
+PASS reconcile exits 0, reports SAFE TO USE, and prints no capture text
+PASS after reconciliation both post-snapshot deletions are gone from the restored copy
+PASS after reconciliation no capture matches the kept list by (owner_id, idempotency_key), including the stale retry
+PASS after reconciliation tombstones keep their original deleted_at
+PASS after reconciliation no memories, embeddings or jobs remain for the re-deleted capture
+PASS after reconciliation every tombstone from the deletion record is present and blocks its key
+PASS after reconciliation a stale retry of either deleted key is rejected with 410
+PASS the pending object-deletion task was restored to the reconciled copy (object-task branch)
+PASS retained capture is untouched by reconciliation
+PASS reconcile is idempotent: a second run changes nothing and still verifies
+PASS reconcile refuses the live database reached under another name (localhost vs 127.0.0.1): no restore marker, no change
+PASS the target-is-live guard ignores host case and a trailing dot (LOCALHOST. equals localhost)
+PASS one-shot restore with --live-from-env exits 0 SAFE TO USE; deleted captures are absent, the kept one is intact, deleted keys return 410
+
+33/33 checks passed
+EXIT_CODE=0

@@ -1,0 +1,7 @@
+
+> monolith@0.1.0 format:check
+> prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT_CODE=0

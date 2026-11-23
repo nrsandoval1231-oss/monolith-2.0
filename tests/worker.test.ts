@@ -102,11 +102,27 @@ test("worker with an invalid idle interval refuses to start without echoing it",
   expect(run.stderr).toContain("memory_worker_invalid_configuration");
   expect(run.stderr + run.stdout).not.toContain("99999");
 }, 40000);
-test("an idle worker announces its version, then stops promptly on SIGTERM instead of finishing a long idle wait", async () => {
+test(`${process.platform === "win32" ? "Windows invokes the worker shutdown handler" : "POSIX stops the worker on SIGTERM"} promptly during a long idle wait`, async () => {
+  const windowsHandlerHarness = String.raw`
+    import("./apps/worker/src/cli.ts");
+    process.on("message", (message) => {
+      if (message === "invoke-sigterm-handler") {
+        process.emit("SIGTERM");
+        process.disconnect();
+      }
+    });
+  `;
+  const isWindows = process.platform === "win32";
+  // Windows child.kill("SIGTERM") forcefully terminates; IPC invokes the registered handler there. POSIX keeps real SIGTERM delivery.
   const child = spawn(
     process.execPath,
-    ["--import", "tsx", "apps/worker/src/cli.ts"],
+    isWindows
+      ? ["--import", "tsx", "-e", windowsHandlerHarness]
+      : ["--import", "tsx", "apps/worker/src/cli.ts"],
     {
+      ...(isWindows
+        ? { stdio: ["ignore", "pipe", "pipe", "ipc"] as const }
+        : {}),
       env: {
         PATH: process.env.PATH,
         DATABASE_URL: testDatabaseUrl,
@@ -116,6 +132,8 @@ test("an idle worker announces its version, then stops promptly on SIGTERM inste
       },
     },
   );
+  if (!child.stdout)
+    throw new Error("Worker stdout must be piped for startup detection");
   let out = "";
   child.stdout.on("data", (d) => (out += d));
   const exited = new Promise<number | null>((resolve) =>
@@ -138,7 +156,8 @@ test("an idle worker announces its version, then stops promptly on SIGTERM inste
       idlePollSeconds: 3600,
       version: expect.stringMatching(/^fixture-/),
     });
-    child.kill("SIGTERM");
+    if (isWindows) child.send("invoke-sigterm-handler");
+    else child.kill("SIGTERM");
     const result = await Promise.race([
       exited,
       new Promise((r) => setTimeout(() => r("still-running"), 10000)),

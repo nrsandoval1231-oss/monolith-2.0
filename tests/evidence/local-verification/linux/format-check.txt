@@ -1,0 +1,11 @@
+Local Linux command: npm run format:check
+UTC: 2026-11-23T01:53:13Z
+npm warn Unknown env config "metrics-registry". This will stop working in the next major version of npm.
+npm warn Unknown env config "globalignorefile". This will stop working in the next major version of npm.
+
+> monolith@0.1.0 format:check
+> prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'
+
+Checking formatting...
+All matched files use Prettier code style!
+EXIT_CODE=0

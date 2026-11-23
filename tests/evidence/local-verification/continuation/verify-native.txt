@@ -1,0 +1,408 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 <CHECKOUT>
+
+ ❯ tests/restore-drill.test.ts (1 test | 1 failed) 740ms
+   × the restore drill passes every check 739ms
+     → expected 1 to be +0 // Object.is equality
+ ❯ tests/vps-backup.test.ts (14 tests | 12 failed) 62017ms
+   ✓ an unencrypted dump is refused unless explicitly allowed; bad settings are rejected without touching the database  520ms
+   × a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret 88ms
+     → expected 1 to be +0 // Object.is equality
+   × a pg_dump whose major version differs from the server is refused and nothing is written 94ms
+     → expected '{"event":"backup_invalid_configuratio…' to contain 'pg_dump_version_mismatch'
+   × retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials 87ms
+     → expected 1 to be +0 // Object.is equality
+   × pruning never leaves fewer than three dumps, however old 86ms
+     → expected 1 to be +0 // Object.is equality
+   × a failed dump never prunes older dumps and leaves no partial file 85ms
+     → expected '{"event":"backup_invalid_configuratio…' to contain 'backup_failed'
+   × healthcheck: fresh dump passes; a dump over 36 hours old, or none, fails 171ms
+     → expected 1 to be +0 // Object.is equality
+   × daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day 30128ms
+     → expected 1 to be +0 // Object.is equality
+   × a leftover .part or checksum file from a killed run does not count as today's dump 30034ms
+     → expected 1 to be +0 // Object.is equality
+   × retention days with leading zeros are decimal (030 is 30, 08 is 8), not octal 90ms
+     → expected 1 to be +0 // Object.is equality
+   × a mistyped database name is refused instead of producing a good-looking backup of the wrong database 101ms
+     → expected '{"event":"backup_invalid_configuratio…' to contain 'not_a_monolith_database'
+   × a dump that cannot be promoted is reported as a failure, not logged as ok, and prunes nothing (errexit is off under ||) 88ms
+     → expected '{"event":"backup_invalid_configuratio…' to contain 'cannot_promote'
+   ✓ backup-role.sql refuses a role that has gained write access, and rolls back 234ms
+   × a remote host with anything but verify-full is refused before any connection 100ms
+     → expected '{"event":"backup_invalid_configuratio…' to contain 'BACKUP_PGSSLMODE'
+ ✓ tests/retrieval-integration.test.ts (50 tests) 13401ms
+   ✓ keeps content acceptance and temporal overrides independent throughout review history  318ms
+   ✓ returns each displayed memory review version independently of the latest thirty reviews  313ms
+   ✓ degrades to keyword/entity recall, marked semantic-unavailable, when the model budget is exhausted  328ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  310ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  303ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  315ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  504ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  374ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  540ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  328ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  330ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  323ms
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+backup: monolith-staging-20261123T013701Z.dump.enc
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+PASS backup decrypts and authenticates
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+stripped 0 Neon-only pg_attver column option lines (no other changes)
+PASS backup restores into the scratch database
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+restored counts: {"captures":2,"memories":1,"embeddings":1,"tombstones":1}
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+live deletion record: 2 tombstones, 0 pending object tasks; 1 deleted after this backup, 1 would have come back without reconciliation
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+PASS no capture deleted in the live database survives in the restored copy (by id or idempotency key) (0 survivors of 2 tombstones)
+PASS no memories or jobs remain for any deleted capture (0 derived rows)
+PASS every live tombstone is present with its original capture id and deleted_at (2/2)
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+reconciled counts: {"captures":1,"memories":1,"embeddings":1,"tombstones":2}
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+RESTORE CHECK PASSED
+scratch database dropped; decrypted temp file removed
+
+ ✓ tests/backup.test.ts (4 tests) 1944ms
+   ✓ end to end: encrypted backup, then restore-check re-applies a deletion made after the backup  1721ms
+ ✓ tests/recall-context.test.ts (13 tests) 3241ms
+ ✓ tests/export.test.ts (7 tests) 2775ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  386ms
+   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2054ms
+ ✓ tests/worker.test.ts (8 tests) 2258ms
+   ✓ Windows invokes the worker shutdown handler promptly during a long idle wait  1753ms
+ ✓ tests/github-lifecycle-budget.test.ts (6 tests) 1753ms
+   ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  800ms
+   ✓ call-budget-routes: the same repo completes through the real step route with a new app and service per request  653ms
+ ✓ tests/processing.test.ts (29 tests) 1531ms
+ ✓ tests/read-deadline.test.ts (4 tests) 1121ms
+   ✓ source reads fail fast with SourceReadTimeoutError when the database stalls  473ms
+   ✓ the API maps a source read timeout to a fast 503 without exposing details  473ms
+ ✓ tests/live-recall-quality.test.ts (1 test) 994ms
+   ✓ deterministic cited recall answers the approved 24-question matrix without entity, numeric, or context leakage  974ms
+ ✓ tests/intelligence-api.test.ts (9 tests) 843ms
+ ✓ tests/github-lifecycle-retire.test.ts (2 tests) 694ms
+   ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  342ms
+   ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  332ms
+ ✓ tests/graph.test.ts (6 tests) 623ms
+ ✓ tests/github-evaluation.test.ts (2 tests) 661ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  512ms
+ ✓ tests/staging-gates.test.ts (4 tests) 507ms
+ ✓ tests/review-order.test.ts (2 tests) 354ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  316ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 352ms
+ ✓ tests/lifecycle.test.ts (7 tests) 321ms
+ ✓ tests/correction-version.test.ts (6 tests) 353ms
+ ✓ tests/github-sync.test.ts (5 tests) 310ms
+ ✓ tests/github-security.test.ts (7 tests) 364ms
+ ✓ tests/processing-model.test.ts (14 tests) 286ms
+ ✓ tests/github-storage.test.ts (3 tests) 246ms
+ ✓ tests/api.test.ts (9 tests) 206ms
+ ✓ tests/hosted-budget.test.ts (12 tests) 198ms
+ ✓ tests/capture.test.ts (7 tests) 178ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 179ms
+ ✓ tests/github-lifecycle-removal.test.ts (1 test) 148ms
+ ✓ tests/least-privilege.test.ts (1 test) 98ms
+ ✓ tests/github-grants.test.ts (1 test) 91ms
+ ✓ tests/github-api.test.ts (2 tests) 57ms
+ ✓ tests/hosted-ai-acceptance-safety.test.ts (8 tests) 38ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 33ms
+ ✓ tests/recall-temporal.test.ts (9 tests) 27ms
+ ✓ tests/live-provider-evaluation.test.ts (2 tests) 20ms
+ ✓ tests/live-evaluation-budget.test.ts (13 tests) 10ms
+ ✓ tests/staging-acceptance-safety.test.ts (5 tests) 10ms
+ ✓ tests/model-config.test.ts (10 tests) 9ms
+ ✓ tests/github-lifecycle-routes.test.ts (1 test) 9ms
+ ✓ tests/live-evaluation-audit.test.ts (10 tests) 8ms
+ ✓ tests/github-client.test.ts (4 tests) 7ms
+ ✓ tests/web-api.test.ts (6 tests) 7ms
+ ✓ tests/processing-validation.test.ts (9 tests) 6ms
+ ✓ tests/scheduled-worker.test.ts (6 tests) 5ms
+ ✓ tests/release.test.ts (8 tests) 4ms
+ ✓ tests/graph-layout.test.ts (5 tests) 3ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 3ms
+ ✓ tests/request-log.test.ts (1 test) 3ms
+ ✓ tests/retrieval.test.ts (1 test) 3ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/restore-drill.test.ts > the restore drill passes every check
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/restore-drill.test.ts:16:22
+     14|   const failures = run.stdout.split("\n").filter((l) => l.startsWith("…
+     15|   expect(failures).toEqual([]);
+     16|   expect(run.status).toBe(0);
+       |                      ^
+     17|   expect(run.stdout).toMatch(/\n(\d+)\/\1 checks passed/);
+     18| }, 260000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:119:22
+    117|   chmodSync(dir, 0o755); // the job tightens a loose directory
+    118|   const run = script(["--once"], base(dir));
+    119|   expect(run.status).toBe(0);
+       |                      ^
+    120|   const files = dumps(dir);
+    121|   expect(files).toHaveLength(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a pg_dump whose major version differs from the server is refused and nothing is written
+AssertionError: expected '{"event":"backup_invalid_configuratio…' to contain 'pg_dump_version_mismatch'
+
+- Expected
++ Received
+
+- pg_dump_version_mismatch
++ {"event":"backup_invalid_configuration","setting":"BACKUP_DIR"}
++
+
+ ❯ tests/vps-backup.test.ts:146:22
+    144|   });
+    145|   expect(run.status).toBe(1);
+    146|   expect(run.stdout).toContain("pg_dump_version_mismatch");
+       |                      ^
+    147|   expect(dumps(dir)).toEqual([]);
+    148| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:160:22
+    158|   aged(dir, "monolith-20260401T020000Z.dump.part", 2);
+    159|   const run = script(["--once"], base(dir));
+    160|   expect(run.status).toBe(0);
+       |                      ^
+    161|   const left = readdirSync(dir).sort();
+    162|   expect(left).not.toContain("monolith-20260101T020000Z.dump");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > pruning never leaves fewer than three dumps, however old
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:176:48
+    174|   aged(dir, "monolith-20250101T020000Z.dump", 400);
+    175|   aged(dir, "monolith-20250102T020000Z.dump", 399);
+    176|   expect(script(["--once"], base(dir)).status).toBe(0);
+       |                                                ^
+    177|   expect(dumps(dir)).toHaveLength(3);
+    178| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a failed dump never prunes older dumps and leaves no partial file
+AssertionError: expected '{"event":"backup_invalid_configuratio…' to contain 'backup_failed'
+
+- Expected
++ Received
+
+- backup_failed
++ {"event":"backup_invalid_configuration","setting":"BACKUP_DIR"}
++
+
+ ❯ tests/vps-backup.test.ts:185:22
+    183|   const run = script(["--once"], { ...base(dir), BACKUP_PGPASSWORD: "w…
+    184|   expect(run.status).toBe(1);
+    185|   expect(run.stdout).toContain("backup_failed");
+       |                      ^
+    186|   expect(run.stdout + run.stderr).not.toContain("wrong");
+    187|   expect(readdirSync(dir)).toEqual(["monolith-20250101T020000Z.dump"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > healthcheck: fresh dump passes; a dump over 36 hours old, or none, fails
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:194:49
+    192|   expect(script(["--check"], base(dir)).status).toBe(1);
+    193|   aged(dir, "monolith-20260101T020000Z.dump", 0);
+    194|   expect(script(["--check"], base(dir)).status).toBe(0);
+       |                                                 ^
+    195|   const old = newDir("health-old");
+    196|   aged(old, "monolith-20260101T020000Z.dump", 37 / 24);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:229:22
+    227|   const dir = newDir("daemon");
+    228|   const first = await daemon(dir, "backup_ok");
+    229|   expect(first.code).toBe(0);
+       |                      ^
+    230|   expect(dumps(dir)).toHaveLength(1);
+    231|   // Restart on the same day: a dump exists for today, so nothing new …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a leftover .part or checksum file from a killed run does not count as today's dump
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:245:20
+    243|   writeFileSync(join(dir, `monolith-${today}T000000Z.dump.sha256`), "x…
+    244|   const run = await daemon(dir, "backup_ok");
+    245|   expect(run.code).toBe(0);
+       |                    ^
+    246|   expect(dumps(dir)).toHaveLength(1);
+    247| }, 60000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > retention days with leading zeros are decimal (030 is 30, 08 is 8), not octal
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/vps-backup.test.ts:254:20
+    252|     BACKUP_RETENTION_DAYS: "030",
+    253|   });
+    254|   expect(a.status).toBe(0);
+       |                    ^
+    255|   expect(a.stdout).toContain('"retentionDays":30');
+    256|   const b = script(["--once"], {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a mistyped database name is refused instead of producing a good-looking backup of the wrong database
+AssertionError: expected '{"event":"backup_invalid_configuratio…' to contain 'not_a_monolith_database'
+
+- Expected
++ Received
+
+- not_a_monolith_database
++ {"event":"backup_invalid_configuration","setting":"BACKUP_DIR"}
++
+
+ ❯ tests/vps-backup.test.ts:271:22
+    269|   });
+    270|   expect(run.status).toBe(1);
+    271|   expect(run.stdout).toContain("not_a_monolith_database");
+       |                      ^
+    272|   expect(dumps(dir)).toEqual([]);
+    273| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a dump that cannot be promoted is reported as a failure, not logged as ok, and prunes nothing (errexit is off under ||)
+AssertionError: expected '{"event":"backup_invalid_configuratio…' to contain 'cannot_promote'
+
+- Expected
++ Received
+
+- cannot_promote
++ {"event":"backup_invalid_configuration","setting":"BACKUP_DIR"}
++
+
+ ❯ tests/vps-backup.test.ts:285:22
+    283|   });
+    284|   expect(run.status).toBe(1);
+    285|   expect(run.stdout).toContain("cannot_promote");
+       |                      ^
+    286|   expect(run.stdout).not.toContain("backup_ok");
+    287|   expect(readdirSync(dir)).toEqual(["monolith-20250101T020000Z.dump"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯
+
+ FAIL  tests/vps-backup.test.ts > a remote host with anything but verify-full is refused before any connection
+AssertionError: expected '{"event":"backup_invalid_configuratio…' to contain 'BACKUP_PGSSLMODE'
+
+- Expected
++ Received
+
+- BACKUP_PGSSLMODE
++ {"event":"backup_invalid_configuration","setting":"BACKUP_DIR"}
++
+
+ ❯ tests/vps-backup.test.ts:334:24
+    332|     });
+    333|     expect(run.status).toBe(1);
+    334|     expect(run.stdout).toContain("BACKUP_PGSSLMODE");
+       |                        ^
+    335|   }
+    336|   expect(dumps(dir)).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+ Test Files  2 failed | 48 passed (50)
+      Tests  13 failed | 333 passed (346)
+   Start at  19:35:43
+   Duration  110.58s (transform 562ms, setup 0ms, collect 3.55s, tests 99.05s, environment 5ms, prepare 2.65s)
+
+EXIT_CODE=1

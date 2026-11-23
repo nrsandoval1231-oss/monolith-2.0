@@ -1,0 +1,10 @@
+psql (PostgreSQL) 17.12
+psql_EXIT_CODE=0
+pg_dump (PostgreSQL) 17.12
+pg_dump_EXIT_CODE=0
+pg_restore (PostgreSQL) 17.12
+pg_restore_EXIT_CODE=0
+v1.3.2
+age_EXIT_CODE=0
+v1.3.2
+age-keygen_EXIT_CODE=0

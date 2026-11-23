@@ -1,0 +1,7 @@
+Found PostgreSQL 17 [PostgreSQL.PostgreSQL.17] Version 17.12-2
+This application is licensed to you by its owner.
+Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.
+Downloading https://get.enterprisedb.com/postgresql/postgresql-17.12-2-windows-x64.exe
+Successfully verified installer hash
+Installer downloaded: <USERPROFILE>\AppData\Local\Temp\monolith-pg17-installer\PostgreSQL 17_17.12-2_Machine_X64_exe_en-US.exe
+EXIT_CODE=0

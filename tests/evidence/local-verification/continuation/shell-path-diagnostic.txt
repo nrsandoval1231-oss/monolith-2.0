@@ -1,0 +1,5 @@
+Native Windows uses the default WSL Bash launcher; no Bash override or path shim was applied.
+Bash command source: <USERPROFILE>\AppData\Local\Microsoft\WindowsApps\bash.exe
+Native external mkdir spawn error: ENOENT
+Native external mkdir status: null
+PowerShell mkdir is a shell alias, not an executable available to Node spawnSync. The drill uses Node spawnSync("mkdir", ["-m", "700", dumps]).
