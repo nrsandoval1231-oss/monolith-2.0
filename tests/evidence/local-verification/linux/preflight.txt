@@ -1,0 +1,26 @@
+/usr/lib/postgresql/17/bin/psql
+psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg26.04+1)
+/usr/lib/postgresql/17/bin/pg_dump
+pg_dump (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg26.04+1)
+/usr/lib/postgresql/17/bin/pg_restore
+pg_restore (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg26.04+1)
+/usr/bin/age
+1.2.1
+/usr/bin/age-keygen
+1.2.1
+Node: v22.22.1
+npm warn Unknown env config "metrics-registry". This will stop working in the next major version of npm.
+npm warn Unknown env config "globalignorefile". This will stop working in the next major version of npm.
+npm: 11.9.0
+Local PostgreSQL server_version_num=170011
+CREATE DATABASE
+Disposable local database: monolith_linux_hx666dbz_test
+PASS both database targets are disposable loopback _test databases
+npm warn Unknown env config "metrics-registry". This will stop working in the next major version of npm.
+npm warn Unknown env config "globalignorefile". This will stop working in the next major version of npm.
+
+> monolith@0.1.0 db:migrate
+> node --env-file=.env --import tsx packages/db/migrate.ts
+
+Database migrations applied.
+EXIT_CODE=0

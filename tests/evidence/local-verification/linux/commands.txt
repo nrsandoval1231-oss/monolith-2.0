@@ -1,0 +1,137 @@
+Actual local Linux setup and execution scripts. Checkout/user paths and the repository default local-only password are redacted below; these are fixtures, never live credentials.
+Source snapshot commit: 49bafb6177f5524f068a8691d8708889dbe5fb69.
+Host invocations: wsl -d Ubuntu -u root -- bash <INSTALL_SCRIPT>; then apt-get install as shown in tools-install.txt; wsl -d Ubuntu -- bash <PREPARE_SCRIPT>; wsl -d Ubuntu -- bash <PREFLIGHT_SCRIPT>; wsl -d Ubuntu -- bash <RUN_SCRIPT> test:restore-drill; then verify; then format:check.
+Install command after inspected simulation: env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql-client-17 age.
+Source archive command: git archive --format=tar --output=.tmp/linux-verification/source.tar HEAD.
+
+Script: install-tools.sh
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+. /etc/os-release
+[[ "$VERSION_CODENAME" == resolute ]] || { echo "Unexpected Linux release; refusing repository change"; exit 1; }
+key=/usr/share/keyrings/monolith-local-pgdg.asc
+source_file=/etc/apt/sources.list.d/monolith-local-pgdg.sources
+key_tmp=$(mktemp)
+trap 'rm -f "$key_tmp"' EXIT
+curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$key_tmp"
+fingerprint=$(gpg --show-keys --with-colons "$key_tmp" 2>/dev/null | awk -F: '$1=="fpr"{print $10;exit}')
+[[ "$fingerprint" == B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 ]] || { echo "PGDG key fingerprint mismatch"; exit 1; }
+printf 'PGDG key verified: %s\n' "$fingerprint"
+if [[ -e "$key" ]]; then cmp -s "$key_tmp" "$key" || { echo "Existing key differs; refusing overwrite"; exit 1; }; else install -m 644 "$key_tmp" "$key"; fi
+source_text="Types: deb
+URIs: https://apt.postgresql.org/pub/repos/apt
+Suites: ${VERSION_CODENAME}-pgdg
+Architectures: amd64
+Components: main
+Signed-By: $key"
+if [[ -e "$source_file" ]]; then [[ "$(cat "$source_file")" == "$source_text" ]] || { echo "Existing source differs; refusing overwrite"; exit 1; }; else printf '%s\n' "$source_text" > "$source_file"; fi
+apt-get update
+apt-get -s install --no-install-recommends postgresql-client-17 age
+
+
+Script: prepare.sh
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+checkout='<CHECKOUT_LINUX>'
+run_root=$(mktemp -d /tmp/monolith-local-linux.XXXXXXXX)
+printf '%s\n' "$run_root" > "$checkout/.tmp/linux-verification/run-root.txt"
+tar -xf "$checkout/.tmp/linux-verification/source.tar" -C "$run_root"
+cd "$run_root"
+printf 'Isolated Linux source directory: %s\n' "$run_root"
+node --version
+npx --yes --package=npm@11.9.0 npm --version
+npx --yes --package=npm@11.9.0 npm ci
+
+
+Script: preflight.sh
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+checkout='<CHECKOUT_LINUX>'
+run_root=$(cat "$checkout/.tmp/linux-verification/run-root.txt")
+[[ "$run_root" == /tmp/monolith-local-linux.* && -d "$run_root" ]] || { echo 'Unexpected isolated directory'; exit 1; }
+cd "$run_root"
+export PATH="/usr/lib/postgresql/17/bin:$PATH"
+for tool in psql pg_dump pg_restore age age-keygen; do command -v "$tool"; "$tool" --version; done
+printf 'Node: '; node --version
+printf 'npm: '; npx --yes --package=npm@11.9.0 npm --version
+export PGPASSWORD=<LOCAL_FIXTURE_PASSWORD>
+server_num=$(psql -w -h 127.0.0.1 -p 55437 -U monolith -d postgres -Atc 'SHOW server_version_num')
+[[ "$server_num" =~ ^17[0-9]+$ ]] || { echo 'Local server major is not17'; exit 1; }
+printf 'Local PostgreSQL server_version_num=%s\n' "$server_num"
+suffix=${run_root##*.}
+suffix=${suffix,,}
+db_name="monolith_linux_${suffix}_test"
+[[ "$db_name" =~ ^[a-z0-9_]+_test$ ]] || exit 1
+psql -w -h 127.0.0.1 -p 55437 -U monolith -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db_name"
+printf 'Disposable local database: %s\n' "$db_name"
+cp .env.example .env
+cat > .monolith-local-run.env <<EOF
+export PATH=/usr/lib/postgresql/17/bin:\$PATH
+export TEST_DATABASE_URL=postgresql://monolith:<LOCAL_FIXTURE_PASSWORD>@127.0.0.1:55437/$db_name
+export DATABASE_URL=postgresql://monolith:<LOCAL_FIXTURE_PASSWORD>@127.0.0.1:55437/$db_name
+export RESTORE_DRILL_SCRATCH_DB=monolith_linux_drill_$suffix
+export MEMORY_MODE=disabled
+export WRANGLER_SEND_METRICS=false
+EOF
+source .monolith-local-run.env
+node --input-type=module -e 'for (const key of ["TEST_DATABASE_URL","DATABASE_URL"]) { const u=new URL(process.env[key]); if(u.hostname!=="127.0.0.1" || u.port!=="55437" || !u.pathname.endsWith("_test")) throw new Error("Refusing nonlocal/nontest database"); } console.log("PASS both database targets are disposable loopback _test databases");'
+npx --yes --package=npm@11.9.0 npm run db:migrate
+
+
+Script: run.sh
+#!/usr/bin/env bash
+set -euo pipefail
+checkout='<CHECKOUT_LINUX>'
+run_root=$(cat "$checkout/.tmp/linux-verification/run-root.txt")
+[[ "$run_root" == /tmp/monolith-local-linux.* && -d "$run_root" ]] || exit 1
+cd "$run_root"
+source .monolith-local-run.env
+case "$1" in test:restore-drill|verify|format:check|build) ;; *) echo 'Unexpected verification command'; exit 1 ;; esac
+printf 'Local Linux command: npm run %s\n' "$1"
+printf 'UTC: '; date -u '+%Y-%m-%dT%H:%M:%SZ'
+npx --offline --yes --package=npm@11.9.0 npm run "$1"
+
+
+Script: source-integrity.sh
+#!/usr/bin/env bash
+set -euo pipefail
+checkout='<CHECKOUT_LINUX>'
+run_root=$(cat "$checkout/.tmp/linux-verification/run-root.txt")
+[[ "$run_root" == /tmp/monolith-local-linux.* && -d "$run_root" ]] || exit 1
+cd "$run_root"
+sha256sum infra/vps/backup.sh infra/vps/restore.ts infra/vps/reconcile.ts infra/vps/neon-dump.ts apps/worker/src/cli.ts tests/worker.test.ts package.json package-lock.json
+printf '\nDefault Linux pg_dump remains: '
+/usr/bin/pg_dump --version
+printf 'Verification-selected pg_dump: '
+/usr/lib/postgresql/17/bin/pg_dump --version
+
+Cleanup script, executed only after independent source review:
+#!/usr/bin/env bash
+set -euo pipefail
+checkout='<CHECKOUT_LINUX>'
+run_root=$(cat "$checkout/.tmp/linux-verification/run-root.txt")
+expected_root=/tmp/monolith-local-linux.Hx666dbz
+resolved=$(realpath -e "$run_root")
+[[ "$resolved" == "$expected_root" && "$run_root" == "$expected_root" && -d "$resolved" && ! -L "$run_root" ]] || { echo 'Cleanup target check failed'; exit 1; }
+printf 'Verified owned absolute cleanup target: %s\n' "$resolved"
+cd "$resolved"
+source .monolith-local-run.env
+db_name=$(node --input-type=module -e 'const u=new URL(process.env.TEST_DATABASE_URL); if(u.hostname!=="127.0.0.1"||u.port!=="55437"||!u.pathname.endsWith("_test"))throw new Error("Refusing unsafe database"); console.log(u.pathname.slice(1));')
+[[ "$db_name" == monolith_linux_hx666dbz_test ]] || { echo 'Not the owned scratch database'; exit 1; }
+export PGPASSWORD=<LOCAL_FIXTURE_PASSWORD>
+leftovers=$(psql -w -h 127.0.0.1 -p 55437 -U monolith -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname IN ('monolith_linux_drill_hx666dbz_a_test','monolith_linux_drill_hx666dbz_b_test','monolith_linux_drill_hx666dbz_c_test')")
+printf 'Remaining restore-drill scratch databases: %s\n' "$leftovers"
+[[ "$leftovers" == 0 ]] || { echo 'Unexpected remaining scratch databases; refusing source cleanup'; exit 1; }
+dropdb -w -h 127.0.0.1 -p 55437 -U monolith "$db_name"
+printf 'Dropped only owned disposable database: %s\n' "$db_name"
+remaining=$(psql -w -h 127.0.0.1 -p 55437 -U monolith -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname='$db_name'")
+[[ "$remaining" == 0 ]] || exit 1
+cd /tmp
+rm -rf --one-file-system -- "$resolved"
+[[ ! -e "$resolved" ]] || exit 1
+printf 'PASS owned Linux source/dependency copy removed\n'
+printf 'PASS owned isolated database removed\n'
+printf 'Existing Docker server/container, other databases and installed tools retained\n'

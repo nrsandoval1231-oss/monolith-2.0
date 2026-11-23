@@ -1,0 +1,7 @@
+Verified owned absolute cleanup target: /tmp/monolith-local-linux.Hx666dbz
+Remaining restore-drill scratch databases: 0
+Dropped only owned disposable database: monolith_linux_hx666dbz_test
+PASS owned Linux source/dependency copy removed
+PASS owned isolated database removed
+Existing Docker server/container, other databases and installed tools retained
+EXIT_CODE=0

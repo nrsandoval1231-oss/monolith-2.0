@@ -1,5 +1,22 @@
 # Bounded implementation sequence
 
+Local Linux validation (owner approved, 2026-11-22): test the unchanged backup
+program in Ubuntu WSL on this PC, separate from the retained native Windows
+failures. Start from `49bafb6177f5524f068a8691d8708889dbe5fb69`; use actual
+PostgreSQL 17 clients and age, an isolated Linux source/dependency copy, and only
+the disposable local PostgreSQL 17 `_test` database. Do not replace Windows
+node_modules or relax assertions. No live database/provider/VPS/deployment.
+Installed only client 17 and age (no upgrades/removals; the existing client 18 stays
+default). Process PATH selects PostgreSQL 17.12. Results: restore 33/33, full suite
+50/50 files and 346/346 tests (zero failures/skips), typecheck, all 3 application
+builds, and format pass. Eight source/package hashes match the Windows checkout.
+Receipts and redacted commands are in `tests/evidence/local-verification/linux/`.
+Independent Astra evidence review found no material issue and confirmed all 1,224
+archived files match the tested tree. The owned Linux scratch database and source
+copy were removed successfully; other local databases and installed tools remain.
+Next: update open PR #43 and stop. Native Windows backup failures and all live
+owner gates remain open. No new program code was needed for Linux execution.
+
 Local continuation (owner: keep going, 2026-11-22): branch
 `fix/windows-local-verification`, based on merged main
 `50fb76be8bf4238dec71f379884153734aabae4a`. PR #42 was merged externally during

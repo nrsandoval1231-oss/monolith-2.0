@@ -1,0 +1,20 @@
+Independent Astra review — 2026-11-22
+Separate runtime astra role (gpt-6-astra / high), /root/local_verification_review.
+
+Disposition: no material findings; accept local Linux verification evidence for
+the bounded PR update. No native Windows or live alpha acceptance is implied.
+
+The reviewer independently verified source.tar SHA256, Git PAX archive identity
+49bafb6177f5524f068a8691d8708889dbe5fb69, and all 1,224 archived regular files
+against the isolated tested Linux tree: zero changed/missing files.
+
+Counted 33 actual passing restore checks. Inspected full verification with
+50 passing files / 346 passing tests, all three successful builds and formatting.
+Reviewed install receipts: only PostgreSQL client17 and age added. No program/test
+changes introduced to obtain Linux success. No private credential markers found;
+git diff --check passed.
+
+README correctly separates Linux success, native Windows failures, and open live
+alpha gates. Source attribution, owner isolation and lifecycle code unchanged.
+Review accepts evidence only; it does not certify subsequent cleanup or live
+systems. Cleanup has its separate actual command receipt.

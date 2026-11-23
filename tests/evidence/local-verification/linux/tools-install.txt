@@ -1,0 +1,50 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+Suggested packages:
+  postgresql-17 postgresql-doc-17
+The following NEW packages will be installed:
+  age postgresql-client-17
+0 upgraded, 2 newly installed, 0 to remove and 70 not upgraded.
+Need to get 3937 kB of archives.
+After this operation, 17.4 MB of additional disk space will be used.
+Get:1 https://apt.postgresql.org/pub/repos/apt resolute-pgdg/main amd64 postgresql-client-17 amd64 17.12-1.pgdg26.04+1 [2053 kB]
+Get:2 http://archive.ubuntu.com/ubuntu resolute/universe amd64 age amd64 1.2.1-1build1 [1884 kB]
+Fetched 3937 kB in 1s (5650 kB/s)
+Selecting previously unselected package age.
+(Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 88847 files and directories currently installed.)
+Preparing to unpack .../age_1.2.1-1build1_amd64.deb ...
+Unpacking age (1.2.1-1build1) ...
+Selecting previously unselected package postgresql-client-17.
+Preparing to unpack .../postgresql-client-17_17.12-1.pgdg26.04+1_amd64.deb ...
+Unpacking postgresql-client-17 (17.12-1.pgdg26.04+1) ...
+Setting up postgresql-client-17 (17.12-1.pgdg26.04+1) ...
+Setting up age (1.2.1-1build1) ...
+Processing triggers for postgresql-common (290ubuntu1) ...
+Building PostgreSQL dictionaries from installed myspell/hunspell packages...
+  en_us
+Removing obsolete dictionary files:
+Processing triggers for man-db (2.13.1-1build1) ...
+EXIT_CODE=0

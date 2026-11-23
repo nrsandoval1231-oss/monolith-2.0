@@ -1,0 +1,23 @@
+PGDG key verified: B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+Get:1 https://apt.postgresql.org/pub/repos/apt resolute-pgdg InRelease [189 kB]
+Hit:2 http://archive.ubuntu.com/ubuntu resolute InRelease
+Get:3 https://apt.postgresql.org/pub/repos/apt resolute-pgdg/main amd64 Packages [1190 kB]
+Hit:4 http://archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:5 http://archive.ubuntu.com/ubuntu resolute-backports InRelease
+Hit:6 http://security.ubuntu.com/ubuntu resolute-security InRelease
+Fetched 1379 kB in 26s (52.2 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+Suggested packages:
+  postgresql-17 postgresql-doc-17
+The following NEW packages will be installed:
+  age postgresql-client-17
+0 upgraded, 2 newly installed, 0 to remove and 70 not upgraded.
+Inst age (1.2.1-1build1 Ubuntu:26.04/resolute [amd64])
+Inst postgresql-client-17 (17.12-1.pgdg26.04+1 PostgreSQL for Debian/Ubuntu repository:resolute-pgdg [amd64])
+Conf age (1.2.1-1build1 Ubuntu:26.04/resolute [amd64])
+Conf postgresql-client-17 (17.12-1.pgdg26.04+1 PostgreSQL for Debian/Ubuntu repository:resolute-pgdg [amd64])
+EXIT_CODE=0

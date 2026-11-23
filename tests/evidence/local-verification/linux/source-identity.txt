@@ -1,0 +1,4 @@
+Canonical tracked-source archive for isolated WSL execution. Ignored env files and Windows node_modules excluded by git archive; no secret files copied separately.
+49bafb6177f5524f068a8691d8708889dbe5fb69
+Archive SHA256: 51050A2E0A799E491E97824613860D9E8C62A1515482BE08349190FB0C1BCAE9
+Worker test SHA256: F903ECB764C7438293C2259AF0B1C51D5BEC6ABBF28E95B6CBF4A29E18BCDB02

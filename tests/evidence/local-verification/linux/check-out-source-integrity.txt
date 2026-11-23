@@ -1,0 +1,9 @@
+Checkout source SHA256 (LF-normalized), to compare with isolated Linux copy:
+6559da1bd38fb2f13924610e6c4f052cd142b158f40fd2ee534755f79e105a8c  infra/vps/backup.sh
+71a12399243cb93c9ee9b12d26bc4919ae793aebf2f8480f20f4ed76b2f9b9fd  infra/vps/restore.ts
+0615a33b272c41d2f59bcc695e29c98a1bd616e437cd331b50bd5d4898e074b2  infra/vps/reconcile.ts
+25d96e4c4f92010172b15beb9d4d71106ecf3a052023a7c32ca15a7a6ba5cc2a  infra/vps/neon-dump.ts
+e6c166dfbfe790af235b3bb89ecc879adfb84f38a0cc8888d608d07942eca774  apps/worker/src/cli.ts
+f903ecb764c7438293c2259af0b1c51d5bec6abbf28e95b6cbf4a29e18bcdb02  tests/worker.test.ts
+1ab45fe4fa07bb6322e9ebe745143c86c24168414ce2e86ba10a419a81631d2b  package.json
+d8804e0af728508a9e8bb106a2ab9fbaee2073a30a49afa3228e77e6e6c585c2  package-lock.json
