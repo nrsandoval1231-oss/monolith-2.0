@@ -1,0 +1,25 @@
+Independent Astra operational-preflight review — 2026-11-22
+Separate runtime astra role (gpt-6-astra / high), /root/local_verification_review.
+Scope: D018 current handoff, VPS runbook corrections, local SSH parser/preflight.
+No runtime code change, live connection, deployment, migration or provider call.
+
+P2 finding1: -i alone did not enforce the promised single identity; agent-held
+identities might be offered. Repaired with IdentitiesOnly=yes. Repeated offline
+ssh-G receipt confirms identitiesonly yes and exactly one configured identity.
+
+P2 finding2: processor-role helper also runs migrate(pool), while the initial
+sequence prepared roles before backup. Repaired guard immediately before that
+command requires approved pre-migration backup and separate migration/role
+approval; handoff now defers that helper until those gates are met.
+
+Low finding: stale image/PGDG-unverified text. Replaced with retained local image
+and Linux results, preserving native Windows and live-system limitations.
+
+Final scoped re-review: no remaining material findings. Source supports extract-v7
+and --once processing a batch of up to two jobs before exit. Strict known-host
+verification/no key updates, provider approval, scheduled-backup preservation
+and local/live boundaries are clear. git diff --check passes.
+
+Accepted for the bounded PR43 documentation update and presentation of an SSH-only
+approval request. This review grants no execution authority; specific owner
+approval remains required before the first live SSH attempt.

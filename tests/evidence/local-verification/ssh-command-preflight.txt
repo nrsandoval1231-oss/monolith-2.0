@@ -1,0 +1,18 @@
+Configuration-only ssh -G parser check; placeholder.invalid was not contacted. No VPS connection or DNS lookup requested.
+Planned live action: existing-key public-key SSH to the owner-provided VPS, execute /usr/bin/true, then disconnect. Specific approval pending.
+Planned options: -T -n -F none -i EXISTING_KEY -o IdentitiesOnly=yes -o BatchMode=yes -o PreferredAuthentications=publickey -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o ConnectTimeout=10 -o ConnectionAttempts=1 -o PermitLocalCommand=no -o ClearAllForwardings=yes
+batchmode yes
+clearallforwardings yes
+identitiesonly yes
+kbdinteractiveauthentication no
+passwordauthentication no
+permitlocalcommand no
+requesttty false
+stricthostkeychecking true
+updatehostkeys false
+connectionattempts 1
+preferredauthentications publickey
+connecttimeout 10
+Effective identity-file count: 1; paths not retained.
+PARSER_EXIT_CODE=0
+Review correction: IdentitiesOnly=yes added after independent finding; one effective configured identity.

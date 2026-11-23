@@ -21,6 +21,12 @@ connects in to it: the compose file publishes no ports.
    app's own budget only estimates. The reliable hard stops are a prepaid balance with auto-recharge off (if your
    account uses one) and revoking the key (see "Emergency pause").
 3. The **processor database role**, created from your own computer (never the VPS):
+   **Migration boundary:** the helper below applies pending migrations as well as
+   grants. Run it only after an approved pre-migration backup exists and the owner
+   has separately approved the live migration/role changes. Role creation or VPS
+   preparation alone does not authorize this helper. If the backup is not ready,
+   stop before running it.
+
    `node --import tsx infra/cloudflare/enable-processing.ts <processor_role> <database>`
    (see `infra/cloudflare/README.md`, "Memory processing rollout"). It asks for the admin
    connection string (hidden), applies migrations, runs `infra/cloudflare/processing-grants.sql`,
@@ -91,7 +97,7 @@ Run these on the VPS over SSH. Replace values in CAPS.
 ## Settings that must agree (Cloudflare API Worker vs VPS)
 
 The API stamps each new capture with the **processing version**
-(`extract-v5:<extraction model>:<embedding model>:<dimensions>:effort=<effort>`) and embeds recall
+(`extract-v7:<extraction model>:<embedding model>:<dimensions>:effort=<effort>`) and embeds recall
 questions. The processor only claims jobs carrying a version it lists. If the two disagree, jobs sit
 unprocessed (never wrongly processed).
 
@@ -128,8 +134,15 @@ Fix the setting that is wrong; do not guess. The lines contain no capture text.
 
 ## First run
 
+**Live-action approval required.** The `--once` command is not a dry run: it connects to Neon,
+claims up to two compatible queued jobs, writes results, and may send their text to OpenAI.
+Before running it or starting the service, record the owner's provider-term/spending-control
+decisions and obtain approval for the specific live run. Check queue counts and version agreement
+under that approval. For a one-capture first run, establish that no other compatible work is waiting
+before saving the approved synthetic capture; otherwise pause for an owner decision about that work.
+
 1. `cd ~/monolith-2.0/infra/vps && docker compose build`
-2. **Dry check, one pass, then exit** (prints the same lines as the live service):
+2. **Approved live processing, one batch, then exit** (prints the same lines as the live service):
    `docker compose run --rm processor node --import tsx apps/worker/src/cli.ts --once`
    Expect a `memory_worker_started` line and `{"processed":0,"failed":[]}` (or work done). An
    `memory_worker_unclaimable_jobs` line means a version mismatch (see above).
@@ -316,7 +329,8 @@ corrections, reviews). A dump is a point in time; Neon's history window is the b
 few hours".
 
 `npm run test:restore-drill` rehearses all of this on a throwaway local database with synthetic data; its latest
-receipt is in `tests/evidence/backup-restore/`. It is a rehearsal, not proof about Neon or Hostinger.
+local Linux receipt is in `tests/evidence/local-verification/linux/` (33/33 against PostgreSQL 17).
+Earlier PostgreSQL 16 receipts remain in `tests/evidence/backup-restore/`. These are rehearsals, not proof about Neon or Hostinger.
 
 ## Security notes
 
@@ -330,14 +344,16 @@ receipt is in `tests/evidence/backup-restore/`. It is a rehearsal, not proof abo
   the VPS is ever compromised, the encrypted dumps stay unreadable (the private key is not there), but rotate the
   database passwords and the OpenAI key anyway, and treat any dump taken with encryption disabled as exposed.
 
-## Not verified yet
+## Local evidence and remaining live checks
 
-The Docker image has not been built here (no Docker daemon in the build sandbox); the install and CLI start were
-rehearsed with the same `npm ci` commands outside Docker. Nothing has run on Hostinger, against Neon, or against
-OpenAI. Those are first-run checks for you.
+The owner's PC built both processor and tools images, including the PGDG install, and checked read-only
+container startup and Linux graceful shutdown. Separately, an unchanged source copy in local Ubuntu WSL
+passed all 50 files/346 tests, all 3 application builds, formatting, and 33/33 restore checks with actual
+PostgreSQL 17 clients. Text receipts and independent review: `tests/evidence/local-verification/`.
+Native Windows backup path/permission failures remain separately documented; Linux success does not
+establish Windows ACL support.
 
-Backups and restore: the scripts, role SQL and restore tool were run locally against PostgreSQL 16 (see
-`tests/evidence/backup-restore/`). The `tools` image has not been built, the PGDG install lines have not run, and
-nothing has run against Neon (direct-host TLS, your Postgres major version, the role on Neon, pg_dump transfer
-and compute use), on Hostinger, or with real data. The first live dump and a first restore into a new empty
-database are yours to run and record.
+This does not verify the target Hostinger machine or the integrated release against Neon/OpenAI.
+Direct-host TLS, effective live role privileges, live backup transfer/compute use, first live dump and
+isolated live restore still need the owner's specific approval and retained evidence. Earlier staging
+receipts describe older live deployments; they do not certify this candidate. Real-data admission remains gated.

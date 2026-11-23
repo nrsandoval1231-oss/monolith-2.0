@@ -1,5 +1,18 @@
 # Bounded implementation sequence
 
+Live-step preparation (owner: keep going, 2026-11-22): local verification is
+complete. Update the existing D018 handoff, correct the VPS runbook's stale
+extract-v5 example and misleading "dry check" label (`--once` processes a live
+batch of up to two jobs), and prepare a specific SSH-only approval request.
+Local inspection found an SSH client and one default key, no project SSH config,
+and no private API deployment config. Offline `ssh -G` accepted strict existing-key
+options with IdentitiesOnly=yes and one effective identity; no server was contacted.
+Independent review's SSH-identity and migration-order findings were repaired and
+scoped re-review found no remaining material issue. Source/preflight/review text
+receipts are retained in the existing local-verification folder. Update PR #43,
+then ask approval for SSH only.
+No deployment, VPS setup, fingerprint acceptance or provider spend is authorized.
+
 Local Linux validation (owner approved, 2026-11-22): test the unchanged backup
 program in Ubuntu WSL on this PC, separate from the retained native Windows
 failures. Start from `49bafb6177f5524f068a8691d8708889dbe5fb69`; use actual
