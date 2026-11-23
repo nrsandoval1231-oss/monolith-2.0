@@ -1,0 +1,8 @@
+Linux container: fixture model, isolated internal network, read-only filesystem, one-hour idle wait.
+{"event":"memory_worker_started","version":"fixture-v1","compatibleVersions":[],"idlePollSeconds":3600}
+
+PASS announced fixture version and 3600-second idle interval
+PASS SIGTERM exits cleanly with code 0
+PASS shutdown completed within 10 seconds
+STOP_SECONDS=0.177
+3/3 checks passed

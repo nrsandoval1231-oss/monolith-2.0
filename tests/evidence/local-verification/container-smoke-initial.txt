@@ -1,0 +1,11 @@
+Local images only; network disabled; read-only root; tmpfs /tmp; no secrets.
+Processor: expect controlled disabled-mode exit 1, with no loader/filesystem error.
+{"event":"memory_worker_processing_disabled"}
+PROCESSOR_EXIT_CODE=1
+Tools: show installed PostgreSQL/age tools, then execute backup entrypoint --check on an empty local tmpfs.
+pg_dump (PostgreSQL) 17.12 (Debian 17.12-1.pgdg12+1)
+pg_restore (PostgreSQL) 17.12 (Debian 17.12-1.pgdg12+1)
+psql (PostgreSQL) 17.12 (Debian 17.12-1.pgdg12+1)
+1.1.1
+1.1.1
+TOOLS_EXIT_CODE=1

@@ -1,0 +1,2 @@
+[monolith-processor:local] sha256:23846ca7112c397ebf7dd27ae6dc0af6a946e50d081f237f04d13d800563f0af
+[monolith-tools:local] sha256:2a5e18cee8f08df4279a0a55dd52210b21acf6d843926cae06cd75d602e8f413

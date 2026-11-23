@@ -1,0 +1,2 @@
+Final staged git diff --cached --check
+EXIT_CODE=0

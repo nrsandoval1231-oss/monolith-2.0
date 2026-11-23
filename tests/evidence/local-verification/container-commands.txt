@@ -1,0 +1,36 @@
+Commands used for packaging checks. These are local synthetic fixtures, not live
+processor settings. Image identities are in image-identities.txt. Each run uses
+the same local tag built in docker-build-initial.txt; no rebuild happened between
+the recorded runs. No command below is a native restore-drill substitute.
+
+Build (working directory infra/vps):
+docker compose --profile backup build
+
+Disabled processor (expected controlled exit 1):
+docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m -e MEMORY_MODE=disabled -e PROCESSOR_OWNER_ID=local-verification monolith-processor:local
+
+Tools versions and backup entrypoint (expected exit 1; no backups):
+docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m --entrypoint sh monolith-tools:local -c 'pg_dump --version && pg_restore --version && psql --version && age --version && age-keygen --version && BACKUP_DIR=/tmp/empty /app/infra/vps/backup.sh --check'
+
+Empty-backup healthcheck (expected exit 1):
+docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m --entrypoint sh monolith-tools:local -c 'mkdir /tmp/backups && BACKUP_DIR=/tmp/backups /app/infra/vps/backup.sh --check'
+
+Restore loader/usage (expected usage exit 2, not a completed restore):
+docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m --entrypoint node monolith-tools:local --import tsx infra/vps/restore.ts --help
+
+Isolated local network setup (no external routing):
+docker network create --internal monolith-local-verification
+docker network connect monolith-local-verification monolith20-db-1
+
+Fixture one-shot (expected exit 0):
+docker run --rm --network monolith-local-verification --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m -e NODE_ENV=development -e MEMORY_MODE=fixture -e PROCESSOR_OWNER_ID=local-verification -e DATABASE_URL=postgresql://monolith:local-only-monolith@monolith20-db-1:5432/monolith_test monolith-processor:local node --import tsx apps/worker/src/cli.ts --once
+
+Linux graceful-stop harness:
+docker run -d --name monolith-local-verification-worker --network monolith-local-verification --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m -e NODE_ENV=development -e MEMORY_MODE=fixture -e PROCESSOR_OWNER_ID=local-verification -e PROCESSOR_IDLE_POLL_SECONDS=3600 -e DATABASE_URL=postgresql://monolith:local-only-monolith@monolith20-db-1:5432/monolith_test monolith-processor:local
+docker logs monolith-local-verification-worker
+Harness waited for memory_worker_started (poll interval 250 ms, maximum 20 attempts),
+then waited 2 seconds to enter idle; stopwatch measured the docker stop command.
+docker stop --time 10 monolith-local-verification-worker
+docker inspect --format '{{.State.ExitCode}}' monolith-local-verification-worker
+Harness asserted fixture version/3600-second interval, exit 0, and elapsed <10 s.
+docker rm -f monolith-local-verification-worker

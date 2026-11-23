@@ -1,0 +1,5 @@
+Read-only tools image, network disabled, tmpfs /tmp. Expected unhealthy exit 1 for no backups.
+EMPTY_BACKUPS_EXIT_CODE=1
+Load restore and reconciliation TypeScript help through tsx without database/network.
+restore: usage: restore.ts restore|reconcile|export-tombstones (see infra/vps/README.md)
+RESTORE_HELP_EXIT_CODE=2

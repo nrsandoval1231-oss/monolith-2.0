@@ -1,0 +1,28 @@
+
+> monolith@0.1.0 test:restore-drill
+> tsx tests/restore-drill.ts
+
+node:internal/child_process:1160
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+Error: spawnSync psql ENOENT
+    at Object.spawnSync (node:internal/child_process:1160:20)
+    at spawnSync (node:child_process:928:24)
+    at run (<CHECKOUT>\tests\restore-drill.ts:70:13)
+    at <anonymous> (<CHECKOUT>\tests\restore-drill.ts:725:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'spawnSync psql',
+  path: 'psql',
+  spawnargs: [
+    '-d',
+    'monolith_test',
+    '-c',
+    'DROP OWNED BY monolith_backup_drill_test'
+  ]
+}
+
+Node.js v24.21.0
+EXIT_CODE=1

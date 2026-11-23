@@ -1,0 +1,18 @@
+
+> monolith@0.1.0 db:up
+> docker compose up -d --wait db
+
+ Network monolith20_default Creating
+ Volume monolith20_monolith_pg Creating
+ Network monolith20_default Creating
+ Volume monolith20_monolith_pg Creating
+ Volume monolith20_monolith_pg Created
+ Volume monolith20_monolith_pg Created
+ Network monolith20_default Created
+ Network monolith20_default Created
+ Container monolith20-db-1 Creating
+ Container monolith20-db-1 Created
+ Container monolith20-db-1 Starting
+ Container monolith20-db-1 Error response from daemon: ports are not available: exposing port TCP 127.0.0.1:5432 -> 127.0.0.1:0: listen tcp4 127.0.0.1:5432: bind: An attempt was made to access a socket in a way forbidden by its access permissions.
+Error response from daemon: ports are not available: exposing port TCP 127.0.0.1:5432 -> 127.0.0.1:0: listen tcp4 127.0.0.1:5432: bind: An attempt was made to access a socket in a way forbidden by its access permissions.
+EXIT_CODE=1
