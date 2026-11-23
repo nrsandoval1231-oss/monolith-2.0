@@ -1,0 +1,8 @@
+Recorded UTC: 2026-11-23T01:08:22.5655647Z
+Base/main/origin-main identity:
+e39bac39c9d16cd809a631c1628a384272eda907
+e39bac39c9d16cd809a631c1628a384272eda907
+Diff whitespace check:
+EXIT_CODE=0
+Secret-pattern matches: 0
+New PNG files in local evidence: 0

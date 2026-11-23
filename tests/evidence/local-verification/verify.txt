@@ -1,0 +1,206 @@
+
+> monolith@0.1.0 verify
+> npm run typecheck && npm test && npm run build
+
+
+> monolith@0.1.0 typecheck
+> tsc --noEmit
+
+
+> monolith@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 <CHECKOUT>
+
+ ✓ tests/retrieval-integration.test.ts (50 tests) 13727ms
+   ✓ does not let rejected related memories take detail slots from valid ones  302ms
+   ✓ owner review decisions across reprocessing > keeps rejected claims out of recall and accepted claims accepted after reprocessing  379ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision with the content decision as carried history and exports its origin  348ms
+   ✓ owner review decisions across reprocessing > carries a temporal-only decision at review version 1  322ms
+   ✓ owner review decisions across reprocessing > uses the latest decision after a second reprocess  339ms
+   ✓ owner review decisions across reprocessing > leaves a claim with a different quote unreviewed  341ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision across correction revisions  522ms
+   ✓ owner review decisions across reprocessing > does not fall back to an older rejection when the latest decision is an ineligible acceptance  330ms
+   ✓ owner review decisions across reprocessing > never carries another owner's decisions  661ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the attribution of the same quote changes  341ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the kind of the same quote changes  344ms
+   ✓ owner review decisions across reprocessing > carries a rejection but not an acceptance or temporal decision when the predicate of the same quote changes  343ms
+   ✓ owner review decisions across reprocessing > carries a temporal decision but not an acceptance when only the extracted temporal state differs  319ms
+ ✓ tests/processing.test.ts (29 tests) 1547ms
+ ✓ tests/live-recall-quality.test.ts (1 test) 970ms
+   ✓ deterministic cited recall answers the approved 24-question matrix without entity, numeric, or context leakage  947ms
+ ✓ tests/processing-model.test.ts (14 tests) 288ms
+ ✓ tests/hosted-ai-acceptance-safety.test.ts (8 tests) 39ms
+ ✓ tests/staging-gates.test.ts (4 tests) 483ms
+ ✓ tests/github-evaluation.test.ts (2 tests) 600ms
+   ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  448ms
+ ✓ tests/live-evaluation-budget.test.ts (13 tests) 11ms
+ ✓ tests/recall-temporal.test.ts (9 tests) 26ms
+ ✓ tests/github-security.test.ts (7 tests) 300ms
+ ❯ tests/vps-backup.test.ts (14 tests | 14 skipped) 28ms
+   ↓ an unencrypted dump is refused unless explicitly allowed; bad settings are rejected without touching the database
+   ↓ a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret
+   ↓ a pg_dump whose major version differs from the server is refused and nothing is written
+   ↓ retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials
+   ↓ pruning never leaves fewer than three dumps, however old
+   ↓ a failed dump never prunes older dumps and leaves no partial file
+   ↓ healthcheck: fresh dump passes; a dump over 36 hours old, or none, fails
+   ↓ daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day
+   ↓ a leftover .part or checksum file from a killed run does not count as today's dump
+   ↓ retention days with leading zeros are decimal (030 is 30, 08 is 8), not octal
+   ↓ a mistyped database name is refused instead of producing a good-looking backup of the wrong database
+   ↓ a dump that cannot be promoted is reported as a failure, not logged as ok, and prunes nothing (errexit is off under ||)
+   ↓ backup-role.sql refuses a role that has gained write access, and rolls back
+   ↓ a remote host with anything but verify-full is refused before any connection
+ ✓ tests/intelligence-api.test.ts (9 tests) 847ms
+ ✓ tests/recall-context.test.ts (13 tests) 3174ms
+ ✓ tests/hosted-budget.test.ts (12 tests) 218ms
+ ✓ tests/graph.test.ts (6 tests) 609ms
+ ✓ tests/export.test.ts (7 tests) 2744ms
+   ✓ cursor batches export every record and enforce budgets before returning any document  348ms
+   ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2059ms
+ ❯ tests/worker.test.ts (8 tests | 1 failed) 2324ms
+   ✓ worker with processing disabled logs once and exits non-zero (["--once"]) 203ms
+   ✓ worker with processing disabled logs once and exits non-zero ([]) 148ms
+   ✓ an idle worker reports jobs it cannot claim at most once a minute, content-free 28ms
+   ✓ idle poll interval defaults to one second and rejects anything but 1-3600 whole seconds 10ms
+   ✓ worker with an invalid idle interval refuses to start without echoing it 145ms
+   × an idle worker announces its version, then stops promptly on SIGTERM instead of finishing a long idle wait 1741ms
+     → expected null to be +0 // Object.is equality
+   ✓ an API/processor effort mismatch is visible in the idle log line and no job is claimed 20ms
+   ✓ after a retryable failure the worker retries within seconds, not after the long idle interval 10ms
+ ✓ tests/lifecycle.test.ts (7 tests) 348ms
+ ✓ tests/api.test.ts (9 tests) 220ms
+ ✓ tests/github-sync.test.ts (5 tests) 319ms
+ ✓ tests/live-provider-evaluation.test.ts (2 tests) 20ms
+ ✓ tests/github-lifecycle-budget.test.ts (6 tests) 1594ms
+   ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  681ms
+   ✓ call-budget-routes: the same repo completes through the real step route with a new app and service per request  601ms
+ ✓ tests/lifecycle-api.test.ts (6 tests) 357ms
+ ✓ tests/model-config.test.ts (10 tests) 9ms
+ ✓ tests/correction-version.test.ts (6 tests) 339ms
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+backup: monolith-staging-20261123T010339Z.dump.enc
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+PASS backup decrypts and authenticates
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+stripped 0 Neon-only pg_attver column option lines (no other changes)
+PASS backup restores into the scratch database
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+restored counts: {"captures":2,"memories":1,"embeddings":1,"tombstones":1}
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+live deletion record: 2 tombstones, 0 pending object tasks; 1 deleted after this backup, 1 would have come back without reconciliation
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+PASS no capture deleted in the live database survives in the restored copy (by id or idempotency key) (0 survivors of 2 tombstones)
+PASS no memories or jobs remain for any deleted capture (0 derived rows)
+PASS every live tombstone is present with its original capture id and deleted_at (2/2)
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+reconciled counts: {"captures":1,"memories":1,"embeddings":1,"tombstones":2}
+
+stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
+RESTORE CHECK PASSED
+scratch database dropped; decrypted temp file removed
+
+ ✓ tests/backup.test.ts (4 tests) 4856ms
+   ✓ end to end: encrypted backup, then restore-check re-applies a deletion made after the backup  4623ms
+ ✓ tests/review-order.test.ts (2 tests) 364ms
+   ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  326ms
+ ✓ tests/processing-validation.test.ts (9 tests) 6ms
+ ✓ tests/scheduled-worker.test.ts (6 tests) 5ms
+ ✓ tests/intelligence-grants.test.ts (1 test) 168ms
+ ✓ tests/read-deadline.test.ts (4 tests) 1117ms
+   ✓ source reads fail fast with SourceReadTimeoutError when the database stalls  477ms
+   ✓ the API maps a source read timeout to a fast 503 without exposing details  473ms
+ ✓ tests/staging-acceptance-safety.test.ts (5 tests) 10ms
+ ✓ tests/live-evaluation-audit.test.ts (10 tests) 8ms
+ ✓ tests/capture.test.ts (7 tests) 177ms
+ ✓ tests/web-api.test.ts (6 tests) 7ms
+ ✓ tests/github-storage.test.ts (3 tests) 252ms
+ ✓ tests/least-privilege.test.ts (1 test) 99ms
+ ✓ tests/graph-layout.test.ts (5 tests) 3ms
+ ✓ tests/github-lifecycle-retire.test.ts (2 tests) 760ms
+   ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  351ms
+   ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  389ms
+ ✓ tests/github-grants.test.ts (1 test) 95ms
+ ✓ tests/github-client.test.ts (4 tests) 7ms
+ ✓ tests/github-api.test.ts (2 tests) 76ms
+ ✓ tests/acceptance-run.test.ts (3 tests) 3ms
+ ✓ tests/github-lifecycle-removal.test.ts (1 test) 143ms
+ ✓ tests/release.test.ts (8 tests) 5ms
+ ✓ tests/github-lifecycle-routes.test.ts (1 test) 8ms
+ ✓ tests/evaluation-cleanup.test.ts (1 test) 31ms
+ ❯ tests/restore-drill.test.ts (1 test | 1 failed) 342ms
+   × the restore drill passes every check 342ms
+     → expected 1 to be +0 // Object.is equality
+ ✓ tests/request-log.test.ts (1 test) 3ms
+ ✓ tests/retrieval.test.ts (1 test) 3ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/vps-backup.test.ts [ tests/vps-backup.test.ts ]
+Error: backup-role.sql failed: undefined
+ ❯ tests/vps-backup.test.ts:82:29
+
+ Test Files  3 failed | 47 passed (50)
+      Tests  2 failed | 330 passed | 14 skipped (346)
+   Start at  19:03:01
+   Duration  52.26s (transform 570ms, setup 0ms, collect 4.51s, tests 39.69s, environment 5ms, prepare 2.73s)
+
+     80|     { env: adminEnv, encoding: "utf8" },
+     81|   );
+     82|   if (r.status !== 0) throw new Error("backup-role.sql failed: " + r.s…
+       |                             ^
+     83|   await pool.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+     84| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/restore-drill.test.ts > the restore drill passes every check
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/restore-drill.test.ts:16:22
+     14|   const failures = run.stdout.split("\n").filter((l) => l.startsWith("…
+     15|   expect(failures).toEqual([]);
+     16|   expect(run.status).toBe(0);
+       |                      ^
+     17|   expect(run.stdout).toMatch(/\n(\d+)\/\1 checks passed/);
+     18| }, 260000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/worker.test.ts > an idle worker announces its version, then stops promptly on SIGTERM instead of finishing a long idle wait
+AssertionError: expected null to be +0 // Object.is equality
+
+- Expected:
+0
+
++ Received:
+null
+
+ ❯ tests/worker.test.ts:146:20
+    144|       new Promise((r) => setTimeout(() => r("still-running"), 10000)),
+    145|     ]);
+    146|     expect(result).toBe(0);
+       |                    ^
+    147|   } finally {
+    148|     // Never leave the worker running if startup or an assertion faile…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+EXIT_CODE=1

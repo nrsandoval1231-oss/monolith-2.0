@@ -1,0 +1,6 @@
+Owned temporary verification network cleanup only; local PostgreSQL container and volume retained.
+NETWORK_DISCONNECT_EXIT_CODE=0
+monolith-local-verification
+NETWORK_REMOVE_EXIT_CODE=0
+Final local database state:
+db running healthy [5432/tcp -> 127.0.0.1:55437]

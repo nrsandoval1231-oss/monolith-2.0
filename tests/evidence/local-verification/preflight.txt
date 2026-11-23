@@ -1,0 +1,22 @@
+Local-only verification; no live service commands authorized.
+Base commit:
+e39bac39c9d16cd809a631c1628a384272eda907
+Docker server:
+29.9.3
+Node:
+v24.21.0
+npm:
+11.19.0
+pg_dump MISSING on PATH
+pg_restore MISSING on PATH
+psql MISSING on PATH
+age MISSING on PATH
+age-keygen MISSING on PATH
+bash available on PATH
+ssh available on PATH
+Task query (task-specific output only):
+
+Folder: \
+TaskName                                 Next Run Time          Status
+======================================== ====================== ===============
+MonolithStagingBackup                    11/23/2026 3:00:00 AM  Ready

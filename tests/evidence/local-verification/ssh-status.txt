@@ -1,0 +1,5 @@
+SSH connection not attempted: owner chose leave SSH unverified for now.
+Existing default key found; no project/provider SSH config entry was found.
+No key was created, host fingerprint accepted, or server command run.
+VPS screenshot deliberately excluded; no VPS address retained.
+Windows task MonolithStagingBackup remains scheduled; owner chose to discuss removal after VPS backups pass.

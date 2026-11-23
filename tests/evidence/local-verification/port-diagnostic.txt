@@ -1,0 +1,27 @@
+Port 5432 local listener and Windows excluded port ranges:
+
+LocalAddress LocalPort  State OwningProcess
+------------ ---------  ----- -------------
+::                5432 Listen          3312
+0.0.0.0           5432 Listen          3312
+
+
+
+Protocol tcp Port Exclusion Ranges
+
+Start Port    End Port
+----------    --------
+      5357        5357
+     27339       27339
+     50000       50059     *
+     61142       61241
+     61342       61441
+     61542       61641
+     62670       62769
+
+* - Administered port exclusions.
+
+
+ProcessName   Id
+-----------   --
+postgres    3312

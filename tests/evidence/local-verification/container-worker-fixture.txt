@@ -1,0 +1,5 @@
+Isolated internal Docker network: local PostgreSQL only; fixture model; no provider access.
+1063eb19dbeeb15709eff7a76f7b95fa35eb6de28cf984fe6c201305ec34ce6f
+{"event":"memory_worker_started","version":"fixture-v1","compatibleVersions":[],"idlePollSeconds":1}
+{"processed":0,"failed":[]}
+FIXTURE_ONCE_EXIT_CODE=0

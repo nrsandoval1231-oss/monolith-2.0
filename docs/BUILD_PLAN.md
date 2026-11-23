@@ -1,5 +1,23 @@
 # Bounded implementation sequence
 
+Local Windows verification checkpoint (2026-11-22): branch `verify/local-windows-alpha`,
+base `e39bac39c9d16cd809a631c1628a384272eda907`. Scope is local PostgreSQL 17,
+the existing verification commands, and both VPS image builds/runtime packaging;
+one PR, no merge/deployment/provider calls. Acceptance requires retained text
+receipts in `tests/evidence/local-verification/` with exact counts and unavailable
+checks identified. Docker runs; the default port belongs to an existing PostgreSQL
+process, so the local compose port is now configurable and this run uses 55437.
+Migration passed on PostgreSQL 17.11. Host tools `psql`, `pg_dump`, `pg_restore`,
+`age`, `age-keygen` are missing on PATH; the native restore drill remains blocked
+without substituting container tools. Full verify: 330 passed, 2 failed, 14 skipped
+(47 passed files, 3 failed files). Missing host backup tools and Windows SIGTERM
+semantics remain open. Both images built; all three application builds and format
+passed. Fixture read-only startup and Linux shutdown (3/3) passed. Independent
+review found no material issue in this bounded, partial verification candidate.
+Next: open one PR and stop. Owner chose to leave SSH unverified and revisit the
+still-scheduled Windows backup task only after VPS backups pass. Alpha remains
+NO-GO until the nine owner actions have live evidence.
+
 Final hosted checkpoint: exact 6ce4300ef58e7d72b240e17f8e4a0065d7a762ee deployed
 and source-certified across both enabled staging Workers and clean Pages.
 297 tests/typecheck/build and independent role-repair review passed; exact live

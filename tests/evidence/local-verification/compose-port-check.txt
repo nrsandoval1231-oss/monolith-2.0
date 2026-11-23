@@ -1,0 +1,5 @@
+PASS unset/empty port retains default loopback 5432
+PASS override exposes only loopback 55437
+PASS container port stays 5432 in both configurations
+3/3 checks passed
+EXIT_CODE=0
