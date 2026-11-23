@@ -1,10 +1,38 @@
 # Local verification — Windows and Linux — 2026-11-22
 
 Initial base: `e39bac39c9d16cd809a631c1628a384272eda907` (synced main).
-Initial branch: `verify/local-windows-alpha`. Synthetic local data only. No builder merge,
-deployment, live database, provider inference, or VPS command was performed.
+Initial branch: `verify/local-windows-alpha`. Local tests used synthetic data only.
+The owner subsequently approved SSH and limited VPS preparation below. No builder
+merge, application activation, live database operation or provider inference occurred.
 Linux engineering verification now passes. Native Windows backup checks remain
 failed. This is not live alpha admission. **Alpha: NO-GO.**
+
+## Approved VPS preparation
+
+The owner separately approved the existing-key SSH check and VPS preparation.
+Inspection found existing Docker/Git and four containers, with n8n and Traefik
+running. Their configuration, firewall and SSH settings were preserved. The original
+empty-host assumption was incorrect; shared-host use is an explicit owner decision
+before Monolith activation. Root/password SSH and inactive UFW remain an outstanding
+hardening boundary, not a completed security setup.
+
+| Check/action | Result | Receipt |
+| --- | --- | --- |
+| Existing-key SSH | Exit 0, no new key/fingerprint acceptance | `ssh-connection-check.txt` |
+| Initial host inspection | Metadata emitted, then exit 127 from CRLF transport; later encoded delivery resolved it | `vps-inspection.txt`, `vps-existing-services.txt` |
+| Runtime account/directories | Password-locked monolith user, Docker group, protected directories; existing public key only | `vps-user-preparation.txt`, `vps-source-preparation.txt` |
+| Account daemon access | SSH as monolith, actual Docker daemon 29.6.2 query, key file mode 600 and source readability passed | `vps-monolith-daemon-check.txt` |
+| Source staging | Canonical e113c198eb97b59a99ec6746410c89c3853c5003 archive SHA verified; no private env files | `vps-source-preparation.txt` |
+| VPS image build | **2 images built**; container ID inventory unchanged | `vps-image-build.txt` |
+| Final host inspection | n8n/Traefik 2 running, **0 Monolith services**, **0 secret env files**; network-disabled/read-only tools report PostgreSQL 17.12/age 1.1.1 | `vps-final-inspection.txt` |
+
+The original account-check command proved only SSH and Compose client availability;
+the later daemon check supplies the missing evidence. Account setup output is a
+clearly labeled transcription after its receipt path was reused by image build.
+Executed payloads/provenance limits are in `vps-preparation-commands.txt`. No live
+Neon role/migration, backup, Cloudflare deployment or OpenAI call occurred. No age
+backup key or model/database secret has been placed on the VPS. Host preparation
+is partial owner-action 2 progress, not processor acceptance or alpha admission.
 
 ## Local Linux validation (owner approved)
 
