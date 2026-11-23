@@ -12,8 +12,7 @@ failed. This is not live alpha admission. **Alpha: NO-GO.**
 The owner separately approved the existing-key SSH check and VPS preparation.
 Inspection found existing Docker/Git and four containers, with n8n and Traefik
 running. Their configuration, firewall and SSH settings were preserved. The original
-empty-host assumption was incorrect; shared-host use is an explicit owner decision
-before Monolith activation. Root/password SSH and inactive UFW remain an outstanding
+empty-host assumption was incorrect; shared-host use was explicitly approved by the owner (D019), preserving existing services. Root/password SSH and inactive UFW remain an outstanding
 hardening boundary, not a completed security setup.
 
 | Check/action | Result | Receipt |

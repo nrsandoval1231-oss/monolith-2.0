@@ -20,8 +20,8 @@ Independent review's daemon-access evidence finding was repaired by actual
 docker info as monolith; scoped re-review accepted limited preparation, with
 payload provenance qualified. PR #43 merged externally through e113c19; this
 record is on ops/vps-preparation based on main1f717727310ec8d8098438b0f52c1713960ab413.
-Owner was asked to choose shared-host use versus another VPS; keep Monolith stopped
-pending that decision and all subsequent specific live-action approvals.
+Owner approved shared-host use, preserving existing services (D019). Keep Monolith
+stopped pending subsequent specific live-action approvals.
 
 Live-step preparation (owner: keep going, 2026-11-22): local verification is
 complete. Update the existing D018 handoff, correct the VPS runbook's stale

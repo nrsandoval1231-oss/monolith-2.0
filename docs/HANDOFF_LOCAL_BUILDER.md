@@ -67,10 +67,9 @@ zero secret env files in the staged release. No Neon role/migration, Cloudflare
 change, live backup or model call occurred. Receipts: vps-*.txt in the existing
 local-verification folder. Payload provenance limitations are explicitly recorded.
 
-**Next decision:** the owner was asked whether Monolith should share this VPS with
-n8n/Traefik, or remain stopped while another host is chosen. Do not infer sharing
-acceptance from the earlier empty-host plan. Keep all Monolith services stopped
-until that choice and subsequent live-action approvals are recorded. Shared-host
+**Host choice recorded (D019):** the owner approved sharing this VPS with n8n and
+Traefik, preserving existing services. Keep all Monolith services stopped until
+their subsequent specific live-action approvals are recorded. Shared-host
 hardening must preserve existing services and admin access. Do not create new SSH
 keys or change Hostinger firewall settings under an assumption.
 
