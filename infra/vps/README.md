@@ -230,10 +230,10 @@ database day.
 
 Two layers protect the data, and they are different:
 
-| Layer                                                      | Covers                                                     | Restore                                                                           |
-| ---------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Layer                                                      | Covers                                                     | Restore                                                                                                                      |
+| ---------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | **Neon history** (6 hours on Free; up to 7 days on Launch) | The last few hours: a mistake or damage you notice quickly | Neon console "instant restore" to a chosen moment; **anything deleted after that moment comes back** (see the warning below) |
-| **Nightly dump on this VPS** (30 days)                     | Anything older, or Neon itself being unavailable           | `restore.ts` into a **new empty database**, then deletions are re-applied (below) |
+| **Nightly dump on this VPS** (30 days)                     | Anything older, or Neon itself being unavailable           | `restore.ts` into a **new empty database**, then deletions are re-applied (below)                                            |
 
 **A deleted memory stays in the dumps for up to 30 days.** Deleting a capture removes it from the live
 database at once, but every dump taken before the deletion still contains its text until that dump

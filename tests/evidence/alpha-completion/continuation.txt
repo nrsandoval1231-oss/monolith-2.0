@@ -1,0 +1,43 @@
+Continuation session, 2026-12-16 ~22:10-22:50 UTC. Fresh cloud Linux container (not the one that produced
+the other receipts here), Node 22, native PostgreSQL 16 + pgvector, Playwright 1.65 with the container's
+Chromium (linked into the expected revision directory; committed configs unchanged). Synthetic data only.
+Nothing was deployed; no live database, VPS, Cloudflare or OpenAI state was changed.
+
+1. Independent re-run of PR #46 head 63bc169 before any change
+   npm ci && npm run verify      50/50 files, 346/346 tests, 3 builds, exit 0
+   npm run format:check          clean
+
+2. After the continuation changes (connection review, runbook corrections)
+   npm run verify                50/50 files, 347/347 tests, 3 builds, exit 0
+   npm run format:check          clean
+   playwright (standard)         78 passed   (desktop + Pixel 7)
+   playwright (iPhone 15 emul.)  39 passed   (Chromium, uncommitted wrapper config, project "mobile")
+   playwright (intelligence)     10 passed   (now includes reject / undo / confirm of a connection)
+   playwright (canonical)         4 passed
+   playwright (pilot)             4 passed
+   playwright (csp)               1 passed
+   test:pilot:acceptance         PASS
+   test:intelligence:acceptance  PASS
+   test:retrieval                passed=true (deterministic fixture corpus; not live quality)
+   test:restore-drill            33/33
+   Not re-run: test:restart (the two acceptance scripts each restart PostgreSQL and pass).
+   The acceptance scripts' two docker compose calls were mapped to the native service by a scratch shim.
+
+3. Connection review (tests/intelligence-api.test.ts, last test)
+   Proves: 400 on an unknown decision, 404 for another owner and for an unknown id, 403 without Origin,
+   reject is retry-safe, rejected link absent from recall and /api/graph, still listed on the capture and
+   in the export, evidence set unchanged, decision carried across reprocessing, undo and confirm.
+   Mutation checks (each reverted): carry disabled -> test fails; recall filter disabled -> test fails.
+   Grants: infra/cloudflare/apply-processing-grants.mjs against a scratch local role printed
+   "privilege verification passed"; UPDATE on memory_relationships.status = true, .rationale = false.
+
+4. Provider check (read-only, no tokens spent)
+   GET /v1/models/gpt-6.2-astra and /v1/models/text-embedding-3-small through the session's connected
+   OpenAI credential both returned 401 invalid_api_key. The model ids are therefore unconfirmed and no
+   live extraction, embedding or evaluation ran. A working key is an owner action.
+
+5. Live metadata re-check ~22:40 UTC (read-only): Neon monolith-preflight compute last active
+   2026-12-12 11:45 UTC (unchanged, endpoint still disabled); monolith-staging-api and
+   monolith-staging-processor last modified 2026-11-18 (unchanged).
+
+Not covered: anything live, WebKit/Safari, a physical iPhone, real-provider quality at medium effort.

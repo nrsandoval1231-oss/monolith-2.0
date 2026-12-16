@@ -154,11 +154,11 @@ rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. No owner action below 
 
 | # | Owner action | State on 2026-12-16 |
 | --- | --- | --- |
-| 1 | Deploy the integrated release | Open. Live Workers date from 2026-11-18 (pre-alpha, cron runner). Release = merge SHA of PR #44 + the completion PR. |
+| 1 | Deploy the integrated release | Open. Live Workers date from 2026-11-18 (pre-alpha, cron runner). Release = final merge SHA after PR #44, PR #46 and the continuation PR. |
 | 2 | VPS processor | Host prepared (2026-11-22, D019 shared host); release must be re-staged at the new SHA. Processor role not created. |
 | 3 | Backups | Open. Backup role, age key, first dump not done. **Neon endpoint is currently disabled**: nothing live can run until it is re-enabled. |
 | 4 | Live restore drill | Open (local 33/33 only). |
-| 5 | OpenAI terms + real hard stop | Open. Also set `MODEL_TOTAL_COST_MICROUSD` equal on API and VPS. |
+| 5 | OpenAI key, terms + real hard stop | Open. The key tried on 2026-12-16 is rejected by OpenAI; a working key is needed before any live run. Also set `MODEL_TOTAL_COST_MICROUSD` equal on API and VPS. |
 | 6 | First live run + `medium` evaluation | Open. |
 | 7 | Access/denial + settings agreement | Open. |
 | 8 | Physical iPhone + Explore sign-off | Open. iPhone 15 emulation in Chromium passes 39/39; that is not Safari or a device. |
@@ -169,10 +169,13 @@ decide X should become, what interface should we keep, and why?" returns "insuff
 each part is answerable alone. Ask one thing at a time. Abstention is PRD-permitted; the rule is from the
 2026-11-17 live grounding repairs and was not retuned. (2) Write only: See/Speak are unavailable. (3) A new
 capture is processed within seconds only with `PROCESSOR_IDLE_POLL_SECONDS=15`; with 1200 it can wait about
-20 minutes. (4) Deleted memories persist in encrypted VPS dumps for up to 30 days (D016). (5) **PRD gap:** connections
-(relationships) have no accept/reject control. The PRD's Connect journey and P0 item 7 call for one. Today the
-owner corrects by rejecting or editing the interpretation; the relationship itself has no review state. Owner
-decision: accept this for the alpha, or approve a bounded follow-up after the pilot baseline.
+20 minutes. (4) Deleted memories persist in encrypted VPS dumps for up to 30 days (D016). (5) A Neon instant restore to a
+past moment brings back captures deleted after it, and no tool re-applies those deletions; it is a manual
+procedure (VPS runbook, "Backups"). Prefer it only for damage noticed at once.
+
+**Closed in the continuation (2026-12-16):** the PRD P0 item 7 gap. Connections can now be confirmed, rejected
+and reopened from a capture's "Connected memories" list; rejected ones leave recall and Explore. Verified with
+synthetic data only (API test with two mutation checks, browser test on desktop and mobile emulation).
 
 **Expected monthly cost (owner-only alpha; estimates, not invoices).**
 
@@ -197,7 +200,7 @@ answers you know are in your captures, and score each:
 | Citation validity | Every citation opens the right original | 100%; any miss is a stop condition |
 | Retrieval recall | The capture you had in mind is among the evidence | ≥ 80% |
 | Correct abstention | "Insufficient evidence" only when it really is missing | Track; no threshold until baseline |
-| Connection usefulness | Weekly: judge each connection shown on 5 captures as useful / not useful / wrong | ≥ 50% useful; any connection asserted without a defensible reason is logged |
+| Connection usefulness | Weekly: on 5 captures, confirm or reject each connection shown; count confirmed / rejected | ≥ 50% confirmed; any connection asserted without a defensible reason is logged |
 | Processing latency | Capture → interpretation ready | p95 ≤ 2 min with 15 s polling |
 | Cost | OpenAI usage page and Neon usage page | Within the monthly plan above |
 | Trust | 1–5 weekly self-rating: "I'd rely on it" | Trend, no threshold |
