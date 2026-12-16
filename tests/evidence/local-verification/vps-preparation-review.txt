@@ -1,0 +1,25 @@
+Independent Astra limited VPS preparation review — 2026-11-22
+Separate runtime astra role (gpt-6-astra / high), /root/local_verification_review.
+Review was local/read-only; the reviewer made no remote connection.
+
+Source archive SHA and Git identity e113c198eb97b59a99ec6746410c89c3853c5003
+independently verified. All106 archived regular files match checkout (LF-normalized),
+zero private env/key filenames. New receipt credential-marker scan0.
+
+Initial P2: Compose client version did not prove monolith Docker daemon access.
+Resolved by separate actual SSH-as-monolith docker info check, version29.6.2,
+with identitymonolith, keymode600 and staged-source readability. Receipt retained.
+
+User-creation output was reconstructed after a receipt filename was reused.
+Executed preparation/build payloads are explicitly transcribed and provenance
+limits disclosed; the review accepts this qualification, not a server audit log.
+
+Final disposition: no remaining material findings for limited preparation.
+Evidence supports staged source,2 built images, preserved existing containers,
+zero Monolith activation. git diff --check passes. No source/interpretation/data
+lifecycle implementation changed.
+
+Accept preparation evidence only. Host sharing decision, host firewall/SSH
+hardening, secrets, live database/backup operations, provider calls and alpha
+admission remain outstanding. UFW inactive/root+password SSH enabled and
+Docker-group host-level privilege are documented boundaries, not certified secure.

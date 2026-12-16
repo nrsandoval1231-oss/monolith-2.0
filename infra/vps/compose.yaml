@@ -15,6 +15,10 @@ services:
     # Restarts after a crash or reboot, but stays stopped once you run `docker compose stop`.
     restart: unless-stopped
     env_file: processor.env
+    # Shared host (D019): an existing Traefik's Docker provider exposes containers by default.
+    # Opt out explicitly so it never creates a route for a Monolith container.
+    labels:
+      traefik.enable: "false"
     init: true
     # On stop the worker finishes the batch it is in. A batch is up to two jobs run one after the
     # other, each up to ~35 s extraction + ~35 s embedding, so worst case ~140 s; allow 180 s. If
@@ -52,6 +56,10 @@ services:
       BACKUP_DIR: /backups
     volumes:
       - ${BACKUP_HOST_DIR:-/var/backups/monolith}:/backups
+    # Shared host (D019): an existing Traefik's Docker provider exposes containers by default.
+    # Opt out explicitly so it never creates a route for a Monolith container.
+    labels:
+      traefik.enable: "false"
     init: true
     stop_grace_period: 60s
     read_only: true

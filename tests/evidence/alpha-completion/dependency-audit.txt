@@ -1,0 +1,24 @@
+npm audit, before and after a non-breaking 'npm audit fix' (package-lock.json only; no package.json range changed).
+
+Before (main 1e4ae35): 8 vulnerabilities (1 moderate, 3 high, 4 critical)
+  vite 7.0.0-7.3.7 critical (dev server RCE, GHSA-p4f5-76q4-ffq7)            direct dev tool
+  wrangler/miniflare/ws high (ws pong memory exhaustion, GHSA-37g9-w4hg-h9qr)  direct dev tool
+  cross-spawn 7.0.0-7.1.0 critical (Windows-only injection)                 via @react-three/drei > cross-env (also reported with --omit=dev)
+  vitest/tinypool critical, @vitest/mocker moderate                         test runner only
+
+After: 3 vulnerabilities (1 moderate, 2 critical), all in the test runner:
+  vitest, tinypool, @vitest/mocker - fix requires vitest 5 (semver major). Not applied: a test-framework
+  major upgrade is a separate, reviewable change. They never run in the Workers, the web bundle or the
+  processor process; they are present in VPS image layers because the image installs root dev tooling.
+
+Resolved versions before -> after:
+  vite@7.3.7  ->  vite@7.3.8
+  wrangler@4.158.0  ->  wrangler@4.175.0
+  miniflare@5.20261104.0-beta  ->  miniflare@5.20261210.1
+  ws@8.21.0  ->  ws@8.23.1
+  cross-spawn@7.0.6  ->  cross-spawn@7.1.2
+
+$ npm audit --omit=dev
+found 0 vulnerabilities
+
+Verification after the change: verify.txt (346/346), browser.txt, acceptance.txt.

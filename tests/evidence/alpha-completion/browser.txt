@@ -1,0 +1,27 @@
+Browser suites, Playwright 1.65 driving the container's pre-installed Chromium through a local,
+uncommitted wrapper config that only adds launchOptions.executablePath (and, for the iPhone run,
+replaces the projects). Committed configs are unchanged. --trace off. Local fixture/development data only.
+
+suite (committed config)                 result
+standard (playwright.config: desktop + Pixel 7)   78 passed
+iPhone 15 emulation, standard specs (Chromium)    39 passed
+intelligence (playwright.intelligence.config)     10 passed   (after the stale-question fix below)
+canonical / Explore WebGL (swiftshader)            4 passed
+pilot Explore                                      4 passed
+CSP (production build via wrangler pages dev)      1 passed
+
+iPhone run: devices["iPhone 15"] (390x844 viewport, DPR 3, touch, mobile UA) in Chromium, project named
+"mobile" because brand.spec.ts and pilot-home.spec.ts branch on that name. A first attempt under another
+project name failed 4 tests that assert desktop layout; with the mobile expectations all 39 pass.
+This is emulation: WebKit/Safari and a physical iPhone are NOT exercised (owner action 8 stays open).
+
+Intelligence first run: 8 passed, 2 failed (desktop + mobile) at
+"a saved correction refreshes current intelligence and invalidates open recall": the open-recall
+probe asked "What changed about Monolith?" with one source, "We originally planned Monolith as a
+productivity dashboard." Since the 2026-11-17 grounding rules (45b91f6/d3b7122), recall abstains
+because that source states no change. The last intelligence browser receipt (main-integration)
+predates those commits; the suite was not re-run afterwards. Fix: the probe now asks
+"What was Monolith originally planned as?"; the test still proves that a saved correction
+invalidates the open recall. No product code changed.
+
+Runs overwrite tracked evidence PNG/JSON files; those were restored with git checkout (D013).

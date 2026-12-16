@@ -1,0 +1,30 @@
+Read-only live inspection, 2026-12-16 ~21:10 UTC, through the owner's connected Neon and Cloudflare
+accounts (metadata APIs only). Nothing was changed. No SQL ran: the single attempted read-only query
+was refused because the endpoint is disabled (below). No capture content was read. Database hostnames,
+credentials and account IDs are omitted.
+
+Neon project "monolith-preflight" (PostgreSQL 17, aws-us-east-2, history retention 21600 s = 6 h)
+  - Only branch "production" (default): current_state=archived since 2026-12-13 11:58 UTC
+    (operation timeline_archive), logical size ~58 MiB.
+  - Its only compute endpoint: disabled=true, current_state=idle, autoscaling 0.25-0.25 CU,
+    last_active 2026-12-12 11:45 UTC, suspended 2026-12-12 11:55 UTC.
+  - run_sql -> "The endpoint has been disabled. Enable it using the API and retry."
+  - Lifetime compute_time 263198 s (~73 CU-hours); active_time 992002 s (~276 h) since 2026-11-11.
+  - Organization subscription reported by the API: "launch_v3" (Neon Launch plan), not "Free".
+    D017 records "Free plan plus a $5/month add-on"; this needs the owner to confirm what was bought.
+  - Who/what disabled the endpoint is not visible in the operations list (apply_config entries on
+    2026-11-28, 12-04 and 12-10; suspend 12-12). Consequence: the deployed staging app at
+    monolith.sabrathena.com cannot reach its database until the endpoint is re-enabled.
+
+Cloudflare (Workers metadata)
+  - monolith-staging-api: last modified 2026-11-18 16:16 UTC.
+  - monolith-staging-processor: last modified 2026-11-18 15:46 UTC. Cron schedule not readable
+    with the available tool; per tests/evidence/hosted-ai-activation it was a 5-minute cron.
+  - Both predate the alpha-candidate merge (d013448, 2026-11-22): the integrated release
+    (VPS runner, medium effort, processingVersion in status) has never been deployed.
+  - Hyperdrive configs for Monolith: monolith-staging-api (db monolith_staging, user
+    monolith_staging_app) and two monolith-activation-* configs (db monolith_activation_staging),
+    all caching.disabled=true, sslmode verify-full, same Neon endpoint.
+
+Not inspectable from this session: the Hostinger VPS (no SSH route or key here), the OpenAI
+account (host not reachable, no key), Cloudflare Access policy, Pages deployments, Worker vars.

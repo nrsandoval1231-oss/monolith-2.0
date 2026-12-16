@@ -1,0 +1,42 @@
+VPS preparation payload record
+These payloads are transcribed from executed tool invocations, not an independent server audit log. The shared temporary payload file was reused between operations. Original outputs, source hashes, image identities and later daemon inspection are separate receipts. No destination, private key or actual public-key material is included.
+
+Account/directory payload:
+set -eu
+if id monolith >/dev/null 2>&1; then echo MONOLITH_STOP=user_already_exists; exit 1; fi
+getent group docker >/dev/null
+useradd --create-home --shell /bin/bash monolith
+usermod -aG docker monolith
+install -d -m 700 -o monolith -g monolith /home/monolith/.ssh
+install -d -m 750 -o monolith -g monolith /opt/monolith
+install -d -m 700 /opt/monolith/preparation
+printf 'MONOLITH_SETUP=user_created_password_locked\n'
+printf 'MONOLITH_SETUP=docker_group_added\n'
+printf 'MONOLITH_SETUP=isolated_directories_created\n'
+printf 'MONOLITH_PRESERVED=firewall_ssh_existing_services_unchanged\n'
+
+Source staging: git archive HEAD apps packages infra/vps package.json package-lock.json tsconfig.json; transferred by strict existing-key scp to /opt/monolith/preparation/source.tar. stage.ps1 retained locally verifies SHA256, refuses an existing release directory, extracts into the exact e113c19 release directory, assigns ownership to monolith, and installs only the two-field existing public key into authorized_keys mode600. Source commit/full archive SHA are in vps-source-preparation.txt. No env secrets included.
+
+Image-build payload:
+set -eu
+before=$(docker ps -aq | sort | sha256sum | awk '{print $1}')
+cd /opt/monolith/releases/e113c198eb97b59a99ec6746410c89c3853c5003/infra/vps
+if docker compose --profile backup build >/opt/monolith/preparation/image-build.log 2>&1; then
+ printf 'MONOLITH_IMAGE_BUILD=passed\n'
+else
+ printf 'MONOLITH_IMAGE_BUILD=failed\n'
+ exit 1
+fi
+after=$(docker ps -aq | sort | sha256sum | awk '{print $1}')
+[ "$before" = "$after" ]
+printf 'MONOLITH_CONTAINER_INVENTORY=unchanged\n'
+printf 'MONOLITH_IMAGE_COUNT=%s\n' "$(docker image inspect monolith-processor:local monolith-tools:local --format '{{.Id}}' | wc -l)"
+printf 'MONOLITH_PROCESSOR_IMAGE=%s\n' "$(docker image inspect monolith-processor:local --format '{{.Id}}')"
+printf 'MONOLITH_TOOLS_IMAGE=%s\n' "$(docker image inspect monolith-tools:local --format '{{.Id}}')"
+printf 'MONOLITH_SERVICES_STARTED=0\n'
+
+Transport: existing key, IdentitiesOnly=yes, StrictHostKeyChecking=yes, UpdateHostKeys=no, noninteractive authentication. Remote shell scripts were encoded as UTF8 base64 and decoded directly into bash to avoid Windows CRLF injection; encoding contains no credentials. Only MONOLITH_-prefixed output plus exit codes was retained; raw SSH output withheld.
+
+Initial read-only inspection emitted metadata then exit127 due to line-ending transport; subsequent encoded delivery and verification returned0. No setup action was inferred successful solely from that initial exit127.
+
+The initial account check verified SSH+Compose client only. The later vps-monolith-daemon-check.txt executes docker info as monolith, proving daemon access (29.6.2), key file mode600 and staged-source readability. This resolves the independent review's Docker-access P2.

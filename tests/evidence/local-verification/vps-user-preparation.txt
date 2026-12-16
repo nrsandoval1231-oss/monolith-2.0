@@ -1,0 +1,6 @@
+Transcript of observed successful SSH setup output (original receipt path was later reused by image build):
+MONOLITH_SETUP=user_created_password_locked
+MONOLITH_SETUP=docker_group_added
+MONOLITH_SETUP=isolated_directories_created
+MONOLITH_PRESERVED=firewall_ssh_existing_services_unchanged
+SSH_EXIT_CODE=0
