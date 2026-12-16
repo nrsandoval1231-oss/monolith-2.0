@@ -90,20 +90,29 @@ try {
     new Set(direction.evidence.map((e: { captureId: string }) => e.captureId)),
     new Set(captures.slice(0, 2).map((c) => c.id)),
   );
-  const question =
-    "What did we decide Monolith should become, what interface should we keep, and why?";
-  const beforeResponse = await request(alice, "/api/recall", "POST", {
-    question,
+  // The interface decision is recalled on its own question. Since the 2026-11-17
+  // grounding rules, one compound question spanning both decisions can abstain
+  // (PRD 9 permits "insufficient evidence"); that limitation is recorded in
+  // docs/MONOLITH_PRIVATE_PILOT_READINESS.md rather than asserted either way here.
+  const interfaceResponse = await request(alice, "/api/recall", "POST", {
+    question: "What interface did we decide to keep?",
   });
-  assert.equal(beforeResponse.status, 200);
-  const before = await beforeResponse.json();
+  assert.equal(interfaceResponse.status, 200);
+  const interfaceAnswer = await interfaceResponse.json();
   assert.deepEqual(
-    new Set(before.evidence.map((e: { captureId: string }) => e.captureId)),
-    new Set(captures.map((c) => c.id)),
+    interfaceAnswer.evidence.map((e: { captureId: string }) => e.captureId),
+    [captures[2].id],
   );
+  assert.match(interfaceAnswer.answer, /capture-first/);
+  // The direction question is the probe for deletion, isolation and restart below:
+  // before deletion it must cite the source that is about to be deleted.
+  const question = "What did we decide Monolith should become, and why?";
+  const before = direction;
   assert.match(before.answer, /personal memory and continuity/);
-  assert.match(before.answer, /capture-first/);
-  assert.match(before.answer, /rationale|reason|not recorded|missing/i);
+  assert.match(
+    before.answer,
+    /rationale|reason|not recorded|missing|do not state why/i,
+  );
   assert.equal(
     before.evidence.find(
       (e: { captureId: string }) => e.captureId === captures[0].id,

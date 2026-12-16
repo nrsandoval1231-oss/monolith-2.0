@@ -178,7 +178,9 @@ test("a saved correction refreshes current intelligence and invalidates open rec
       originals[0],
     );
     await other.goto("/");
-    await other.getByLabel("Ask Monolith").fill("What changed about Monolith?");
+    await other
+      .getByLabel("Ask Monolith")
+      .fill("What was Monolith originally planned as?");
     await other
       .getByRole("button", { name: "Recall your memories", exact: true })
       .click();
