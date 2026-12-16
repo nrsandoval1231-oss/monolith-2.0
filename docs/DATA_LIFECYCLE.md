@@ -126,8 +126,12 @@ This records choices, not verified recovery. Do not claim a period in applicatio
   `unhealthy` when no dump is under 36 hours old)
   and in Neon's history for up to about 6 hours. Neon's behavior beyond its window has not been verified here; obtain
   it from Neon. Nothing here erases a backup early. A restore therefore must re-apply deletions before use (below).
-- **Recovery consequence:** a mistake noticed within the Neon window is best undone with Neon's history, which also
-  carries the most recent writes and deletions. A dump is a point in time: a restore from it loses everything
+- **Recovery consequence:** a mistake noticed within the Neon window is best undone with Neon's history, which carries
+  writes and deletions only up to the chosen moment. **Rewinding to a past moment also rewinds the deletion record:**
+  a capture deleted after that moment returns, without its tombstone. An instant restore therefore follows the same
+  rule as a dump restore: export the deletion record first (`export-tombstones`), keep the app and processor stopped,
+  re-apply every recorded deletion and verify before reconnecting. The automated `reconcile` refuses a database it
+  did not create, so for an instant restore this is a manual procedure (`infra/vps/README.md`, "Backups"). A dump is a point in time: a restore from it loses everything
   written after it except deletions that the deletion record re-applies (new captures, corrections and reviews are
   not recoverable from it). Beyond 30 days nothing but the owner's own JSON export remains, which Monolith cannot
   revoke or delete (see Personal JSON export below).

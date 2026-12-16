@@ -215,7 +215,9 @@ Do the quickest one that applies. None of them deletes data; waiting captures si
    revoke the key in the OpenAI dashboard (a spend limit may only alert). The website keeps working without
    semantic recall.
 4. **Stop the website's model calls only:** remove `MEMORY_MODE` from the API Worker (a deployment; needs
-   your approval).
+   your approval). This does **not** stop the processor: it has its own `MEMORY_MODE=remote` in
+   `processor.env` and keeps sending queued captures to OpenAI. To stop every model call, do step 1 as
+   well (or step 3).
 
 Pausing the processor does **not** stop backups (they keep running, which is what you want). To stop them
 too: `docker compose --profile backup stop backup`.
@@ -230,7 +232,7 @@ Two layers protect the data, and they are different:
 
 | Layer                                                      | Covers                                                     | Restore                                                                           |
 | ---------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Neon history** (6 hours on Free; up to 7 days on Launch) | The last few hours: a mistake or damage you notice quickly | Neon console "instant restore"; includes the most recent changes and deletions    |
+| **Neon history** (6 hours on Free; up to 7 days on Launch) | The last few hours: a mistake or damage you notice quickly | Neon console "instant restore" to a chosen moment; **anything deleted after that moment comes back** (see the warning below) |
 | **Nightly dump on this VPS** (30 days)                     | Anything older, or Neon itself being unavailable           | `restore.ts` into a **new empty database**, then deletions are re-applied (below) |
 
 **A deleted memory stays in the dumps for up to 30 days.** Deleting a capture removes it from the live
@@ -238,6 +240,18 @@ database at once, but every dump taken before the deletion still contains its te
 expires (30 days after it was taken). Neon's history window adds the same for a few hours. Deletion
 does not reach backups; that is why a restore must re-apply deletions before anyone can use it.
 `docs/DATA_LIFECYCLE.md` states the policy.
+
+**An instant restore needs the same care as a dump restore.** Rewinding the live branch to an earlier
+moment also rewinds its deletion record, so a capture deleted after that moment returns with its text and
+no trace that it was deleted. `restore.ts reconcile` deliberately refuses a database it did not create,
+so no tool here repairs an instant restore. Until one exists, in this order: (1) stop the processor and
+block the app (Access policy or Worker rollback) so nothing reads or writes; (2) **before** restoring,
+save the current deletion record with `restore.ts export-tombstones --out FILE`; (3) restore; (4) with the
+app still blocked, list every capture in the restored database that matches a record entry by
+`capture_id` or `(owner_id, idempotency_key)` and delete each through the application's delete path;
+(5) re-run the comparison until it returns nothing, then unblock. This is a manual, owner-approved
+procedure, done once on a scratch branch (2026-11-16) and never against live data. If step 2 was
+skipped, treat the restored database as unsafe to expose.
 
 Each dump is dated (`monolith-20261122T020000Z.dump.age`), compressed, taken as one consistent snapshot, stored
 mode 600 in a mode 700 directory, and **encrypted to a public key**: the VPS holds only the public half, so someone
