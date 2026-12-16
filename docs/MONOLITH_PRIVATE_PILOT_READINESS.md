@@ -166,7 +166,8 @@ rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. No owner action below 
 
 **Known limitations to tell the owner before the pilot.** (1) Compound questions can abstain: "what did we
 decide X should become, what interface should we keep, and why?" returns "insufficient evidence" even when
-each part is answerable alone. Ask one thing at a time. Abstention is PRD-permitted; the rule is from the
+each part is answerable alone. Ask one thing at a time. **Accepted by the owner for the alpha (2026-12-16);
+revisit after the pilot's first week.** Abstention is PRD-permitted; the rule is from the
 2026-11-17 live grounding repairs and was not retuned. (2) Write only: See/Speak are unavailable. (3) A new
 capture is processed within seconds only with `PROCESSOR_IDLE_POLL_SECONDS=15`; with 1200 it can wait about
 20 minutes. (4) Deleted memories persist in encrypted VPS dumps for up to 30 days (D016). (5) A Neon instant restore to a
@@ -181,11 +182,11 @@ synthetic data only (API test with two mutation checks, browser test on desktop 
 
 | Item | Estimate | Basis |
 | --- | --- | --- |
-| Neon | USD 5 flat if the D017 add-on is what was bought; about USD 19–26 if metered Launch with an always-awake 0.25 CU (~182 CU-hours); about USD 5–7 metered with a 1200 s poll | API reports the Launch plan; per-CU-hour price must be read on the Neon billing page. Storage is ~58 MiB. |
-| OpenAI | USD 1–5 at 5–10 captures/day | Live evaluation: USD 0.0033 per short note at `low`, recall ~USD 0.0000015. `medium` costs more per note and is unmeasured; 2–5x is assumed. |
+| Neon | About USD 5–7 with the processor polling every 1200 s; about USD 19–20 if the compute never sleeps (15 s polling, or the old 5-minute cron left scheduled) | The org is on Launch (API, 2026-12-16), billed by use. Measured: 15.1 CU-hours in the 2.5 days after the plan change, which is the 0.25 CU compute awake the whole time. The per-CU-hour price (about USD 0.106 assumed) must be read on the Neon billing page. Storage is ~58 MiB, a few cents. |
+| OpenAI | USD 1–5 at 5–10 captures/day, **likely higher** | USD 0.0033 per short note was measured at `low`; the alpha runs `medium`, unmeasured, 2–5x assumed. Re-measure on the first live captures (go-live step 6) and replace this row. |
 | Hostinger VPS | USD 0 incremental | Already paid; shared with n8n (D019). |
 | Cloudflare Workers/Pages/Access | USD 0 incremental | Single owner within free allowances; the plan was not inspected. |
-| **Total** | **about USD 7–35 / month** | The Neon plan decides most of the spread. Cap model spend with the OpenAI hard stop plus `MODEL_TOTAL_COST_MICROUSD`. |
+| **Total** | **about USD 6–25 / month** | Neon polling interval decides most of the spread. Model spend is bounded by the OpenAI prepaid balance and the USD 100 lifetime cap (`MODEL_TOTAL_COST_MICROUSD`). |
 
 ### Owner pilot (100 real captures)
 

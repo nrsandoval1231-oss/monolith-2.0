@@ -7,6 +7,9 @@ safeguard, disposable staging AI and live acceptance under the same USD 20 total
 Keep production and merge untouched. Prior USD 0.316587 evaluation usage remains
 in this staging database and counts toward that authorization.
 
+(Alpha, owner choice 2026-12-16: the lifetime cap is the maximum, `MODEL_TOTAL_COST_MICROUSD=100000000`,
+on both the API Worker and the VPS processor; `infra/vps/README.md`. The USD 20 below records the staging run.)
+
 Set MODEL_TOTAL_COST_MICROUSD=20000000 on **both** API and scheduled processor,
 with identical pinned models and nonzero prices. The optional guard uses all
 model_usage owners and dates, validated completed costs and conservative full

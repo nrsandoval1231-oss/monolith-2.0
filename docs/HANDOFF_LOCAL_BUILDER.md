@@ -9,7 +9,8 @@ omits the VPS address and every credential.
 - **Engineering: ready.** On main `1e4ae35` + PR #44 + PR #46 + the continuation PR, every local suite
   passes (receipts: `tests/evidence/alpha-completion/README.md`).
 - **Private alpha: NO-GO** until the live steps below run with their own approvals. The
-  integrated release has never been deployed, and the live database is currently **off**.
+  integrated release has never been deployed. The database is back on (2026-12-16) but still on the
+  pre-alpha schema.
 
 ## Recovered state (2026-12-16)
 
@@ -20,7 +21,7 @@ omits the VPS address and every credential.
 | PR #46 completion audit | Open. Contains #44. Dependency fixes, stale-test repairs, shared-host notes, this record. Merge second. |
 | Continuation PR (stacked on #46) | Open. Connection accept/reject (PRD P0 item 7), two rollback corrections from the #46 review. Merge third. |
 | Hostinger VPS | Prepared 2026-11-22: `monolith` user, `/opt/monolith`, source `e113c19` staged, 2/2 images built, 0 Monolith services, 0 secret files. n8n + Traefik running. UFW inactive, root/password SSH on; a host listener on 5432 was observed. Not re-inspected (no SSH route from this session). |
-| Neon `monolith-preflight` (PG 17) | **Compute endpoint disabled** since 2026-12-12; branch archived 2026-12-13 (re-checked 22:40 UTC, unchanged). The API reports the org on **Launch** (`launch_v3`), not "Free + $5 add-on" as D017 records. Staging cannot reach its database. |
+| Neon `monolith-preflight` (PG 17) | **Back on.** The owner disabled the endpoint on 2026-12-12 (cost review) and it was re-enabled 2026-12-16 23:14 UTC, not by this builder. Active, fixed 0.25 CU, default idle suspend. `monolith_staging` answers a read-only query: 14 tables, no `github_*` tables (migrations 009–010 not applied), 2 captures, 0 connections; `monolith_staging_app` lacks the new `UPDATE (status)` grant. Earlier state: The API reports the org on **Launch** (`launch_v3`), not "Free + $5 add-on" as D017 records. Staging cannot reach its database. |
 | Cloudflare | `monolith-staging-api` / `-processor` last deployed 2026-11-18, the pre-alpha release with the 5-minute cron runner. Hyperdrive caching disabled. |
 | OpenAI | The key connected to the builder's cloud session is **rejected by OpenAI** (`invalid_api_key`, 2026-12-16), so neither model id could be confirmed to exist and no live call was made. Whether the staging Worker holds the same key is unknown. Terms and hard stop still unrecorded. |
 
@@ -69,8 +70,8 @@ order. Stop at any failed gate.
 
 0. **Merge** PR #44, then PR #46, then the continuation PR. Note the final merge SHA: it is the only
    release to stage.
-1. **Neon back on.** Owner re-enables the endpoint (console, or approve the builder doing it through the
-   Neon connection). Confirm the plan; it sets `PROCESSOR_IDLE_POLL_SECONDS` (15 if compute is paid
+1. **Neon is on (done 2026-12-16).** If the old processor Worker's 5-minute cron is still scheduled it
+   keeps the compute awake around the clock; remove it (step 4) or accept that cost. Confirm the plan; it sets `PROCESSOR_IDLE_POLL_SECONDS` (15 if compute is paid
    for always-on, 1200 if not). Gate: a read-only query answers; record which migrations are applied.
 2. **Backups first** (VPS runbook "Backups → One-time setup"): backup role via `backup-role.sql`, age
    key generated on the owner's computer (public half only on the VPS), first `--once` dump, then the
@@ -89,10 +90,12 @@ order. Stop at any failed gate.
 5. **OpenAI controls:** a **new, working key** (the one tried on 2026-12-16 is rejected), set on the API
    Worker and in `processor.env`, never in Git or chat; confirm `gpt-6.2-astra` and
    `text-embedding-3-small` answer for that account; terms recorded; a real hard stop (prepaid balance with auto-recharge off, or
-   key revocation as the stop procedure); `MODEL_TOTAL_COST_MICROUSD` set equal on API and VPS.
+   key revocation as the stop procedure; owner chose prepaid with auto-recharge off);
+   `MODEL_TOTAL_COST_MICROUSD=100000000` (USD 100, the maximum; owner choice) on both API and VPS.
 6. **First live run:** queue empty → one synthetic capture → `--once` → `processed:1` → start the
    service. Gate: worker `version` equals the API `processingVersion`; record latency,
-   `model_timeout` count and actual cost; synthetic recall cites the capture.
+   `model_timeout` count and the **actual cost per note at `medium`** (the USD 0.0033 figure was
+   measured at `low`), then correct the cost estimate in the readiness record; synthetic recall cites the capture.
 7. **Synthetic acceptance on the phone:** Access denial for a foreign identity; capture → ready →
    recall with citation → reject and undo one connection → correction → export → delete → not findable. Then the `medium` re-run of
    the live evaluation harness. Owner signs off iPhone use and Explore.
@@ -108,6 +111,15 @@ point come back:** export the deletion record before restoring, keep the app and
 re-apply and verify before reconnecting (automated for a dump; manual for an instant restore, VPS
 runbook "Backups"). Migrations are forward-only; old Workers must not run against a newer schema, so
 roll back code only to a release that shares the schema.
+
+## Owner decisions recorded 2026-12-16
+
+- Neon stays on; monthly cost to be confirmed on the billing page (readiness record, cost table).
+- Lifetime model cap: the maximum the code allows on both sides; OpenAI hard stop by prepaid balance.
+- VPS hardening: plan written (`infra/vps/README.md`, "Shared-host hardening plan"); nothing applied.
+- The multi-part question limit is accepted for the alpha; revisit after the pilot's first week.
+- Connection review: the owner's note said to accept the gap and schedule it after week one, but it
+  was already built in the continuation PR. Merging that PR ships it; leaving it unmerged defers it.
 
 ## Known traps (still current)
 

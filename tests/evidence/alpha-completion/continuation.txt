@@ -41,3 +41,14 @@ Nothing was deployed; no live database, VPS, Cloudflare or OpenAI state was chan
    monolith-staging-processor last modified 2026-11-18 (unchanged).
 
 Not covered: anything live, WebKit/Safari, a physical iPhone, real-provider quality at medium effort.
+
+6. Neon re-check after the owner's reply (read-only, 2026-12-16 ~23:30 UTC)
+   Operations list: timeline_unarchive and start_compute at 23:14:46 UTC. This builder did not start it.
+   Endpoint: active, disabled=false, autoscaling 0.25-0.25 CU, default idle suspend.
+   One content-free query on monolith_staging answered: 14 public tables, no github_* tables
+   (migrations 009-010 not applied), captures=2, memory_relationships=0, monolith_staging_app can
+   log in and does NOT yet hold UPDATE(status) on memory_relationships.
+   The staging site returns the Cloudflare Access login redirect to an unauthenticated request, so the
+   app-to-database path itself was not exercised from here.
+   Consumption API: plan "launch" since 2026-11-28; 54426 CU-seconds (15.1 CU-hours) from then to
+   2026-12-01, i.e. the 0.25 CU compute awake continuously.
