@@ -10,17 +10,16 @@ OpenAI-only builder/reviewer assignments and the owner's approval boundaries.
 - Goal: owner-only, Write-only alpha and the PRD's 100-capture pilot. **Local Linux
   engineering verification passes; real-personal-data alpha remains NO-GO** until
   the nine owner actions in `MONOLITH_PRIVATE_PILOT_READINESS.md` have live evidence.
-- Remote `main` was inspected at `50fb76be8bf4238dec71f379884153734aabae4a`, which
-  includes PR #42's initial local checkpoint. Do not assume a later merge or deploy.
-- PR #43 is open on `fix/windows-local-verification`; inspected head
-  `67e85446b799415130fae68d139731d31ef28970` holds the Windows shutdown-handler test
-  repair, local Linux receipts and documentation. Later handoff-only commits can
-  advance that head. Recheck the exact PR/main SHA before release approval.
+- Remote `main` was inspected at `1f717727310ec8d8098438b0f52c1713960ab413`, which
+  merges PR #43 through e113c19. That merge occurred outside this builder session.
+  The separate `ops/vps-preparation` branch records the approved host preparation.
+  Recheck the exact PR/main SHA before release approval; no app activation occurred.
 - The Linux test source was canonical commit
   `49bafb6177f5524f068a8691d8708889dbe5fb69`. Application/backup/package sources were
   unchanged by the later evidence commits. Merging does not deploy anything.
-- No builder merge, deployment, live database operation, provider inference or VPS
-  command has been performed during this local work. SSH is still unverified.
+- The owner separately approved SSH and VPS preparation. SSH and limited host/image
+  setup are complete below. No builder merge, application activation, live database
+  operation or provider inference has occurred.
 
 ## Retained local proof
 
@@ -47,35 +46,36 @@ packages. They are also present in VPS image layers because root tooling is
 installed there. No dependency upgrade was mixed into this work; treat remediation
 as a separate bounded topic. Local proof does not certify the live providers/VPS.
 
-## Next action: ask for an SSH connection check only
+## Approved SSH and limited VPS preparation
 
-The owner previously chose to leave SSH unverified. There is one existing default
-private-key file and a Windows OpenSSH 9.5 client, but no Monolith/Hostinger SSH
-config block was found. A known-hosts file exists; trust for this target is unknown.
-No key material was read or retained. The destination is available from the owner's
-Hostinger screenshot and must never be logged, printed or committed.
+SSH with the existing key passed without accepting any fingerprint. After separate
+owner approval for VPS preparation, inspection found Docker/Git already installed,
+four existing containers, and n8n/Traefik running. The earlier empty-host assumption
+was wrong. UFW is inactive and root/password SSH remain enabled; no firewall or SSH
+configuration was changed. Do not apply the empty-host hardening recipe blindly.
 
-A configuration-only `ssh -G` check accepted the proposed options; receipt:
-`tests/evidence/local-verification/ssh-command-preflight.txt`. No server was contacted.
+Created a password-locked monolith account with Docker-group access, installed only
+the existing public key, and protected its SSH directory/key file. Monolith SSH
+login and a later actual Docker daemon query passed. Docker-group access carries
+host-level privilege; this is not an independent security boundary from other containers.
 
-Request approval for this specific live action before executing it:
+Staged source e113c198eb97b59a99ec6746410c89c3853c5003 under the matching directory
+in /opt/monolith/releases, verified its archive SHA, and built both images on the VPS.
+The read-only/network-disabled tools check reports PostgreSQL 17.12 and age 1.1.1.
+Final inspection: n8n and Traefik still running, zero Monolith services running,
+zero secret env files in the staged release. No Neon role/migration, Cloudflare
+change, live backup or model call occurred. Receipts: vps-*.txt in the existing
+local-verification folder. Payload provenance limitations are explicitly recorded.
 
-- Use the existing key only (`-i` plus `IdentitiesOnly=yes`) and the owner-provided
-  VPS destination. The offline parser must show exactly one configured identity.
-- One bounded SSH attempt, public-key authentication only; no password or keyboard
-  prompts, no forwarding or local commands, no interactive remote terminal.
-- Enforce `StrictHostKeyChecking=yes` and `UpdateHostKeys=no`; never accept a new or
-  changed fingerprint. An unknown fingerprint is a stop, not permission to use
-  `accept-new` or disable checking. The owner verifies trust through Hostinger first.
-- Run only `/usr/bin/true` and disconnect. No server configuration/install, database,
-  Cloudflare or OpenAI action is included. The server may record the SSH login.
-- Retain only sanitized connection/authentication status, with no address or key
-  material. On failure, report the class and ask for the exact missing access step.
+**Host choice recorded (D019):** the owner approved sharing this VPS with n8n and
+Traefik, preserving existing services. Keep all Monolith services stopped until
+their subsequent specific live-action approvals are recorded. Shared-host
+hardening must preserve existing services and admin access. Do not create new SSH
+keys or change Hostinger firewall settings under an assumption.
 
-Do not create keys, reset passwords, install server software, edit a firewall or
-start processing as part of that check. No staging deployment configuration was
-found at `private/api-staging.jsonc`; reconstructing live configuration is another
-separately approved action, not an implicit prerequisite to SSH.
+No private staging API deployment config was found. Reconstructing it is a separate
+approved action. Secrets must be entered by the owner directly into the relevant
+terminal/application, never chat; no server password or key is needed in a tracked file.
 
 ## After access, keep the live actions separately approved
 
@@ -134,8 +134,9 @@ D015's Windows backup is superseded for alpha by D016. The task
   only those known lines; other load failures must roll back.
 - Reconcile requires the restore marker and refuses after 24 hours. Keep deletion
   records current, then drop the marker before promoting a reconciled restore.
-- The VPS holds only an age public key: a writer to the backup folder can forge a
-  new encrypted dump. Unhealthy backups or long failures need operator attention.
+- Planned backup configuration keeps only an age public key on the VPS; no backup
+  key is configured yet. A backup-folder writer can forge a new encrypted dump.
+  Unhealthy backups or long failures need operator attention.
 - Model/embedding/dimension/effort changes alter processing version. Do not silently
   adopt older queued versions; use an explicitly approved compatibility list.
 - Medium-effort latency is unmeasured live. The 30 s provider timeout, 35 s processing

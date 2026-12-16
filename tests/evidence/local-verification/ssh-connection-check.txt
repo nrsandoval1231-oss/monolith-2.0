@@ -1,0 +1,6 @@
+Owner explicitly approved SSH-only check.
+Destination extracted locally from owner-provided photo; address not retained.
+One existing-key attempt; StrictHostKeyChecking=yes, UpdateHostKeys=no, IdentitiesOnly=yes.
+PASS existing-key SSH authentication and harmless command
+SSH_EXIT_CODE=0
+No key created, fingerprint accepted, or server configuration command run.

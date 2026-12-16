@@ -1,5 +1,28 @@
 # Bounded implementation sequence
 
+Approved VPS preparation (2026-11-22): owner separately approved the SSH-only
+check, which passed, then approved VPS preparation. Inspection found existing
+Docker/Git, four containers (two running: n8n and Traefik), and inactive UFW.
+Preserve those services and current firewall/SSH settings; do not apply the
+runbook's empty-host firewall assumptions. Created password-locked monolith user,
+Docker group membership, restricted SSH directory and isolated /opt/monolith
+directories. Installed only the existing public key; monolith login/Docker access
+passed. Staged canonical source e113c198eb97b59a99ec6746410c89c3853c5003 with
+SHA256 verification. Both images built on the VPS; tools report PostgreSQL 17.12.
+Final inspection: n8n and Traefik still running, zero Monolith services, zero
+secret env files. No Monolith processing/provider call is authorized by preparation.
+No Neon roles/migrations, Cloudflare deployment, live backup or model run occurred.
+Sanitized VPS receipts are in the existing local-verification folder. Next:
+independent evidence review, update the handoff/PR, and stop before secrets/live
+data-plane operations. Host firewall/SSH hardening needs a shared-host plan that
+preserves existing services and admin access; it was deliberately not applied.
+Independent review's daemon-access evidence finding was repaired by actual
+docker info as monolith; scoped re-review accepted limited preparation, with
+payload provenance qualified. PR #43 merged externally through e113c19; this
+record is on ops/vps-preparation based on main1f717727310ec8d8098438b0f52c1713960ab413.
+Owner approved shared-host use, preserving existing services (D019). Keep Monolith
+stopped pending subsequent specific live-action approvals.
+
 Live-step preparation (owner: keep going, 2026-11-22): local verification is
 complete. Update the existing D018 handoff, correct the VPS runbook's stale
 extract-v5 example and misleading "dry check" label (`--once` processes a live
