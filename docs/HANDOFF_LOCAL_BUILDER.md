@@ -1,145 +1,104 @@
-# Handoff to the local builder — 2026-11-22, after local verification
+# Handoff — 2026-12-16, private-alpha completion audit
 
-For Codex working in the owner's Windows checkout. Read `AGENTS.md`, `docs/PRD.md`,
-`docs/DECISIONS.md`, and `docs/ARCHITECTURE.md` first. This is the operational
-continuity record under D011/D018, not a new product specification. Preserve the
-OpenAI-only builder/reviewer assignments and the owner's approval boundaries.
+Operational continuity record under D011/D018 (replaced, not accumulated). Read `AGENTS.md`,
+`docs/PRD.md`, `docs/DECISIONS.md` and `docs/ARCHITECTURE.md` first. It adds no product scope and
+omits the VPS address and every credential.
 
-## Current state
+## Bottom line
 
-- Goal: owner-only, Write-only alpha and the PRD's 100-capture pilot. **Local Linux
-  engineering verification passes; real-personal-data alpha remains NO-GO** until
-  the nine owner actions in `MONOLITH_PRIVATE_PILOT_READINESS.md` have live evidence.
-- Remote `main` was inspected at `1f717727310ec8d8098438b0f52c1713960ab413`, which
-  merges PR #43 through e113c19. That merge occurred outside this builder session.
-  The separate `ops/vps-preparation` branch records the approved host preparation.
-  Recheck the exact PR/main SHA before release approval; no app activation occurred.
-- The Linux test source was canonical commit
-  `49bafb6177f5524f068a8691d8708889dbe5fb69`. Application/backup/package sources were
-  unchanged by the later evidence commits. Merging does not deploy anything.
-- The owner separately approved SSH and VPS preparation. SSH and limited host/image
-  setup are complete below. No builder merge, application activation, live database
-  operation or provider inference has occurred.
+- **Engineering: ready.** On main `1e4ae35` + PR #44 + this branch, every local suite passes
+  (receipts: `tests/evidence/alpha-completion/README.md`).
+- **Private alpha: NO-GO** until the live steps below run with their own approvals. The
+  integrated release has never been deployed, and the live database is currently **off**.
 
-## Retained local proof
+## Recovered state (2026-12-16)
 
-Current index: `tests/evidence/local-verification/README.md`.
-
-| Environment/check | Actual result |
+| Item | State |
 | --- | --- |
-| Ubuntu 26.04 WSL on this PC, local Docker PostgreSQL 17.11 | 50/50 files, 346/346 tests; zero failures/skips; typecheck, all 3 builds and format pass |
-| Linux restore drill, actual client 17.12 and age/keygen 1.2.1 | 33/33 checks, including encrypted dump, POSIX permissions, restricted role and deletion reconciliation |
-| Docker packaging | Processor/tools 2/2 images built, PGDG install succeeded; read-only startup and Linux graceful shutdown verified separately |
-| Native Windows | Client 17.12 and age/keygen 1.3.2 installed; worker-focused 8/8; full 333 passed/13 failed, zero skipped; 48 files passed/2 failed |
-| Native Windows restore | Three checks pass, then the POSIX folder/path assumptions abort the drill; Windows ACL support is not delivered |
+| `main` | `1e4ae35` (PR #45). PRs #39–#43 merged. |
+| PR #44 `ops/vps-preparation` | Open. VPS preparation receipts plus **D019** (share the VPS with n8n/Traefik). This branch contains it; merge #44 first. |
+| Hostinger VPS | Prepared 2026-11-22: `monolith` user, `/opt/monolith`, source `e113c19` staged, 2/2 images built, 0 Monolith services, 0 secret files. n8n + Traefik running. UFW inactive, root/password SSH on; a host listener on 5432 was observed. Not re-inspected (no SSH route from this session). |
+| Neon `monolith-preflight` (PG 17) | **Compute endpoint disabled** since 2026-12-12; branch archived 2026-12-13. The API reports the org on **Launch** (`launch_v3`), not "Free + $5 add-on" as D017 records. Staging cannot reach its database. |
+| Cloudflare | `monolith-staging-api` / `-processor` last deployed 2026-11-18, the pre-alpha release with the 5-minute cron runner. Hyperdrive caching disabled. |
+| OpenAI | Not inspectable from here. Terms and hard stop still unrecorded. |
 
-The Windows test invokes the CLI's real shutdown handler through test-only IPC;
-POSIX keeps actual SIGTERM delivery. Mutation evidence detects removal of the
-idle-wake call. No privacy assertions were weakened. The independent Astra review
-accepted local Linux evidence and compared all 1,224 archived files with the tested
-tree: none changed/missing. The isolated Linux source and `_test` database were
-removed after review; the required tools remain installed. Windows node_modules,
-other databases and existing services were preserved. No new PNGs were retained.
+Live details: `tests/evidence/alpha-completion/live-inspection.txt` (metadata only, nothing changed).
 
-Existing dependency audit: two critical and one moderate affected dev-tooling
-packages. They are also present in VPS image layers because root tooling is
-installed there. No dependency upgrade was mixed into this work; treat remediation
-as a separate bounded topic. Local proof does not certify the live providers/VPS.
+## Fixed and verified in this session
 
-## Approved SSH and limited VPS preparation
+1. **Dependency advisories:** a non-breaking `npm audit fix` (lockfile only) cleared vite (critical,
+   dev-server RCE), wrangler/miniflare/ws (high) and cross-spawn (critical, Windows; the only
+   production-tree advisory). `npm audit --omit=dev` = 0. Three test-runner advisories remain
+   (vitest/tinypool) and need a vitest major upgrade, deferred as its own change. Wrangler is now
+   4.175.0 for deploys.
+2. **Stale intelligence tests:** the browser test and the intelligence acceptance script had not been
+   re-run since the 2026-11-17 grounding rules. Both asked questions that recall now correctly
+   abstains on. The probes were rewritten so they still prove correction invalidation, deletion,
+   isolation and restart. Recall code unchanged; the compound-question limitation is documented.
+3. **Shared host:** both VPS services carry `traefik.enable=false`; the runbook says to skip the
+   empty-host SSH/firewall steps on the shared VPS and how releases/env files are laid out there.
+4. **Config consistency:** the lifetime Monolith cost cap `MODEL_TOTAL_COST_MICROUSD` (set to USD 20 on
+   hosted staging) was missing from the VPS example and the agreement table. A processor configured
+   from the example would have run with no lifetime cap. Added to both.
 
-SSH with the existing key passed without accepting any fingerprint. After separate
-owner approval for VPS preparation, inspection found Docker/Git already installed,
-four existing containers, and n8n/Traefik running. The earlier empty-host assumption
-was wrong. UFW is inactive and root/password SSH remain enabled; no firewall or SSH
-configuration was changed. Do not apply the empty-host hardening recipe blindly.
+Found, deliberately not fixed (no feature expansion in this mission): connections (relationships) have
+no accept/reject control, a PRD P0 item 7 gap; the owner corrects through interpretation review.
+Compound recall questions can abstain. Both are listed in the readiness record's "Alpha completion audit".
 
-Created a password-locked monolith account with Docker-group access, installed only
-the existing public key, and protected its SSH directory/key file. Monolith SSH
-login and a later actual Docker daemon query passed. Docker-group access carries
-host-level privilege; this is not an independent security boundary from other containers.
+Verified locally (synthetic data, PostgreSQL 16 + pgvector, Chromium): typecheck, 346/346 tests,
+3 builds, format; browsers 78 standard + 39 iPhone-15 emulation + 10 intelligence + 4 canonical/Explore
++ 4 pilot + 1 CSP; pilot and intelligence HTTP acceptance; retrieval fixture gate; restart drill;
+restore drill 33/33. Not verified: anything live, WebKit/physical iPhone, medium-effort quality.
 
-Staged source e113c198eb97b59a99ec6746410c89c3853c5003 under the matching directory
-in /opt/monolith/releases, verified its archive SHA, and built both images on the VPS.
-The read-only/network-disabled tools check reports PostgreSQL 17.12 and age 1.1.1.
-Final inspection: n8n and Traefik still running, zero Monolith services running,
-zero secret env files in the staged release. No Neon role/migration, Cloudflare
-change, live backup or model call occurred. Receipts: vps-*.txt in the existing
-local-verification folder. Payload provenance limitations are explicitly recorded.
+## Go-live sequence (each stage needs its own owner "go")
 
-**Host choice recorded (D019):** the owner approved sharing this VPS with n8n and
-Traefik, preserving existing services. Keep all Monolith services stopped until
-their subsequent specific live-action approvals are recorded. Shared-host
-hardening must preserve existing services and admin access. Do not create new SSH
-keys or change Hostinger firewall settings under an assumption.
+Commands, gates and details live in `infra/vps/README.md` and `infra/cloudflare/README.md`. This is the
+order. Stop at any failed gate.
 
-No private staging API deployment config was found. Reconstructing it is a separate
-approved action. Secrets must be entered by the owner directly into the relevant
-terminal/application, never chat; no server password or key is needed in a tracked file.
+0. **Merge** PR #44, then this PR. Note the merge SHA: it is the only release to stage.
+1. **Neon back on.** Owner re-enables the endpoint (console, or approve the builder doing it through the
+   Neon connection). Confirm the plan; it sets `PROCESSOR_IDLE_POLL_SECONDS` (15 if compute is paid
+   for always-on, 1200 if not). Gate: a read-only query answers; record which migrations are applied.
+2. **Backups first** (VPS runbook "Backups → One-time setup"): backup role via `backup-role.sql`, age
+   key generated on the owner's computer (public half only on the VPS), first `--once` dump, then the
+   live restore drill into a new empty Neon project. Gate: `backup_ok`, then `SAFE TO USE` and a
+   deleted synthetic capture stays deleted. Counts-only receipt in `tests/evidence/deploy/`.
+3. **Migrations and processor role** (after the step-2 dump): `enable-processing.ts` migrates and
+   grants. Gate: `pg_has_role('<processor role>','neon_superuser','member')` = false.
+4. **Release** (owner machine, `wrangler login`): stage the merge SHA on the VPS under
+   `/opt/monolith/releases/<SHA>` and build. Remove the processor Worker's cron trigger (the cutover).
+   Deploy the API Worker and Pages at the same SHA with the model variables from the agreement
+   table. Gate: served manifest matches the build; `GET /api/intelligence/status` returns
+   `processingVersion` = `extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`.
+5. **OpenAI controls:** terms recorded; a real hard stop (prepaid balance with auto-recharge off, or
+   key revocation as the stop procedure); `MODEL_TOTAL_COST_MICROUSD` set equal on API and VPS.
+6. **First live run:** queue empty → one synthetic capture → `--once` → `processed:1` → start the
+   service. Gate: worker `version` equals the API `processingVersion`; record latency,
+   `model_timeout` count and actual cost; synthetic recall cites the capture.
+7. **Synthetic acceptance on the phone:** Access denial for a foreign identity; capture → ready →
+   recall with citation → correction → export → delete → not findable. Then the `medium` re-run of
+   the live evaluation harness. Owner signs off iPhone use and Explore.
+8. **Admit personal data:** owner names the start date; the 100-capture pilot begins
+   (`MONOLITH_PRIVATE_PILOT_READINESS.md`, "Owner pilot").
 
-## After access, keep the live actions separately approved
+**Rollback.** Processor: `docker compose stop` (data stays queued). Model spend: revoke the OpenAI key.
+App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Model
+calls only: remove `MEMORY_MODE` from the API Worker. Database: Neon instant restore within the 6-hour
+window, else a dump restore with deletions re-applied (never over live). Migrations are forward-only;
+old Workers must not run against a newer schema, so roll back code only to a release that shares the schema.
 
-The nine-action table in `MONOLITH_PRIVATE_PILOT_READINESS.md` remains the authority;
-no row has been closed by the local tests. Proceed with the owner, one stage at a time:
+## Known traps (still current)
 
-1. Prepare the VPS under an approved setup scope, following `infra/vps/README.md`.
-   Setup does not authorize starting the processor or making model calls. Defer
-   the runbook's processor-role helper until the backup and migration approvals
-   below: that helper applies migrations, not just grants.
-2. Approve backup-role/key creation, the first live encrypted dump and isolated live
-   restore. Keep the age private key off the VPS. Reapply current deletions before
-   promoting a restore; require `SAFE TO USE` and deletion checks. Take the approved
-   backup before any live migration; do not infer migration approval from backup approval.
-3. Approve the exact integrated staging release and runner cutover separately.
-   Processor-role preparation is a separately approved Neon action after the
-   pre-migration backup. `enable-processing.ts` also migrates; obtain migration
-   approval before invoking it. Create roles with SQL and verify they are not
-   members of `neon_superuser`.
-   Obtain provider-term/spending-control decisions before enabling remote calls.
-   Stop the Cloudflare processor cron before starting the VPS runner; match API
-   `processingVersion` with the worker startup `version`. The current prefix is
-   `extract-v7`, including model, embedding model, dimensions and effort.
-4. Obtain approval for the first live processing run before running the CLI against
-   Neon or starting its service. `--once` processes up to two queued jobs, **not a dry
-   run**. Check queue counts/version agreement before admitting the one synthetic
-   test capture; unexpected existing work requires an owner decision. Service start
-   in step 3 is conditional on this approval, not part of host preparation.
-
-The physical-device sign-off, medium-effort evaluation, real-capture start date and
-stop contact are still owner gates. Have the owner type secrets directly into the
-relevant terminal/application; never ask for passwords, keys or env contents in chat.
-
-## Decisions and reported live context
-
-D012 is single owner. D013 requires retained text evidence. D014 GitHub intelligence
-stays disabled/gated. D016 selects Cloudflare app/API, Neon database, a Hostinger
-processor/backup VPS, extraction `gpt-6.2-astra` (temporary) at medium effort and
-`text-embedding-3-small` at 1536 dimensions. VPS backups keep 30 days; deleted memories
-can remain there until expiry. D017 records the owner's Neon Free plus $5 add-on
-choice and 15-second processor idle polling. Provider hard stops and account terms
-still require owner verification; application reservations are not billing controls.
-
-Owner screenshots reported Ubuntu 24.04 on Hostinger, Neon PostgreSQL 17, and 6-hour
-Neon history. Earlier staging receipts describe an older Cloudflare release with
-remote mode and a 5-minute cron. Those are dated reports, not a current authenticated
-inspection. The current live revision, settings, roles, queue and costs are unknown.
-
-D015's Windows backup is superseded for alpha by D016. The task
-`MonolithStagingBackup` was found scheduled. The owner chose to discuss removal only
-**after VPS backups pass**; leave it unchanged. Local Linux success is not that proof.
-
-## Known traps
-
-- Real Neon dumps can contain `pg_attver` options. The restore tool strips/counts
-  only those known lines; other load failures must roll back.
-- Reconcile requires the restore marker and refuses after 24 hours. Keep deletion
-  records current, then drop the marker before promoting a reconciled restore.
-- Planned backup configuration keeps only an age public key on the VPS; no backup
-  key is configured yet. A backup-folder writer can forge a new encrypted dump.
-  Unhealthy backups or long failures need operator attention.
-- Model/embedding/dimension/effort changes alter processing version. Do not silently
-  adopt older queued versions; use an explicitly approved compatibility list.
-- Medium-effort latency is unmeasured live. The 30 s provider timeout, 35 s processing
-  bound and 90 s lease change together. Existing low-effort quality/cost is not a
-  medium-effort acceptance result.
-- Do not run Prettier over docs/*.md; its code-only check excludes these documents.
+- Real Neon dumps can contain `pg_attver` options; restore strips and counts only those lines.
+- Reconcile needs the restore marker and refuses after 24 hours; drop the marker before promoting.
+- The VPS holds only the age public key; anyone who can write the backup folder can plant a forged dump.
+- Model/embedding/dimension/effort changes alter the processing version; adopt old versions only via an
+  explicit `PROCESSING_COMPATIBLE_VERSIONS` list.
+- Medium-effort latency is unmeasured live; the 30 s provider timeout, 35 s bound and 90 s lease
+  change together, never one alone.
+- `--once` is a live run, not a dry run.
+- Playwright runs overwrite tracked evidence PNG/JSON; restore them with `git checkout -- tests/evidence`.
+- The acceptance scripts restart Postgres via `docker compose`; without Docker, use a local shim (see
+  `tests/evidence/alpha-completion/acceptance.txt`).
+- Do not run Prettier over `docs/*.md`.
+- D015's Windows task `MonolithStagingBackup` stays until VPS backups pass; then discuss removal.

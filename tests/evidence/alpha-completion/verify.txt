@@ -1,0 +1,15 @@
+Fresh verify after dependency remediation (npm audit fix, non-breaking) on branch claude/ecstatic-rubin-c85i26
+Environment: cloud Linux container, Node v22.23.5, native PostgreSQL 16 + pgvector (no Docker daemon), Playwright 1.65 with pre-installed Chromium
+Base: main 1e4ae35 + PR #44 (ops/vps-preparation 50a6616)
+
+$ npm run verify  (typecheck + vitest + 3 builds)
+ Test Files  50 passed (50)
+      Tests  346 passed (346)
+✓ built in 4.03s
+exit 0
+
+$ npm run format:check
+All matched files use Prettier code style!
+
+Baseline before any change (main + no edits): 50/50 files, 346/346 tests, exit 0 (verify2).
+Note: wrangler telemetry to sparrow.cloudflare.com was refused by this container's proxy; builds are unaffected.

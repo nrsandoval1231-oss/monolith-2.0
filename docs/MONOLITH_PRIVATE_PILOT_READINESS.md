@@ -146,3 +146,63 @@ or recall, provider spend above plan, `backup` unhealthy for more than a day, or
   review them before ever making the repository public.
 - Next, in order: owner actions 1-3 in the table above (deploy approval, VPS, backup role and key), after checking the Neon usage
   page for compute-hours burned by the 5-minute staging cron.
+
+## Alpha completion audit (2026-12-16)
+
+**Status: engineering GO, private alpha NO-GO.** Receipts: `tests/evidence/alpha-completion/`. Go-live order,
+rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. No owner action below has been closed yet.
+
+| # | Owner action | State on 2026-12-16 |
+| --- | --- | --- |
+| 1 | Deploy the integrated release | Open. Live Workers date from 2026-11-18 (pre-alpha, cron runner). Release = merge SHA of PR #44 + the completion PR. |
+| 2 | VPS processor | Host prepared (2026-11-22, D019 shared host); release must be re-staged at the new SHA. Processor role not created. |
+| 3 | Backups | Open. Backup role, age key, first dump not done. **Neon endpoint is currently disabled**: nothing live can run until it is re-enabled. |
+| 4 | Live restore drill | Open (local 33/33 only). |
+| 5 | OpenAI terms + real hard stop | Open. Also set `MODEL_TOTAL_COST_MICROUSD` equal on API and VPS. |
+| 6 | First live run + `medium` evaluation | Open. |
+| 7 | Access/denial + settings agreement | Open. |
+| 8 | Physical iPhone + Explore sign-off | Open. iPhone 15 emulation in Chromium passes 39/39; that is not Safari or a device. |
+| 9 | Personal-data admission | Open. Owner names the start date; stop contact is the owner. |
+
+**Known limitations to tell the owner before the pilot.** (1) Compound questions can abstain: "what did we
+decide X should become, what interface should we keep, and why?" returns "insufficient evidence" even when
+each part is answerable alone. Ask one thing at a time. Abstention is PRD-permitted; the rule is from the
+2026-11-17 live grounding repairs and was not retuned. (2) Write only: See/Speak are unavailable. (3) A new
+capture is processed within seconds only with `PROCESSOR_IDLE_POLL_SECONDS=15`; with 1200 it can wait about
+20 minutes. (4) Deleted memories persist in encrypted VPS dumps for up to 30 days (D016). (5) **PRD gap:** connections
+(relationships) have no accept/reject control. The PRD's Connect journey and P0 item 7 call for one. Today the
+owner corrects by rejecting or editing the interpretation; the relationship itself has no review state. Owner
+decision: accept this for the alpha, or approve a bounded follow-up after the pilot baseline.
+
+**Expected monthly cost (owner-only alpha; estimates, not invoices).**
+
+| Item | Estimate | Basis |
+| --- | --- | --- |
+| Neon | USD 5 flat if the D017 add-on is what was bought; about USD 19–26 if metered Launch with an always-awake 0.25 CU (~182 CU-hours); about USD 5–7 metered with a 1200 s poll | API reports the Launch plan; per-CU-hour price must be read on the Neon billing page. Storage is ~58 MiB. |
+| OpenAI | USD 1–5 at 5–10 captures/day | Live evaluation: USD 0.0033 per short note at `low`, recall ~USD 0.0000015. `medium` costs more per note and is unmeasured; 2–5x is assumed. |
+| Hostinger VPS | USD 0 incremental | Already paid; shared with n8n (D019). |
+| Cloudflare Workers/Pages/Access | USD 0 incremental | Single owner within free allowances; the plan was not inspected. |
+| **Total** | **about USD 7–35 / month** | The Neon plan decides most of the spread. Cap model spend with the OpenAI hard stop plus `MODEL_TOTAL_COST_MICROUSD`. |
+
+### Owner pilot (100 real captures)
+
+**Entry:** go-live steps 0–7 in the handoff pass, then the owner writes a start date here. **Daily (2 minutes):**
+capture naturally (target 3–10 a day, about 3–4 weeks to 100), plus the existing daily routine above.
+**Weekly review (15 minutes), logged privately, never in this repository:** ask 10 recall questions whose
+answers you know are in your captures, and score each:
+
+| Metric | How it is measured | Proposed threshold (owner confirms after week 1 baseline; PRD 9) |
+| --- | --- | --- |
+| Grounded answer accuracy | Answer says only what the cited sources say | ≥ 90% of answered questions |
+| Citation validity | Every citation opens the right original | 100%; any miss is a stop condition |
+| Retrieval recall | The capture you had in mind is among the evidence | ≥ 80% |
+| Correct abstention | "Insufficient evidence" only when it really is missing | Track; no threshold until baseline |
+| Connection usefulness | Weekly: judge each connection shown on 5 captures as useful / not useful / wrong | ≥ 50% useful; any connection asserted without a defensible reason is logged |
+| Processing latency | Capture → interpretation ready | p95 ≤ 2 min with 15 s polling |
+| Cost | OpenAI usage page and Neon usage page | Within the monthly plan above |
+| Trust | 1–5 weekly self-rating: "I'd rely on it" | Trend, no threshold |
+
+**Stop and pause the processor** on any condition in "Alpha daily routine and stop criteria" above, plus: two
+weekly reviews in a row below a confirmed threshold, a processing failure rate above 10% in a week, or any
+cross-owner or deleted-content exposure. **Exit at 100 captures:** fill the table with actuals, decide
+keep/adjust/stop, and record numeric launch thresholds as a decision (PRD 9).
