@@ -54,6 +54,9 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
       `GRANT UPDATE(is_current,review_state) ON memories TO ${role}`,
     );
     await admin.query(
+      `GRANT UPDATE(status) ON memory_relationships TO ${role}`,
+    );
+    await admin.query(
       `GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd) ON model_usage TO ${role}`,
     );
     expect(

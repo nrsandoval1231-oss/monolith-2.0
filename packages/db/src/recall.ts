@@ -277,18 +277,22 @@ export class RecallRepository {
     private readonly model: OwnerModel | null,
     private readonly readDeadline?: ReadDeadline,
   ) {}
-  /** Return only owner-scoped links whose two endpoints are among the already validated evidence set. */
+  /**
+   * Return only owner-scoped links whose two endpoints are among the already validated evidence set.
+   * Links the owner rejected are left out unless the caller is the review surface itself.
+   */
   private async connections(
     client: Pool | PoolClient,
     owner: string,
     memories: MemoryEvidence[],
+    includeRejected = false,
   ): Promise<MemoryConnection[]> {
     if (!memories.length) return [];
     const byId = new Map(memories.map((m) => [m.id, m]));
     const rows = (
       await client.query(
-        `SELECT * FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) ORDER BY created_at,id LIMIT 100`,
-        [owner, [...byId.keys()]],
+        `SELECT * FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) AND ($3::boolean OR status<>'rejected') ORDER BY created_at,id LIMIT 100`,
+        [owner, [...byId.keys()], includeRejected],
       )
     ).rows;
     return rows.map((r) => ({
@@ -1152,10 +1156,13 @@ export class RecallRepository {
           const m = await evidence(row);
           if (m && m.reviewState !== "rejected") related.push(m);
         }
-        const relationships = await this.connections(client, owner, [
-          ...current.filter((m) => m.reviewState !== "rejected"),
-          ...related,
-        ]);
+        // The detail view is where a rejection is made and undone, so it still lists rejected links.
+        const relationships = await this.connections(
+          client,
+          owner,
+          [...current.filter((m) => m.reviewState !== "rejected"), ...related],
+          true,
+        );
         const jobs = (
           await client.query(
             "SELECT * FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 ORDER BY created_at DESC LIMIT 30",
@@ -1292,5 +1299,26 @@ export class RecallRepository {
     } finally {
       c.release();
     }
+  }
+  /**
+   * Record the owner's decision on one suggested connection. Setting a state is
+   * naturally retry-safe. A rejected link stays stored (and exported) so the
+   * decision can be undone, but recall and Explore no longer show it. Only the
+   * status changes: rationale, endpoints and both sources are untouched.
+   */
+  async reviewConnection(
+    owner: string,
+    connectionId: string,
+    decision: MemoryConnection["status"],
+  ): Promise<Pick<MemoryConnection, "id" | "status"> | null> {
+    if (!["suggested", "accepted", "rejected"].includes(decision))
+      throw new Error("invalid_review_input");
+    const row = (
+      await this.pool.query(
+        "UPDATE memory_relationships SET status=$3 WHERE owner_id=$1 AND id=$2 RETURNING id,status",
+        [owner, connectionId, decision],
+      )
+    ).rows[0];
+    return row ? { id: row.id, status: row.status } : null;
   }
 }

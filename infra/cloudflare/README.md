@@ -170,7 +170,8 @@ For an initial combined private runtime role, extend the original table grants:
 SELECT on memory_embeddings, memory_relationships, memory_reviews and model_usage;
 INSERT on processing_jobs, memories, memory_embeddings, memory_relationships,
 memory_reviews and model_usage; DELETE on memory_relationships for reconciliation;
-UPDATE only is_current/review_state on memories; UPDATE only processor_version (approved upgrade adoption), status, attempts,
+UPDATE only is_current/review_state on memories; UPDATE only status on memory_relationships
+(the owner's accept/reject of a suggested connection); UPDATE only processor_version (approved upgrade adoption), status, attempts,
 lease_token, lease_expires_at, available_at, error_code and finished_at on jobs;
 UPDATE only status/input_tokens/output_tokens/embedding_tokens/cost_microusd on
 model_usage. Retain UPDATE(state) on captures and no original/correction/audit

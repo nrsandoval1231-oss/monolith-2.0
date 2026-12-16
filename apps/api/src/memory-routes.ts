@@ -18,6 +18,9 @@ const reviewSchema = z.strictObject({
   expectedVersion: z.number().int().min(0).max(2147483646),
   idempotencyKey: z.uuid(),
 });
+const connectionReviewSchema = z.strictObject({
+  decision: z.enum(["suggested", "accepted", "rejected"]),
+});
 /** Bind bounded intelligence requests to the authenticated owner supplied by the parent API middleware. */
 export function memoryRoutes(services: IntelligenceServices) {
   const app = new Hono<{ Variables: { user: Session } }>();
@@ -31,6 +34,7 @@ export function memoryRoutes(services: IntelligenceServices) {
     "/captures/:id/intelligence",
     "/captures/:id/reprocess",
     "/memories/:id/review",
+    "/connections/:id/review",
   ];
   for (const path of own) {
     app.use(
@@ -146,6 +150,26 @@ export function memoryRoutes(services: IntelligenceServices) {
     return review
       ? c.json({ review }, 201)
       : c.json(error("not_found", "Interpretation not found."), 404);
+  });
+  app.post("/connections/:id/review", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Connection not found."), 404);
+    let input;
+    try {
+      input = connectionReviewSchema.safeParse(await c.req.json());
+    } catch {
+      return c.json(error("invalid_input", "Invalid review."), 400);
+    }
+    if (!input.success)
+      return c.json(error("invalid_input", "Invalid review."), 400);
+    const connection = await services.recall.reviewConnection(
+      c.get("user").id,
+      c.req.param("id"),
+      input.data.decision,
+    );
+    return connection
+      ? c.json({ connection })
+      : c.json(error("not_found", "Connection not found."), 404);
   });
   return app;
 }
