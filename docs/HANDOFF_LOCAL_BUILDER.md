@@ -77,11 +77,18 @@ order. Stop at any failed gate.
    key generated on the owner's computer (public half only on the VPS), first `--once` dump, then the
    live restore drill into a new empty Neon project. Gate: `backup_ok`, then `SAFE TO USE` and a
    deleted synthetic capture stays deleted. Counts-only receipt in `tests/evidence/deploy/`.
-3. **Migrations and roles** (after the step-2 dump): `enable-processing.ts` migrates and grants the
-   processor role. Then re-run the grants for the **API runtime role** as well
-   (`apply-processing-grants.mjs <api role>`): it needs the new `UPDATE (status)` on
-   `memory_relationships`. Gate: both runs print `privilege verification passed`, and
-   `pg_has_role('<processor role>','neon_superuser','member')` = false.
+3. **Migrations and roles** (after the step-2 dump, workers stopped). Staging has migrations 001-008
+   (checked 2026-12-16); **009 and 010 are pending**, and the new release reads their tables on every
+   recall and search even with the GitHub connector off. `enable-processing.ts` applies both and grants
+   the processor role. It does **not** grant the `github_*` tables, so also run
+   `psql "$ADMIN_DATABASE_URL" -v app_role=<api role> -f infra/cloudflare/github-grants.sql`
+   (it grants more than SELECT; the connector stays off because `GITHUB_*` is unset), and give the
+   processor role at least SELECT on the seven `github_*` tables (its reconcile step uses the same
+   eligibility query; this minimum is reasoned from the code, not yet run against a restricted role).
+   Then re-run `apply-processing-grants.mjs <api role>` for the new `UPDATE (status)` on
+   `memory_relationships`. Gate: every run prints `privilege verification passed`,
+   `pg_has_role('<processor role>','neon_superuser','member')` = false, and a read-only recall question
+   through the API role returns without a permission error.
 4. **Release** (owner machine, `wrangler login`): stage the merge SHA on the VPS under
    `/opt/monolith/releases/<SHA>` and build. Remove the processor Worker's cron trigger (the cutover).
    Deploy the API Worker and Pages at the same SHA with the model variables from the agreement
