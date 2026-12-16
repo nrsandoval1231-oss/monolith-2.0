@@ -35,6 +35,7 @@ connects in to it: the compose file publishes no ports.
    that membership, which carries admin privileges and defeats "restricted". If it is (run
    `SELECT pg_has_role('PROCESSOR_ROLE','neon_superuser','member');` as admin), create the role with SQL
    (`CREATE ROLE ... LOGIN PASSWORD ...`) and re-run the grants script instead. The VPS gets only this role's connection string — **never an admin or owner credential**.
+
 4. Your allowlisted Access subject (`ACCESS_SUBJECT` on the API Worker) for `PROCESSOR_OWNER_ID`.
 
 ## Important: Neon compute-hours and the idle poll
@@ -56,6 +57,20 @@ checks; a new capture then waits up to about 20 minutes. Check **Neon console �
 weekly for the first month either way.
 
 ## First-time setup
+
+> **Shared host (D019, the actual Hostinger VPS).** That VPS already runs n8n and Traefik and was
+> prepared on 2026-11-22 (`tests/evidence/local-verification/vps-*.txt`): a password-locked `monolith`
+> user in the `docker` group, `/opt/monolith`, and source staged under
+> `/opt/monolith/releases/<COMMIT>` from a verified `git archive` (no deploy key, no clone).
+> **Skip steps 1–5 below there.** Steps 1–2 would change SSH and firewall settings that n8n, Traefik
+> and the owner's admin access depend on; they need a separate shared-host hardening plan and approval.
+> Stage each approved release into its own `/opt/monolith/releases/<COMMIT>` directory and run the
+> compose commands from that release's `infra/vps`; keep `processor.env` and `backup.env` in
+> `/opt/monolith` (mode 600) and symlink them into the release's `infra/vps` (`ln -s /opt/monolith/processor.env processor.env`),
+> so one copy of each secret file exists. Both services carry
+> `traefik.enable=false`, publish no ports and use their own compose project (`monolith-processor`),
+> so they share nothing with the existing stacks except the Docker daemon. Docker-group membership is
+> host-root-equivalent: it is not an isolation boundary from n8n.
 
 Run these on the VPS over SSH. Replace values in CAPS.
 
@@ -101,22 +116,23 @@ The API stamps each new capture with the **processing version**
 questions. The processor only claims jobs carrying a version it lists. If the two disagree, jobs sit
 unprocessed (never wrongly processed).
 
-| Setting                                                                                                | API Worker                                          | VPS `processor.env` | Must be identical?                                  |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------- | --------------------------------------------------- |
-| `MEMORY_MODE=remote`                                                                                   | var                                                 | yes                 | yes                                                 |
-| `MODEL_API_KEY`                                                                                        | **secret** (`wrangler secret put`)                  | yes                 | same OpenAI project (a key per place is fine)       |
-| `MODEL_BASE_URL`                                                                                       | var                                                 | yes                 | yes                                                 |
-| `EXTRACTION_MODEL`                                                                                     | var                                                 | yes                 | **yes — in the version**                            |
-| `EMBEDDING_MODEL`                                                                                      | var                                                 | yes                 | **yes — in the version and the vector space**       |
-| `EMBEDDING_DIMENSIONS`                                                                                 | var                                                 | yes                 | **yes — in the version and the vector space**       |
-| `MODEL_REASONING_EFFORT`                                                                               | var                                                 | yes                 | **yes — in the version**                            |
-| `MODEL_TIMEOUT_MS`                                                                                     | var                                                 | yes                 | no, but keep equal                                  |
-| `MODEL_DAILY_TOKENS`, `MODEL_DAILY_COST_MICROUSD`                                                      | var                                                 | yes                 | keep equal (usage is counted once, in the database) |
-| `MODEL_INPUT/OUTPUT/EMBEDDING_MICROUSD_PER_MILLION`                                                    | var                                                 | yes                 | keep equal (they size each reservation)             |
-| `MODEL_MAX_OUTPUT_TOKENS`                                                                              | not used (the API never extracts); may be set equal | yes                 | no                                                  |
-| `PROCESSOR_OWNER_ID`                                                                                   | no                                                  | yes                 | the same person as `ACCESS_SUBJECT`                 |
-| `PROCESSOR_IDLE_POLL_SECONDS`, `PROCESSING_COMPATIBLE_VERSIONS`, `DATABASE_URL`, `NODE_ENV=production` | no                                                  | yes                 | VPS only                                            |
-| `APP_ORIGIN`, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_SUBJECT`, `HYPERDRIVE`, `CAPTURE_LIMITER`    | yes (unchanged)                                     | no                  | API only                                            |
+| Setting                                                                                                | API Worker                                          | VPS `processor.env` | Must be identical?                                            |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------- | ------------------------------------------------------------- |
+| `MEMORY_MODE=remote`                                                                                   | var                                                 | yes                 | yes                                                           |
+| `MODEL_API_KEY`                                                                                        | **secret** (`wrangler secret put`)                  | yes                 | same OpenAI project (a key per place is fine)                 |
+| `MODEL_BASE_URL`                                                                                       | var                                                 | yes                 | yes                                                           |
+| `EXTRACTION_MODEL`                                                                                     | var                                                 | yes                 | **yes — in the version**                                      |
+| `EMBEDDING_MODEL`                                                                                      | var                                                 | yes                 | **yes — in the version and the vector space**                 |
+| `EMBEDDING_DIMENSIONS`                                                                                 | var                                                 | yes                 | **yes — in the version and the vector space**                 |
+| `MODEL_REASONING_EFFORT`                                                                               | var                                                 | yes                 | **yes — in the version**                                      |
+| `MODEL_TIMEOUT_MS`                                                                                     | var                                                 | yes                 | no, but keep equal                                            |
+| `MODEL_DAILY_TOKENS`, `MODEL_DAILY_COST_MICROUSD`                                                      | var                                                 | yes                 | keep equal (usage is counted once, in the database)           |
+| `MODEL_TOTAL_COST_MICROUSD` (optional lifetime cap)                                                    | var (staging set USD 20)                            | yes                 | **keep equal**: unset on one side means no lifetime cap there |
+| `MODEL_INPUT/OUTPUT/EMBEDDING_MICROUSD_PER_MILLION`                                                    | var                                                 | yes                 | keep equal (they size each reservation)                       |
+| `MODEL_MAX_OUTPUT_TOKENS`                                                                              | not used (the API never extracts); may be set equal | yes                 | no                                                            |
+| `PROCESSOR_OWNER_ID`                                                                                   | no                                                  | yes                 | the same person as `ACCESS_SUBJECT`                           |
+| `PROCESSOR_IDLE_POLL_SECONDS`, `PROCESSING_COMPATIBLE_VERSIONS`, `DATABASE_URL`, `NODE_ENV=production` | no                                                  | yes                 | VPS only                                                      |
+| `APP_ORIGIN`, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_SUBJECT`, `HYPERDRIVE`, `CAPTURE_LIMITER`    | yes (unchanged)                                     | no                  | API only                                                      |
 
 Only the API Worker holds Access settings; only the VPS holds the database URL of the processor role.
 Do not set `GITHUB_*` on either side. Changing the API Worker's settings is a deployment and needs your
