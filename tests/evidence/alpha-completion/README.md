@@ -15,6 +15,7 @@ both majors pass.
 | [acceptance.txt](acceptance.txt) | pilot HTTP acceptance, intelligence acceptance, retrieval fixture gate, restart, restore drill 33/33 |
 | [dependency-audit.txt](dependency-audit.txt) | 8 → 3 advisories; production tree 0; remaining 3 need a vitest major |
 | [live-inspection.txt](live-inspection.txt) | Read-only: Neon endpoint disabled, org on Launch, Workers from 2026-11-18 |
+| [continuation.txt](continuation.txt) | Second session, fresh container: 347/347, all browser and acceptance suites, connection review, provider key rejected |
 
 Failures found and how they were dispositioned (failed runs are described, not hidden):
 

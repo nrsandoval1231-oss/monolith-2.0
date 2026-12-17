@@ -222,7 +222,9 @@ export function RememberPage({
               <article className="remember-related" key={link.id}>
                 <p>{link.rationale}</p>
                 <p className="remember-muted">
-                  {link.status} · Interpretation, not a confirmed fact.
+                  {link.status === "accepted"
+                    ? "Confirmed by you."
+                    : "Suggested · Interpretation, not a confirmed fact."}
                 </p>
               </article>
             ))

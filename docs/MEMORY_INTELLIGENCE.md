@@ -200,6 +200,17 @@ in recall/detail; there is no permanent AI-driven current-state mutation that
 could outlive deleted evidence. Reconciliation is bounded to 1,000 matching
 interpretations per capture and may miss links in a large history.
 
+The owner can confirm, reject or reopen each suggested link from the capture's
+"Connected memories" list (`POST /api/connections/:id/review`, decision
+`accepted`, `rejected` or `suggested`). Only the link's status changes; rationale,
+endpoints and both sources are untouched. A rejected link is left out of recall
+and Explore, stays listed on the capture so the decision can be undone, and
+stays in the export. Reprocessing gives interpretations new ids: the decision is
+carried to the re-suggested link only when it joins the same two captures with
+the same type and unchanged interpretation text; otherwise the link returns as a
+new suggestion. The runtime role needs `UPDATE (status)` on
+`memory_relationships` (`infra/cloudflare/processing-grants.sql`).
+
 ## Recall and limits
 
 Recall combines owner-scoped PostgreSQL full-text search, matching-model/dimension

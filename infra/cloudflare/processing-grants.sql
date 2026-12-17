@@ -20,6 +20,8 @@ GRANT INSERT ON processing_jobs, memories, memory_embeddings, memory_relationshi
   memory_reviews, model_usage TO :"app_role";
 GRANT DELETE ON memory_relationships TO :"app_role";
 GRANT UPDATE (is_current, review_state) ON memories TO :"app_role";
+-- The owner's accept/reject of a suggested connection changes its status only.
+GRANT UPDATE (status) ON memory_relationships TO :"app_role";
 GRANT UPDATE (processor_version, status, attempts, lease_token, lease_expires_at, available_at,
   error_code, finished_at) ON processing_jobs TO :"app_role";
 GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd)
@@ -55,13 +57,14 @@ BEGIN
     'processing_jobs.processor_version','processing_jobs.lease_token','processing_jobs.lease_expires_at',
     'processing_jobs.available_at','processing_jobs.error_code','processing_jobs.finished_at','model_usage.status',
     'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd',
-    'captures.state'] LOOP
+    'captures.state','memory_relationships.status'] LOOP
     IF NOT has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
       bad := bad || ('missing UPDATE on ' || c);
     END IF;
   END LOOP;
   -- Forbidden: sources, corrections, audits, tombstones and interpreted content stay append-only.
-  FOREACH c IN ARRAY ARRAY['captures.original_text','corrections.text','memories.text','memories.span_start','memories.has_rationale'] LOOP
+  FOREACH c IN ARRAY ARRAY['captures.original_text','corrections.text','memories.text','memories.span_start','memories.has_rationale',
+    'memory_relationships.rationale','memory_relationships.from_memory_id','memory_relationships.to_memory_id'] LOOP
     IF has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
       bad := bad || ('forbidden UPDATE on ' || c);
     END IF;

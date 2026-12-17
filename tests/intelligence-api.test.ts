@@ -330,3 +330,90 @@ test("status exposes the processing version the API stamps, so it can be compare
   expect(status.processingVersion).toMatch(/^fixture-/);
   expect(JSON.stringify(status)).not.toMatch(/api[_-]?key|secret|password/i);
 });
+test("owner can reject, undo and confirm a suggested connection; rejection leaves recall and Explore and survives reprocessing", async () => {
+  const captures = await populate();
+  const detailOf = async (id: string, api = app) =>
+    (await api.request("/api/captures/" + id + "/intelligence")).json();
+  const before = await (await post("/api/recall", { question })).json();
+  expect(before.relationships.length).toBeGreaterThan(0);
+  const link = before.relationships[0];
+  expect(link.status).toBe("suggested");
+  const sourceCapture = link.evidence[0].captureId;
+  const review = (decision: string, api = app, id = link.id) =>
+    post("/api/connections/" + id + "/review", { decision }, api);
+  // Validation, isolation and origin admission.
+  expect((await review("deleted")).status).toBe(400);
+  expect((await review("rejected", bob)).status).toBe(404);
+  expect((await review("rejected", app, crypto.randomUUID())).status).toBe(404);
+  expect(
+    (
+      await app.request("/api/connections/" + link.id + "/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision: "rejected" }),
+      })
+    ).status,
+  ).toBe(403);
+  const rejected = await review("rejected");
+  expect(rejected.status).toBe(200);
+  expect((await rejected.json()).connection).toEqual({
+    id: link.id,
+    status: "rejected",
+  });
+  // A retry is the same state, not a conflict.
+  expect((await review("rejected")).status).toBe(200);
+  const after = await (await post("/api/recall", { question })).json();
+  expect(after.relationships.map((x: { id: string }) => x.id)).not.toContain(
+    link.id,
+  );
+  // The sources themselves are still evidence; only the link is withdrawn.
+  expect(after.evidence.map((x: { id: string }) => x.id).sort()).toEqual(
+    before.evidence.map((x: { id: string }) => x.id).sort(),
+  );
+  const graph = await (await app.request("/api/graph")).json();
+  expect(JSON.stringify(graph)).not.toContain(link.id);
+  // The review surface still lists it so the decision can be undone, and export keeps the record.
+  const shown = (await detailOf(sourceCapture)).relationships.find(
+    (x: { id: string }) => x.id === link.id,
+  );
+  expect(shown.status).toBe("rejected");
+  const exported = await (await app.request("/api/export")).json();
+  expect(
+    exported.relationships.find((x: { id: string }) => x.id === link.id).status,
+  ).toBe("rejected");
+  // Reprocessing replaces interpretation ids; the same link between the same sources stays rejected.
+  expect(
+    (
+      await post("/api/captures/" + sourceCapture + "/reprocess", {
+        idempotencyKey: crypto.randomUUID(),
+      })
+    ).status,
+  ).toBe(202);
+  for (let i = 0; i < 3; i++) await services.processing!.runBatch("alice", 2);
+  const reprocessed = (await detailOf(sourceCapture)).relationships;
+  expect(reprocessed.length).toBeGreaterThan(0);
+  expect(reprocessed.map((x: { id: string }) => x.id)).not.toContain(link.id);
+  const carried = reprocessed.find(
+    (x: { type: string; evidence: Array<{ captureId: string }> }) =>
+      x.type === link.type &&
+      new Set(x.evidence.map((e) => e.captureId)).size ===
+        new Set([
+          ...x.evidence.map((e) => e.captureId),
+          ...link.evidence.map((e: { captureId: string }) => e.captureId),
+        ]).size,
+  );
+  expect(carried.status).toBe("rejected");
+  expect(
+    (await (await post("/api/recall", { question })).json()).relationships.map(
+      (x: { id: string }) => x.id,
+    ),
+  ).not.toContain(carried.id);
+  // Undo, then confirm: recall shows the link again with the owner's decision.
+  expect((await review("suggested", app, carried.id)).status).toBe(200);
+  expect((await review("accepted", app, carried.id)).status).toBe(200);
+  const confirmed = (
+    await (await post("/api/recall", { question })).json()
+  ).relationships.find((x: { id: string }) => x.id === carried.id);
+  expect(confirmed.status).toBe("accepted");
+  expect(captures).toHaveLength(3);
+});

@@ -88,8 +88,10 @@ export function RecallPanel({
             <div className="connection" key={link.id}>
               <p>{link.rationale}</p>
               <p className="small-note">
-                {link.type.replaceAll("_", " ")} · {link.status}. This is an
-                interpretation, not a confirmed fact.
+                {link.type.replaceAll("_", " ")} ·{" "}
+                {link.status === "accepted"
+                  ? "confirmed by you"
+                  : "suggested. This is an interpretation, not a confirmed fact."}
               </p>
             </div>
           ))}

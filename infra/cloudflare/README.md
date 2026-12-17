@@ -7,6 +7,9 @@ safeguard, disposable staging AI and live acceptance under the same USD 20 total
 Keep production and merge untouched. Prior USD 0.316587 evaluation usage remains
 in this staging database and counts toward that authorization.
 
+(Alpha, owner choice 2026-12-16: the lifetime cap is the maximum, `MODEL_TOTAL_COST_MICROUSD=100000000`,
+on both the API Worker and the VPS processor; `infra/vps/README.md`. The USD 20 below records the staging run.)
+
 Set MODEL_TOTAL_COST_MICROUSD=20000000 on **both** API and scheduled processor,
 with identical pinned models and nonzero prices. The optional guard uses all
 model_usage owners and dates, validated completed costs and conservative full
@@ -170,7 +173,8 @@ For an initial combined private runtime role, extend the original table grants:
 SELECT on memory_embeddings, memory_relationships, memory_reviews and model_usage;
 INSERT on processing_jobs, memories, memory_embeddings, memory_relationships,
 memory_reviews and model_usage; DELETE on memory_relationships for reconciliation;
-UPDATE only is_current/review_state on memories; UPDATE only processor_version (approved upgrade adoption), status, attempts,
+UPDATE only is_current/review_state on memories; UPDATE only status on memory_relationships
+(the owner's accept/reject of a suggested connection); UPDATE only processor_version (approved upgrade adoption), status, attempts,
 lease_token, lease_expires_at, available_at, error_code and finished_at on jobs;
 UPDATE only status/input_tokens/output_tokens/embedding_tokens/cost_microusd on
 model_usage. Retain UPDATE(state) on captures and no original/correction/audit

@@ -95,6 +95,30 @@ test("real persisted processing, evidence recall, owner review and deletion", as
       .getByRole("button", { name: "Accept interpretation", exact: true })
       .click();
     await expect(interpretation).toContainText("Reviewed by you");
+    // Connect journey: a suggested link shows why it was made and can be rejected, reopened and confirmed.
+    const connections = page
+      .locator("details")
+      .filter({ hasText: "Connected memories" });
+    const link = connections.locator(".connection").first();
+    const decide = async (name: string) => {
+      if (!(await link.isVisible()))
+        await connections.locator("summary").click();
+      await link.getByRole("button", { name, exact: true }).click();
+    };
+    await connections.locator("summary").click();
+    await expect(link).toContainText("Suggested, not user-confirmed");
+    await expect(link.locator("blockquote")).toHaveCount(2);
+    await decide("Reject connection");
+    await expect(link).toContainText("Rejected by you");
+    await decide("Undo");
+    await expect(link).toContainText("Suggested, not user-confirmed");
+    await decide("Confirm connection");
+    await expect(link).toContainText("Confirmed by you");
+    if (process.env.CONNECTION_SHOT)
+      await page.screenshot({
+        path: `${process.env.CONNECTION_SHOT}-${info.project.name}.png`,
+        fullPage: true,
+      });
     await interpretation.scrollIntoViewIfNeeded();
     await page.screenshot({
       path: `tests/evidence/canonical-ui/regression-${info.project.name}-evidence.png`,

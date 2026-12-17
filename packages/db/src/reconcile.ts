@@ -6,7 +6,10 @@ import {
   sourceFields,
   sourceJoin,
 } from "./recall";
-/** Called within the extraction completion transaction. Links remain suggestions. */
+const endKey = (captureId: string, text: string) => captureId + "\n" + text;
+const linkKey = (type: string, a: string, b: string) =>
+  [type, ...[a, b].sort()].join("\u0000");
+/** Called within the extraction completion transaction. New links are suggestions until the owner reviews them. */
 export async function reconcile(
   client: PoolClient,
   owner: string,
@@ -18,10 +21,31 @@ export async function reconcile(
     owner + ":memory-reconcile",
   ]);
   // Remove stale generation/revision edges; never persist a derived current-state flag.
-  await client.query(
-    `DELETE FROM memory_relationships r WHERE r.owner_id=$1 AND EXISTS (SELECT 1 FROM memories m WHERE m.owner_id=$1 AND m.id IN(r.from_memory_id,r.to_memory_id) AND NOT (${eligibleSql}))`,
-    [owner],
-  );
+  const stale = (
+    await client.query(
+      `DELETE FROM memory_relationships r WHERE r.owner_id=$1 AND EXISTS (SELECT 1 FROM memories m WHERE m.owner_id=$1 AND m.id IN(r.from_memory_id,r.to_memory_id) AND NOT (${eligibleSql})) RETURNING r.type,r.status,r.from_memory_id,r.to_memory_id`,
+      [owner],
+    )
+  ).rows.filter((r) => r.status !== "suggested");
+  // Reprocessing gives interpretations new ids. Carry the owner's accept/reject onto a
+  // re-suggested link only when it joins the same two captures with the same type and
+  // unchanged interpretation text; anything else returns as a fresh suggestion.
+  const carried = new Map<string, string>();
+  if (stale.length) {
+    const ends = new Map<string, string>(
+      (
+        await client.query(
+          "SELECT id,capture_id,text FROM memories WHERE owner_id=$1 AND id=ANY($2::uuid[])",
+          [owner, stale.flatMap((r) => [r.from_memory_id, r.to_memory_id])],
+        )
+      ).rows.map((m) => [m.id, endKey(m.capture_id, m.text)]),
+    );
+    for (const r of stale) {
+      const a = ends.get(r.from_memory_id),
+        b = ends.get(r.to_memory_id);
+      if (a && b) carried.set(linkKey(r.type, a, b), r.status);
+    }
+  }
   const rows = (
     await client.query(
       `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND (m.capture_id=$2 OR EXISTS(SELECT 1 FROM memories n WHERE n.owner_id=$1 AND n.capture_id=$2 AND n.is_current AND (n.subject=m.subject OR n.entities && m.entities))) ORDER BY m.created_at DESC,m.id LIMIT 1000`,
@@ -89,7 +113,7 @@ export async function reconcile(
           ? [to, from]
           : [from, to];
       await client.query(
-        `INSERT INTO memory_relationships(id,owner_id,from_memory_id,to_memory_id,type,rationale,confidence,status) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,'suggested') ON CONFLICT(owner_id,from_memory_id,to_memory_id,type) DO NOTHING`,
+        `INSERT INTO memory_relationships(id,owner_id,from_memory_id,to_memory_id,type,rationale,confidence,status) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7) ON CONFLICT(owner_id,from_memory_id,to_memory_id,type) DO NOTHING`,
         [
           owner,
           edgeFrom.id,
@@ -97,6 +121,13 @@ export async function reconcile(
           type,
           rationale,
           Math.min(from.confidence, to.confidence, 0.75),
+          carried.get(
+            linkKey(
+              type,
+              endKey(from.captureId, from.text),
+              endKey(to.captureId, to.text),
+            ),
+          ) ?? "suggested",
         ],
       );
     }

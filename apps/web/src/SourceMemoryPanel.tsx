@@ -2,6 +2,7 @@ import { GithubCitation } from "./GithubCitation";
 import { useEffect, useRef, useState } from "react";
 import type {
   CaptureIntelligence,
+  MemoryConnection,
   MemoryEvidence,
   MemoryReview,
   ModelMode,
@@ -82,6 +83,34 @@ export function SourceMemoryPanel({
       setNotice("Processing queued. Your original stays unchanged.");
       onChanged?.();
       setRefresh((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  /** Confirm, reject or reopen one suggested connection. The decision is a plain state, so a retry is safe. */
+  async function reviewConnection(
+    link: MemoryConnection,
+    decision: MemoryConnection["status"],
+  ) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api("/api/connections/" + link.id + "/review", {
+        method: "POST",
+        body: JSON.stringify({ decision }),
+      });
+      setRefresh((n) => n + 1);
+      setNotice(
+        decision === "rejected"
+          ? "Connection rejected. It no longer appears in recall or Explore."
+          : decision === "accepted"
+            ? "Connection confirmed."
+            : "Connection returned to suggested.",
+      );
+      onChanged?.();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -254,11 +283,41 @@ export function SourceMemoryPanel({
             <div className="connection" key={link.id}>
               <p>{link.rationale}</p>
               <p className="small-note">
-                {link.type.replaceAll("_", " ")} · Suggested, not user-confirmed
+                {link.type.replaceAll("_", " ")} ·{" "}
+                {link.status === "accepted"
+                  ? "Confirmed by you"
+                  : link.status === "rejected"
+                    ? "Rejected by you · hidden from recall and Explore"
+                    : "Suggested, not user-confirmed"}
               </p>
               {link.evidence.map((source) => (
                 <blockquote key={source.memoryId}>{source.quote}</blockquote>
               ))}
+              <div className="review-actions">
+                <button
+                  className="text-button"
+                  disabled={busy || link.status === "accepted"}
+                  onClick={() => void reviewConnection(link, "accepted")}
+                >
+                  Confirm connection
+                </button>
+                <button
+                  className="text-button"
+                  disabled={busy || link.status === "rejected"}
+                  onClick={() => void reviewConnection(link, "rejected")}
+                >
+                  Reject connection
+                </button>
+                {link.status !== "suggested" && (
+                  <button
+                    className="text-button"
+                    disabled={busy}
+                    onClick={() => void reviewConnection(link, "suggested")}
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </details>

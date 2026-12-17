@@ -116,23 +116,23 @@ The API stamps each new capture with the **processing version**
 questions. The processor only claims jobs carrying a version it lists. If the two disagree, jobs sit
 unprocessed (never wrongly processed).
 
-| Setting                                                                                                | API Worker                                          | VPS `processor.env` | Must be identical?                                            |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------- | ------------------------------------------------------------- |
-| `MEMORY_MODE=remote`                                                                                   | var                                                 | yes                 | yes                                                           |
-| `MODEL_API_KEY`                                                                                        | **secret** (`wrangler secret put`)                  | yes                 | same OpenAI project (a key per place is fine)                 |
-| `MODEL_BASE_URL`                                                                                       | var                                                 | yes                 | yes                                                           |
-| `EXTRACTION_MODEL`                                                                                     | var                                                 | yes                 | **yes — in the version**                                      |
-| `EMBEDDING_MODEL`                                                                                      | var                                                 | yes                 | **yes — in the version and the vector space**                 |
-| `EMBEDDING_DIMENSIONS`                                                                                 | var                                                 | yes                 | **yes — in the version and the vector space**                 |
-| `MODEL_REASONING_EFFORT`                                                                               | var                                                 | yes                 | **yes — in the version**                                      |
-| `MODEL_TIMEOUT_MS`                                                                                     | var                                                 | yes                 | no, but keep equal                                            |
-| `MODEL_DAILY_TOKENS`, `MODEL_DAILY_COST_MICROUSD`                                                      | var                                                 | yes                 | keep equal (usage is counted once, in the database)           |
-| `MODEL_TOTAL_COST_MICROUSD` (optional lifetime cap)                                                    | var (staging set USD 20)                            | yes                 | **keep equal**: unset on one side means no lifetime cap there |
-| `MODEL_INPUT/OUTPUT/EMBEDDING_MICROUSD_PER_MILLION`                                                    | var                                                 | yes                 | keep equal (they size each reservation)                       |
-| `MODEL_MAX_OUTPUT_TOKENS`                                                                              | not used (the API never extracts); may be set equal | yes                 | no                                                            |
-| `PROCESSOR_OWNER_ID`                                                                                   | no                                                  | yes                 | the same person as `ACCESS_SUBJECT`                           |
-| `PROCESSOR_IDLE_POLL_SECONDS`, `PROCESSING_COMPATIBLE_VERSIONS`, `DATABASE_URL`, `NODE_ENV=production` | no                                                  | yes                 | VPS only                                                      |
-| `APP_ORIGIN`, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_SUBJECT`, `HYPERDRIVE`, `CAPTURE_LIMITER`    | yes (unchanged)                                     | no                  | API only                                                      |
+| Setting                                                                                                | API Worker                                          | VPS `processor.env` | Must be identical?                                                                                                              |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `MEMORY_MODE=remote`                                                                                   | var                                                 | yes                 | yes                                                                                                                             |
+| `MODEL_API_KEY`                                                                                        | **secret** (`wrangler secret put`)                  | yes                 | same OpenAI project (a key per place is fine)                                                                                   |
+| `MODEL_BASE_URL`                                                                                       | var                                                 | yes                 | yes                                                                                                                             |
+| `EXTRACTION_MODEL`                                                                                     | var                                                 | yes                 | **yes — in the version**                                                                                                        |
+| `EMBEDDING_MODEL`                                                                                      | var                                                 | yes                 | **yes — in the version and the vector space**                                                                                   |
+| `EMBEDDING_DIMENSIONS`                                                                                 | var                                                 | yes                 | **yes — in the version and the vector space**                                                                                   |
+| `MODEL_REASONING_EFFORT`                                                                               | var                                                 | yes                 | **yes — in the version**                                                                                                        |
+| `MODEL_TIMEOUT_MS`                                                                                     | var                                                 | yes                 | no, but keep equal                                                                                                              |
+| `MODEL_DAILY_TOKENS`, `MODEL_DAILY_COST_MICROUSD`                                                      | var                                                 | yes                 | keep equal (usage is counted once, in the database)                                                                             |
+| `MODEL_TOTAL_COST_MICROUSD` (lifetime cap)                                                             | var (alpha: `100000000`, USD 100, the maximum)      | yes                 | **keep equal**: unset on one side means no lifetime cap there. Once reached, processing stops until it is changed on both sides |
+| `MODEL_INPUT/OUTPUT/EMBEDDING_MICROUSD_PER_MILLION`                                                    | var                                                 | yes                 | keep equal (they size each reservation)                                                                                         |
+| `MODEL_MAX_OUTPUT_TOKENS`                                                                              | not used (the API never extracts); may be set equal | yes                 | no                                                                                                                              |
+| `PROCESSOR_OWNER_ID`                                                                                   | no                                                  | yes                 | the same person as `ACCESS_SUBJECT`                                                                                             |
+| `PROCESSOR_IDLE_POLL_SECONDS`, `PROCESSING_COMPATIBLE_VERSIONS`, `DATABASE_URL`, `NODE_ENV=production` | no                                                  | yes                 | VPS only                                                                                                                        |
+| `APP_ORIGIN`, `ACCESS_ISSUER`, `ACCESS_AUDIENCE`, `ACCESS_SUBJECT`, `HYPERDRIVE`, `CAPTURE_LIMITER`    | yes (unchanged)                                     | no                  | API only                                                                                                                        |
 
 Only the API Worker holds Access settings; only the VPS holds the database URL of the processor role.
 Do not set `GITHUB_*` on either side. Changing the API Worker's settings is a deployment and needs your
@@ -215,7 +215,9 @@ Do the quickest one that applies. None of them deletes data; waiting captures si
    revoke the key in the OpenAI dashboard (a spend limit may only alert). The website keeps working without
    semantic recall.
 4. **Stop the website's model calls only:** remove `MEMORY_MODE` from the API Worker (a deployment; needs
-   your approval).
+   your approval). This does **not** stop the processor: it has its own `MEMORY_MODE=remote` in
+   `processor.env` and keeps sending queued captures to OpenAI. To stop every model call, do step 1 as
+   well (or step 3).
 
 Pausing the processor does **not** stop backups (they keep running, which is what you want). To stop them
 too: `docker compose --profile backup stop backup`.
@@ -228,16 +230,28 @@ database day.
 
 Two layers protect the data, and they are different:
 
-| Layer                                                      | Covers                                                     | Restore                                                                           |
-| ---------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Neon history** (6 hours on Free; up to 7 days on Launch) | The last few hours: a mistake or damage you notice quickly | Neon console "instant restore"; includes the most recent changes and deletions    |
-| **Nightly dump on this VPS** (30 days)                     | Anything older, or Neon itself being unavailable           | `restore.ts` into a **new empty database**, then deletions are re-applied (below) |
+| Layer                                                      | Covers                                                     | Restore                                                                                                                      |
+| ---------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Neon history** (6 hours on Free; up to 7 days on Launch) | The last few hours: a mistake or damage you notice quickly | Neon console "instant restore" to a chosen moment; **anything deleted after that moment comes back** (see the warning below) |
+| **Nightly dump on this VPS** (30 days)                     | Anything older, or Neon itself being unavailable           | `restore.ts` into a **new empty database**, then deletions are re-applied (below)                                            |
 
 **A deleted memory stays in the dumps for up to 30 days.** Deleting a capture removes it from the live
 database at once, but every dump taken before the deletion still contains its text until that dump
 expires (30 days after it was taken). Neon's history window adds the same for a few hours. Deletion
 does not reach backups; that is why a restore must re-apply deletions before anyone can use it.
 `docs/DATA_LIFECYCLE.md` states the policy.
+
+**An instant restore needs the same care as a dump restore.** Rewinding the live branch to an earlier
+moment also rewinds its deletion record, so a capture deleted after that moment returns with its text and
+no trace that it was deleted. `restore.ts reconcile` deliberately refuses a database it did not create,
+so no tool here repairs an instant restore. Until one exists, in this order: (1) stop the processor and
+block the app (Access policy or Worker rollback) so nothing reads or writes; (2) **before** restoring,
+save the current deletion record with `restore.ts export-tombstones --out FILE`; (3) restore; (4) with the
+app still blocked, list every capture in the restored database that matches a record entry by
+`capture_id` or `(owner_id, idempotency_key)` and delete each through the application's delete path;
+(5) re-run the comparison until it returns nothing, then unblock. This is a manual, owner-approved
+procedure, done once on a scratch branch (2026-11-16) and never against live data. If step 2 was
+skipped, treat the restored database as unsafe to expose.
 
 Each dump is dated (`monolith-20261122T020000Z.dump.age`), compressed, taken as one consistent snapshot, stored
 mode 600 in a mode 700 directory, and **encrypted to a public key**: the VPS holds only the public half, so someone
@@ -359,6 +373,35 @@ Earlier PostgreSQL 16 receipts remain in `tests/evidence/backup-restore/`. These
 - Rotate `MODEL_API_KEY`, the processor password and the backup password if any is ever exposed, and yearly. If
   the VPS is ever compromised, the encrypted dumps stay unreadable (the private key is not there), but rotate the
   database passwords and the OpenAI key anyway, and treat any dump taken with encryption disabled as exposed.
+
+## Shared-host hardening plan (not applied)
+
+**Plan only. Nothing here has been run.** D019 lets Monolith share this VPS but does not authorize
+firewall or SSH changes; each phase below needs its own owner approval. The risk exists today whether
+or not Monolith ships: on 2026-11-22 the host had UFW inactive, root and password SSH enabled, and
+listeners on 22, 53, 80, 443, 4242, 4243, 5432, 5678, 20241, 48332 and 53397. Which of those are
+reachable from the internet, and which process owns each, was not recorded. Monolith needs **no**
+inbound port.
+
+Goal: from the internet, only SSH (22) and web (80, 443 for Traefik) answer; 5432 is closed; SSH is
+key-only; n8n and Traefik keep working.
+
+**Why UFW alone is not enough.** Docker publishes container ports with its own NAT and forwarding
+rules, which are evaluated before UFW's input rules. A port published as `5432:5432` stays open to
+the internet with UFW enabled and set to deny. So the order below closes ports at the provider edge
+and at the source first, and treats UFW as the last layer.
+
+| Phase                       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                    | Check before moving on                                                                                                                                                                                                                      | Undo                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 0. Inventory (read-only)    | `ss -tlnp`, `docker ps --format '{{.Names}} {{.Ports}}'`, `iptables -S DOCKER-USER`, `sshd -T` for the root/password settings, the list of authorized keys, and a port scan of the VPS from another network. Note whether Hostinger's panel firewall is already on.                                                                                                                                                                       | Every listener has an owner and a verdict: public, local only, or remove. In particular: who owns 5432 (a host PostgreSQL, or n8n's database published by Docker), and whether 5678 (n8n) is published directly as well as through Traefik. | Nothing to undo.                                                                            |
+| 1. Provider firewall        | In the Hostinger panel, a firewall for this VPS: allow inbound TCP 22, 80, 443; drop everything else. It filters before the host, so Docker cannot bypass it, and it cannot lock out the provider's browser console.                                                                                                                                                                                                                      | Scan from outside shows only 22, 80, 443. n8n loads through its normal address, a test webhook arrives, Traefik's certificate is still valid. A new SSH session opens.                                                                      | Disable the rule set in the panel.                                                          |
+| 2. Close 5432 at the source | If Docker publishes it: change the mapping to `127.0.0.1:5432:5432`, or remove it and let n8n reach its database over the Docker network. If it is a host PostgreSQL: `listen_addresses = 'localhost'`. Same treatment for any other listener marked local only in phase 0 (5678 if Traefik already fronts n8n). Back up the n8n volume first; recreating its containers is a short n8n outage.                                           | `ss -tlnp` shows 5432 on 127.0.0.1 only. n8n starts, lists its workflows and runs one.                                                                                                                                                      | Restore the previous compose file and recreate the container.                               |
+| 3. Key-only SSH             | First prove key login in a second session for the admin account and for `monolith`, and keep that session open. Then a drop-in that sorts first (for example `/etc/ssh/sshd_config.d/00-hardening.conf`, because the first value wins and Ubuntu's cloud-init file may set passwords on) with `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password`. `sshd -t`, then reload.                | `sshd -T` shows the three values. A fresh key login works; a password attempt is refused.                                                                                                                                                   | Remove the drop-in and reload from the open session, or from the Hostinger browser console. |
+| 4. Host firewall            | `ufw default deny incoming`, `ufw allow 22,80,443/tcp`, then `ufw enable`. For Docker-published ports add rules in the `DOCKER-USER` chain (kept in `/etc/ufw/after.rules` so they survive reboots) that drop new connections arriving on the public interface unless their original destination port is 80 or 443. Rules there see traffic after address translation, so match the original port with conntrack, not the container port. | Outside scan unchanged from phase 1 with the provider firewall briefly disabled. n8n, webhooks and Traefik certificate renewal still work after a reboot.                                                                                   | `ufw disable`; remove the `DOCKER-USER` block and reload.                                   |
+
+Do the phases on a quiet day, one at a time, with the provider console open as the way back in.
+Phases 1 and 3 remove most of the exposure and do not touch Docker. Phase 4 is defence in depth and the
+one most likely to disturb n8n, so it goes last and can wait.
 
 ## Local evidence and remaining live checks
 
