@@ -54,5 +54,6 @@ because the runtime roles cannot read `schema_migrations`. It ran in the release
 
 ## Not done or not verified
 
-Physical iPhone acceptance, second-identity denial, and the provider's prepaid balance with auto-recharge off.
+Physical iPhone acceptance and second-identity denial. The owner confirmed on 2026-12-17 (UTC) that the OpenAI
+balance is prepaid with auto-recharge off; this was not independently checked.
 No personal data was admitted and the GitHub connector stays off.
