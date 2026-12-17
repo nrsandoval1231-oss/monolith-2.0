@@ -14,18 +14,19 @@ import {
   wrapEvaluationBudget,
 } from "./live-evaluation-budget";
 
-const ownerScope = "live-evaluation-20261117";
+const ownerScope = "live-evaluation-20261217";
 const budgetMicroUsd = 20_000_000;
 const approved = {
   base: "https://api.openai.com/v1",
-  extraction: "gpt-6.1-sol",
-  embedding: "text-embedding-3-large",
-  dimensions: "3072",
+  extraction: "gpt-6.2-astra",
+  embedding: "text-embedding-3-small",
+  dimensions: "1536",
+  effort: "medium",
   timeout: "30000",
-  inputPrice: "2000000",
-  outputPrice: "10000000",
-  embeddingPrice: "130000",
-  dailyTokens: "6000000",
+  inputPrice: "8000000",
+  outputPrice: "40000000",
+  embeddingPrice: "20000",
+  dailyTokens: "10000000",
   dailyCost: "100000000",
 };
 const wallClockLimitMs = 20 * 60 * 1000;
@@ -537,6 +538,7 @@ export async function runLiveProviderEvaluation({
       EXTRACTION_MODEL: approved.extraction,
       EMBEDDING_MODEL: approved.embedding,
       EMBEDDING_DIMENSIONS: approved.dimensions,
+      MODEL_REASONING_EFFORT: approved.effort,
       MODEL_TIMEOUT_MS: approved.timeout,
       MODEL_INPUT_MICROUSD_PER_MILLION: approved.inputPrice,
       MODEL_OUTPUT_MICROUSD_PER_MILLION: approved.outputPrice,
@@ -552,8 +554,9 @@ export async function runLiveProviderEvaluation({
     const db = await pool.query("SELECT current_database() AS name");
     if (db.rows[0]?.name !== "monolith_activation_staging")
       throw new Error(deniedDb);
+    // Runtime roles cannot read schema_migrations, so look for the column migration 010 adds.
     const migration = await pool.query(
-      "SELECT 1 FROM schema_migrations WHERE name='010_github_auth_fences.sql'",
+      "SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.github_auth_states') AND attname='claimed' AND NOT attisdropped",
     );
     if (!migration.rowCount) throw new Error("staging_schema_not_current");
     runLock = await pool.connect();
