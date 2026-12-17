@@ -21,7 +21,7 @@ omits the VPS address and every credential.
 | PR #46 completion audit | Open. Contains #44. Dependency fixes, stale-test repairs, shared-host notes, this record. Merge second. |
 | Continuation PR (stacked on #46) | Open. Connection accept/reject (PRD P0 item 7), two rollback corrections from the #46 review. Merge third. |
 | Hostinger VPS | Prepared 2026-11-22: `monolith` user, `/opt/monolith`, source `e113c19` staged, 2/2 images built, 0 Monolith services, 0 secret files. n8n + Traefik running. UFW inactive, root/password SSH on; a host listener on 5432 was observed. Not re-inspected (no SSH route from this session). |
-| Neon `monolith-preflight` (PG 17) | **Back on.** The owner disabled the endpoint on 2026-12-12 (cost review) and it was re-enabled 2026-12-16 23:14 UTC, not by this builder. Active, fixed 0.25 CU, default idle suspend. `monolith_staging` answers a read-only query: 14 tables, no `github_*` tables (migrations 009–010 not applied), 2 captures, 0 connections; `monolith_staging_app` lacks the new `UPDATE (status)` grant. Earlier state: The API reports the org on **Launch** (`launch_v3`), not "Free + $5 add-on" as D017 records. Staging cannot reach its database. |
+| Neon `monolith-preflight` (PG 17) | **Back on.** The owner disabled the endpoint on 2026-12-12 (cost review) and it was re-enabled 2026-12-16 23:14 UTC, not by this builder. Active, fixed 0.25 CU, default idle suspend. **The deployed app uses `monolith_activation_staging`, not `monolith_staging`** (corrected 2026-12-17 by read-only queries: both Workers' Hyperdrives point there and `monolith_activation_processor` was connected). It has migrations 001–010, 21 tables, 0 captures, 0 jobs, 0 connections; `monolith_activation_api` and `monolith_activation_processor` already hold the `github_*` grants; `monolith_activation_api` lacks the new `UPDATE (status)` grant. The legacy `monolith_staging` (001–008, 2 synthetic captures, roles `monolith_staging_app`/`_processor`) is not the release target. Earlier state: The API reports the org on **Launch** (`launch_v3`), not "Free + $5 add-on" as D017 records. Staging cannot reach its database. |
 | Cloudflare | `monolith-staging-api` / `-processor` last deployed 2026-11-18, the pre-alpha release with the 5-minute cron runner. Hyperdrive caching disabled. |
 | OpenAI | The key connected to the builder's cloud session is **rejected by OpenAI** (`invalid_api_key`, 2026-12-16), so neither model id could be confirmed to exist and no live call was made. Whether the staging Worker holds the same key is unknown. Terms and hard stop still unrecorded. |
 
@@ -77,18 +77,16 @@ order. Stop at any failed gate.
    key generated on the owner's computer (public half only on the VPS), first `--once` dump, then the
    live restore drill into a new empty Neon project. Gate: `backup_ok`, then `SAFE TO USE` and a
    deleted synthetic capture stays deleted. Counts-only receipt in `tests/evidence/deploy/`.
-3. **Migrations and roles** (after the step-2 dump, workers stopped). Staging has migrations 001-008
-   (checked 2026-12-16); **009 and 010 are pending**, and the new release reads their tables on every
-   recall and search even with the GitHub connector off. `enable-processing.ts` applies both and grants
-   the processor role. It does **not** grant the `github_*` tables, so also run
-   `psql "$ADMIN_DATABASE_URL" -v app_role=<api role> -f infra/cloudflare/github-grants.sql`
-   (it grants more than SELECT; the connector stays off because `GITHUB_*` is unset), and give the
-   processor role at least SELECT on the seven `github_*` tables (its reconcile step uses the same
-   eligibility query; this minimum is reasoned from the code, not yet run against a restricted role).
-   Then re-run `apply-processing-grants.mjs <api role>` for the new `UPDATE (status)` on
-   `memory_relationships`. Gate: every run prints `privilege verification passed`,
-   `pg_has_role('<processor role>','neon_superuser','member')` = false, and a read-only recall question
-   through the API role returns without a permission error.
+3. **Roles** (after the step-2 dump, workers stopped). Target database: `monolith_activation_staging`;
+   roles `monolith_activation_api` and `monolith_activation_processor`. Use these names in every
+   command, in `BACKUP_PGDATABASE` and in the VPS `DATABASE_URL`: `enable-processing.ts` defaults to
+   the legacy `monolith_staging` and would prepare the wrong database. **No migration is pending**
+   (001–010 applied, checked 2026-12-17) and both roles already hold the `github_*` grants, so
+   `github-grants.sql` is not needed. The one change: run
+   `apply-processing-grants.mjs monolith_activation_api` for the new `UPDATE (status)` on
+   `memory_relationships`. Gate: it prints `privilege verification passed`,
+   `pg_has_role('monolith_activation_processor','neon_superuser','member')` = false (it is today), and a
+   read-only recall question through the API role returns without a permission error.
 4. **Release** (owner machine, `wrangler login`): stage the merge SHA on the VPS under
    `/opt/monolith/releases/<SHA>` and build. Remove the processor Worker's cron trigger (the cutover).
    Deploy the API Worker and Pages at the same SHA with the model variables from the agreement
