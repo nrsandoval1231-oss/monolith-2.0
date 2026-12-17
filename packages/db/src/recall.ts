@@ -182,6 +182,18 @@ function recallStem(word: string) {
     return word.slice(0, -1);
   return word;
 }
+// Words that ask for a date without saying what it is the date of.
+const dateWords = new Set([
+  "date",
+  "day",
+  "time",
+  "latest",
+  "newest",
+  "recent",
+  "current",
+  "currently",
+  "when",
+]);
 const recallAliases: Record<string, string[]> = {
   retrieval: ["retrieval", "retrieve", "retrieves", "search", "lookup"],
   semantic: ["semantic", "vector"],
@@ -271,6 +283,21 @@ const recallAliases: Record<string, string[]> = {
   ],
   evidence: ["evidence", "support", "supports", "supporting", "proof"],
 };
+/**
+ * The short form of a descriptive name ("Atlas pilot" → "Atlas"), or null when the name stands for itself.
+ * The short form must be in use as a name of its own, and only lowercase words may follow it: a longer
+ * proper name ("Atlas Air", "Mira Chen") is a different thing, so it is never shortened.
+ */
+function shortName(name: string, known: ReadonlySet<string>) {
+  const parts = name.trim().split(/\s+/);
+  if (!/^\p{Lu}/u.test(parts[0]!)) return null;
+  for (let length = parts.length - 1; length > 0; length--) {
+    if (!/^\p{Ll}/u.test(parts[length]!)) return null;
+    const base = parts.slice(0, length).join(" ");
+    if (known.has(base.toLowerCase())) return base;
+  }
+  return null;
+}
 export class RecallRepository {
   constructor(
     private readonly pool: Pool,
@@ -438,10 +465,47 @@ export class RecallRepository {
       const words = new Set(
         entityQuestion.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
       );
+      const readable: Array<{ row: any; m: MemoryEvidence }> = [];
       for (const row of rows) {
         const m = await evidence(row);
-        if (!m || m.reviewState === "rejected") continue;
-        const entity = m.entities.some((x) =>
+        if (m && m.reviewState !== "rejected") readable.push({ row, m });
+      }
+      // Extraction may call one thing "Atlas" in one note and "Atlas pilot" in another. Matching therefore
+      // reads a memory under every name that fits it; the stored entities are returned unchanged.
+      const knownNames = new Set(
+        readable.flatMap(({ m }) =>
+          m.entities.map((x) => x.trim().toLowerCase()),
+        ),
+      );
+      const shortNames = new Map<string, string>();
+      for (const { m } of readable)
+        for (const x of m.entities) {
+          const base = shortName(x, knownNames);
+          if (base) shortNames.set(x, base);
+        }
+      const namesById = new Map<string, string[]>();
+      for (const { m } of readable) {
+        const names = new Set(m.entities);
+        for (const x of m.entities)
+          if (shortNames.has(x)) names.add(shortNames.get(x)!);
+        const own = new Set([...names].map((x) => x.toLowerCase()));
+        const text = new Set(
+          recallTerms(`${m.quote} ${m.subject} ${m.predicate}`).map(recallStem),
+        );
+        // The reverse needs the rest of the longer name in the memory's own words.
+        for (const [longer, base] of shortNames)
+          if (
+            own.has(base.toLowerCase()) &&
+            recallTerms(longer.slice(base.length)).every((word) =>
+              text.has(recallStem(word)),
+            )
+          )
+            names.add(longer);
+        namesById.set(m.id, [...names]);
+      }
+      const namesOf = (m: MemoryEvidence) => namesById.get(m.id) ?? m.entities;
+      for (const { row, m } of readable) {
+        const entity = namesOf(m).some((x) =>
           x
             .toLowerCase()
             .split(/\s+/)
@@ -492,7 +556,7 @@ export class RecallRepository {
       const matchedEntityLength = (m: MemoryEvidence) =>
         Math.max(
           0,
-          ...m.entities
+          ...namesOf(m)
             .filter((x) =>
               x
                 .toLowerCase()
@@ -514,7 +578,7 @@ export class RecallRepository {
       const activeWords = recallTerms(activeQuestion);
       const queryEntities = new Set(
         candidates
-          .flatMap((m) => m.entities)
+          .flatMap((m) => namesOf(m))
           .filter((entity) => {
             const entityWords = recallTerms(entity);
             return (
@@ -527,7 +591,16 @@ export class RecallRepository {
         [...queryEntities].flatMap((entity) => recallTerms(entity)),
       );
       const focusTerms = activeWords.filter((word) => !entityTerms.has(word));
+      const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
+        activeQuestion,
+      );
+      // "When is the Atlas review meeting?": the longer name is the topic, so nothing else need match.
+      const dateOfNamedThing =
+        dateQuestion &&
+        [...queryEntities].some((entity) => shortNames.has(entity)) &&
+        focusTerms.every((word) => dateWords.has(word));
       const broadEntityQuestion =
+        !dateOfNamedThing &&
         queryEntities.size > 0 &&
         focusTerms.every((word) =>
           new Set([
@@ -549,9 +622,6 @@ export class RecallRepository {
           activeQuestion,
         );
       const purposeQuestion = /\bwhat does\b.+\bdo\b/i.test(activeQuestion);
-      const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
-        activeQuestion,
-      );
       const latestQuestion =
         /\b(?:latest|newest|most recent|currently|current)\b/i.test(
           activeQuestion,
@@ -675,18 +745,7 @@ export class RecallRepository {
           return false;
         if (dateQuestion) {
           const dateTopicTerms = focusTerms.filter(
-            (term) =>
-              !new Set([
-                "date",
-                "day",
-                "time",
-                "latest",
-                "newest",
-                "recent",
-                "current",
-                "currently",
-                "when",
-              ]).has(term),
+            (term) => !dateWords.has(term),
           );
           if (
             dateTopicTerms.length &&
@@ -743,7 +802,7 @@ export class RecallRepository {
             /\b(?:project|service|system|tool|application|platform)\b/i.test(
               m.quote,
             );
-          const localProjectIdentities = m.entities
+          const localProjectIdentities = namesOf(m)
             .map(normalizeEntity)
             .filter((entity) => knownProjectIdentities.has(entity));
           const localProjectGroups: string[][] = [];
@@ -789,7 +848,7 @@ export class RecallRepository {
                 ),
               );
           const personSubjectRoleFact =
-            m.entities.some((entity) =>
+            namesOf(m).some((entity) =>
               [...queryEntities].some(
                 (requested) =>
                   normalizeEntity(entity) === normalizeEntity(requested),
@@ -846,6 +905,8 @@ export class RecallRepository {
               m.subject.toLowerCase().includes(entity.toLowerCase()),
             )
           );
+        // The date guard above passed, and the specificity filter below keeps only the thing named.
+        if (dateOfNamedThing) return hasEntity;
         if (decisionListQuestion && m.kind === "decision") return true;
         if (
           purposeQuestion &&
@@ -997,7 +1058,7 @@ export class RecallRepository {
           const first = entity.toLowerCase().split(" ")[0]!;
           if (words.has(first)) {
             const set = firstNames.get(first) ?? new Set();
-            set.add(entity);
+            set.add(shortNames.get(entity) ?? entity);
             firstNames.set(first, set);
           }
         }
