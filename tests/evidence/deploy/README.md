@@ -1,5 +1,7 @@
 # Private staging deployed: 2026-11-11
 
+**Latest: [staging go-live, 2026-12-17](staging-go-live-2026-12-17.md)** (processing is now on, run from the VPS).
+
 ## Handoff state: 2026-11-16 (read this first)
 
 Merged state of PR #26. Private staging is live behind Cloudflare Access (single owner). Memory

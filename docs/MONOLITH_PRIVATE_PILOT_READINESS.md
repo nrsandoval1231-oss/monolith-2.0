@@ -150,7 +150,8 @@ or recall, provider spend above plan, `backup` unhealthy for more than a day, or
 ## Alpha completion audit (2026-12-16)
 
 **Status: engineering GO, private alpha NO-GO.** Receipts: `tests/evidence/alpha-completion/`. Go-live order,
-rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. No owner action below has been closed yet.
+rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. **Update 2026-12-17:** go-live stages 1–8 ran on staging; the
+[receipt](../tests/evidence/deploy/staging-go-live-2026-12-17.md) supersedes the states of actions 1–6 below.
 
 | # | Owner action | State on 2026-12-16 |
 | --- | --- | --- |
@@ -159,7 +160,7 @@ rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. No owner action below 
 | 3 | Backups | Open. Backup role, age key, first dump not done. **Neon endpoint is currently disabled**: nothing live can run until it is re-enabled. |
 | 4 | Live restore drill | Open (local 33/33 only). |
 | 5 | OpenAI key, terms + real hard stop | Open. The key tried on 2026-12-16 is rejected by OpenAI; a working key is needed before any live run. Also set `MODEL_TOTAL_COST_MICROUSD` equal on API and VPS. |
-| 6 | First live run + `medium` evaluation | Open. |
+| 6 | First live run + `medium` evaluation | Run 2026-12-17: 0 `model_timeout` in 21 notes; 3 of 24 evaluation questions wrongly abstained. |
 | 7 | Access/denial + settings agreement | Open. |
 | 8 | Physical iPhone + Explore sign-off | Open. iPhone 15 emulation in Chromium passes 39/39; that is not Safari or a device. |
 | 9 | Personal-data admission | Open. Owner names the start date; stop contact is the owner. |
@@ -183,10 +184,10 @@ synthetic data only (API test with two mutation checks, browser test on desktop 
 | Item | Estimate | Basis |
 | --- | --- | --- |
 | Neon | About USD 5–7 with the processor polling every 1200 s; about USD 19–20 if the compute never sleeps (15 s polling, or the old 5-minute cron left scheduled) | The org is on Launch (API, 2026-12-16), billed by use. Measured: 15.1 CU-hours in the 2.5 days after the plan change, which is the 0.25 CU compute awake the whole time. The per-CU-hour price (about USD 0.106 assumed) must be read on the Neon billing page. Storage is ~58 MiB, a few cents. |
-| OpenAI | USD 1–5 at 5–10 captures/day, **likely higher** | USD 0.0033 per short note was measured at `low`; the alpha runs `medium`, unmeasured, 2–5x assumed. Re-measure on the first live captures (go-live step 6) and replace this row. |
+| OpenAI | USD 2–5 at 5–10 short captures/day; longer notes cost more | Measured live at `medium` on 2026-12-17: average **USD 0.0147 per short note** (20 synthetic notes, range 0.0081–0.0212; the first live note was 0.0128), about 4.5x the USD 0.0033 measured at `low`. Reported tokens at configured prices, not an invoice. |
 | Hostinger VPS | USD 0 incremental | Already paid; shared with n8n (D019). |
 | Cloudflare Workers/Pages/Access | USD 0 incremental | Single owner within free allowances; the plan was not inspected. |
-| **Total** | **about USD 6–25 / month** | Neon polling interval decides most of the spread. Model spend is bounded by the OpenAI prepaid balance and the USD 100 lifetime cap (`MODEL_TOTAL_COST_MICROUSD`). |
+| **Total** | **about USD 7–25 / month** | Neon polling interval decides most of the spread. Model spend is bounded by the OpenAI prepaid balance and the USD 100 lifetime cap (`MODEL_TOTAL_COST_MICROUSD`). |
 
 ### Owner pilot (100 real captures)
 

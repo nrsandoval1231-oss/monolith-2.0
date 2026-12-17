@@ -13,12 +13,12 @@ const fake = vi.hoisted(() => ({
 vi.mock("../packages/db/src/captures", () => ({
   CaptureRepository: class {
     async get(owner: string, id: string) {
-      return owner === "live-evaluation-20261117"
+      return owner === "live-evaluation-20261217"
         ? (fake.captures.get(id) ?? null)
         : null;
     }
     async create(owner: string, input: any) {
-      if (owner !== "live-evaluation-20261117")
+      if (owner !== "live-evaluation-20261217")
         throw new Error("owner_mismatch");
       fake.createdInputs.push(input);
       const prior = [...fake.captures.values()].find(
@@ -67,14 +67,15 @@ function approvedEnv() {
     MEMORY_MODE: "remote",
     MODEL_API_KEY: "test-secret-never-used-for-network",
     MODEL_BASE_URL: "https://api.openai.com/v1",
-    EXTRACTION_MODEL: "gpt-6.1-sol",
-    EMBEDDING_MODEL: "text-embedding-3-large",
-    EMBEDDING_DIMENSIONS: "3072",
+    EXTRACTION_MODEL: "gpt-6.2-astra",
+    EMBEDDING_MODEL: "text-embedding-3-small",
+    EMBEDDING_DIMENSIONS: "1536",
+    MODEL_REASONING_EFFORT: "medium",
     MODEL_TIMEOUT_MS: "30000",
-    MODEL_INPUT_MICROUSD_PER_MILLION: "2000000",
-    MODEL_OUTPUT_MICROUSD_PER_MILLION: "10000000",
-    MODEL_EMBEDDING_MICROUSD_PER_MILLION: "130000",
-    MODEL_DAILY_TOKENS: "6000000",
+    MODEL_INPUT_MICROUSD_PER_MILLION: "8000000",
+    MODEL_OUTPUT_MICROUSD_PER_MILLION: "40000000",
+    MODEL_EMBEDDING_MICROUSD_PER_MILLION: "20000",
+    MODEL_DAILY_TOKENS: "10000000",
     MODEL_DAILY_COST_MICROUSD: "100000000",
   };
 }
@@ -85,7 +86,8 @@ function fakePool() {
     async query(sql: string) {
       if (sql.includes("current_database"))
         return { rows: [{ name: "monolith_activation_staging" }] };
-      if (sql.includes("schema_migrations")) return { rowCount: 1, rows: [{}] };
+      if (sql.includes("github_auth_states"))
+        return { rowCount: 1, rows: [{}] };
       if (sql.includes("pg_try_advisory_lock"))
         return { rows: [{ locked: true }] };
       if (sql.includes("accounted_cost"))
@@ -124,7 +126,7 @@ async function seedState(path: string, captureCheckpoint: boolean) {
   };
   const state = {
     schemaVersion: 1,
-    owner: "live-evaluation-20261117",
+    owner: "live-evaluation-20261217",
     generation: 1,
     status: "in_progress",
     entries: {
@@ -140,7 +142,7 @@ async function seedState(path: string, captureCheckpoint: boolean) {
   if (captureCheckpoint) {
     fake.captures.set(captureId, {
       id: captureId,
-      ownerId: "live-evaluation-20261117",
+      ownerId: "live-evaluation-20261217",
       originalText: memory.originalText,
       capturedAt: memory.capturedAt,
       idempotencyKey: key,
@@ -188,7 +190,7 @@ describe("live provider evaluation recovery before provider processing", () => {
     expect(fake.deletedIds).toEqual([captureId]);
     expect(fake.createdInputs).toHaveLength(0);
     const saved = await readFile(paths.reportPath, "utf8");
-    expect(saved).not.toContain("live-evaluation-20261117");
+    expect(saved).not.toContain("live-evaluation-20261217");
     expect(saved).not.toContain(key);
     await rm(paths.statePath, { force: true });
     await rm(paths.reportPath, { force: true });
