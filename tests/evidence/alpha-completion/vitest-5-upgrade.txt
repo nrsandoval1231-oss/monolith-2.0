@@ -1,0 +1,33 @@
+Vitest 5 upgrade receipt
+========================
+
+Change: dev dependency vitest ^3.2.0 (3.2.7 installed) -> ^5.1.2 (5.1.2 installed).
+Peer vite is unchanged at 7.3.8 in package-lock.json; no package outside the vitest tree changed
+version. (The local install used for the 3.2.7 run still had vite 7.3.7 from before the earlier audit fix.)
+Vitest 5 requires Vite >= 6.4 and Node >= 22.12; the repo satisfies both.
+
+npm audit
+  before: 3 vulnerabilities (1 moderate @vitest/mocker, 2 critical tinypool); omit=dev: 0
+  after : 0 vulnerabilities; omit=dev: 0
+
+Full suite, same command before and after (local disposable PostgreSQL 17 + pgvector, `_test` database;
+--testTimeout=60000 --hookTimeout=60000):
+  vitest 3.2.7: Test Files 2 failed | 49 passed (51); Tests 4 failed | 356 passed (360); 0 skipped
+  vitest 5.1.2: Test Files 2 failed | 49 passed (51); Tests 4 failed | 356 passed (360); 0 skipped
+
+Failing tests, identical before and after (pre-existing, native Windows path/mode boundaries in the
+backup tooling, unrelated to the upgrade):
+  tests/restore-drill.test.ts > the restore drill passes every check
+  tests/vps-backup.test.ts > a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret
+  tests/vps-backup.test.ts > daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day
+  tests/vps-backup.test.ts > a leftover .part or checksum file from a killed run does not count as today's dump
+
+Test-only adjustments needed by Vitest 4/5 semantics (no assertion weakened, skipped or removed):
+  tests/scheduled-worker.test.ts: the mocked pg Pool constructor is a regular function, because
+    Vitest 4+ mocks created from arrow functions cannot be called with `new`.
+  tests/model-config.test.ts: the fetch spy helper restores mocks first, because Vitest 4+ reuses an
+    existing spy instead of replacing it, which made the per-call call-count assertion see earlier calls.
+With these, the first run on 5.1.2 had 7 failures (the 4 above plus 3 from these two causes); the
+second run had only the 4 pre-existing ones.
+
+Also run on 5.1.2: npm run typecheck passes; npm run build passes.

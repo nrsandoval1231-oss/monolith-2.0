@@ -10,7 +10,10 @@ const { pool, modelFactory, configFactory, batch, poolEnd, poolFactory } =
     return {
       pool,
       poolEnd,
-      poolFactory: vi.fn(() => pool),
+      // Constructed with `new Pool(...)`: a regular function, not an arrow.
+      poolFactory: vi.fn(function () {
+        return pool;
+      }),
       modelFactory: vi.fn(),
       configFactory: vi.fn(),
       batch: vi.fn(),
