@@ -89,7 +89,8 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: the
 `9469354` deployments (API `fe4d47c3-…`, Pages `695e4dd9-…`; the go-live receipt's "Deployed" ids). VPS:
 the `82cce82` images are kept under the `:82cce82` tags; for `9469354`, rebuild from
-`/opt/monolith/releases/9469354…` (the `:local` image tags are overwritten by each build). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has its own
+`/opt/monolith/releases/9469354…` (the `:local` image tags are overwritten by each build). All model
+calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has its own
 `MEMORY_MODE` and keeps calling the provider otherwise). Database: Neon instant restore within the
 6-hour window, else a dump restore (never over live). **Either way deletions made after the restore
 point come back:** export the deletion record before restoring, keep the app and processor stopped,
