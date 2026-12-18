@@ -1,6 +1,7 @@
 # Private staging deployed: 2026-11-11
 
 **Latest: [staging go-live, 2026-12-17](staging-go-live-2026-12-17.md)** (processing is now on, run from the VPS).
+After it: [`82cce82` found deployed, observed 2026-12-18](staging-redeploy-82cce82-observed-2026-12-18.md).
 
 ## Handoff state: 2026-11-16 (read this first)
 
