@@ -12,41 +12,50 @@ omits the VPS address and every credential.
   (the receipt; this record does not repeat its tables).
 - **Private alpha with personal data: still NO-GO** until the remaining steps below pass, each with its
   own owner "go". No personal data has been admitted and the GitHub connector stays off.
-- **Deployed staging is one recall fix behind main.** The `medium` evaluation wrongly abstained on Q11,
-  Q14 and Q19 (Q04 partial). PR #49 (merge `82cce82`, change `9192b3e`, `packages/db/src/recall.ts`) fixes
-  that in recall. It is verified only by an offline replay and 13 new database tests; it is **not deployed**
-  and **not run against the live model**. The processing version is unchanged, so no reprocessing is
-  needed. Known limit: names typed entirely in lowercase are not shortened and can still be missed.
+- **A deployment labelled `82cce82` (the recall fix) is live, but unverified and not proven live.** The
+  `medium` evaluation wrongly abstained on Q11, Q14 and Q19 (Q04 partial). PR #49 (merge `82cce82`, change
+  `9192b3e`, `packages/db/src/recall.ts`) fixes that in recall. A read-only inspection on 2026-12-18 found
+  deployments labelled `82cce82` on the API Worker (deployment message), Pages (source) and the VPS (release
+  folder), made on 2026-12-17 with no receipt from the time
+  (`tests/evidence/deploy/staging-redeploy-82cce82-observed-2026-12-18.md`). Their content was not checked.
+  The fix itself is verified only by an offline replay and 13 new database tests; it has **not been run
+  against the live model**. The processing version is unchanged, so no reprocessing is needed. Known limit:
+  names typed entirely in lowercase are not shortened and can still be missed.
 
 ## Current state (2026-12-18)
 
 | Item | State |
 | --- | --- |
-| `main` | `82cce82` (PR #49). PRs #44–#49 are merged. |
-| Deployed release | `9469354` (API `fe4d47c3-…`, Pages `695e4dd9-…`; ids in the receipt). One recall fix (PR #49) behind main. Served assets matched the build and status reported the expected `processingVersion` on 2026-12-17. |
+| `main` | `1051608` when this was written, plus PR #52 (harness owner scope) and this correction. PRs #44–#51 are merged. Nothing after `82cce82` changes runtime code. |
+| Deployed release | Labelled `82cce82` (API `2561cf1a-…`, Pages `3e1dd75a-…`), observed read-only on 2026-12-18; deployed 2026-12-17 without a receipt, so its content and gates (served assets match the build, status `processingVersion`) are not recorded. The go-live release before it was `9469354` (API `fe4d47c3-…`, Pages `695e4dd9-…`; gates in the go-live receipt). |
 | Database | Neon `monolith-preflight`, database `monolith_activation_staging` (migrations 001–010, roles `monolith_activation_api` / `_processor`). The `UPDATE (status)` grant was applied and verified (receipt stage 3). The evaluation owner holds 0 captures after cleanup (20 of 20 deleted); whether the stage 7 synthetic capture was deleted is not recorded. The legacy `monolith_staging` is not the release target. Not re-inspected since 2026-12-17. |
-| VPS processor and backups | Release staged and settings verified (stage 4); first live run `processed:1` (stage 7); nightly backup service healthy and a restore into a new empty Neon project ended `SAFE TO USE` (stage 2). The `PROCESSOR_IDLE_POLL_SECONDS` value in use is not recorded in the receipt; it decides most of the Neon cost (15 vs 1200, see the readiness cost table). Shared with n8n/Traefik (D019). Hardening plan written, not applied. Not re-inspected since 2026-12-17. |
-| Cloudflare | `monolith-staging-api` and Pages on `9469354`. The old `monolith-staging-processor` cron trigger is removed and its model key removed (stages 1 and 6). Hyperdrive caching, `workers_dev` and `preview_urls` settings, and the Access policy were not re-inspected in the receipt. |
+| VPS processor and backups | Release staged and settings verified (stage 4); first live run `processed:1` (stage 7); nightly backup service healthy and a restore into a new empty Neon project ended `SAFE TO USE` (stage 2). Both containers run from the `82cce82` release folder since 2026-12-17 (observed 2026-12-18); the worker reports the expected version and `idlePollSeconds` 1200, the lower-cost Neon setting in the readiness cost table, so a new capture can wait about 20 minutes before it is processed. Images are tagged `:local` and each build overwrites the tag. Shared with n8n/Traefik (D019). Hardening plan written, not applied. Hardening state not re-inspected. |
+| Cloudflare | `monolith-staging-api` and Pages on `82cce82` (observed 2026-12-18). The old `monolith-staging-processor` cron trigger is removed and its model key removed (stages 1 and 6). Hyperdrive caching, `workers_dev` and `preview_urls` settings, and the Access policy were not re-inspected in the receipt. |
 | OpenAI | Both models answered on the new key (stage 6). Owner confirmed on 2026-12-17 that the balance is prepaid with auto-recharge off; not independently checked. **Terms (no-training/retention) not yet recorded.** |
 
 ## Remaining steps (each needs its own owner "go"; stop at any failed gate)
 
 Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md`.
 
-1. **Deploy to staging.** The SHA is main at the time: `82cce82`, unless a harness scope change (step 2)
-   lands first. Before deploying, record the current API and Pages deployments as the new rollback targets.
-   API Worker and Pages at the same SHA, and re-stage the VPS release at that SHA so versions stay aligned.
-   Gate: the served manifest matches the build; `GET /api/intelligence/status` `processingVersion` is
-   unchanged (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`); the VPS release files
-   and image match the SHA; after restart the `memory_worker_started` version equals the API
-   `processingVersion`; record the new API and Pages deployment ids.
+1. **Stage the harness release on the VPS.** PR #52 moves the harness owner scope to
+   `live-evaluation-20261218`: the harness throws `state_missing_for_existing_owner_data` when its owner has
+   prior rows and no state file, and the first run's state file is gone (not on the VPS root file system or
+   in its containers, 2026-12-18). The retired scope `live-evaluation-20261217` keeps its user row, 20
+   tombstones and about USD 0.29 of usage rows; do not reuse it. Each new scope starts the harness's USD 20
+   cap at zero, which is why the scope is a reviewed constant. Stage the merge SHA under
+   `/opt/monolith/releases/<SHA>` and build. Building re-points the `:local` image tags: the running
+   processor keeps its old image until its next restart. Gate: the release files match the SHA; record the
+   new image ids; state whether the processor was restarted on them (if so, its `memory_worker_started`
+   version is unchanged). The change is test-only; redeploying the API Worker and Pages for it is optional
+   and is the owner's call.
 2. **Re-run the `medium` live evaluation harness** (about USD 0.30 at the configured prices; reported tokens
-   times configured prices, not an invoice). Run it in the re-staged release image under the processor
-   role, as in the receipt. The owner scope is fixed in `tests/live-provider-evaluation.ts`
-   (`live-evaluation-20261217`), and it throws `state_missing_for_existing_owner_data` when that owner has
-   prior rows (captures, tombstones, audit events, user row or model usage) and no state file exists. So
-   either reuse the first run's `.tmp/live-provider-evaluation-state.json` (if it still exists where that
-   run executed), or change the scope in a reviewed PR **before** step 1 so the deployed SHA includes it.
+   times configured prices, not an invoice), in the release image under the processor role, as in the
+   go-live receipt. Mount a persistent host directory (owned by the `monolith` user, mode 700) at the
+   container's `.tmp`, remove any earlier report file first, and keep the state file afterwards: the last
+   run's state was lost with its throwaway container. Before the run, close the gates the `82cce82`
+   deployment left unrecorded: the served manifest matches the build, and `GET /api/intelligence/status`
+   `processingVersion` equals the worker's `memory_worker_started` version
+   (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`).
    Gate: Q11, Q14 and Q19 answer from their expected sources; Q04 cites its expected sources; Q21, Q22 and
    Q24 still abstain; the other answered questions are unchanged; every citation is valid; 0
    `model_timeout`; cleanup deletes 20 of 20.
@@ -65,8 +74,7 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 - Restoring a real note from a backup was not exercised: live held 0 captures at the drill.
 - The prepaid-balance hard stop is owner-confirmed, not independently checked.
 - Second-identity denial and WebKit / physical-device behavior.
-- PR #49 against the live model (step 2 above).
-- Three dev-only vitest/tinypool advisories need a vitest major upgrade, tracked separately.
+- PR #49 against the live model (step 2 above), and the unrecorded gates of the `82cce82` deployment.
 - Compound recall questions can abstain; accepted for the alpha (see below).
 - No tool reconciles deletions after a Neon instant restore; it is a manual procedure (VPS runbook,
   "Backups").
@@ -80,10 +88,11 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 - Merged branches can be deleted by the owner.
 
 **Rollback.** Processor: `docker compose stop` (data stays queued). Model spend: revoke the OpenAI key.
-App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: before
-step 1, the ones in the receipt; after step 1, the `9469354` deployments (the receipt's "Deployed" API and
-Pages ids). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has
-its own `MEMORY_MODE` and keeps calling the provider otherwise). Database: Neon instant restore within the
+App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: the
+`9469354` deployments (API `fe4d47c3-…`, Pages `695e4dd9-…`; the go-live receipt's "Deployed" ids). VPS:
+rebuild and start compose from `/opt/monolith/releases/9469354…` (the `:local` image tags are overwritten
+by each build). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has its own
+`MEMORY_MODE` and keeps calling the provider otherwise). Database: Neon instant restore within the
 6-hour window, else a dump restore (never over live). **Either way deletions made after the restore
 point come back:** export the deletion record before restoring, keep the app and processor stopped,
 re-apply and verify before reconnecting (automated for a dump; manual for an instant restore, VPS

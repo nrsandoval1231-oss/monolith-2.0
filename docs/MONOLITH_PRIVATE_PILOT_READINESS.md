@@ -151,24 +151,25 @@ or recall, provider spend above plan, `backup` unhealthy for more than a day, or
 
 **Status: engineering GO, private alpha NO-GO.** Receipts: `tests/evidence/alpha-completion/`. Go-live order,
 rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. **Update 2026-12-17:** go-live stages 1–8 ran on staging; the
-[receipt](../tests/evidence/deploy/staging-go-live-2026-12-17.md) covers the go-live; rows 1–6 below were updated from it on 2026-12-18.
+[receipt](../tests/evidence/deploy/staging-go-live-2026-12-17.md) covers the go-live; rows 1–6 below were updated from it and from the 2026-12-18 observation record.
 
-| # | Owner action | State (updated 2026-12-18 from the go-live receipt) |
+| # | Owner action | State (updated 2026-12-18 from the go-live receipt and the observation record) |
 | --- | --- | --- |
-| 1 | Deploy the integrated release | Done 2026-12-17 (UTC) at `946935449a55c85e182f28bfa13debc1fff4a703` (receipt stages 1, 4, 5: cron removed, VPS release matches the commit, 64 of 64 served assets match the build). Main has since moved to `82cce82` (PR #49), which is **not deployed**. |
-| 2 | VPS processor | Done 2026-12-17 (receipt stages 3, 4, 7): grants verified, release staged and settings verified, first live run `processed:1`. The VPS release must be re-staged when `82cce82` is deployed. |
+| 1 | Deploy the integrated release | Done 2026-12-17 (UTC) at `946935449a55c85e182f28bfa13debc1fff4a703` (receipt stages 1, 4, 5: cron removed, VPS release matches the commit, 64 of 64 served assets match the build). Deployments labelled `82cce82` (PR #49) were made later the same day without a receipt; observed read-only on 2026-12-18, content not verified ([record](../tests/evidence/deploy/staging-redeploy-82cce82-observed-2026-12-18.md)). |
+| 2 | VPS processor | Done 2026-12-17 (receipt stages 3, 4, 7): grants verified, release staged and settings verified, first live run `processed:1`. Both containers run from the `82cce82` release since 2026-12-17 (observed 2026-12-18). |
 | 3 | Backups | Done 2026-12-17 (receipt stage 2): `backup_ok`, encrypted, checksum matched; nightly service healthy. |
 | 4 | Live restore drill | Done 2026-12-17 (receipt stage 2): `SAFE TO USE` in a new empty Neon project. Live held 0 captures, so restoring a real note was not exercised. |
 | 5 | OpenAI key, terms + real hard stop | Partly done 2026-12-17 (receipt stage 6): both models answered on the new key. Prepaid balance with auto-recharge off is owner-confirmed, not independently checked. **Open:** OpenAI no-training/retention terms not yet recorded (dated note); `MODEL_TOTAL_COST_MICROUSD=100000000` on the API Worker not shown equal to the VPS (checked under action 7). |
-| 6 | First live run + `medium` evaluation | Run 2026-12-17 (receipt stages 7, 8): 0 `model_timeout` in 21 notes; 3 of 24 evaluation questions wrongly abstained. Fix merged as PR #49, not deployed (see note below). |
+| 6 | First live run + `medium` evaluation | Run 2026-12-17 (receipt stages 7, 8): 0 `model_timeout` in 21 notes; 3 of 24 evaluation questions wrongly abstained. Fix merged as PR #49; a deployment labelled `82cce82` is live (content not verified); not yet run against the live model (see note below). |
 | 7 | Access/denial + settings agreement | Open. |
 | 8 | Physical iPhone + Explore sign-off | Open. iPhone 15 emulation in Chromium passes 39/39; that is not Safari or a device. |
 | 9 | Personal-data admission | Open. Owner names the start date; stop contact is the owner. |
 
 **Note 2026-12-18:** PR #49 (merge `82cce82`, change `9192b3e`) fixes the three wrong abstentions (Q11, Q14, Q19; Q04
-partial) in recall. It is verified only by offline replay and 13 new database tests; it is not deployed and has not
-been run against the live model. The live `medium` re-run is pending. The processing version is unchanged. Names typed
-entirely in lowercase are not shortened.
+partial) in recall. It is verified only by offline replay and 13 new database tests. Deployments labelled `82cce82`
+were found on 2026-12-18 (made 2026-12-17, no receipt from the time, content not verified); the fix has not been run
+against the live model. The live `medium` re-run is pending; PR #52 gives the harness the new owner scope it needs
+(handoff, steps 1 and 2). The processing version is unchanged. Names typed entirely in lowercase are not shortened.
 
 **Known limitations to tell the owner before the pilot.** (1) Compound questions can abstain: "what did we
 decide X should become, what interface should we keep, and why?" returns "insufficient evidence" even when
@@ -188,7 +189,7 @@ synthetic data only (API test with two mutation checks, browser test on desktop 
 
 | Item | Estimate | Basis |
 | --- | --- | --- |
-| Neon | About USD 5–7 with the processor polling every 1200 s; about USD 19–20 if the compute never sleeps (15 s polling, or the old 5-minute cron left scheduled) | The org is on Launch (API, 2026-12-16), billed by use. Measured: 15.1 CU-hours in the 2.5 days after the plan change, which is the 0.25 CU compute awake the whole time. The per-CU-hour price (about USD 0.106 assumed) must be read on the Neon billing page. Storage is ~58 MiB, a few cents. |
+| Neon | About USD 5–7 with the processor polling every 1200 s; about USD 19–20 if the compute never sleeps (15 s polling, or the old 5-minute cron left scheduled). Observed 2026-12-18: the worker log reports 1200 s and the cron was removed at go-live | The org is on Launch (API, 2026-12-16), billed by use. Measured: 15.1 CU-hours in the 2.5 days after the plan change, which is the 0.25 CU compute awake the whole time. The per-CU-hour price (about USD 0.106 assumed) must be read on the Neon billing page. Storage is ~58 MiB, a few cents. |
 | OpenAI | USD 2–5 at 5–10 short captures/day; longer notes cost more | Measured live at `medium` on 2026-12-17: average **USD 0.0147 per short note** (20 synthetic notes, range 0.0081–0.0212; the first live note was 0.0128), about 4.5x the USD 0.0033 measured at `low`. Reported tokens at configured prices, not an invoice. |
 | Hostinger VPS | USD 0 incremental | Already paid; shared with n8n (D019). |
 | Cloudflare Workers/Pages/Access | USD 0 incremental | Single owner within free allowances; the plan was not inspected. |
@@ -196,7 +197,7 @@ synthetic data only (API test with two mutation checks, browser test on desktop 
 
 ### Owner pilot (100 real captures)
 
-**Entry:** the remaining steps in the handoff pass (deploy, `medium` re-run, owner actions 7 and 8), then the owner writes a start date here. **Daily (2 minutes):**
+**Entry:** the remaining steps in the handoff pass (harness release staged, `medium` re-run, owner actions 7 and 8), then the owner writes a start date here. **Daily (2 minutes):**
 capture naturally (target 3–10 a day, about 3–4 weeks to 100), plus the existing daily routine above.
 **Weekly review (15 minutes), logged privately, never in this repository:** ask 10 recall questions whose
 answers you know are in your captures, and score each:
