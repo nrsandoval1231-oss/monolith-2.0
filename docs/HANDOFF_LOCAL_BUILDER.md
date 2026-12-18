@@ -22,25 +22,41 @@ omits the VPS address and every credential.
 
 | Item | State |
 | --- | --- |
-| `main` | `82cce82` (PR #49). PRs #44, #45, #46, #47, #48 and #49 are merged; no PR is open. |
+| `main` | `82cce82` (PR #49). PRs #44–#49 are merged. |
 | Deployed release | `9469354` (API `fe4d47c3-…`, Pages `695e4dd9-…`; ids in the receipt). One recall fix (PR #49) behind main. Served assets matched the build and status reported the expected `processingVersion` on 2026-12-17. |
-| Database | Neon `monolith-preflight`, database `monolith_activation_staging` (migrations 001–010, roles `monolith_activation_api` / `_processor`). The `UPDATE (status)` grant was applied and verified (receipt stage 3). Live held 0 captures after the evaluation cleanup. The legacy `monolith_staging` is not the release target. Not re-inspected since 2026-12-17. |
-| VPS processor and backups | Release staged and settings verified (stage 4); first live run `processed:1` (stage 7); nightly backup service healthy and a restore into a new empty Neon project ended `SAFE TO USE` (stage 2). Shared with n8n/Traefik (D019). Hardening plan written, not applied. Not re-inspected since 2026-12-17. |
+| Database | Neon `monolith-preflight`, database `monolith_activation_staging` (migrations 001–010, roles `monolith_activation_api` / `_processor`). The `UPDATE (status)` grant was applied and verified (receipt stage 3). The evaluation owner holds 0 captures after cleanup (20 of 20 deleted); whether the stage 7 synthetic capture was deleted is not recorded. The legacy `monolith_staging` is not the release target. Not re-inspected since 2026-12-17. |
+| VPS processor and backups | Release staged and settings verified (stage 4). The `PROCESSOR_IDLE_POLL_SECONDS` value in use is not recorded in the receipt; it decides most of the Neon cost (15 vs 1200, see the readiness cost table); first live run `processed:1` (stage 7); nightly backup service healthy and a restore into a new empty Neon project ended `SAFE TO USE` (stage 2). Shared with n8n/Traefik (D019). Hardening plan written, not applied. Not re-inspected since 2026-12-17. |
 | Cloudflare | `monolith-staging-api` and Pages on `9469354`. The old `monolith-staging-processor` cron trigger is removed and its model key removed (stages 1 and 6). Hyperdrive caching, `workers_dev` and `preview_urls` settings, and the Access policy were not re-inspected in the receipt. |
-| OpenAI | Both models answered on the new key (stage 6). Owner confirmed on 2026-12-17 that the balance is prepaid with auto-recharge off; not independently checked. |
+| OpenAI | Both models answered on the new key (stage 6). Owner confirmed on 2026-12-17 that the balance is prepaid with auto-recharge off; not independently checked. **Terms (no-training/retention) not yet recorded.** |
 
 ## Remaining steps (each needs its own owner "go"; stop at any failed gate)
 
 Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md`.
 
-1. **Deploy `82cce82` to staging.** API Worker and Pages at the same SHA, and re-stage the VPS release at
-   that SHA so versions stay aligned. Gate: the served manifest matches the build and `processingVersion`
-   is unchanged (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`).
-2. **Re-run the `medium` live evaluation harness** (about USD 0.30 at the measured prices). Gate: Q11, Q14
-   and Q19 answer from their expected sources, Q21, Q22 and Q24 still abstain, and every citation is valid.
-3. **Owner action 7:** Access whole-hostname policy and session expiry, denial of a foreign identity, and
-   the API Worker variables matching the VPS.
-4. **Owner action 8:** physical iPhone use and Explore sign-off.
+1. **Deploy to staging.** The SHA is main at the time: `82cce82`, unless a harness scope change (step 2)
+   lands first. Before deploying, record the current API and Pages deployments as the new rollback targets.
+   API Worker and Pages at the same SHA, and re-stage the VPS release at that SHA so versions stay aligned.
+   Gate: the served manifest matches the build; `GET /api/intelligence/status` `processingVersion` is
+   unchanged (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`); the VPS release files
+   and image match the SHA; after restart the `memory_worker_started` version equals the API
+   `processingVersion`; record the new API and Pages deployment ids.
+2. **Re-run the `medium` live evaluation harness** (about USD 0.30 at the configured prices; reported tokens
+   times configured prices, not an invoice). Run it in the re-staged release image under the processor
+   role, as in the receipt. The owner scope is fixed in `tests/live-provider-evaluation.ts`
+   (`live-evaluation-20261217`), and it throws `state_missing_for_existing_owner_data` when that owner has
+   prior rows (captures, tombstones, audit events, user row or model usage) and no state file exists. So
+   either reuse the first run's `.tmp/live-provider-evaluation-state.json` (if it still exists where that
+   run executed), or change the scope in a reviewed PR **before** step 1 so the deployed SHA includes it.
+   Gate: Q11, Q14 and Q19 answer from their expected sources; Q04 cites its expected sources; Q21, Q22 and
+   Q24 still abstain; the other answered questions are unchanged; every citation is valid; 0
+   `model_timeout`; cleanup deletes 20 of 20.
+3. **Owner action 7:** Access whole-hostname policy and session expiry, denial of a foreign identity, the
+   API Worker variables matching the VPS (including `MODEL_TOTAL_COST_MICROUSD`, which the receipt does not
+   show checked equal on both), and the OpenAI no-training/retention terms recorded in a dated note
+   (owner action 5, still open).
+4. **Owner action 8:** on the physical iPhone with synthetic data: capture → ready → recall with citation →
+   reject and undo one connection → correction → export → delete → not findable; then the owner signs off
+   iPhone use and Explore.
 5. **Owner action 9:** the owner names the pilot start date; the 100-capture pilot begins
    (`MONOLITH_PRIVATE_PILOT_READINESS.md`, "Owner pilot").
 
@@ -64,8 +80,8 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 - Merged branches can be deleted by the owner.
 
 **Rollback.** Processor: `docker compose stop` (data stays queued). Model spend: revoke the OpenAI key.
-App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment (targets in the
-receipt). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has
+App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: before step 1, the ones in the receipt; after
+step 1, the `9469354` deployments (the receipt's "Deployed" API and Pages ids). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has
 its own `MEMORY_MODE` and keeps calling the provider otherwise). Database: Neon instant restore within the
 6-hour window, else a dump restore (never over live). **Either way deletions made after the restore
 point come back:** export the deletion record before restoring, keep the app and processor stopped,
