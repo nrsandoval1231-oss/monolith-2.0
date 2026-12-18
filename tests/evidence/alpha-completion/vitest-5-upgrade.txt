@@ -2,7 +2,8 @@ Vitest 5 upgrade receipt
 ========================
 
 Change: dev dependency vitest ^3.2.0 (3.2.7 installed) -> ^5.1.2 (5.1.2 installed).
-Peer vite stayed on the 7.x line (7.3.7 -> 7.3.8 patch, deduplicated by npm); no major bump.
+Peer vite is unchanged at 7.3.8 in package-lock.json; no package outside the vitest tree changed
+version. (The local install used for the 3.2.7 run still had vite 7.3.7 from before the earlier audit fix.)
 Vitest 5 requires Vite >= 6.4 and Node >= 22.12; the repo satisfies both.
 
 npm audit

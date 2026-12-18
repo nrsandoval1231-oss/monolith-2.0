@@ -14,6 +14,7 @@ both majors pass.
 | [browser.txt](browser.txt) | 78 standard, 39 iPhone 15 emulation, 10 intelligence, 4 canonical, 4 pilot, 1 CSP |
 | [acceptance.txt](acceptance.txt) | pilot HTTP acceptance, intelligence acceptance, retrieval fixture gate, restart, restore drill 33/33 |
 | [dependency-audit.txt](dependency-audit.txt) | 8 → 3 advisories; production tree 0; remaining 3 need a vitest major |
+| [vitest-5-upgrade.txt](vitest-5-upgrade.txt) | vitest 3.2.7 → 5.1.2; advisories 3 → 0; native Windows suite 356 of 360 before and after (same 4 backup-tool failures) |
 | [live-inspection.txt](live-inspection.txt) | Read-only: Neon endpoint disabled, org on Launch, Workers from 2026-11-18 |
 | [continuation.txt](continuation.txt) | Second session, fresh container: 347/347, all browser and acceptance suites, connection review, provider key rejected |
 
