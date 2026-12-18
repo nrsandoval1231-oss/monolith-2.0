@@ -14,7 +14,7 @@ import {
   wrapEvaluationBudget,
 } from "./live-evaluation-budget";
 
-const ownerScope = "live-evaluation-20261217";
+const ownerScope = "live-evaluation-20261218";
 const budgetMicroUsd = 20_000_000;
 const approved = {
   base: "https://api.openai.com/v1",

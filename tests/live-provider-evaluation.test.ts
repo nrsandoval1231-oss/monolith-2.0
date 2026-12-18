@@ -13,12 +13,12 @@ const fake = vi.hoisted(() => ({
 vi.mock("../packages/db/src/captures", () => ({
   CaptureRepository: class {
     async get(owner: string, id: string) {
-      return owner === "live-evaluation-20261217"
+      return owner === "live-evaluation-20261218"
         ? (fake.captures.get(id) ?? null)
         : null;
     }
     async create(owner: string, input: any) {
-      if (owner !== "live-evaluation-20261217")
+      if (owner !== "live-evaluation-20261218")
         throw new Error("owner_mismatch");
       fake.createdInputs.push(input);
       const prior = [...fake.captures.values()].find(
@@ -126,7 +126,7 @@ async function seedState(path: string, captureCheckpoint: boolean) {
   };
   const state = {
     schemaVersion: 1,
-    owner: "live-evaluation-20261217",
+    owner: "live-evaluation-20261218",
     generation: 1,
     status: "in_progress",
     entries: {
@@ -142,7 +142,7 @@ async function seedState(path: string, captureCheckpoint: boolean) {
   if (captureCheckpoint) {
     fake.captures.set(captureId, {
       id: captureId,
-      ownerId: "live-evaluation-20261217",
+      ownerId: "live-evaluation-20261218",
       originalText: memory.originalText,
       capturedAt: memory.capturedAt,
       idempotencyKey: key,
@@ -190,7 +190,7 @@ describe("live provider evaluation recovery before provider processing", () => {
     expect(fake.deletedIds).toEqual([captureId]);
     expect(fake.createdInputs).toHaveLength(0);
     const saved = await readFile(paths.reportPath, "utf8");
-    expect(saved).not.toContain("live-evaluation-20261217");
+    expect(saved).not.toContain("live-evaluation-20261218");
     expect(saved).not.toContain(key);
     await rm(paths.statePath, { force: true });
     await rm(paths.reportPath, { force: true });
