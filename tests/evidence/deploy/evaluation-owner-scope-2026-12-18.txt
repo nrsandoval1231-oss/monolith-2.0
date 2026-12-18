@@ -1,0 +1,12 @@
+Live evaluation owner scope change: local check, 2026-12-18
+
+Change: ownerScope live-evaluation-20261217 -> live-evaluation-20261218 (tests/live-provider-evaluation.ts and
+the matching literals in its test). No other file holds the scope.
+
+$ npx vitest run tests/live-provider-evaluation.test.ts tests/live-evaluation-budget.test.ts
+ RUN  v5.1.2
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+
+Mocked provider and repositories only. No live database, no provider call, no spend.
+Not verified: that the new scope has no rows on the live database; the harness against the live model.
