@@ -31,6 +31,8 @@ async function sentBody(
   settings: Record<string, string | undefined>,
   reply: object = { choices: [{ message: { content: '{"candidates":[]}' } }] },
 ) {
+  // Vitest 4+ reuses an existing spy; start each call from a fresh fetch spy.
+  vi.restoreAllMocks();
   const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
     new Response(
       JSON.stringify({
