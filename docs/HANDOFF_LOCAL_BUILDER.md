@@ -25,7 +25,7 @@ omits the VPS address and every credential.
 | `main` | `82cce82` (PR #49). PRs #44–#49 are merged. |
 | Deployed release | `9469354` (API `fe4d47c3-…`, Pages `695e4dd9-…`; ids in the receipt). One recall fix (PR #49) behind main. Served assets matched the build and status reported the expected `processingVersion` on 2026-12-17. |
 | Database | Neon `monolith-preflight`, database `monolith_activation_staging` (migrations 001–010, roles `monolith_activation_api` / `_processor`). The `UPDATE (status)` grant was applied and verified (receipt stage 3). The evaluation owner holds 0 captures after cleanup (20 of 20 deleted); whether the stage 7 synthetic capture was deleted is not recorded. The legacy `monolith_staging` is not the release target. Not re-inspected since 2026-12-17. |
-| VPS processor and backups | Release staged and settings verified (stage 4). The `PROCESSOR_IDLE_POLL_SECONDS` value in use is not recorded in the receipt; it decides most of the Neon cost (15 vs 1200, see the readiness cost table); first live run `processed:1` (stage 7); nightly backup service healthy and a restore into a new empty Neon project ended `SAFE TO USE` (stage 2). Shared with n8n/Traefik (D019). Hardening plan written, not applied. Not re-inspected since 2026-12-17. |
+| VPS processor and backups | Release staged and settings verified (stage 4); first live run `processed:1` (stage 7); nightly backup service healthy and a restore into a new empty Neon project ended `SAFE TO USE` (stage 2). The `PROCESSOR_IDLE_POLL_SECONDS` value in use is not recorded in the receipt; it decides most of the Neon cost (15 vs 1200, see the readiness cost table). Shared with n8n/Traefik (D019). Hardening plan written, not applied. Not re-inspected since 2026-12-17. |
 | Cloudflare | `monolith-staging-api` and Pages on `9469354`. The old `monolith-staging-processor` cron trigger is removed and its model key removed (stages 1 and 6). Hyperdrive caching, `workers_dev` and `preview_urls` settings, and the Access policy were not re-inspected in the receipt. |
 | OpenAI | Both models answered on the new key (stage 6). Owner confirmed on 2026-12-17 that the balance is prepaid with auto-recharge off; not independently checked. **Terms (no-training/retention) not yet recorded.** |
 
@@ -80,8 +80,9 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 - Merged branches can be deleted by the owner.
 
 **Rollback.** Processor: `docker compose stop` (data stays queued). Model spend: revoke the OpenAI key.
-App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: before step 1, the ones in the receipt; after
-step 1, the `9469354` deployments (the receipt's "Deployed" API and Pages ids). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has
+App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: before
+step 1, the ones in the receipt; after step 1, the `9469354` deployments (the receipt's "Deployed" API and
+Pages ids). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has
 its own `MEMORY_MODE` and keeps calling the provider otherwise). Database: Neon instant restore within the
 6-hour window, else a dump restore (never over live). **Either way deletions made after the restore
 point come back:** export the deletion record before restoring, keep the app and processor stopped,
