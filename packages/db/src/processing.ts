@@ -14,6 +14,13 @@ import {
 } from "@monolith/memory";
 import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
+// Evaluate under the capture lock. Only a later generation of this exact
+// note and correction can supersede the state update.
+const currentGeneration = `note_version=$5
+  AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2)
+  AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2
+    AND note_version=$5 AND source_revision=$3 AND generation>$4)`;
+
 /** Expose processing state without internal request keys or lease credentials. */
 const status = (r: any): ProcessingStatus => ({
   id: r.id,
@@ -125,14 +132,20 @@ export class ProcessingRepository {
       );
       for (const source of expiredSources.rows) {
         const expired = await c.query(
-          "UPDATE processing_jobs SET status='failed',error_code='lease_expired',lease_token=NULL,lease_expires_at=NULL,finished_at=CASE WHEN attempts>=3 THEN now() ELSE NULL END WHERE owner_id=$1 AND capture_id=$2 AND status='running' AND lease_expires_at<now() RETURNING attempts,source_revision,generation",
+          "UPDATE processing_jobs SET status='failed',error_code='lease_expired',lease_token=NULL,lease_expires_at=NULL,finished_at=CASE WHEN attempts>=3 THEN now() ELSE NULL END WHERE owner_id=$1 AND capture_id=$2 AND status='running' AND lease_expires_at<now() RETURNING attempts,source_revision,generation,note_version",
           [owner, source.id],
         );
         for (const job of expired.rows) {
           if (job.attempts < 3) continue;
           await c.query(
-            "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4)",
-            [owner, source.id, job.source_revision, job.generation],
+            `UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND ${currentGeneration}`,
+            [
+              owner,
+              source.id,
+              job.source_revision,
+              job.generation,
+              job.note_version,
+            ],
           );
         }
       }
@@ -145,7 +158,7 @@ export class ProcessingRepository {
         return null;
       }
       const result = await c.query(
-        "SELECT * FROM processing_jobs WHERE owner_id=$1 AND processor_version=ANY($2::text[]) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
+        "SELECT * FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) AND processor_version=ANY($2::text[]) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
         [owner, [this.model.version, ...(this.model.compatibleVersions ?? [])]],
       );
       if (!result.rowCount) {
@@ -165,8 +178,14 @@ export class ProcessingRepository {
         [owner, row.capture_id],
       );
       await c.query(
-        "UPDATE captures SET state='processing' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4)",
-        [owner, row.capture_id, row.source_revision, row.generation],
+        `UPDATE captures SET state='processing' WHERE owner_id=$1 AND id=$2 AND ${currentGeneration}`,
+        [
+          owner,
+          row.capture_id,
+          row.source_revision,
+          row.generation,
+          row.note_version,
+        ],
       );
       await c.query("COMMIT");
       return row;
@@ -181,12 +200,15 @@ export class ProcessingRepository {
   private async process(owner: string, job: any) {
     try {
       const result = await this.pool.query(
-        `SELECT c.*,r.id correction_id,r.version correction_version,r.text correction_text,r.created_at correction_created FROM captures c LEFT JOIN LATERAL (SELECT * FROM corrections WHERE owner_id=c.owner_id AND capture_id=c.id ORDER BY version DESC LIMIT 1) r ON true WHERE c.owner_id=$1 AND c.id=$2`,
+        `SELECT c.*,r.id correction_id,r.version correction_version,r.text correction_text,r.created_at correction_created,r.note_version correction_note_version,COALESCE(n.text,c.original_text) current_text FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version LEFT JOIN LATERAL (SELECT * FROM corrections WHERE owner_id=c.owner_id AND capture_id=c.id ORDER BY version DESC LIMIT 1) r ON true WHERE c.owner_id=$1 AND c.id=$2`,
         [owner, job.capture_id],
       );
       if (!result.rowCount) return;
       const r = result.rows[0];
-      if ((r.correction_version ?? 0) !== job.source_revision)
+      if (
+        r.note_version !== job.note_version ||
+        (r.correction_version ?? 0) !== job.source_revision
+      )
         throw new Error("source_revision_changed");
       // Avoid paid calls for requests already invalidated before this lease began.
       // The commit-time check below remains necessary for concurrent requests.
@@ -198,15 +220,16 @@ export class ProcessingRepository {
       const source: ProcessingSource = {
         captureId: r.id,
         capturedAt: r.captured_at.toISOString(),
-        originalText: r.original_text,
-        correction: r.correction_id
-          ? {
-              id: r.correction_id,
-              version: r.correction_version,
-              text: r.correction_text,
-              createdAt: r.correction_created.toISOString(),
-            }
-          : null,
+        originalText: r.current_text,
+        correction:
+          r.correction_id && r.correction_note_version === job.note_version
+            ? {
+                id: r.correction_id,
+                version: r.correction_version,
+                text: r.correction_text,
+                createdAt: r.correction_created.toISOString(),
+              }
+            : null,
       };
       const github = await this.githubSource(owner, job.capture_id);
       if (github) source.github = github.evidence;
@@ -235,7 +258,7 @@ export class ProcessingRepository {
         await lockGithub(c, owner);
         await this.githubSource(owner, job.capture_id, github?.generation, c);
         const capture = await c.query(
-          "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+          "SELECT note_version FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
           [owner, job.capture_id],
         );
         const active = await c.query(
@@ -250,7 +273,10 @@ export class ProcessingRepository {
             [owner, job.capture_id],
           )
         ).rows[0].n;
-        if (rev !== job.source_revision)
+        if (
+          capture.rows[0].note_version !== job.note_version ||
+          rev !== job.source_revision
+        )
           throw new Error("source_revision_changed");
         const newer = await c.query(
           "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4",
@@ -282,7 +308,7 @@ export class ProcessingRepository {
         const prior = (
           await c.query(
             // All writers assign monotonic orders under the same capture lock.
-            `SELECT m.source_kind,m.text,m.source_revision,m.memory_type,m.attribution,m.subject,m.predicate,m.value,m.temporal_state,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.review_order`,
+            `SELECT m.source_kind,m.text,m.source_revision,COALESCE(j.note_version,0) note_version,m.memory_type,m.attribution,m.subject,m.predicate,m.value,m.temporal_state,r.decision FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id LEFT JOIN processing_jobs j ON j.owner_id=m.owner_id AND j.id=m.job_id WHERE r.owner_id=$1 AND m.capture_id=$2 ORDER BY r.review_order`,
             [owner, job.capture_id],
           )
         ).rows;
@@ -317,7 +343,9 @@ export class ProcessingRepository {
           const entry = latest.get(key) ?? {};
           const seen = {
             decision: r.decision as string,
-            sameRevision: r.source_revision === job.source_revision,
+            sameRevision:
+              r.source_revision === job.source_revision &&
+              r.note_version === job.note_version,
             reading: reading(
               r.memory_type,
               r.attribution,
@@ -473,24 +501,37 @@ export class ProcessingRepository {
       // the attempt, and wait for the next quota period. The boundary is the exact
       // expression the quota check uses (model.ts: date_trunc('day', now())).
       const deferred = code === "model_quota_exceeded";
-      const failed = await this.pool.query(
-        "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,attempts=CASE WHEN $6 THEN GREATEST(attempts-1,0) ELSE attempts END,available_at=CASE WHEN $6 THEN date_trunc('day',now())+interval '1 day' ELSE now()+interval '5 seconds' END,finished_at=CASE WHEN NOT $6 AND (attempts>=3 OR $5) THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
-        [owner, job.id, job.lease_token, code, terminal, deferred],
-      );
-      // A replaced lease cannot mutate capture state after another runner publishes.
-      if (!failed.rowCount) return;
-      if (deferred) {
-        // Still waiting, not failed: same currency/supersession guards as below.
-        await this.pool.query(
-          "UPDATE captures SET state='queued' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
-          [owner, job.capture_id, job.source_revision, job.generation],
+      const c = await this.pool.connect();
+      try {
+        await c.query("BEGIN");
+        await c.query(
+          "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+          [owner, job.capture_id],
         );
-        return;
+        const failed = await c.query(
+          "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,attempts=CASE WHEN $6 THEN GREATEST(attempts-1,0) ELSE attempts END,available_at=CASE WHEN $6 THEN date_trunc('day',now())+interval '1 day' ELSE now()+interval '5 seconds' END,finished_at=CASE WHEN NOT $6 AND (attempts>=3 OR $5) THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
+          [owner, job.id, job.lease_token, code, terminal, deferred],
+        );
+        // A replaced lease cannot mutate capture state after another runner publishes.
+        if (failed.rowCount)
+          await c.query(
+            `UPDATE captures SET state=$6 WHERE owner_id=$1 AND id=$2 AND ${currentGeneration}`,
+            [
+              owner,
+              job.capture_id,
+              job.source_revision,
+              job.generation,
+              job.note_version,
+              deferred ? "queued" : "failed",
+            ],
+          );
+        await c.query("COMMIT");
+      } catch (error) {
+        await c.query("ROLLBACK");
+        throw error;
+      } finally {
+        c.release();
       }
-      await this.pool.query(
-        "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
-        [owner, job.capture_id, job.source_revision, job.generation],
-      );
     }
   }
   /** Bound adapter latency even for custom adapters; always release the local timeout handle. */

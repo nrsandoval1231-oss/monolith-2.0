@@ -5,13 +5,11 @@ test("capture, correct, inspect history, export and intentionally delete", async
   page,
 }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
   const original = `Synthetic lifecycle ${info.project.name} ${Date.now()}.\n  Original stays unchanged.`;
-  await page.getByLabel("Your thought").fill(original);
+  await page.getByLabel("Note text").fill(original);
   const savedResponse = page.waitForResponse(
     (r) => r.url().endsWith("/api/captures") && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
   const { capture } = await (await savedResponse).json();
   await page.goto("/#capture/" + capture.id);
   await expect(page.getByTestId("original-text")).toHaveText(original);
@@ -43,9 +41,7 @@ test("capture, correct, inspect history, export and intentionally delete", async
     fullPage: true,
   });
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Saved thoughts", exact: true })
-    .click();
+  await page.getByRole("button", { name: "All notes", exact: true }).click();
   const download = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Export my memories", exact: true })
@@ -73,7 +69,7 @@ test("capture, correct, inspect history, export and intentionally delete", async
     .click();
   await expect(
     page.getByText(
-      "This removes the original and its correction history from active storage.",
+      "This removes the note, its revisions and interpretation history from active storage.",
     ),
   ).toBeVisible();
   await page
@@ -84,16 +80,20 @@ test("capture, correct, inspect history, export and intentionally delete", async
     fullPage: true,
   });
   await page.getByRole("button", { name: "Keep thought", exact: true }).click();
-  await expect(page.getByTestId("original-text")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByRole("textbox", { name: "Note text" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Delete thought", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Delete permanently", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Thought deleted from active storage",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Thought deleted from active storage" }),
+  ).toBeVisible();
   await page.goto("/#capture/" + capture.id);
   await expect(page.getByRole("alert")).toContainText("Capture not found");
   expect((await page.request.get("/api/captures/" + capture.id)).status()).toBe(
@@ -111,20 +111,17 @@ test("deletion retry clears matching browser drafts and old keys cannot resurrec
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page
-    .getByLabel("Your thought")
-    .fill("Synthetic pending draft to forget.");
+  await page.getByLabel("Note text").fill("Synthetic pending draft to forget.");
   const sent = page.waitForRequest(
     (r) => r.url().endsWith("/api/captures") && r.method() === "POST",
   );
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/captures") && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
   const input = (await sent).postDataJSON();
   const { id: owner } = await (await page.request.get("/api/session")).json();
   const { capture } = await (await saved).json();
+  await page.reload(); // Release the first editor's draft slot before recovery.
   // An uncertain previous submission may still be kept in another tab.
   const other = await context.newPage();
   await other.goto("/");
@@ -136,11 +133,17 @@ test("deletion retry clears matching browser drafts and old keys cannot resurrec
     },
     { input, owner },
   );
-  await other.reload();
-  await other.getByRole("button", { name: "Write", exact: true }).click();
-  await expect(other.getByLabel("Your thought")).toHaveValue(
-    input.originalText,
+  await other.route("**/api/captures", (route) =>
+    route.request().method() === "POST"
+      ? route.abort("failed")
+      : route.continue(),
   );
+  await other.reload();
+  await other
+    .getByRole("region", { name: "Recover drafts" })
+    .getByRole("button", { name: input.originalText })
+    .click();
+  await expect(other.getByLabel("Note text")).toHaveValue(input.originalText);
   await page.goto("/#capture/" + capture.id);
   await page
     .getByRole("button", { name: "Delete thought", exact: true })
@@ -160,10 +163,12 @@ test("deletion retry clears matching browser drafts and old keys cannot resurrec
   await page
     .getByRole("button", { name: "Delete permanently", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Thought deleted from active storage",
-  );
-  await expect(other.getByLabel("Your thought")).toHaveValue("");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Thought deleted from active storage" }),
+  ).toBeVisible();
+  await expect(other.getByLabel("Note text")).toHaveValue("");
   expect(
     (
       await page.request.post("/api/captures", {
@@ -182,8 +187,14 @@ test("deletion retry clears matching browser drafts and old keys cannot resurrec
     { input, owner },
   );
   await other.reload();
-  await other.getByRole("button", { name: "Write", exact: true }).click();
-  await expect(other.getByLabel("Your thought")).toHaveValue("");
+  await other
+    .getByRole("region", { name: "Recover drafts" })
+    .getByRole("button", { name: input.originalText })
+    .click();
+  await expect(other.getByLabel("Note text")).toHaveValue("");
+  await expect(
+    other.getByRole("region", { name: "Recover drafts" }),
+  ).toHaveCount(0);
   await other.close();
 });
 
@@ -191,9 +202,7 @@ test("failed export never starts a download", async ({ page }) => {
   const downloads: string[] = [];
   page.on("download", (d) => downloads.push(d.suggestedFilename()));
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Saved thoughts", exact: true })
-    .click();
+  await page.getByRole("button", { name: "All notes", exact: true }).click();
   await page.route("**/api/export", (route) =>
     route.fulfill({
       status: 503,
@@ -219,14 +228,12 @@ test("correction failures retain text and retries do not duplicate history", asy
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
   await page
-    .getByLabel("Your thought")
+    .getByLabel("Note text")
     .fill("Synthetic correction retry original.");
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/captures") && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
   const { capture } = await (await saved).json();
   await page.goto("/#capture/" + capture.id);
   await page
@@ -296,7 +303,7 @@ for (const view of ["list", "detail"] as const)
     });
     if (view === "list")
       await page
-        .getByRole("button", { name: "Saved thoughts", exact: true })
+        .getByRole("button", { name: "All notes", exact: true })
         .click();
     else await page.goto("/#capture/" + capture.id);
     await fetched;
@@ -466,9 +473,7 @@ test("repeated Escape never closes the dialog behind the app's back", async ({
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(open).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
-  await page
-    .getByRole("button", { name: "Saved thoughts", exact: true })
-    .click();
+  await page.getByRole("button", { name: "All notes", exact: true }).click();
   await expect(open).toBeVisible();
   await page.request.delete("/api/captures/" + capture.id, {
     headers: { Origin: "http://localhost:5173" },

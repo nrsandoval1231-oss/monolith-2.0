@@ -3,9 +3,7 @@ test("Sources stays in the existing dialog and explains disabled GitHub", async 
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Saved thoughts", exact: true })
-    .click();
+  await page.getByRole("button", { name: "All notes", exact: true }).click();
   await page.getByRole("button", { name: "Sources · GitHub" }).click();
   await expect(
     page.getByRole("heading", { name: "Sources", exact: true }),
@@ -100,9 +98,7 @@ test("synthetic discovery, selection, progress and source inspection", async ({
     await route.fulfill({ json: body });
   });
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Saved thoughts", exact: true })
-    .click();
+  await page.getByRole("button", { name: "All notes", exact: true }).click();
   await page.getByRole("button", { name: "Sources · GitHub" }).click();
   await page
     .getByRole("button", { name: "Discover synthetic repositories" })

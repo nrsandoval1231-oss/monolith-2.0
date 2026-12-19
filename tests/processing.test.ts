@@ -807,3 +807,76 @@ test("a genuinely exhausted daily budget is still deferred", async () => {
     next_period: true,
   });
 });
+
+test.each([
+  "obsolete note version",
+  "obsolete correction",
+  "obsolete generation",
+] as const)(
+  "exhausted retries remain visible with an %s pending",
+  async (obsolete) => {
+    const capture = await create();
+    await pool.query(
+      "UPDATE processing_jobs SET available_at=now()+interval '1 hour'",
+    );
+    if (obsolete === "obsolete note version") {
+      await captures.revise("alice", capture.id, {
+        text: fixtureSources[1],
+        expectedVersion: 0,
+        operationId: crypto.randomUUID(),
+      });
+    } else if (obsolete === "obsolete correction") {
+      await life.correct("alice", capture.id, {
+        text: fixtureSources[1],
+        expectedVersion: 0,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    } else {
+      await jobs.enqueue("alice", capture.id, crypto.randomUUID());
+    }
+    const processor = new ProcessingRepository(pool, {
+      ...model,
+      async extract() {
+        throw new Error("model_timeout");
+      },
+    });
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      expect(await processor.runBatch("alice", 1)).toBe(1);
+      const result = await pool.query(
+        "SELECT attempts FROM processing_jobs WHERE status='failed'",
+      );
+      expect(result.rows).toEqual([{ attempts: attempt }]);
+      await pool.query(
+        "UPDATE processing_jobs SET available_at=now() WHERE status='failed' AND finished_at IS NULL",
+      );
+    }
+    expect(await processor.runBatch("alice", 1)).toBe(0);
+    expect((await captures.get("alice", capture.id))?.state).toBe("failed");
+    expect(await queueHealth(pool, "alice")).toMatchObject({
+      waiting: 0,
+      failed: 1,
+      quotaFailed: 0,
+    });
+  },
+);
+
+test("current quota deferral returns the capture to queued despite obsolete pending work", async () => {
+  const capture = await create();
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now()+interval '1 hour'",
+  );
+  await captures.revise("alice", capture.id, {
+    text: fixtureSources[1],
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  expect(await new ProcessingRepository(pool, quota).runBatch("alice", 1)).toBe(
+    1,
+  );
+  expect((await captures.get("alice", capture.id))?.state).toBe("queued");
+  expect(await queueHealth(pool, "alice")).toMatchObject({
+    waiting: 1,
+    failed: 0,
+    quotaFailed: 1,
+  });
+});

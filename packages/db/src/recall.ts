@@ -20,8 +20,8 @@ export const eligibleSql = `m.is_current AND ${githubEligibleSql} AND m.source_r
 // memories.review_state is never updated after insert; the owner's latest content
 // decision lives only in memory_reviews, so rejection must be filtered from there.
 export const notRejectedSql = `COALESCE((SELECT r.decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND r.decision IN ('accepted','rejected') ORDER BY r.version DESC LIMIT 1),'')<>'rejected'`;
-export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id`;
-export const sourceFields = `m.*,${githubEvidenceSql} AS github,c.captured_at,c.original_text,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
+export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id LEFT JOIN processing_jobs j ON j.owner_id=m.owner_id AND j.id=m.job_id LEFT JOIN note_revisions nr ON nr.owner_id=m.owner_id AND nr.capture_id=m.capture_id AND nr.version=j.note_version`;
+export const sourceFields = `m.*,${githubEvidenceSql} AS github,c.captured_at,COALESCE(nr.text,c.original_text) AS original_text,COALESCE(j.note_version,0) AS note_version,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
 /** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
 export async function evidence(row: any): Promise<MemoryEvidence | null> {
   const source =
@@ -58,6 +58,9 @@ export async function evidence(row: any): Promise<MemoryEvidence | null> {
     captureId: row.capture_id,
     sourceKind: row.source_kind,
     correctionId: row.correction_id,
+    ...(row.note_version > 0
+      ? { noteVersion: row.note_version as number }
+      : {}),
     quote,
     spanStart: row.span_start,
     spanEnd: row.span_end,
@@ -1226,7 +1229,7 @@ export class RecallRepository {
         );
         const jobs = (
           await client.query(
-            "SELECT * FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 ORDER BY created_at DESC LIMIT 30",
+            "SELECT * FROM processing_jobs j WHERE j.owner_id=$1 AND j.capture_id=$2 AND j.note_version=(SELECT c.note_version FROM captures c WHERE c.owner_id=$1 AND c.id=$2) ORDER BY j.source_revision DESC,j.generation DESC LIMIT 30",
             [owner, captureId],
           )
         ).rows.map((r) => ({

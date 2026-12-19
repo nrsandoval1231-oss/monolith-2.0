@@ -1,16 +1,16 @@
 import type { GraphNode, MemoryConnection } from "@monolith/contracts";
 export type Point3 = [number, number, number];
 export const clusterColors: Record<string, string> = {
-  fact: "#71c9c1",
-  preference: "#bf96cf",
-  person: "#b79adf",
-  project: "#dfbb86",
-  decision: "#d8ad71",
-  goal: "#b6be86",
-  commitment: "#b88cbd",
-  event: "#83b4c4",
-  relationship: "#99c6b2",
-  captures: "#9999c7",
+  fact: "#367d75",
+  preference: "#865b92",
+  person: "#7855a3",
+  project: "#946b36",
+  decision: "#936830",
+  goal: "#6f7841",
+  commitment: "#8d5781",
+  event: "#467f9e",
+  relationship: "#4f806a",
+  captures: "#67608e",
 };
 function random(seed: string) {
   let h = 2166136261;
@@ -129,7 +129,9 @@ export function projectionMatches(
       )
       .map((n) => n.id),
     ...graph.captures
-      .filter((c) => c.originalText.toLocaleLowerCase().includes(needle))
+      .filter((c) =>
+        (c.currentText ?? c.originalText).toLocaleLowerCase().includes(needle),
+      )
       .map((c) => c.id),
   ]);
 }

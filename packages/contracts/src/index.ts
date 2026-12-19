@@ -14,6 +14,9 @@ export interface Capture {
   id: string;
   type: "text";
   originalText: string;
+  currentText?: string;
+  noteVersion?: number;
+  updatedAt?: string;
   capturedAt: string;
   createdAt: string;
   source: "web" | "github";
@@ -114,6 +117,12 @@ export interface MemoryExportDocument {
     source: string;
     state: string;
   }>;
+  noteRevisions?: Array<{
+    capture_id: string;
+    version: number;
+    text: string;
+    created_at: string;
+  }>;
   corrections: Array<{
     id: string;
     capture_id: string;
@@ -138,3 +147,15 @@ export interface MemoryExportDocument {
 export type * from "./intelligence";
 
 export type * from "./graph";
+
+export const noteEditSchema = z.strictObject({
+  text: createCaptureSchema.shape.originalText,
+  expectedVersion: correctionSchema.shape.expectedVersion,
+  operationId: z.uuid(),
+});
+export type NoteEdit = z.infer<typeof noteEditSchema>;
+export interface NoteRevision {
+  version: number;
+  text: string;
+  createdAt: string;
+}

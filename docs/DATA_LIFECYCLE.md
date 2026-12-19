@@ -6,27 +6,36 @@ the canonical PRD; it does not replace it. No new service or dependency is neede
 
 ## Originals, interpretations and corrections
 
-A capture's original text, source and capture/save timestamps are immutable.
-A user interpretation is a separate note linked to that capture. Saving creates
-an append-only version with a stable UUID, increasing version number, server
-correction timestamp and `author: user`. An empty version clears the current
-interpretation while keeping its history. To restore an older version, copy it
-into a new version. Inspect history from the original's detail view.
+A capture's first saved text, source, capture time and first save time are immutable.
+Version 0 is the capture itself, including all existing text captures. Web notes append
+owner-authored versions in `note_revisions` under the same capture ID. Each version
+has a server save time and its previous version number is implicit. The API compares
+the expected version under the capture lock. An exact retry returns that operation's
+version and save time, even if a later revision exists. A competing write returns 409.
+Restoring a first or earlier version saves its text as a new revision of the same note.
 
-Optimistic version checks prevent overwriting another session's interpretation.
-Retry keys make ambiguous correction requests safe to repeat. User notes are not
-model observations or evidence quotations. Generated interpretations live in the separate `memories` table with exact
-source spans/hashes, model/processing version and unreviewed status. PR #4 adds
-opt-in processing and source-grounded hybrid recall. A latest user correction
-invalidates older extraction revisions immediately; its new processing job is
-queued transactionally. Ordinary basic search still matches original text only.
-User-authored notes and AI interpretations remain separate and inspectable.
+Recents and keyword search read the current owner text directly from PostgreSQL.
+The browse cursor orders by latest save time and capture UUID. Search uses a literal
+case-insensitive match and does not require an interpretation or a model.
+
+An interpretation correction is separate. It has a stable UUID, version, server
+correction timestamp and `author: user`. An empty correction clears the current
+interpretation while preserving history. Previous corrections remain visible after a
+note edit. Corrections contribute to new evidence only when they apply to the
+current note version.
+
+Editing a note retires its previous evidence in the same transaction. With configured
+processing, the transaction also queues the new note version. The processor reads
+the current text, checks the note version before extraction and checks it again
+under lock before publication. New capture evidence records the source version through
+its job. Source inspection can reopen that exact revision and highlight the stored
+Unicode span. The original and interpretation reviews preserve their own provenance.
 
 ## Active PostgreSQL deletion
 
 DELETE is an owner-scoped transaction. It locks the original, reserves its
 submission key in a content-free tombstone, schedules any future object cleanup
-intents, deletes the source and cascades its corrections, artifacts, processing
+intents, deletes the source and cascades its note revisions, corrections, artifacts, processing
 jobs and interpretation records, embeddings, human reviews and both relationship
 endpoints, then inserts a metadata-only audit event. If
 any step fails, all steps roll back. Originals and histories are absent from
@@ -56,19 +65,37 @@ maintenance and physical-media handling are infrastructure responsibilities.
 
 ## Browser drafts and local copies
 
-Working drafts live in per-tab session storage. The latest recovery copy is in
-local storage, scoped to the authenticated subject. Both are unencrypted. They
-survive reloads; after several unsaved tabs close, only the latest local recovery
-copy is restored. The shared local copy holds only the most recent draft across
-tabs; a tab whose unsaved draft is no longer that copy asks before it is closed.
-That prompt cannot protect against a browser crash, an OS kill or a mobile
-tab discard. Confirmed saves clear only their matching submission.
+Unsaved note text is written immediately to owner-scoped local storage, one key
+per editing session. It is unencrypted. Each entry holds the current text, last
+acknowledged text and version, and the exact pending request when a write has
+started. Saves are debounced, with a checkpoint on navigation and a bounded retry
+for transient failures. Only the matching operation can advance the acknowledgment.
+A later keystroke remains recoverable if the response arrives late. The browser
+does not rely on a request sent during unload.
 
-Deleting a capture clears matching submission keys from this tab and the shared
-recovery copy; a content-free BroadcastChannel notification invalidates matching
-open-tab drafts and saved detail/list views. On app entry, recovered draft keys
-are reconciled against owner-scoped server tombstones. A late submission still
-gets 410 and clears its stale draft. Unrelated unsaved thoughts are preserved.
+Recovery offers each unsaved draft individually. A browser with Web Locks can
+take over a slot that another editor has released. When Web Locks are unavailable
+or the stored entry lacks a lock-backed ownership marker, recovery leaves the
+original entry available and opens a separate local slot. The copy keeps the
+original capture submission key and any frozen create or edit request. Concurrent
+copies can therefore replay one creation and resolve divergent edits through
+version checks. If copies diverge before either has frozen a creation request,
+the first successful create owns the shared key and the other draft shows a
+conflict. The existing separate-note action intentionally starts a new submission.
+A prior-format capture draft is migrated to a new slot on entry. If recovery storage
+fails, the editor warns immediately and offers the text for copying. Recovery
+checks the active editor again after the server read and leaves newer typing in
+place if it cannot be protected. A competing server version can be reviewed and
+resolved only from the draft and request that opened that version.
+
+Deletion clears matching browser entries for the note ID and shared submission key, including recovery copies.
+The same-origin lifecycle channel sends only identifiers and lifecycle metadata
+and refreshes open search and evidence views. When opening a recovery draft, the
+client checks the server if reachable. A confirmed submission tombstone or a
+`410 capture_deleted` response clears its matching draft. Generic missing-resource
+or gateway responses leave the exact write and newer text available for retry.
+A stale write for a deleted capture cannot recreate the note. A separate new
+note requires a deliberate new identity.
 
 Browser cleanup is best effort: blocked storage, suspended/offline tabs, other
 profiles/devices, copied text, screenshots, browser history or OS caches cannot
@@ -251,6 +278,8 @@ SQL names shown in migrations (timestamps carry timezone offsets):
 
 - `captures`: stable `id`, `type`, exact `original_text`, `original_ref`,
   `captured_at`, `created_at`, `source`, `state`.
+- `noteRevisions`: `capture_id`, `version`, exact `text` and `created_at`. The initial
+  version stays in `captures.original_text`. The write operation ID is omitted.
 - `corrections`: `id`, `capture_id`, `version`, exact `text`, `base_version`,
   `created_at`, `author: "user"`; includes every version, not only the current one.
 - `memories`: available interpretation/provenance records including source span,
@@ -312,3 +341,12 @@ No merge, deployment or production infrastructure change is authorized by this P
 ### Capture-local review order
 
 Direct and carried review decisions remain immutable owner history. Their internal positive `review_order` is assigned while holding the capture lock, so carry uses serialized event order rather than transaction-start timestamps. Migration 007 backfills ordering metadata without changing original review fields, and restores the immutable-update trigger in the same migration transaction. Prior commit order cannot be recovered from old timestamps; that historical limit is explicit. The ordering value is local to an owner's capture and may appear in that owner's machine-readable export; it is not a global activity counter or new user-approval version. Deletion still cascades through the existing memory-review foreign keys. API/processor upgrades must be coordinated with migrations 006/007 because omitted order values fail closed.
+
+### Sprint 001 runtime schema
+
+Migration 011 adds the revision table and provenance fields. Apply the migration
+and [least-privilege role delta](../infra/cloudflare/notebook-grants.sql) before
+starting the new API and processor. Coordinate API and processor versions so old
+workers cannot claim jobs for edited text. Existing backup roles with default read
+privileges include the table. The disposable restore drill verifies a kept note's
+original and revision and removes a later-deleted note and its revision.

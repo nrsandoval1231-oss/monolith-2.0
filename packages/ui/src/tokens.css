@@ -1,14 +1,14 @@
 :root {
-  color-scheme: dark;
-  --bg: #050607;
-  --surface: #121418;
-  --text: #e5e7eb;
-  --muted: #8a8f98;
-  --faint: #8a8f98;
-  --line: #1f2328;
-  --accent: #e5e7eb;
-  --graphite: #1f2328;
-  --slate: #3a4048;
+  color-scheme: light;
+  --bg: #f7f3ea;
+  --surface: #fffcf7;
+  --text: #27251f;
+  --muted: #625b50;
+  --faint: #625b50;
+  --line: #ded5c7;
+  --accent: #624d76;
+  --graphite: #ded5c7;
+  --slate: #b7aa98;
   --radius: 20px;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
   font-synthesis: none;

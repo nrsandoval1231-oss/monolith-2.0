@@ -82,26 +82,19 @@ test("shipped CSP is applied and the production build runs under it", async ({
 
   // On any failure, surface what the browser reported about CSP first.
   try {
-    const write = page.getByRole("button", { name: "Write", exact: true });
+    const write = page.getByRole("textbox", { name: "Note text" });
     await expect(write).toBeVisible();
-    await write.click();
     const text = `Synthetic CSP ${info.project.name} thought ${Date.now()}.`;
-    await page.getByLabel("Your thought").fill(text);
-    await page
-      .getByRole("button", { name: "Save thought", exact: true })
-      .click();
-    await expect(page.getByRole("status")).toContainText("Thought saved");
-    await page
-      .getByRole("button", { name: "Saved thoughts", exact: true })
-      .click();
+    await page.getByLabel("Note text").fill(text);
+    await expect(
+      page.getByRole("region", { name: "Note editor" }).getByRole("status"),
+    ).toHaveText("Saved");
+    await page.getByRole("button", { name: "All notes", exact: true }).click();
     const listed = page.getByRole("button", { name: text }).first();
     await expect(listed).toBeVisible();
     await listed.click();
     await expect(page.getByTestId("original-text")).toHaveText(text);
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Saved thoughts", exact: true })
-      .click();
     const download = page.waitForEvent("download");
     await page
       .getByRole("button", { name: "Export my memories", exact: true })
@@ -115,12 +108,17 @@ test("shipped CSP is applied and the production build runs under it", async ({
     await expect(
       page.getByRole("heading", { name: /What would you like/ }),
     ).toBeVisible();
+    await page.getByLabel("Your memory question").fill(text);
     await page
-      .locator(".remember-page input")
-      .fill("What did I write about Synthetic CSP?");
+      .getByRole("button", { name: "Search text", exact: true })
+      .click();
+    await expect(
+      page.getByRole("dialog").getByText(text, { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await page
-      .locator(".remember-page form")
-      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+      .getByRole("button", { name: "Ask from sources", exact: true })
+      .click();
     await expect(
       page.locator('.remember-page [data-testid="recall-answer"]'),
     ).toBeVisible();

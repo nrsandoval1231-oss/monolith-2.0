@@ -161,7 +161,7 @@ export class GraphRepository {
       ) {
         const originals = (
           await client.query(
-            "SELECT id,original_text,captured_at,created_at,state,source FROM captures WHERE owner_id=$1 AND type='text' AND source='web' ORDER BY captured_at DESC,id LIMIT 31",
+            "SELECT c.id,c.original_text,COALESCE(n.text,c.original_text) current_text,c.captured_at,c.created_at,c.state,c.source FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version WHERE c.owner_id=$1 AND c.type='text' AND c.source='web' ORDER BY c.captured_at DESC,c.id LIMIT 31",
             [owner],
           )
         ).rows;
@@ -170,6 +170,7 @@ export class GraphRepository {
           id: r.id,
           type: "text",
           originalText: r.original_text,
+          currentText: r.current_text,
           capturedAt: new Date(r.captured_at).toISOString(),
           createdAt: new Date(r.created_at).toISOString(),
           source: r.source,

@@ -34,10 +34,10 @@ test("documented restricted runtime grants support the complete lifecycle withou
     );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations TO ${role}`,
     );
     await admin.query(
-      `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks TO ${role}`,
+      `GRANT INSERT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks TO ${role}`,
     );
     await admin.query(
       `GRANT UPDATE(blocked,current_observation_id) ON github_documents TO ${role}`,
@@ -46,7 +46,10 @@ test("documented restricted runtime grants support the complete lifecycle withou
     await admin.query(
       `GRANT UPDATE(blocked,current_observation_id) ON github_documents TO ${role}`,
     );
-    await admin.query(`GRANT UPDATE(state) ON captures TO ${role}`);
+    await admin.query(
+      `GRANT UPDATE(state,note_version,edited_at) ON captures TO ${role}`,
+    );
+    await admin.query(`GRANT UPDATE(is_current) ON memories TO ${role}`);
     expect(
       (
         await admin.query(
@@ -71,6 +74,19 @@ test("documented restricted runtime grants support the complete lifecycle withou
       expectedVersion: 0,
       idempotencyKey: crypto.randomUUID(),
     });
+    const revision = await captures.revise(
+      "least-privilege-owner",
+      capture.id,
+      {
+        text: "Revised with restricted grants",
+        expectedVersion: 0,
+        operationId: crypto.randomUUID(),
+      },
+    );
+    expect(revision?.version).toBe(1);
+    await expect(
+      restricted.query("UPDATE note_revisions SET text='rewrite'"),
+    ).rejects.toMatchObject({ code: "42501" });
     expect(
       JSON.parse(await exporter.snapshot("least-privilege-owner")).corrections,
     ).toHaveLength(1);

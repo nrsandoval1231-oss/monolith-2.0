@@ -84,17 +84,18 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
         .toBe(true);
     await page.reload();
     await expect(
-      page.getByRole("heading", { name: "Recent Memories", exact: true }),
+      page.getByRole("heading", { name: "Recent notes", exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: `${evidence}/${info.project.name}-home.png`,
       fullPage: true,
     });
-    await page.getByRole("button", { name: "Add File", exact: true }).click();
     await expect(
-      page.getByText("File capture is not available yet."),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+      page.getByRole("textbox", { name: "Note text" }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("button", { name: "Add File", exact: true }),
+    ).toHaveCount(0);
     await destination(page, "Remember");
     await expect(
       page.getByRole("heading", { name: /What would you like/ }),
@@ -152,7 +153,9 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     if (!(await inspectSource.isVisible()))
       await page.locator(".remember-context-panel summary").first().click();
     await inspectSource.click();
-    await expect(page.getByTestId("original-text")).toBeVisible();
+    await expect(
+      page.getByRole("dialog").getByRole("textbox", { name: "Note text" }),
+    ).toBeVisible();
     await page.screenshot({
       path: `${evidence}/${info.project.name}-memory-detail.png`,
       fullPage: true,
@@ -284,7 +287,9 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       page.getByRole("button", { name: /Open source memory/ }),
     ).toBeVisible();
     await page.getByRole("button", { name: /Open source memory/ }).click();
-    await expect(page.getByTestId("original-text")).toBeVisible();
+    await expect(
+      page.getByRole("dialog").getByRole("textbox", { name: "Note text" }),
+    ).toBeVisible();
     // Intelligence loads above the lifecycle controls; await its real settled
     // content before targeting a control whose mobile position otherwise shifts.
     await expect(

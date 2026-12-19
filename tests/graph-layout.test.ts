@@ -77,6 +77,7 @@ it("matches only actual source captures and memories in the projection", () => {
   ] as GraphNode[];
   const captures = [
     { id: "original", originalText: "A personal GARDEN sketch" },
+    { id: "revised", originalText: "August", currentText: "September" },
   ] as GraphResponse["captures"];
   expect([...projectionMatches({ nodes, captures }, "garden")]).toEqual([
     "memory",
@@ -86,4 +87,8 @@ it("matches only actual source captures and memories in the projection", () => {
     "original",
   ]);
   expect([...projectionMatches({ nodes, captures }, "unrecorded")]).toEqual([]);
+  expect([...projectionMatches({ nodes, captures }, "August")]).toEqual([]);
+  expect([...projectionMatches({ nodes, captures }, "September")]).toEqual([
+    "revised",
+  ]);
 });
