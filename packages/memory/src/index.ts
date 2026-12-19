@@ -21,7 +21,13 @@ export const capabilities = {
   extraction: true,
 } as const;
 export { createModel } from "./model";
-export { fixtureModel, fixtureSources, fixtureVector } from "./fixtures";
+export {
+  fixtureModel,
+  fixtureSources,
+  fixtureVector,
+  riversideSources,
+} from "./fixtures";
+export { validateOrganization } from "./organization";
 export {
   validateCandidates,
   anchorCandidates,

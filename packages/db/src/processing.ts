@@ -8,12 +8,14 @@ import type {
 } from "@monolith/contracts";
 import {
   validateCandidates,
+  validateOrganization,
   validateVectors,
   sourceHash,
   sourceText,
 } from "@monolith/memory";
 import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
+import { publishOrganization } from "./organization";
 // Evaluate under the capture lock. Only a later generation of this exact
 // note and correction can supersede the state update.
 const currentGeneration = `note_version=$5
@@ -41,6 +43,7 @@ export class ProcessingRepository {
       detail?: { status: number; operation: string },
     ) => void,
     readonly githubApproved = model.mode === "fixture",
+    readonly catchUpOrganization = false,
   ) {}
   /** Create or replay an owner-scoped processing request in a capture-locked transaction. */
   async enqueue(owner: string, id: string, key?: string) {
@@ -161,14 +164,17 @@ export class ProcessingRepository {
         "SELECT * FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) AND processor_version=ANY($2::text[]) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
         [owner, [this.model.version, ...(this.model.compatibleVersions ?? [])]],
       );
-      if (!result.rowCount) {
+      let ready = result.rows[0];
+      if (!ready && this.catchUpOrganization)
+        ready = await this.enqueueOrganizationCatchup(c, owner);
+      if (!ready) {
         await c.query("COMMIT");
         return null;
       }
       const row = (
         await c.query(
           "UPDATE processing_jobs SET processor_version=$4,status='running',attempts=attempts+1,error_code=NULL,lease_token=$3,lease_expires_at=now()+interval '90 seconds' WHERE owner_id=$1 AND id=$2 RETURNING *",
-          [owner, result.rows[0].id, crypto.randomUUID(), this.model.version],
+          [owner, ready.id, crypto.randomUUID(), this.model.version],
         )
       ).rows[0];
       // Serialize with capture corrections/new requests before checking eligibility.
@@ -196,6 +202,38 @@ export class ProcessingRepository {
       c.release();
     }
   }
+  /** Admit one older note when the opt-in worker has capacity and no ready work. */
+  private async enqueueOrganizationCatchup(
+    client: import("pg").PoolClient,
+    owner: string,
+  ) {
+    const {
+      rows: [note],
+    } = await client.query(
+      `SELECT c.id FROM captures c
+       LEFT JOIN current_note_organization org ON (org.owner_id,org.capture_id)=(c.owner_id,c.id)
+       LEFT JOIN LATERAL (
+         SELECT j.status FROM processing_jobs j WHERE (j.owner_id,j.capture_id,j.note_version)=(c.owner_id,c.id,c.note_version)
+           AND j.source_revision=COALESCE((SELECT max(r.version) FROM corrections r WHERE (r.owner_id,r.capture_id)=(c.owner_id,c.id)),0)
+         ORDER BY j.generation DESC LIMIT 1
+       ) latest ON true
+       WHERE c.owner_id=$1 AND c.source='web' AND c.type='text' AND org.capture_id IS NULL
+         AND (latest.status IS NULL OR latest.status='completed')
+         AND NOT EXISTS (SELECT 1 FROM processing_jobs b WHERE b.owner_id=c.owner_id AND b.status='failed'
+           AND b.finished_at IS NULL AND b.error_code='model_quota_exceeded' AND b.available_at>now())
+       ORDER BY COALESCE(c.edited_at,c.created_at) DESC,c.id DESC FOR UPDATE OF c SKIP LOCKED LIMIT 1`,
+      [owner],
+    );
+    if (!note) return null;
+    return enqueueJob(
+      client,
+      owner,
+      note.id,
+      this.model.version,
+      crypto.randomUUID(),
+    );
+  }
+
   /** Extract outside transactions, then recheck source, lease, revision, and generation before publishing derivatives. */
   private async process(owner: string, job: any) {
     try {
@@ -213,14 +251,23 @@ export class ProcessingRepository {
       // Avoid paid calls for requests already invalidated before this lease began.
       // The commit-time check below remains necessary for concurrent requests.
       const newer = await this.pool.query(
-        "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4",
-        [owner, job.capture_id, job.source_revision, job.generation],
+        "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4 AND note_version=$5",
+        [
+          owner,
+          job.capture_id,
+          job.source_revision,
+          job.generation,
+          job.note_version,
+        ],
       );
       if (newer.rowCount) throw new Error("generation_superseded");
       const source: ProcessingSource = {
         captureId: r.id,
         capturedAt: r.captured_at.toISOString(),
         originalText: r.current_text,
+        ...(r.source === "web" && r.type === "text"
+          ? { organizeNote: true }
+          : {}),
         correction:
           r.correction_id && r.correction_note_version === job.note_version
             ? {
@@ -237,6 +284,9 @@ export class ProcessingRepository {
         this.model.extract(owner, source),
       );
       const candidates = validateCandidates(source, extracted.candidates);
+      const organization = source.organizeNote
+        ? validateOrganization(source, extracted.organization)
+        : null;
       await this.githubSource(owner, job.capture_id, github?.generation);
       const vectors = candidates.length
         ? validateVectors(
@@ -279,8 +329,14 @@ export class ProcessingRepository {
         )
           throw new Error("source_revision_changed");
         const newer = await c.query(
-          "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4",
-          [owner, job.capture_id, job.source_revision, job.generation],
+          "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4 AND note_version=$5",
+          [
+            owner,
+            job.capture_id,
+            job.source_revision,
+            job.generation,
+            job.note_version,
+          ],
         );
         if (newer.rowCount) throw new Error("generation_superseded");
         // Carry owner decisions onto re-extracted memories. A claim is the exact
@@ -446,6 +502,14 @@ export class ProcessingRepository {
               );
         }
         await reconcile(c, owner, job.capture_id);
+        if (organization)
+          await publishOrganization(
+            c,
+            owner,
+            job,
+            source.capturedAt,
+            organization,
+          );
         await c.query(
           "UPDATE processing_jobs SET status='completed',lease_token=NULL,lease_expires_at=NULL,finished_at=now() WHERE owner_id=$1 AND id=$2",
           [owner, job.id],

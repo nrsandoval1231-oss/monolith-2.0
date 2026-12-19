@@ -207,8 +207,8 @@ test("an API/processor effort mismatch is visible in the idle log line and no jo
     expect(JSON.parse(String(log.mock.calls[0]![0]))).toMatchObject({
       event: "memory_worker_unclaimable_jobs",
       count: 1,
-      workerVersion: "extract-v7:m:e:32:effort=medium",
-      waitingVersions: ["extract-v7:m:e:32:effort=high"],
+      workerVersion: "extract-v8:m:e:32:effort=medium",
+      waitingVersions: ["extract-v8:m:e:32:effort=high"],
     });
     expect(fetchSpy).not.toHaveBeenCalled();
   } finally {

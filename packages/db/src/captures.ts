@@ -10,6 +10,7 @@ import type {
 import { enqueueJob } from "./jobs";
 import { DeletedCaptureError, lockSubmission } from "./lifecycle";
 import { lockGithub } from "./github-lock";
+import { organizationJoins } from "./organization";
 export class NoteConflictError extends Error {}
 export class ConflictError extends Error {}
 type CaptureRow = {
@@ -19,6 +20,7 @@ type CaptureRow = {
   github?: Capture["github"];
   original_text: string;
   current_text?: string;
+  title?: string;
   note_version?: number;
   edited_at?: Date;
   captured_at: Date;
@@ -30,6 +32,7 @@ function fromRow(row: CaptureRow): Capture {
     type: "text",
     originalText: row.original_text,
     currentText: row.current_text ?? row.original_text,
+    ...(row.title ? { title: row.title } : {}),
     noteVersion: row.note_version ?? 0,
     updatedAt: (row.edited_at ?? row.created_at).toISOString(),
     capturedAt: row.captured_at.toISOString(),
@@ -182,7 +185,7 @@ export class CaptureRepository {
     // Bounded by a server-side deadline: opening a source must fail fast, never hang.
     const result = await queryWithDeadline<CaptureRow>(
       this.pool,
-      `SELECT c.*,${currentNoteText} AS current_text,${githubEvidenceSql} AS github FROM captures c ${currentNoteJoin} CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND c.id=$2`,
+      `SELECT c.*,${currentNoteText} AS current_text,COALESCE(choice.title,org.title) AS title,${githubEvidenceSql} AS github FROM captures c ${currentNoteJoin} ${organizationJoins} CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND c.id=$2`,
       [owner, id],
       this.options.readDeadline,
     );
@@ -192,14 +195,27 @@ export class CaptureRepository {
     owner: string,
     query: string,
     cursor?: { createdAt: string; id: string },
+    collection?: string,
   ): Promise<Capture[]> {
     // Literal substring matching, never semantic recall; escape LIKE metacharacters.
     const pattern = "%" + query.replace(/[\\%_]/g, "\\$&") + "%";
     const result = await this.pool.query<CaptureRow>(
-      `SELECT c.*,${currentNoteText} AS current_text,${githubEvidenceSql} AS github FROM captures c ${currentNoteJoin} CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND ${currentNoteText} ILIKE $2 AND ${githubEligibleSql}
+      `SELECT c.*,${currentNoteText} AS current_text,COALESCE(choice.title,org.title) AS title,${githubEvidenceSql} AS github FROM captures c ${currentNoteJoin} ${organizationJoins} CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND ${currentNoteText} ILIKE $2 AND ${githubEligibleSql}
       AND ($3::timestamptz IS NULL OR (${activity},c.id) < ($3::timestamptz,$4::uuid))
+      ${
+        collection
+          ? `AND org.collections @> jsonb_build_array(jsonb_build_object('id',$5::text))
+      AND NOT $5=ANY(COALESCE(choice.excluded_collections,'{}'))`
+          : ""
+      }
       ORDER BY ${activity} DESC, c.id DESC LIMIT 31`,
-      [owner, pattern, cursor?.createdAt ?? null, cursor?.id ?? null],
+      [
+        owner,
+        pattern,
+        cursor?.createdAt ?? null,
+        cursor?.id ?? null,
+        ...(collection ? [collection] : []),
+      ],
     );
     return result.rows.map(fromRow);
   }

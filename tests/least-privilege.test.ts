@@ -34,7 +34,7 @@ test("documented restricted runtime grants support the complete lifecycle withou
     );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization_overrides TO ${role}`,
     );
     await admin.query(
       `GRANT INSERT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks TO ${role}`,

@@ -14,6 +14,73 @@ export const fixtureSources = [
   "We decided Cedar should use SQLite instead.",
   "My goal is to launch Cedar in June.",
 ] as const;
+
+export const riversideSources = {
+  call: "Riverside call with Jo. Utility service slipped. May need 5–10 MW of temporary power by June. No commitment.",
+  update:
+    "Riverside update. Jo says utility service is now expected in August. Temporary power is still an option.",
+  revisedUpdate:
+    "Riverside update. Jo says utility service is now expected in September. Temporary power is still an option.",
+  garden: "Jo at the neighborhood garden wants five volunteers for Saturday.",
+} as const;
+const riversideTexts = new Set<string>(Object.values(riversideSources));
+
+function riversideOrganization(text: string) {
+  if (!riversideTexts.has(text)) return;
+  const person = { kind: "person", label: "Jo" };
+  if (text === riversideSources.garden)
+    return {
+      title: "Neighborhood garden",
+      tags: ["volunteers"],
+      collections: [person, { kind: "topic", label: "Neighborhood garden" }],
+    };
+  return {
+    title:
+      text === riversideSources.call ? "Riverside call" : "Riverside update",
+    tags: ["Utility service", "Temporary power"],
+    collections: [
+      person,
+      { kind: "project", label: "Riverside" },
+      { kind: "topic", label: "Utility service" },
+      { kind: "topic", label: "Temporary power" },
+    ],
+  };
+}
+
+function riversideCandidates(
+  text: string,
+  fromCorrection: boolean,
+): CandidateInput[] {
+  if (text === riversideSources.garden) return [];
+  const sentences = text.split(/(?<=\.) /u);
+  const common: Omit<CandidateInput, "start" | "end" | "value" | "predicate"> =
+    {
+      kind: "project",
+      source: fromCorrection ? "correction" : "capture",
+      subject: "Riverside",
+      entities: ["Riverside"],
+      attribution: "uncertain",
+      temporal: "uncertain",
+      confidence: 0.85,
+      durable: true,
+    };
+  return [
+    {
+      ...common,
+      start: 0,
+      end: Array.from(sentences[0] + " " + sentences[1]).length,
+      predicate: "utility service",
+      value: "",
+    },
+    {
+      ...common,
+      start: Array.from(sentences[0] + " " + sentences[1] + " ").length,
+      end: Array.from(text).length,
+      predicate: "temporary power",
+      value: "",
+    },
+  ];
+}
 /** Build repeatable synonym-normalized fixture vectors for regression tests, not live semantic quality. */
 export function fixtureVector(text: string, dimensions = 32) {
   const v = Array<number>(dimensions).fill(0);
@@ -74,6 +141,19 @@ export function fixtureModel(): OwnerModel {
     /** Classify an exact fixture source while retaining its original or correction span and historical context. */
     async extract(_owner, source: ProcessingSource) {
       const text = source.correction?.text || source.originalText;
+      const organization =
+        source.organizeNote && !source.github
+          ? riversideOrganization(source.originalText)
+          : undefined;
+      if (riversideTexts.has(text))
+        return {
+          candidates: riversideCandidates(
+            text,
+            Boolean(source.correction?.text),
+          ),
+          ...(organization ? { organization } : {}),
+          usage,
+        };
       if (!fixtureSources.includes(text as (typeof fixtureSources)[number]))
         throw new Error("fixture_unknown_source");
       const project =
@@ -122,7 +202,11 @@ export function fixtureModel(): OwnerModel {
         durable: true,
         rationale: false,
       };
-      return { candidates: [candidate], usage };
+      return {
+        candidates: [candidate],
+        ...(organization ? { organization } : {}),
+        usage,
+      };
     },
     /** Embed fixture text deterministically with zero external calls or provider charges. */
     async embed(_owner, texts) {

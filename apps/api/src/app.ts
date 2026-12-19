@@ -7,6 +7,8 @@ import { z } from "zod";
 import type { Config } from "@monolith/config";
 import {
   createCaptureSchema,
+  collectionIdSchema,
+  organizationPatchSchema,
   correctionSchema,
   noteEditSchema,
   type Session,
@@ -29,6 +31,10 @@ import { memoryRoutes } from "./memory-routes";
 import type { IntelligenceServices } from "./intelligence";
 import { RecallRepository } from "@monolith/db/recall";
 import { queueHealth } from "@monolith/db/jobs";
+import {
+  OrganizationRepository,
+  OrganizationConflictError,
+} from "@monolith/db/organization";
 import { authenticate } from "./auth";
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
 export function createApp(
@@ -43,6 +49,16 @@ export function createApp(
     readDeadline: repository.options.readDeadline,
   });
   const exporter = new ExportRepository(repository.pool);
+  const organization = new OrganizationRepository(
+    repository.pool,
+    repository.options.readDeadline,
+  );
+  const model = intelligence?.model;
+  const organizationVersions = model
+    ? [model.version, ...(model.compatibleVersions ?? [])]
+    : repository.options.processingVersion
+      ? [repository.options.processingVersion]
+      : [];
   const app = new Hono<{ Variables: { user: Session } }>();
   const error = (code: string, message: string) => ({
     error: { code, message },
@@ -269,6 +285,54 @@ export function createApp(
     const result = await repository.create(c.get("user").id, parsed.data);
     return c.json({ capture: result.capture }, result.created ? 201 : 200);
   });
+  app.get("/api/collections", async (c) => {
+    const cursor = collectionIdSchema
+      .optional()
+      .safeParse(c.req.query("cursor"));
+    if (!cursor.success)
+      return c.json(error("invalid_input", "Invalid collections page."), 400);
+    return c.json(
+      await organization.collections(c.get("user").id, cursor.data ?? null),
+    );
+  });
+  app.get("/api/captures/:id/organization", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    const result =
+      id.success &&
+      (await organization.get(c.get("user").id, id.data, organizationVersions));
+    return result
+      ? c.json({ organization: result })
+      : c.json(error("not_found", "Note not found."), 404);
+  });
+  app.patch("/api/captures/:id/organization", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    if (!id.success) return c.json(error("not_found", "Note not found."), 404);
+    if (!c.req.header("Content-Type")?.startsWith("application/json"))
+      return c.json(
+        error("invalid_input", "Send JSON note organization changes."),
+        400,
+      );
+    const input = organizationPatchSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!input.success)
+      return c.json(
+        error(
+          "invalid_input",
+          "Use a title of up to 120 characters and up to five tags of 48 characters each.",
+        ),
+        400,
+      );
+    const result = await organization.patch(
+      c.get("user").id,
+      id.data,
+      input.data,
+      organizationVersions,
+    );
+    return result
+      ? c.json({ organization: result })
+      : c.json(error("not_found", "Note not found."), 404);
+  });
   app.get("/api/captures", async (c) => {
     const q = c.req.query("q") ?? "";
     if (q.length > 500)
@@ -284,7 +348,17 @@ export function createApp(
         return c.json(error("invalid_input", "Invalid page cursor."), 400);
       }
     }
-    const rows = await repository.list(c.get("user").id, q, cursor);
+    const collection = collectionIdSchema
+      .optional()
+      .safeParse(c.req.query("collection"));
+    if (!collection.success)
+      return c.json(error("invalid_input", "Invalid collection."), 400);
+    const rows = await repository.list(
+      c.get("user").id,
+      q,
+      cursor,
+      collection.data,
+    );
     const captures = rows.slice(0, 30);
     const last = captures.at(-1);
     return c.json({
@@ -390,6 +464,14 @@ export function createApp(
           "This thought was deleted. Its original submission cannot be saved again.",
         ),
         410,
+      );
+    if (err instanceof OrganizationConflictError)
+      return c.json(
+        error(
+          "organization_conflict",
+          "Note organization changed. Reload it before applying your changes.",
+        ),
+        409,
       );
     if (err instanceof NoteConflictError)
       return c.json(

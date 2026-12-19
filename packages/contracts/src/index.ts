@@ -15,6 +15,7 @@ export interface Capture {
   type: "text";
   originalText: string;
   currentText?: string;
+  title?: string;
   noteVersion?: number;
   updatedAt?: string;
   capturedAt: string;
@@ -123,6 +124,8 @@ export interface MemoryExportDocument {
     text: string;
     created_at: string;
   }>;
+  noteOrganization?: Array<Record<string, unknown>>;
+  noteOrganizationOverrides?: Array<Record<string, unknown>>;
   corrections: Array<{
     id: string;
     capture_id: string;
@@ -159,3 +162,5 @@ export interface NoteRevision {
   text: string;
   createdAt: string;
 }
+
+export * from "./organization";

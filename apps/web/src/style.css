@@ -1697,8 +1697,8 @@ footer {
   letter-spacing: -0.04em;
   color: var(--text);
 }
-.notebook textarea,
-.dialog .notebook textarea {
+.notebook > textarea,
+.dialog .notebook > textarea {
   display: block;
   width: 100%;
   min-height: clamp(9rem, 24svh, 17rem);
@@ -1766,6 +1766,92 @@ footer {
 .capture-preview {
   overflow-wrap: anywhere;
 }
+.note-organization,
+.collection-filter {
+  color: #302d2d;
+}
+.note-organization {
+  margin: 0 0 1rem;
+}
+.note-organization:empty {
+  display: none;
+}
+.note-organization .organization-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.note-organization summary {
+  min-height: 44px;
+  padding: 0.65rem 0;
+  cursor: pointer;
+}
+.note-organization form,
+.collection-filter {
+  margin: 0 0 0.75rem;
+}
+.note-organization label {
+  display: grid;
+  gap: 0.25rem;
+}
+.collection-filter label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.note-organization label :is(input, textarea),
+.collection-filter select {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #302d2d;
+  border-radius: 8px;
+  background: #faf8f3;
+  color: inherit;
+  font: inherit;
+}
+.note-organization :is(summary, input, textarea, button):focus-visible,
+.collection-filter :is(select, button):focus-visible {
+  outline: 2px solid #302d2d;
+  outline-offset: 2px;
+}
+.organization-actions,
+.organization-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.organization-tags,
+.note-collections {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+.organization-tags li {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: #e6ded5;
+  overflow-wrap: anywhere;
+}
+.note-collections li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid #c7c4b9;
+}
+.note-collections li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.note-organization button,
+.collection-filter button {
+  min-height: 44px;
+}
+.note-organization .text-button,
+.collection-filter .text-button {
+  color: inherit;
+}
 @media (max-width: 650px) {
   .app-header.home-header {
     justify-content: space-between;
@@ -1781,7 +1867,7 @@ footer {
   .notebook-home .recent-grid {
     grid-template-columns: 1fr;
   }
-  .notebook textarea {
+  .notebook > textarea {
     max-height: 50dvh;
   }
 }

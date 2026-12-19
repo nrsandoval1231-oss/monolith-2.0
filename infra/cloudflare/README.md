@@ -154,7 +154,7 @@ R2 object cleanup still requires a verified consumer before enabling uploads.
 
 ## Memory processing rollout (not provisioned)
 
-Apply migrations 004/005 with workers stopped, then run matching API and worker
+Apply pending migrations through 012 with workers stopped, then run matching API and worker
 code. Configure MEMORY_MODE=remote only after choosing and live-testing an
 approved model endpoint, explicit models/dimensions/prices/timeouts and owner
 budgets. Use secret MODEL_API_KEY, never a key in a URL. Fixture mode is rejected
@@ -178,14 +178,19 @@ UPDATE only is_current/review_state on memories; UPDATE only status on memory_re
 lease_token, lease_expires_at, available_at, error_code and finished_at on jobs;
 UPDATE only status/input_tokens/output_tokens/embedding_tokens/cost_microusd on
 model_usage. Retain UPDATE(state) on captures and no original/correction/audit
-content update grants. Separate API/processor credentials can narrow this further.
+content update grants. The processor reads `note_revisions` and
+`current_note_organization` for extraction and catch-up. It also reads GitHub
+connections, repositories, documents, versions and observations for shared source
+eligibility and reconciliation. It inserts and updates generated organization
+fields. A separate API role can use `notebook-grants.sql` for revision and owner
+override writes, and `github-grants.sql` for approved GitHub import writes.
 `infra/cloudflare/processing-grants.sql` applies exactly this delta to an existing runtime role and verifies the
 effective privileges (including forbidden ones) in one transaction:
 `psql "$ADMIN_DATABASE_URL" -v app_role=<role> -f infra/cloudflare/processing-grants.sql`;
 without psql (e.g. Windows) use `node infra/cloudflare/apply-processing-grants.mjs <role>` with `ADMIN_DATABASE_URL` set.
 For staging, `node --import tsx infra/cloudflare/enable-processing.ts` does it in one step: it prompts (hidden) for the admin
 connection string, forces the `monolith_staging` database, applies pending migrations, then runs the grants check.
-The restricted intelligence-role integration test exercises these grants. Runtime
+The restricted intelligence-role integration test runs the actual staging helper on a disposable database. Runtime
 roles have no schema permissions and browsers never receive database credentials.
 
 Choose provider-side spend/no-training/retention controls as well as application

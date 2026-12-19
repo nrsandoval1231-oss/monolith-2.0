@@ -30,6 +30,7 @@ import { SourceMemoryPanel } from "./SourceMemoryPanel";
 import { MemoryControls } from "./MemoryControls";
 import { api } from "./api";
 import { Notebook, NoteHistory, deleteNotebookDrafts } from "./Notebook";
+import { CollectionFilter } from "./Organization";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -192,6 +193,7 @@ function App() {
   const [intelligenceRevision, setIntelligenceRevision] = useState(0);
   const [sourcePanelRevision, setSourcePanelRevision] = useState(0);
   const [search, setSearch] = useState("");
+  const [collection, setCollection] = useState<string | null>(null);
   const [list, setList] = useState<CaptureList>({
     captures: [],
     retrieval: "basic-keyword",
@@ -348,15 +350,21 @@ function App() {
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, [session]);
-  async function loadList(q: string, more = false) {
+  async function loadList(
+    q: string,
+    more = false,
+    filter: string | null = null,
+  ) {
     const seq = ++readSequence.current;
     setView("list");
     setReading(true);
     setReadError("");
     setSearch(q);
+    setCollection(filter);
     if (!more)
       setList({ captures: [], retrieval: "basic-keyword", nextCursor: null });
     const params = new URLSearchParams({ q });
+    if (filter) params.set("collection", filter);
     if (more && list.nextCursor) params.set("cursor", list.nextCursor);
     try {
       const result = await api<CaptureList>("/api/captures?" + params);
@@ -386,7 +394,7 @@ function App() {
       return false;
     ++readSequence.current;
     if (view === "detail" && returnToList.current) {
-      if (listInvalidated.current) void loadList(search);
+      if (listInvalidated.current) void loadList(search, false, collection);
       else setView("list");
     } else setView(null);
     listInvalidated.current = false;
@@ -396,6 +404,12 @@ function App() {
       history.replaceState(null, "", location.pathname + location.search);
     return true;
   }
+  function organizationChanged() {
+    ++recentSequence.current;
+    setRecentRevision((n) => n + 1);
+    if (view === "list") void loadList(search, false, collection);
+    if (returnToList.current) listInvalidated.current = true;
+  }
   function sourceChanged(
     captureId: string,
     publish = false,
@@ -403,10 +417,7 @@ function App() {
   ) {
     setIntelligenceRevision((n) => n + 1);
     if (refreshLocal) setSourcePanelRevision((n) => n + 1);
-    ++recentSequence.current;
-    setRecentRevision((n) => n + 1);
-    if (view === "list") void loadList(search);
-    if (returnToList.current) listInvalidated.current = true;
+    organizationChanged();
     if (publish)
       postLifecycle({
         type: "source_changed",
@@ -453,7 +464,7 @@ function App() {
       setLifecycleDirty(false);
       setLifecycleBusy(false);
       history.replaceState(null, "", location.pathname + location.search);
-    } else if (view === "list") void loadList(search);
+    } else if (view === "list") void loadList(search, false, collection);
     else if (view === "detail" && reading && !capture) {
       const match = location.hash.match(/^#capture\/(.+)$/);
       if (match) void loadDetail(match[1]);
@@ -668,6 +679,8 @@ function App() {
                   onSaved={(id) =>
                     lifecycleHandlers.current?.sourceChanged(id, true)
                   }
+                  organizationRevision={intelligenceRevision}
+                  onOrganizationChanged={organizationChanged}
                   onDeletedDraft={() => {
                     setRecentRevision((n) => n + 1);
                     setIntelligenceRevision((n) => n + 1);
@@ -717,17 +730,16 @@ function App() {
                           onClick={() => openCapture(item.id)}
                         >
                           <span className="recent-title">
-                            {
+                            {item.title ??
                               (item.currentText ?? item.originalText)
                                 .trim()
-                                .split("\n")[0]
-                            }
+                                .split("\n")[0]}
                           </span>
                           <span className="recent-preview">
                             {(item.currentText ?? item.originalText)
                               .trim()
                               .split("\n")
-                              .slice(1)
+                              .slice(item.title ? 0 : 1)
                               .join("\n")
                               .trim()}
                           </span>
@@ -833,6 +845,8 @@ function App() {
                     String(
                       new FormData(event.currentTarget).get("q") ?? "",
                     ).trim(),
+                    false,
+                    collection,
                   );
                 }}
               >
@@ -845,6 +859,11 @@ function App() {
                 />
                 <button className="text-button">Search</button>
               </form>
+              <CollectionFilter
+                value={collection}
+                onChange={(filter) => void loadList(search, false, filter)}
+                revision={recentRevision}
+              />
               <button
                 className="text-button"
                 disabled={exporting}
@@ -869,6 +888,9 @@ function App() {
                   {list.captures.map((item) => (
                     <li key={item.id}>
                       <button onClick={() => openCapture(item.id)}>
+                        {item.title && (
+                          <strong className="recent-title">{item.title}</strong>
+                        )}
                         <span className="capture-preview">
                           {item.currentText ?? item.originalText}
                         </span>
@@ -886,19 +908,23 @@ function App() {
                   <p>
                     {search
                       ? "No matching thoughts."
-                      : "Your first thought belongs here."}
+                      : collection
+                        ? "No notes in this collection."
+                        : "Your first thought belongs here."}
                   </p>
                   <span>
                     {search
                       ? "Try a word you remember using."
-                      : "Write something you’d like to return to."}
+                      : collection
+                        ? "Choose another collection or return to all notes."
+                        : "Write something you’d like to return to."}
                   </span>
                 </div>
               )}
               {list.nextCursor && !reading && (
                 <button
                   className="text-button"
-                  onClick={() => void loadList(search, true)}
+                  onClick={() => void loadList(search, true, collection)}
                 >
                   Load more
                 </button>
@@ -919,6 +945,8 @@ function App() {
                   onSaved={(id) =>
                     lifecycleHandlers.current?.sourceChanged(id, true)
                   }
+                  organizationRevision={intelligenceRevision}
+                  onOrganizationChanged={organizationChanged}
                   onDeletedDraft={() => {
                     setCapture(null);
                     setView(null);
@@ -1020,7 +1048,7 @@ function App() {
                 onClick={() =>
                   view === "detail"
                     ? void loadDetail(location.hash.slice(9))
-                    : void loadList(search)
+                    : void loadList(search, false, collection)
                 }
               >
                 Try again

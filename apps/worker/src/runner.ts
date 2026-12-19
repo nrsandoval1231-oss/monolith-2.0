@@ -60,6 +60,7 @@ export async function runOwnerBatch(
     model,
     onFailure,
     env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture",
+    true, // Admit existing web notes on this configured owner worker.
   ).runBatch(owner, 2);
   if (!processed && Date.now() - lastUnclaimableCheck >= 60000) {
     // Idle with work waiting for another processor version: check and say so,

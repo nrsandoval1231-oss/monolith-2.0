@@ -1,5 +1,6 @@
 -- Processing grants for an existing least-privilege runtime role (see README, "Memory processing rollout").
--- Run as an ADMIN role, with workers stopped. Mirrors the grants exercised by tests/intelligence-grants.test.ts.
+-- Run as an ADMIN role after applying migrations, with workers stopped.
+-- tests/intelligence-grants.test.ts exercises the deployed bootstrap with this script.
 -- Assumes the role already has the base grants from README section 1 (USAGE on schema public; SELECT on the
 -- owned tables; INSERT on users, captures, audit_events, corrections, capture_tombstones, object_deletion_tasks;
 -- DELETE on captures; UPDATE(state) on captures). This script adds only the processing delta.
@@ -27,6 +28,15 @@ GRANT UPDATE (processor_version, status, attempts, lease_token, lease_expires_at
 GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd)
   ON model_usage TO :"app_role";
 
+-- Catch-up reads the current view. Extraction and reconciliation read saved revisions.
+-- Shared provenance SQL also reads GitHub source metadata on ordinary web notes.
+GRANT SELECT ON current_note_organization, note_revisions,
+  github_connections, github_repositories, github_documents, github_versions,
+  github_observations TO :"app_role";
+GRANT SELECT, INSERT ON note_organization TO :"app_role";
+GRANT UPDATE (note_version, source_revision, job_id, title, tags, collections)
+  ON note_organization TO :"app_role";
+
 -- Verify effective privileges (including inherited and PUBLIC grants); abort the transaction on any surprise.
 SELECT set_config('monolith.app_role', :'app_role', true);
 DO $$
@@ -41,7 +51,9 @@ BEGIN
   -- Required base grants (README section 1).
   IF NOT has_schema_privilege(r, 'public', 'USAGE') THEN bad := bad || 'missing USAGE on schema public'; END IF;
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks','artifacts',
-    'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage'] LOOP
+    'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage',
+    'note_organization','current_note_organization','note_revisions','github_connections','github_repositories',
+    'github_documents','github_versions','github_observations'] LOOP
     IF NOT has_table_privilege(r, t, 'SELECT') THEN bad := bad || ('missing SELECT on ' || t); END IF;
   END LOOP;
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks'] LOOP
@@ -49,7 +61,7 @@ BEGIN
   END LOOP;
   IF NOT has_table_privilege(r, 'captures', 'DELETE') THEN bad := bad || 'missing DELETE on captures'; END IF;
   -- Required processing grants.
-  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage'] LOOP
+  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage','note_organization'] LOOP
     IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
   END LOOP;
   IF NOT has_table_privilege(r, 'memory_relationships', 'DELETE') THEN bad := bad || 'missing DELETE on memory_relationships'; END IF;
@@ -57,7 +69,8 @@ BEGIN
     'processing_jobs.processor_version','processing_jobs.lease_token','processing_jobs.lease_expires_at',
     'processing_jobs.available_at','processing_jobs.error_code','processing_jobs.finished_at','model_usage.status',
     'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd',
-    'captures.state','memory_relationships.status'] LOOP
+    'captures.state','memory_relationships.status','note_organization.note_version','note_organization.source_revision',
+    'note_organization.job_id','note_organization.title','note_organization.tags','note_organization.collections'] LOOP
     IF NOT has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
       bad := bad || ('missing UPDATE on ' || c);
     END IF;
@@ -69,11 +82,15 @@ BEGIN
       bad := bad || ('forbidden UPDATE on ' || c);
     END IF;
   END LOOP;
-  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings'] LOOP
+  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings','note_organization'] LOOP
     IF has_table_privilege(r, t, 'UPDATE') THEN bad := bad || ('forbidden table-wide UPDATE on ' || t); END IF;
   END LOOP;
-  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings'] LOOP
+  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings','note_organization'] LOOP
     IF has_table_privilege(r, t, 'DELETE') THEN bad := bad || ('forbidden DELETE on ' || t); END IF;
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['note_revisions','current_note_organization'] LOOP
+    IF has_any_column_privilege(r, t, 'UPDATE') THEN bad := bad || ('forbidden UPDATE on ' || t); END IF;
+    IF has_table_privilege(r, t, 'DELETE,TRUNCATE') THEN bad := bad || ('forbidden DELETE or TRUNCATE on ' || t); END IF;
   END LOOP;
   IF has_schema_privilege(r, 'public', 'CREATE') THEN bad := bad || 'forbidden CREATE on schema public'; END IF;
   IF array_length(bad, 1) IS NOT NULL THEN

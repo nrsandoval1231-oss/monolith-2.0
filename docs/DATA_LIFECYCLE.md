@@ -35,8 +35,9 @@ Unicode span. The original and interpretation reviews preserve their own provena
 
 DELETE is an owner-scoped transaction. It locks the original, reserves its
 submission key in a content-free tombstone, schedules any future object cleanup
-intents, deletes the source and cascades its note revisions, corrections, artifacts, processing
-jobs and interpretation records, embeddings, human reviews and both relationship
+intents, deletes the source and cascades its note revisions, organization and
+owner overrides, corrections, artifacts, processing jobs and interpretation records,
+embeddings, human reviews and both relationship
 endpoints, then inserts a metadata-only audit event. If
 any step fails, all steps roll back. Originals and histories are absent from
 subsequent detail/search/pages/exports whose snapshot starts after deletion.
@@ -342,7 +343,7 @@ No merge, deployment or production infrastructure change is authorized by this P
 
 Direct and carried review decisions remain immutable owner history. Their internal positive `review_order` is assigned while holding the capture lock, so carry uses serialized event order rather than transaction-start timestamps. Migration 007 backfills ordering metadata without changing original review fields, and restores the immutable-update trigger in the same migration transaction. Prior commit order cannot be recovered from old timestamps; that historical limit is explicit. The ordering value is local to an owner's capture and may appear in that owner's machine-readable export; it is not a global activity counter or new user-approval version. Deletion still cascades through the existing memory-review foreign keys. API/processor upgrades must be coordinated with migrations 006/007 because omitted order values fail closed.
 
-### Sprint 001 runtime schema
+### Notebook runtime schema
 
 Migration 011 adds the revision table and provenance fields. Apply the migration
 and [least-privilege role delta](../infra/cloudflare/notebook-grants.sql) before
@@ -350,3 +351,16 @@ starting the new API and processor. Coordinate API and processor versions so old
 workers cannot claim jobs for edited text. Existing backup roles with default read
 privileges include the table. The disposable restore drill verifies a kept note's
 original and revision and removes a later-deleted note and its revision.
+
+Migration 012 stores generated organization separately from owner title, tags and
+collection dismissals. Reads project generated values only when the note version
+and correction generation still match. Owner overrides remain effective across
+revisions and processing runs. JSON v1 adds `noteOrganization` for the current
+generated projection and `noteOrganizationOverrides` for owner choices, including
+empty tag overrides and dismissed collection IDs. Both are owner-scoped.
+
+Apply migrations 011 and 012 before the matching runtime. The
+[notebook grants](../infra/cloudflare/notebook-grants.sql) enable reads and owner
+choices with processing disabled. Enable generated-organization writes only with
+the [processing grants](../infra/cloudflare/processing-grants.sql) and the existing
+processing opt-in. Backups can contain metadata until operator retention expires.

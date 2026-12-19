@@ -355,12 +355,14 @@ test("embedding response bounds support eight 4096-dimensional vectors without r
     mock.mockRestore();
   }
 });
-test("document-aware v7 explicitly drains v6, v5 and v4 predecessors unless operator overrides compatibility", async () => {
+test("organization-enabled v8 drains same-effort v7 and pre-effort predecessors unless the operator overrides compatibility", async () => {
   const model = createOwnerModel(pool, env)!;
-  expect(model.version).toBe("extract-v7:test:test:32:effort=medium");
+  expect(model.version).toBe("extract-v8:test:test:32:effort=medium");
+  expect(model.compatibleVersions).toContain("extract-v7:test:test:32");
   expect(model.compatibleVersions).toContain("extract-v6:test:test:32");
   expect(model.compatibleVersions).toContain("extract-v5:test:test:32");
-  const previous = "extract-v4:test:test:32";
+  expect(model.compatibleVersions).toContain("extract-v4:test:test:32");
+  const previous = "extract-v7:test:test:32:effort=medium";
   expect(model.compatibleVersions).toContain(previous);
   expect(
     createOwnerModel(pool, { ...env, PROCESSING_COMPATIBLE_VERSIONS: "[]" })

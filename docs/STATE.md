@@ -1,7 +1,7 @@
 # Monolith engineering state
 
-- **Synced main** `b8536f09b80a09b698a069742ea93abe4f8daef4`. PR #57 was independently reviewed and merged. Sprint 001B ships autosave, owner revisions, keyword search and cross-tab recovery with or without Web Locks.
-- **Active branch** `codex/sprint-002-harness`. Sprint 002A harness and D021 documentation are ready for independent review. Feature code belongs in a separate PR.
-- **Last verified** `61891900bba7becb009778ff02c11d653020326e`. Verification passed 370 tests, 103 browser checks and 34 restore checks. [Sprint 002A receipt](../tests/evidence/sprint-002a/README.md)
-- **Design dependency** Approved Sage & Clay source vectors and original outlined wordmark are absent from this checkout. Visual sign-off also needs the approved 04 board and physical-device checks. [Brand authority](BRAND.md)
-- **Next** Begin Sprint 002B with revision-scoped organization contracts and a synthetic Riverside fixture on a fresh feature branch. Track harness review separately. [Sprint acceptance](SPRINT.md)
+- **Current main** `312a53319dfdd5b6d68d30b4ee910ebcc677c0a6`. PR #61 establishes D022 and the local memory roadmap. Sprint 001B capture reliability and the Sprint 002A harness are merged.
+- **Active branch** `codex/sprint-002b-organization` for [PR #60](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/60). The processor role can read saved note revisions, current organization and source provenance after the deployment grant fix.
+- **Last verified implementation** `e07aee862ab08819a9b501e5cdc7419d95748af1`. Full verification passed 384 tests, 109 browser checks and 37 restore checks. [Processor grant evidence](../tests/evidence/sprint-002b/processor-grants.md)
+- **Open checks** Independent re-review and merge of #60. Hosted roles and providers remain outside local verification. Sage & Clay source artwork and device and screen-reader checks remain outstanding.
+- **Next** Once #60 is confirmed merged, sync latest main, read AGENTS, STATE, SPRINT, PRD, ROADMAP, MEMORY_RESEARCH and D022, then begin Sprint 002C on a dedicated branch.

@@ -26,6 +26,7 @@ import { Pool } from "pg";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "../packages/db/src/captures";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
+import { OrganizationRepository } from "../packages/db/src/organization";
 import { ProcessingRepository } from "../packages/db/src/processing";
 import { fixtureModel } from "../packages/memory/src/fixtures";
 import { parseConfig } from "../packages/config/src/env";
@@ -192,6 +193,40 @@ try {
     (await hasDerivedContent(live, deletedAfter.id)) &&
       (await hasDerivedContent(live, kept.id)),
   );
+  const liveOrganization = new OrganizationRepository(live);
+  const processorVersions = [model.version];
+  const deletedTitle = "Deleted notebook title";
+  const keptTitle = "Retained notebook title";
+  const overrides = [];
+  for (const [capture, title] of [
+    [deletedAfter, deletedTitle],
+    [kept, keptTitle],
+  ] as const) {
+    const organization = await liveOrganization.get(
+      "alice",
+      capture.id,
+      processorVersions,
+    );
+    overrides.push(
+      organization?.status === "ready" &&
+        (
+          await liveOrganization.patch(
+            "alice",
+            capture.id,
+            {
+              noteVersion: organization.noteVersion,
+              operationVersion: organization.operationVersion,
+              title,
+            },
+            processorVersions,
+          )
+        )?.title === title,
+    );
+  }
+  check(
+    "both edited sources have generated organization and saved owner titles before backup",
+    overrides.every(Boolean),
+  );
 
   // Dedicated read-only backup role, created by the shipped SQL.
   const roleRun = run(
@@ -325,8 +360,9 @@ try {
       (statSync(listFile).mode & 0o777) === 0o600,
   );
 
+  // A normal drop lets PostgreSQL finish closing the just-ended scratch pools.
   const makeScratch = async (name: string) => {
-    await adminPool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await adminPool.query(`DROP DATABASE IF EXISTS ${name}`);
     await adminPool.query(`CREATE DATABASE ${name}`);
   };
   const targetEnv = (name: string) => ({
@@ -564,6 +600,19 @@ try {
       (await hasDerivedContent(restored, deletedAfter.id)) &&
       !(await submissionDeleted(restoredApi, deletedAfter.key)),
   );
+  const restoredOrganization = new OrganizationRepository(restored);
+  const bareOrganization = await restoredOrganization.get(
+    "alice",
+    deletedAfter.id,
+    processorVersions,
+  );
+  check(
+    "KNOWN GAP: the unreconciled copy retains the deleted note's generated collections and owner title",
+    bareOrganization?.title === deletedTitle &&
+      bareOrganization.collections.some(
+        ({ kind, label }) => kind === "date" && label === "2026-11-02",
+      ),
+  );
   check(
     "KNOWN GAP: the restored copy has no tombstone for a capture created and deleted after the snapshot, so a stale retry of that key would be accepted",
     !(await submissionDeleted(restoredApi, lateKey)),
@@ -629,6 +678,25 @@ try {
       (await restoredNotebook.revision("alice", kept.id, 1))?.text ===
         texts[2] &&
       (await restoredNotebook.revision("alice", deletedAfter.id, 1)) === null,
+  );
+  const keptOrganization = await restoredOrganization.get(
+    "alice",
+    kept.id,
+    processorVersions,
+  );
+  const removedOrganizationRows = await restored.query(
+    `SELECT capture_id FROM note_organization WHERE owner_id='alice' AND capture_id=$1
+     UNION ALL SELECT capture_id FROM note_organization_overrides WHERE owner_id='alice' AND capture_id=$1`,
+    [deletedAfter.id],
+  );
+  check(
+    "reconciliation keeps generated collections and owner title for the surviving note and deletes both from the deleted note",
+    keptOrganization?.title === keptTitle &&
+      keptOrganization.noteVersion === 1 &&
+      keptOrganization.collections.some(
+        ({ kind, label }) => kind === "date" && label === "2026-11-03",
+      ) &&
+      removedOrganizationRows.rowCount === 0,
   );
   const original = exportedList.tombstones.find(
     (t: { capture_id: string }) => t.capture_id === deletedBefore.id,
@@ -742,7 +810,7 @@ try {
   await restored?.end();
   for (const n of scratchNames)
     await adminPool
-      .query(`DROP DATABASE IF EXISTS ${n} WITH (FORCE)`)
+      .query(`DROP DATABASE IF EXISTS ${n}`)
       .catch(() => undefined);
   run("psql", ["-d", sourceName, "-c", `DROP OWNED BY ${roleName}`], adminPg);
   await adminPool

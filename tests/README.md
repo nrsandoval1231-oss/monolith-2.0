@@ -69,3 +69,13 @@ own header handling applies the shipped `apps/web/public/_headers`. It then runs
 detail, export, Remember, the WebGL Explore scene and reload in Chromium and fails on any CSP violation, console message or page error,
 so a policy change that breaks the production build is caught by those violations. It does not cover
 the live Cloudflare origin, Cloudflare-injected scripts, or other browsers.
+
+## Sprint 002B organization
+
+The synthetic Riverside journey runs in `tests/organization.test.ts` and in the
+intelligence browser suite. It covers the two project notes, the unrelated
+garden note, keyword search before processing and owner overrides after
+reprocessing. The standard browser suite covers writing and retrieval with
+processing disabled and guards against late organization responses during note
+switches. `tests/organization-model.test.ts` exercises grounded labels and
+conservative people grouping without a live provider.
