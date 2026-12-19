@@ -1,0 +1,13 @@
+{
+  "viewport": {
+    "width": 412,
+    "height": 839
+  },
+  "scaleFactor": 2.625,
+  "input": "emulated touch",
+  "memoryNodes": 13,
+  "captureNodes": 0,
+  "persistedEdges": 8,
+  "riversideStatus": "suggested",
+  "projectionTruncated": false
+}

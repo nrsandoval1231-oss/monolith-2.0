@@ -1,7 +1,7 @@
 # Monolith engineering state
 
-- **Base** `affab548b69f7e8b787bc964348f7fea45017e3d` on main. Sprint 002C grounded relationships and paginated rejection history are merged.
-- **Active branch** `codex/sprint-002d-contextual-recall`. [PR #63](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/63) adds bounded retries for delayed worker publication. Stale contexts and rejected or deleted links stay excluded.
-- **Last verified implementation** `102fd1d73b9b67ea75439585af4007c57d434c7b`. Full verification passed 417 tests, 125 browser checks and 40 restore checks. [Pending recall verification](../tests/evidence/sprint-002d/pending-lifecycle.md)
-- **Open checks** Independent re-review, physical devices, screen readers, human-judged D022 relevance and hosted operation.
-- **Next** Wait for confirmed integration of PR #63. Sprint 002E remains deferred. [Roadmap](ROADMAP.md)
+- **Base** `ab399e2ae5bd9e2fa7e2e26060fea6529ccb7ef2` on main. PRs #63, #64 and #65 are merged.
+- **Active** `codex/sprint-002e-canonical-ui`. Markdown portability is open separately in [PR #66](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/66).
+- **Last verified implementation** `8eece94d87497c0d4e81b522c71c9e8f9e3665bc` passed full verification and 40 restore checks. [Command receipt](../tests/evidence/sprint-002e-ui/verification.md) · [Visual comparison](../tests/evidence/sprint-002e-ui/README.md)
+- **Open checks** Independent UI review, owner visual sign-off, production artwork, physical devices, screen readers and hosted behavior.
+- **Next** Await independent UI review and owner integration of both Sprint 002E PRs. [Roadmap](ROADMAP.md)
