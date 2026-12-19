@@ -16,6 +16,10 @@ import {
 import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
 import { publishOrganization } from "./organization";
+import {
+  backfillNoteRelationships,
+  publishNoteRelationships,
+} from "./note-relationships";
 // Evaluate under the capture lock. Only a later generation of this exact
 // note and correction can supersede the state update.
 const currentGeneration = `note_version=$5
@@ -168,6 +172,7 @@ export class ProcessingRepository {
       if (!ready && this.catchUpOrganization)
         ready = await this.enqueueOrganizationCatchup(c, owner);
       if (!ready) {
+        if (this.catchUpOrganization) await backfillNoteRelationships(c, owner);
         await c.query("COMMIT");
         return null;
       }
@@ -501,8 +506,7 @@ export class ProcessingRepository {
                 [owner, id, ++reviewVersion, decision, job.capture_id],
               );
         }
-        await reconcile(c, owner, job.capture_id);
-        if (organization)
+        if (organization) {
           await publishOrganization(
             c,
             owner,
@@ -510,6 +514,9 @@ export class ProcessingRepository {
             source.capturedAt,
             organization,
           );
+          await publishNoteRelationships(c, owner, job.capture_id, job.id);
+        }
+        await reconcile(c, owner, job.capture_id);
         await c.query(
           "UPDATE processing_jobs SET status='completed',lease_token=NULL,lease_expires_at=NULL,finished_at=now() WHERE owner_id=$1 AND id=$2",
           [owner, job.id],

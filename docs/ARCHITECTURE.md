@@ -40,6 +40,17 @@ metadata by current note version and correction generation. Enabled workers can
 admit one existing eligible note at a time when idle, including notes saved with
 processing disabled. Search continues to match the latest owner-authored text.
 
+Grounded note relationships reuse the worker's validated owner-text passages,
+embeddings and leases. Matching collection IDs and pgvector distance nominate
+passages. Shared projects require independently quoted project and topic labels;
+shared people require the same explicitly attached contact identifier. An explicit
+temporal follow-up points from the later recorded note toward the earlier note.
+The relationship is a possible connection and carries no claim of causation or
+supersession. A stable pair stores the current evidence references, with immutable
+owner review events. Revision and correction fences and endpoint deletion apply to
+editor, Remember, Explore and the current relationship export. Idle workers can
+inspect one already processed note locally without calling a provider.
+
 Security: verified identity and owner predicates at runtime boundaries, strict
 requests, private responses, composite owner foreign keys, source/hash validation,
 state/cost bounds, privacy-safe errors, and cascade deletion for all derived data.

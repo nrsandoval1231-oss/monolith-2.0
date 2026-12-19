@@ -1,6 +1,9 @@
 import type {
   CollectionList,
   NoteOrganization,
+  NoteRelationshipList,
+  NoteRelationshipReview,
+  NoteRelationshipReviewInput,
   OrganizationPatch,
 } from "@monolith/contracts";
 
@@ -40,6 +43,23 @@ export function saveOrganization(
         ...changes,
       }),
     },
+  );
+}
+
+export function readRelationships(captureId: string) {
+  return api<NoteRelationshipList>(
+    `/api/captures/${encodeURIComponent(captureId)}/relationships`,
+  );
+}
+
+export function reviewRelationship(
+  captureId: string,
+  relationshipId: string,
+  input: NoteRelationshipReviewInput,
+) {
+  return api<{ review: NoteRelationshipReview }>(
+    `/api/captures/${encodeURIComponent(captureId)}/relationships/${encodeURIComponent(relationshipId)}`,
+    { method: "PATCH", body: JSON.stringify(input) },
   );
 }
 

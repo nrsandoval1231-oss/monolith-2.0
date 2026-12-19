@@ -1852,6 +1852,63 @@ footer {
 .collection-filter .text-button {
   color: inherit;
 }
+.note-relationships {
+  color: #302d2d;
+  margin: 0 0 1rem;
+}
+.note-relationships summary {
+  min-height: 44px;
+  padding: 0.65rem 0;
+  cursor: pointer;
+}
+.note-relationship-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.note-relationship-list li {
+  border-block-start: 1px solid #c7c4b9;
+  padding: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+.note-relationship-list h4,
+.note-relationship-list p {
+  margin: 0 0 0.5rem;
+}
+.note-relationship-list figure {
+  margin: 0 0 0.75rem;
+}
+.note-relationship-list figcaption {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.note-relationship-list blockquote {
+  margin: 0.35rem 0 0;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 2px solid #91a08f;
+  white-space: pre-wrap;
+}
+.note-relationship-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.65rem;
+}
+.note-relationships .text-button {
+  color: inherit;
+  min-height: 44px;
+}
+.note-relationships a.text-button {
+  display: inline-flex;
+  align-items: center;
+}
+.note-relationships button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.note-relationships :is(summary, button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 @media (max-width: 650px) {
   .app-header.home-header {
     justify-content: space-between;

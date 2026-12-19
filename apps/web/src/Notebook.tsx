@@ -4,11 +4,13 @@ import type {
   CreateCapture,
   NoteEdit,
   NoteRevision,
+  NoteRelationshipPassage,
   Session,
 } from "@monolith/contracts";
 import { api, ApiError } from "./api";
 import { clearDraft, loadDraft } from "./draft";
 import { NoteOrganizationPanel } from "./Organization";
+import { NoteRelationships } from "./NoteRelationships";
 
 type Operation = { create: CreateCapture } | { edit: NoteEdit };
 type Draft = {
@@ -94,6 +96,8 @@ export function Notebook({
   onCheckpoint,
   organizationRevision,
   onOrganizationChanged,
+  onOpenRelatedPassage,
+  onRelationshipsChanged,
 }: {
   session: Session;
   capture?: Capture;
@@ -103,6 +107,8 @@ export function Notebook({
   onCheckpoint?: (checkpoint: () => boolean) => void;
   organizationRevision: number;
   onOrganizationChanged: () => void;
+  onOpenRelatedPassage: (passage: NoteRelationshipPassage) => void;
+  onRelationshipsChanged: (captureId: string) => void;
 }) {
   const [draft, setDraft] = useState(() => fresh(capture));
   const active = useRef(draft);
@@ -714,6 +720,19 @@ export function Notebook({
           revision={organizationRevision}
           hasUnsavedText={dirty(draft)}
           onChanged={onOrganizationChanged}
+        />
+      )}
+      {draft.noteId && !checkpoint && (
+        <NoteRelationships
+          key={`${draft.slot}:${draft.noteId}:${draft.version}`}
+          captureId={draft.noteId}
+          noteVersion={draft.version}
+          revision={organizationRevision}
+          hasUnsavedText={dirty(draft)}
+          onOpen={(passage) => {
+            if (checkpointNow()) onOpenRelatedPassage(passage);
+          }}
+          onChanged={onRelationshipsChanged}
         />
       )}
       {capture && (

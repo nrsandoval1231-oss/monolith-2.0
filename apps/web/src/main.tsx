@@ -17,6 +17,7 @@ import type {
   ModelMode,
   QueueHealth,
   NoteRevision,
+  NoteRelationshipPassage,
 } from "@monolith/contracts";
 const SourcesPanel = lazy(() =>
   import("./SourcesPanel").then((m) => ({ default: m.SourcesPanel })),
@@ -31,6 +32,7 @@ import { MemoryControls } from "./MemoryControls";
 import { api } from "./api";
 import { Notebook, NoteHistory, deleteNotebookDrafts } from "./Notebook";
 import { CollectionFilter } from "./Organization";
+import { relationshipPassagePath } from "./NoteRelationships";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -186,6 +188,14 @@ function App() {
     end: number;
   } | null>(null);
   const [citedRevision, setCitedRevision] = useState<NoteRevision | null>(null);
+  const citedPassage = useRef<HTMLElement | null>(null);
+  const focusRelationshipPassage = useRef<string | null>(null);
+  useEffect(() => {
+    if (citedRevision && focusRelationshipPassage.current === location.hash) {
+      focusRelationshipPassage.current = null;
+      citedPassage.current?.focus();
+    }
+  }, [citedRevision]);
   const [notice, setNotice] = useState("");
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
   const [modelUnavailable, setModelUnavailable] = useState(false);
@@ -425,6 +435,15 @@ function App() {
         sender: lifecycleSender.current,
       });
   }
+  function relationshipsChanged(captureId: string) {
+    setIntelligenceRevision((n) => n + 1);
+    setSourcePanelRevision((n) => n + 1);
+    postLifecycle({
+      type: "source_changed",
+      captureId,
+      sender: lifecycleSender.current,
+    });
+  }
   /** Post on the tab's one long-lived channel; the sender object never receives its own message. */
   function postLifecycle(message: unknown) {
     try {
@@ -589,6 +608,27 @@ function App() {
         ? `/${citation.version}/${citation.start}/${citation.end}`
         : "");
   }
+  function openRelationshipPassage(source: NoteRelationshipPassage) {
+    const hash = relationshipPassagePath(source);
+    if (hash === location.hash) {
+      citedPassage.current?.focus();
+      return;
+    }
+    if (
+      view === "detail" &&
+      capture?.id === source.captureId &&
+      (lifecycleBusy ||
+        (lifecycleDirty &&
+          !window.confirm("Discard this unsaved interpretation?")))
+    )
+      return;
+    openCapture(source.captureId, {
+      version: source.noteVersion,
+      start: source.spanStart,
+      end: source.spanEnd,
+    });
+    if (location.hash === hash) focusRelationshipPassage.current = hash;
+  }
   const date = (value: string) =>
     new Intl.DateTimeFormat(undefined, {
       dateStyle: "medium",
@@ -681,6 +721,8 @@ function App() {
                   }
                   organizationRevision={intelligenceRevision}
                   onOrganizationChanged={organizationChanged}
+                  onOpenRelatedPassage={openRelationshipPassage}
+                  onRelationshipsChanged={relationshipsChanged}
                   onDeletedDraft={() => {
                     setRecentRevision((n) => n + 1);
                     setIntelligenceRevision((n) => n + 1);
@@ -947,6 +989,8 @@ function App() {
                   }
                   organizationRevision={intelligenceRevision}
                   onOrganizationChanged={organizationChanged}
+                  onOpenRelatedPassage={openRelationshipPassage}
+                  onRelationshipsChanged={relationshipsChanged}
                   onDeletedDraft={() => {
                     setCapture(null);
                     setView(null);
@@ -964,12 +1008,19 @@ function App() {
               )}
               {capture.github && <GithubCitation source={capture.github} />}
               {citedRevision && passage && (
-                <section aria-label="Cited passage">
+                <section
+                  aria-label="Cited passage"
+                  tabIndex={-1}
+                  ref={citedPassage}
+                >
                   <h3>
                     {citedRevision.version === 0
                       ? "First version"
                       : `Cited revision ${citedRevision.version}`}
                   </h3>
+                  {citedRevision.version !== (capture.noteVersion ?? 0) && (
+                    <p className="small-note">Earlier saved revision</p>
+                  )}
                   <div className="original-text">
                     {Array.from(citedRevision.text)
                       .slice(0, passage.start)

@@ -295,31 +295,37 @@ export function SourceMemoryPanel({
               {link.evidence.map((source) => (
                 <blockquote key={source.memoryId}>{source.quote}</blockquote>
               ))}
-              <div className="review-actions">
-                <button
-                  className="text-button"
-                  disabled={busy || link.status === "accepted"}
-                  onClick={() => void reviewConnection(link, "accepted")}
-                >
-                  Confirm connection
-                </button>
-                <button
-                  className="text-button"
-                  disabled={busy || link.status === "rejected"}
-                  onClick={() => void reviewConnection(link, "rejected")}
-                >
-                  Reject connection
-                </button>
-                {link.status !== "suggested" && (
+              {link.grounded ? (
+                <p className="small-note">
+                  Review this link in Related notes in the editor.
+                </p>
+              ) : (
+                <div className="review-actions">
                   <button
                     className="text-button"
-                    disabled={busy}
-                    onClick={() => void reviewConnection(link, "suggested")}
+                    disabled={busy || link.status === "accepted"}
+                    onClick={() => void reviewConnection(link, "accepted")}
                   >
-                    Undo
+                    Confirm connection
                   </button>
-                )}
-              </div>
+                  <button
+                    className="text-button"
+                    disabled={busy || link.status === "rejected"}
+                    onClick={() => void reviewConnection(link, "rejected")}
+                  >
+                    Reject connection
+                  </button>
+                  {link.status !== "suggested" && (
+                    <button
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => void reviewConnection(link, "suggested")}
+                    >
+                      Undo
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </details>

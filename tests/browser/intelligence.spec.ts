@@ -3,6 +3,7 @@ import type {
   CaptureIntelligence,
   GraphResponse,
   NoteOrganization,
+  NoteRelationshipList,
   RecallResponse,
 } from "@monolith/contracts";
 import { riversideSources } from "@monolith/memory/fixtures";
@@ -905,5 +906,125 @@ test("owner acceptance and rejection remain visible and effective after real rep
   } finally {
     for (const capture of captures)
       await page.request.delete(`/api/captures/${capture.id}`, { headers });
+  }
+});
+
+test("Riverside editor opens exact relationship passages and reviews a persisted suggestion", async ({
+  page,
+}, info) => {
+  const headers = { Origin: "http://localhost:5273" };
+  const captures: string[] = [];
+  for (const [text, capturedAt] of [
+    [riversideSources.call, "2026-03-03T12:00:00.000Z"],
+    [riversideSources.update, "2026-03-18T12:00:00.000Z"],
+    [riversideSources.garden, "2026-04-02T12:00:00.000Z"],
+  ]) {
+    const created = await page.request.post("/api/captures", {
+      headers,
+      data: {
+        originalText: text,
+        capturedAt,
+        idempotencyKey: crypto.randomUUID(),
+      },
+    });
+    expect(created.status()).toBe(201);
+    captures.push((await created.json()).capture.id);
+  }
+  const [callId, updateId, gardenId] = captures;
+  try {
+    const read = async (id: string): Promise<NoteRelationshipList> => {
+      const response = await page.request.get(
+        `/api/captures/${id}/relationships`,
+      );
+      expect(response.ok()).toBe(true);
+      return response.json();
+    };
+    await expect
+      .poll(
+        async () =>
+          (await read(updateId)).relationships.flatMap(({ from, to }) => [
+            from.captureId,
+            to.captureId,
+          ]),
+        { timeout: 15000 },
+      )
+      .toEqual(expect.arrayContaining([callId, updateId]));
+    expect((await read(gardenId)).relationships).toEqual([]);
+
+    await page.goto(`/#capture/${updateId}`);
+    const panel = page.getByRole("region", {
+      name: "Related notes",
+      exact: true,
+    });
+    const open = () =>
+      panel.getByText("Related notes", { exact: true }).click();
+    await open();
+    const active = panel.getByRole("list", { name: "Active relationships" });
+    await expect(active.getByRole("listitem")).toHaveCount(1);
+    await active.getByText("Inspect both passages", { exact: true }).click();
+    const excerpts = await active.locator("blockquote").allTextContents();
+    expect(excerpts[0]).toContain("August");
+    expect(excerpts[1]).toContain("Utility service slipped");
+    await expect(active.getByText(/Evidence confidence/)).toBeVisible();
+
+    await active
+      .getByRole("link", { name: "Open this note passage", exact: true })
+      .click();
+    const cited = page.getByRole("region", { name: "Cited passage" });
+    await expect(cited.locator("mark")).toHaveText(excerpts[0]);
+    await expect(cited).toBeFocused();
+    await open();
+    await active.getByText("Inspect both passages", { exact: true }).click();
+    await active
+      .getByRole("link", { name: "Open related note passage", exact: true })
+      .click();
+    await expect(cited.locator("mark")).toHaveText(excerpts[1]);
+    await expect(cited).toBeFocused();
+
+    await page.goto(`/#capture/${updateId}`);
+    await open();
+    const confirm = active.getByRole("button", {
+      name: "Confirm relationship",
+      exact: true,
+    });
+    await confirm.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      active.getByText(/^Confirmed · Evidence confidence/),
+    ).toBeVisible();
+    await active
+      .getByRole("button", { name: "Reject relationship", exact: true })
+      .click();
+    await expect(active).toHaveCount(0);
+    await expect(
+      panel.getByText("Relationship rejected.", { exact: true }),
+    ).toBeVisible();
+    await page.reload();
+    await open();
+    await expect(active).toHaveCount(0);
+    await panel
+      .getByText("Rejected relationships (1)", { exact: true })
+      .click();
+    await panel
+      .getByRole("list", { name: "Rejected relationships" })
+      .getByRole("button", { name: "Undo relationship review" })
+      .click();
+    await expect(
+      active.getByText(/^Confirmed · Evidence confidence/),
+    ).toBeVisible();
+    await active.getByText("Inspect both passages", { exact: true }).click();
+    await panel.screenshot({
+      path: info.outputPath("riverside-relationships.png"),
+    });
+  } finally {
+    for (const id of captures) {
+      const removed = await page.request.delete(`/api/captures/${id}`, {
+        headers,
+        timeout: 3000,
+      });
+      expect(removed.ok(), `Cleanup failed for synthetic capture ${id}`).toBe(
+        true,
+      );
+    }
   }
 });

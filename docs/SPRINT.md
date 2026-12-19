@@ -1,23 +1,14 @@
-# Sprint 002 · Engineering harness and automatic organization
+# Sprint 002C · Grounded note relationships
 
-## 002B · Automatic organization
+## Scope
 
-- Generate titles, restrained tags and people, project, topic and date collections from consent-eligible saved web notes using the existing worker. Present organization after saving. Browse and filter collections without duplicating a note.
-- Allow title and tag overrides, collection dismissal and restoration, and a return to automatic values. Keep these choices across processing, version changes and retries. Fence publication and reads by current note version, correction generation and lease eligibility.
-- Extend the Riverside fixture through disabled keyword search, processing, grouping and owner control. Preserve D021, save and recovery reliability, evidence and JSON export. Harness and design authority were merged in [PR #59](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/59).
+- Reuse consent-gated worker leases, current organization, validated source passages and PostgreSQL/pgvector. Use shared metadata and semantic similarity to shortlist, then require explicit compatible evidence in both owner-written passages.
+- Resolve people only with corroborating explicit contact identifiers. Require independently supported project and topic labels for project links. Record explicit temporal follow-ups from later to earlier without claiming supersession.
+- Return stable note pairs with scoped passages, type, rationale, confidence and review state. In the editor, make both passages inspectable and offer confirm, reject and undo without taking focus from the writing surface.
+- Carry rejection through edits and rebuilds. Keep confirmation on unchanged evidence. Fence reads, publication and writes by eligibility and version. Cascade deletion through links and reviews. Use the same current grounded links in Remember and Explore.
 
-## 002C–E · Follow-on work
+## Acceptance and handoff
 
-- Show related notes in the editor after natural pauses, with grounded explanations and links to both exact passages. Confirm, reject and undo relationships. Keep contextual suggestions dismissible and preserve typing focus.
-- Provide portable Markdown with readable filenames, stable references and working relative links. Preserve structured JSON export.
-- Reuse existing PostgreSQL, pgvector, leased jobs, retrieval and evidence. Require consent before processing. Keep persistence and search available with processing disabled. Fence results by current source revisions and reject late results for deleted or superseded sources. Keep owner text and correction history intact.
+Extend synthetic Riverside with ambiguous contacts, unrelated projects, same-label decoys, changed terms, rejection, undo, concurrent review, interrupted processing, stale results and deleted evidence. Verify both exact passages, stable direction and absence of hidden resurrection. Preserve Sprint 001B and 002B regressions and inspect retained and deleted links in a populated restore drill.
 
-## Acceptance
-
-Extend [PRD §6](PRD.md#6-user-journeys) and [§9](PRD.md#9-success-criteria--acceptance) using fictional Riverside notes. Both project notes organize together and the garden note stays separate despite a shared name. Owner changes survive reprocessing. Contextual links resolve to current supporting passages. Rejection persists, undo works and Markdown links open after export.
-
-Exercise concurrent edits, interrupted processing, frozen retries, stale results, deletion, owner isolation, disabled processing and the Sprint 001A/001B regressions. Run focused checks during work and `npm ci`, `npm run verify`, applicable browser suites and restore verification at handoff. Record exact SHAs, results, limitations and manual device, accessibility and visual checks.
-
-## Delivery boundary
-
-Submit 002B as a dedicated PR for independent review. Keep follow-on PRs cleanly stacked where useful. Use disposable databases and synthetic fixtures. Deployment, production access, private imports, live providers, spending and merging are outside this delivery. Preserve the [canonical architecture](ARCHITECTURE.md) and existing Sprint 001B reliability.
+Run the local full verification gates and open a dedicated PR for independent review. Dismissible contextual timing belongs to 002D, portability to 002E, ranking experiments to 003 and the Universe redesign to 004. [PRD and D022](PRD.md) · [Roadmap](ROADMAP.md)

@@ -42,10 +42,10 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,memory_connection_projection TO ${role}`,
     );
     await admin.query(
-      `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,note_organization,note_organization_overrides TO ${role}`,
+      `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,note_organization,note_organization_overrides,note_relationships TO ${role}`,
     );
     await admin.query(
       `GRANT DELETE ON captures,memory_relationships TO ${role}`,
@@ -67,7 +67,10 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
       `GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd) ON model_usage TO ${role}`,
     );
     await admin.query(
-      `GRANT UPDATE(note_version,source_revision,job_id,title,tags,collections) ON note_organization TO ${role}`,
+      `GRANT UPDATE(note_version,source_revision,job_id,title,tags,collections,related_job_id) ON note_organization TO ${role}`,
+    );
+    await admin.query(
+      `GRANT UPDATE(from_memory_id,to_memory_id,type,rationale,confidence,basis,legacy_rejected) ON note_relationships TO ${role}`,
     );
     await admin.query(
       `GRANT UPDATE(version,title,tags,excluded_collections) ON note_organization_overrides TO ${role}`,
@@ -238,6 +241,29 @@ test("deployed processor grants support idle catch-up and edited note publicatio
       },
     ]);
 
+    const { capture: earlier } = await new CaptureRepository(admin).create(
+      owner,
+      {
+        originalText: riversideSources.call,
+        capturedAt: "2026-03-03T12:00:00.000Z",
+        idempotencyKey: crypto.randomUUID(),
+      },
+    );
+    expect(await run()).toBe(1);
+    const currentLinks = () =>
+      worker.query(
+        "SELECT from_capture_id,to_capture_id,type,from_note_version FROM current_note_relationships WHERE owner_id=$1",
+        [owner],
+      );
+    expect((await currentLinks()).rows).toEqual([
+      {
+        from_capture_id: capture.id,
+        to_capture_id: earlier.id,
+        type: "temporal_follow_up",
+        from_note_version: 0,
+      },
+    ]);
+
     const captureEditor = new CaptureRepository(admin, {
       processingVersion: model.version,
     });
@@ -251,6 +277,9 @@ test("deployed processor grants support idle catch-up and edited note publicatio
     expect(failures).toEqual([]);
     expect((await currentOrganization()).rows).toMatchObject([
       { note_version: 1, title: "Riverside update" },
+    ]);
+    expect((await currentLinks()).rows).toMatchObject([
+      { from_note_version: 1 },
     ]);
     expect(await captureEditor.revision(owner, capture.id, 0)).toMatchObject({
       text: riversideSources.update,
@@ -306,6 +335,7 @@ test("deployed processor grants support idle catch-up and edited note publicatio
     expect(writes.rows).toEqual([]);
     for (const table of [
       "note_organization_overrides",
+      "note_relationship_reviews",
       "github_auth_states",
       "github_sync_runs",
     ])

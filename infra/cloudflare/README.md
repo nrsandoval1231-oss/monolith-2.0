@@ -154,7 +154,7 @@ R2 object cleanup still requires a verified consumer before enabling uploads.
 
 ## Memory processing rollout (not provisioned)
 
-Apply pending migrations through 012 with workers stopped, then run matching API and worker
+Apply pending migrations through 013 with workers stopped, then run matching API and worker
 code. Configure MEMORY_MODE=remote only after choosing and live-testing an
 approved model endpoint, explicit models/dimensions/prices/timeouts and owner
 budgets. Use secret MODEL_API_KEY, never a key in a URL. Fixture mode is rejected
@@ -181,8 +181,8 @@ model_usage. Retain UPDATE(state) on captures and no original/correction/audit
 content update grants. The processor reads `note_revisions` and
 `current_note_organization` for extraction and catch-up. It also reads GitHub
 connections, repositories, documents, versions and observations for shared source
-eligibility and reconciliation. It inserts and updates generated organization
-fields. A separate API role can use `notebook-grants.sql` for revision and owner
+eligibility and reconciliation. It inserts and updates generated organization and grounded relationship
+fields. The API role uses notebook grants to append relationship review events. A separate API role can use `notebook-grants.sql` for revision and owner
 override writes, and `github-grants.sql` for approved GitHub import writes.
 `infra/cloudflare/processing-grants.sql` applies exactly this delta to an existing runtime role and verifies the
 effective privileges (including forbidden ones) in one transaction:

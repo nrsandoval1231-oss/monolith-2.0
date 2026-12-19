@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
 
 const localTests = new Set([
+  "note-relationship-evidence",
   "github-client",
   "graph-layout",
   "model-config",
@@ -97,6 +98,12 @@ const areas = [
       /^(apps\/api\/src\/github|packages\/db\/src\/github|packages\/memory\/src\/github)/,
     tests: ["github-client", "github-api", "github-storage"],
     browsers: ["github-sources"],
+  },
+  {
+    paths:
+      /^(apps\/web\/src\/(NoteRelationships|Notebook|SourceMemoryPanel|main)\.|apps\/api\/src\/app\.|packages\/contracts\/src\/note-relationships\.|packages\/(db|memory)\/src\/(note-relationships|memory-connections)\.|packages\/db\/migrations\/013_)/,
+    tests: ["note-relationship-evidence", "note-relationships", "note-relationship-projections"],
+    browsers: ["intelligence", ...draftChecks],
   },
   {
     paths: /^infra\/cloudflare\/(processing-grants\.sql|apply-processing-grants\.mjs|enable-processing\.ts)$/,

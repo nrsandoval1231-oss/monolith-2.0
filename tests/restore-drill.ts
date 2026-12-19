@@ -26,9 +26,13 @@ import { Pool } from "pg";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "../packages/db/src/captures";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
+import { NoteRelationshipRepository } from "../packages/db/src/note-relationships";
 import { OrganizationRepository } from "../packages/db/src/organization";
 import { ProcessingRepository } from "../packages/db/src/processing";
-import { fixtureModel } from "../packages/memory/src/fixtures";
+import {
+  fixtureModel,
+  riversideSources,
+} from "../packages/memory/src/fixtures";
 import { parseConfig } from "../packages/config/src/env";
 import { createApp } from "../apps/api/src/app";
 import { testDatabaseUrl } from "./db";
@@ -158,8 +162,9 @@ try {
   const liveLife = new LifecycleRepository(live);
   const texts = [
     "We originally planned Monolith as a productivity dashboard.",
-    "We changed direction. Monolith should focus on personal memory and continuity instead.",
-    "We decided to keep the interface simple and capture-first.",
+    riversideSources.call,
+    riversideSources.update,
+    riversideSources.revisedUpdate,
   ];
   const made = [];
   for (const [i, originalText] of texts.entries()) {
@@ -171,7 +176,7 @@ try {
     });
     made.push({ id: (await res.json()).capture.id as string, key });
   }
-  const [deletedBefore, deletedAfter, kept] = made;
+  const [deletedBefore, deletedAfter, kept, keptFollowUp] = made;
   // Reuse known fixture text so the backed-up edited sources also have derivatives.
   const notebook = new CaptureRepository(live, {
     processingVersion: model.version,
@@ -226,6 +231,45 @@ try {
   check(
     "both edited sources have generated organization and saved owner titles before backup",
     overrides.every(Boolean),
+  );
+
+  const liveRelationships = new NoteRelationshipRepository(live);
+  const related = await liveRelationships.get("alice", kept.id);
+  const toDeleted = related?.relationships.find(({ from, to }) =>
+    [from.captureId, to.captureId].includes(deletedAfter.id),
+  );
+  const toSurvivor = related?.relationships.find(({ from, to }) =>
+    [from.captureId, to.captureId].includes(keptFollowUp.id),
+  );
+  if (!related || !toDeleted || !toSurvivor)
+    throw new Error("Expected to back up two grounded Riverside relationships");
+  const rejectedLink = await liveRelationships.review(
+    "alice",
+    kept.id,
+    toDeleted.id,
+    {
+      decision: "reject",
+      noteVersion: related.noteVersion,
+      version: toDeleted.version,
+      basis: toDeleted.basis,
+      operationId: crypto.randomUUID(),
+    },
+  );
+  const acceptedLink = await liveRelationships.review(
+    "alice",
+    kept.id,
+    toSurvivor.id,
+    {
+      decision: "confirm",
+      noteVersion: related.noteVersion,
+      version: toSurvivor.version,
+      basis: toSurvivor.basis,
+      operationId: crypto.randomUUID(),
+    },
+  );
+  check(
+    "the backup contains grounded Riverside links with distinct owner decisions",
+    rejectedLink?.status === "rejected" && acceptedLink?.status === "accepted",
   );
 
   // Dedicated read-only backup role, created by the shipped SQL.
@@ -613,6 +657,17 @@ try {
         ({ kind, label }) => kind === "date" && label === "2026-11-02",
       ),
   );
+  const restoredRelationships = new NoteRelationshipRepository(restored);
+  const bareLinks = await restoredRelationships.get("alice", kept.id);
+  check(
+    "KNOWN GAP: the unreconciled copy restores the deleted note's grounded link and rejection",
+    bareLinks?.relationships.some(
+      ({ id, basis, status }) =>
+        id === toDeleted.id &&
+        basis === toDeleted.basis &&
+        status === "rejected",
+    ) === true,
+  );
   check(
     "KNOWN GAP: the restored copy has no tombstone for a capture created and deleted after the snapshot, so a stale retry of that key would be accepted",
     !(await submissionDeleted(restoredApi, lateKey)),
@@ -697,6 +752,27 @@ try {
         ({ kind, label }) => kind === "date" && label === "2026-11-03",
       ) &&
       removedOrganizationRows.rowCount === 0,
+  );
+  const reconciledLinks = await restoredRelationships.get("alice", kept.id);
+  const survivingLink = reconciledLinks?.relationships.find(
+    ({ id }) => id === toSurvivor.id,
+  );
+  const purgedLink = await restored.query(
+    `SELECT id FROM note_relationships WHERE owner_id='alice' AND id=$1
+     UNION ALL SELECT relationship_id FROM note_relationship_reviews WHERE owner_id='alice' AND relationship_id=$1`,
+    [toDeleted.id],
+  );
+  check(
+    "reconciliation preserves exact accepted passages and removes the deleted pair and its review",
+    survivingLink?.basis === toSurvivor.basis &&
+      survivingLink.status === "accepted" &&
+      survivingLink.version === acceptedLink?.version &&
+      survivingLink.from.noteVersion === toSurvivor.from.noteVersion &&
+      survivingLink.from.quote === toSurvivor.from.quote &&
+      survivingLink.to.noteVersion === toSurvivor.to.noteVersion &&
+      survivingLink.to.quote === toSurvivor.to.quote &&
+      reconciledLinks?.relationships.length === 1 &&
+      purgedLink.rowCount === 0,
   );
   const original = exportedList.tombstones.find(
     (t: { capture_id: string }) => t.capture_id === deletedBefore.id,

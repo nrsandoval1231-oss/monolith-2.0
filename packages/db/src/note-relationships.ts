@@ -1,0 +1,383 @@
+import type { Pool, PoolClient } from "pg";
+import type {
+  MemoryEvidence,
+  NoteCollection,
+  NoteRelationship,
+  NoteRelationshipList,
+  NoteRelationshipReview,
+  NoteRelationshipReviewInput,
+  NoteRelationshipStatus,
+  NoteRelationshipType,
+} from "@monolith/contracts";
+import { classifyNoteRelationship, sourceHash } from "@monolith/memory";
+import { withReadDeadline, type ReadDeadline } from "./deadline";
+import { lockGithub } from "./github-lock";
+import { evidence, sourceFields, sourceJoin, notRejectedSql } from "./recall";
+
+export class NoteRelationshipConflictError extends Error {}
+
+type LinkRow = {
+  id: string;
+  from_memory_id: string;
+  to_memory_id: string;
+  from_capture_id: string;
+  to_capture_id: string;
+  from_note_version: number;
+  to_note_version: number;
+  status: NoteRelationshipStatus;
+  version: number;
+  can_undo: boolean;
+  legacy_rejected: boolean;
+  basis: string;
+  type: NoteRelationshipType;
+  rationale: string;
+  confidence: number;
+};
+type ChoiceRow = {
+  relationship_id: string;
+  capture_id: string;
+  note_version: number;
+  requested_basis: string;
+  decision: NoteRelationshipReviewInput["decision"];
+  status: NoteRelationshipStatus;
+  basis: string | null;
+  version: number;
+};
+
+const viewEdges = `SELECT * FROM current_note_relationships WHERE owner_id=$1
+AND ($2 IN (capture_low_id,capture_high_id))`;
+
+function reviewReceipt(row: ChoiceRow): NoteRelationshipReview {
+  return {
+    id: row.relationship_id,
+    status: row.status,
+    version: row.version,
+    canUndo: row.decision !== "undo",
+  };
+}
+
+function passage(value: MemoryEvidence) {
+  return {
+    captureId: value.captureId,
+    noteVersion: value.noteVersion ?? 0,
+    capturedAt: value.capturedAt,
+    quote: value.quote,
+    spanStart: value.spanStart,
+    spanEnd: value.spanEnd,
+  };
+}
+
+export class NoteRelationshipRepository {
+  constructor(
+    private readonly pool: Pool,
+    private readonly deadline?: ReadDeadline,
+  ) {}
+
+  get(owner: string, captureId: string): Promise<NoteRelationshipList | null> {
+    return withReadDeadline(
+      this.pool,
+      async (client) => {
+        const {
+          rows: [capture],
+        } = await client.query<{ note_version: number }>(
+          "SELECT note_version FROM captures WHERE owner_id=$1 AND id=$2 AND source='web' AND type='text'",
+          [owner, captureId],
+        );
+        if (!capture) return null;
+        const { rows } = await client.query<LinkRow>(
+          `${viewEdges} ORDER BY CASE status WHEN 'accepted' THEN 0 WHEN 'suggested' THEN 1 ELSE 2 END, confidence DESC,id LIMIT 30`,
+          [owner, captureId],
+        );
+        const passages = await client.query(
+          `SELECT ${sourceFields} FROM memories m ${sourceJoin}
+         WHERE m.owner_id=$1 AND m.id=ANY($2::uuid[])`,
+          [
+            owner,
+            rows.flatMap((row) => [row.from_memory_id, row.to_memory_id]),
+          ],
+        );
+        const byId = new Map<string, ReturnType<typeof passage>>();
+        for (const row of passages.rows) {
+          const match = await evidence(row);
+          if (match) byId.set(match.id, passage(match));
+        }
+        const relationships: NoteRelationship[] = [];
+        for (const row of rows) {
+          const from = byId.get(row.from_memory_id);
+          const to = byId.get(row.to_memory_id);
+          if (!from || !to) continue;
+          relationships.push({
+            id: row.id,
+            type: row.type,
+            confidence: row.confidence,
+            rationale: row.rationale,
+            basis: row.basis,
+            status: row.status,
+            version: row.version,
+            canUndo: row.can_undo,
+            from,
+            to,
+          });
+        }
+        return { noteVersion: capture.note_version, relationships };
+      },
+      this.deadline,
+    );
+  }
+
+  async review(
+    owner: string,
+    captureId: string,
+    relationshipId: string,
+    input: NoteRelationshipReviewInput,
+  ) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // This owner lock also serializes note edits, corrections, deletion and leased publication.
+      await lockGithub(client, owner);
+      const {
+        rows: [replay],
+      } = await client.query<ChoiceRow>(
+        "SELECT * FROM note_relationship_reviews WHERE owner_id=$1 AND operation_id=$2",
+        [owner, input.operationId],
+      );
+      if (replay) {
+        if (
+          replay.relationship_id !== relationshipId ||
+          replay.capture_id !== captureId ||
+          replay.note_version !== input.noteVersion ||
+          replay.requested_basis !== input.basis ||
+          replay.decision !== input.decision ||
+          replay.version !== input.version + 1
+        )
+          throw new NoteRelationshipConflictError();
+        await client.query("COMMIT");
+        return reviewReceipt(replay);
+      }
+      // Passage reviews and organization changes share these capture locks.
+      const locked = await client.query(
+        `SELECT c.id FROM note_relationships n JOIN captures c
+          ON c.owner_id=n.owner_id AND c.id IN (n.capture_low_id,n.capture_high_id)
+         WHERE n.owner_id=$1 AND $2 IN (n.capture_low_id,n.capture_high_id) AND n.id=$3
+         ORDER BY c.id FOR UPDATE OF c`,
+        [owner, captureId, relationshipId],
+      );
+      if (!locked.rowCount) {
+        await client.query("COMMIT");
+        return null;
+      }
+      // A known inactive pair is stale. Unknown and foreign pairs look alike.
+      const {
+        rows: [link],
+      } = await client.query<LinkRow>(`${viewEdges} AND id=$3`, [
+        owner,
+        captureId,
+        relationshipId,
+      ]);
+      if (!link) throw new NoteRelationshipConflictError();
+      const noteVersion =
+        link.from_capture_id === captureId
+          ? link.from_note_version
+          : link.to_note_version;
+      if (
+        link.version !== input.version ||
+        link.basis !== input.basis ||
+        noteVersion !== input.noteVersion ||
+        (input.decision === "undo" && !link.can_undo)
+      )
+        throw new NoteRelationshipConflictError();
+
+      let status: NoteRelationshipStatus =
+        input.decision === "confirm" ? "accepted" : "rejected";
+      if (input.decision === "undo") {
+        const {
+          rows: [prior],
+        } = await client.query<ChoiceRow>(
+          "SELECT * FROM note_relationship_reviews WHERE owner_id=$1 AND relationship_id=$2 AND version=$3",
+          [owner, relationshipId, link.version - 1],
+        );
+        status =
+          prior?.status === "rejected" ||
+          (prior?.status === "accepted" && prior.basis === link.basis)
+            ? prior.status
+            : !prior && link.version > 0 && link.legacy_rejected
+              ? "rejected"
+              : "suggested";
+      }
+      const {
+        rows: [inserted],
+      } = await client.query<ChoiceRow>(
+        `INSERT INTO note_relationship_reviews(owner_id,relationship_id,version,operation_id,capture_id,note_version,requested_basis,decision,status,basis)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [
+          owner,
+          relationshipId,
+          link.version + 1,
+          input.operationId,
+          captureId,
+          noteVersion,
+          link.basis,
+          input.decision,
+          status,
+          status === "accepted" ? link.basis : null,
+        ],
+      );
+      await client.query("COMMIT");
+      return reviewReceipt(inserted);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
+
+type Candidate = MemoryEvidence & {
+  collections: NoteCollection[];
+  correctionVersion: number;
+};
+const eligiblePassages = `FROM memories m ${sourceJoin}
+JOIN current_note_organization org ON (org.owner_id,org.capture_id,org.job_id)=(m.owner_id,m.capture_id,m.job_id)
+WHERE m.owner_id=$1 AND m.is_current AND m.source_kind='capture' AND ${notRejectedSql}`;
+
+/** Exact evidence establishes a link. Collection and vector matches only nominate passages. */
+export async function publishNoteRelationships(
+  client: PoolClient,
+  owner: string,
+  captureId: string,
+  jobId: string,
+) {
+  const { rows } = await client.query(
+    `WITH fresh AS MATERIALIZED (
+       SELECT m.id,m.capture_id,org.collections ${eligiblePassages} AND m.capture_id=$2 AND org.job_id=$3
+     ), candidates AS MATERIALIZED (
+       SELECT m.id,org.collections ${eligiblePassages} AND m.capture_id<>$2
+     ), shared AS (
+       SELECT DISTINCT candidate.id FROM candidates candidate CROSS JOIN fresh f
+       WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(f.collections) a
+         JOIN jsonb_array_elements(candidate.collections) b ON a->>'id'=b->>'id'
+         WHERE a->>'kind' IN ('project','person'))
+       ORDER BY candidate.id LIMIT 64
+     ), vector_matches AS (
+       SELECT other.id FROM candidates other
+       JOIN memory_embeddings e ON e.owner_id=$1 AND e.memory_id=other.id
+       CROSS JOIN fresh f JOIN memory_embeddings source ON source.owner_id=$1 AND source.memory_id=f.id
+       WHERE e.model=source.model AND e.dimensions=source.dimensions
+       GROUP BY other.id ORDER BY min(CASE WHEN e.dimensions=source.dimensions THEN e.embedding <=> source.embedding END),other.id LIMIT 32
+     ), selected AS (SELECT id FROM fresh UNION SELECT id FROM shared UNION SELECT id FROM vector_matches)
+     SELECT ${sourceFields},org.collections ${eligiblePassages} AND m.id IN (SELECT id FROM selected)
+     ORDER BY m.capture_id,m.span_start,m.span_end,m.id`,
+    [owner, captureId, jobId],
+  );
+  const validated: Candidate[] = [];
+  for (const row of rows) {
+    const exact = await evidence(row);
+    if (exact)
+      validated.push({
+        ...exact,
+        collections: row.collections,
+        correctionVersion: row.source_revision,
+      });
+  }
+  const support = new Map<
+    string,
+    {
+      low: Candidate;
+      high: Candidate;
+      match: NonNullable<ReturnType<typeof classifyNoteRelationship>>;
+    }
+  >();
+  const fresh = validated.filter((m) => m.captureId === captureId);
+  const others = validated.filter((m) => m.captureId !== captureId);
+  for (const current of fresh) {
+    for (const other of others) {
+      const [low, high] =
+        current.captureId < other.captureId
+          ? [current, other]
+          : [other, current];
+      const match = classifyNoteRelationship(low, high);
+      if (!match) continue;
+      const prior = support.get(other.captureId);
+      if (
+        !prior ||
+        match.confidence > prior.match.confidence ||
+        (match.confidence === prior.match.confidence &&
+          (low.spanStart < prior.low.spanStart ||
+            (low.spanStart === prior.low.spanStart &&
+              high.spanStart < prior.high.spanStart)))
+      )
+        support.set(other.captureId, { low, high, match });
+    }
+  }
+  for (const { low, high, match } of support.values()) {
+    const basis = await sourceHash(
+      JSON.stringify([
+        match.type,
+        match.direction,
+        ...[low, high].map((m) => [
+          m.captureId,
+          m.noteVersion ?? 0,
+          m.correctionVersion,
+          m.spanStart,
+          m.spanEnd,
+          m.quote,
+        ]),
+      ]),
+    );
+    const [from, to] =
+      match.direction === "right_to_left" ? [high, low] : [low, high];
+    await client.query(
+      `INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis,legacy_rejected)
+       VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,EXISTS(
+         SELECT 1 FROM memory_relationships r
+         JOIN memories a ON (a.owner_id,a.id)=(r.owner_id,r.from_memory_id)
+         JOIN memories b ON (b.owner_id,b.id)=(r.owner_id,r.to_memory_id)
+         WHERE r.owner_id=$1 AND r.status='rejected'
+           AND (least(a.capture_id,b.capture_id),greatest(a.capture_id,b.capture_id))=($2,$3)))
+       ON CONFLICT(owner_id,capture_low_id,capture_high_id) DO UPDATE SET
+       from_memory_id=EXCLUDED.from_memory_id,to_memory_id=EXCLUDED.to_memory_id,type=EXCLUDED.type,
+       rationale=EXCLUDED.rationale,confidence=EXCLUDED.confidence,basis=EXCLUDED.basis,
+       legacy_rejected=note_relationships.legacy_rejected OR EXCLUDED.legacy_rejected`,
+      [
+        owner,
+        low.captureId,
+        high.captureId,
+        from.id,
+        to.id,
+        match.type,
+        match.rationale,
+        match.confidence,
+        basis,
+      ],
+    );
+  }
+  await client.query(
+    "UPDATE note_organization SET related_job_id=$3 WHERE owner_id=$1 AND capture_id=$2 AND job_id=$3",
+    [owner, captureId, jobId],
+  );
+}
+
+/** Backfill one already processed note during an idle worker tick, without a provider call. */
+export async function backfillNoteRelationships(
+  client: PoolClient,
+  owner: string,
+) {
+  const {
+    rows: [source],
+  } = await client.query<{ capture_id: string; job_id: string }>(
+    `SELECT org.capture_id,org.job_id FROM current_note_organization org
+     JOIN note_organization n USING(owner_id,capture_id)
+     WHERE org.owner_id=$1 AND n.related_job_id IS DISTINCT FROM org.job_id
+     ORDER BY org.capture_id LIMIT 1`,
+    [owner],
+  );
+  if (source)
+    await publishNoteRelationships(
+      client,
+      owner,
+      source.capture_id,
+      source.job_id,
+    );
+}

@@ -8,6 +8,10 @@ import type {
   MemoryEvidence,
 } from "@monolith/contracts";
 import { eligibleSql, evidence, sourceFields, sourceJoin } from "./recall";
+import {
+  type MemoryConnectionRow,
+  toMemoryConnection,
+} from "./memory-connections";
 export const graphKinds = [
   "fact",
   "preference",
@@ -91,7 +95,7 @@ export class GraphRepository {
           }
         }
         rows = await load(
-          `AND (m.id=ANY($2::uuid[]) OR m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND status<>'rejected' UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[]) AND status<>'rejected'))`,
+          `AND (m.id=ANY($2::uuid[]) OR m.id IN (SELECT to_memory_id FROM memory_connection_projection WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND status<>'rejected' UNION SELECT from_memory_id FROM memory_connection_projection WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[]) AND status<>'rejected'))`,
           [requested],
         );
         // Preserve every explicit source, including disconnected or older evidence.
@@ -115,29 +119,16 @@ export class GraphRepository {
       const byId = new Map(selected.map((m) => [m.id, m]));
       const relationRows = selected.length
         ? (
-            await client.query(
-              "SELECT * FROM memory_relationships WHERE owner_id=$1 AND status<>'rejected' AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) ORDER BY created_at,id LIMIT 201",
+            await client.query<MemoryConnectionRow>(
+              "SELECT * FROM memory_connection_projection WHERE owner_id=$1 AND status<>'rejected' AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) ORDER BY grounded DESC,created_at,id LIMIT 201",
               [owner, [...byId.keys()]],
             )
           ).rows
         : [];
       truncated ||= relationRows.length > edgeLimit;
-      const edges = relationRows.slice(0, edgeLimit).map((r) => ({
-        id: r.id,
-        fromMemoryId: r.from_memory_id,
-        toMemoryId: r.to_memory_id,
-        type: r.type,
-        rationale: r.rationale,
-        confidence: Number(r.confidence),
-        status: r.status,
-        evidence: [byId.get(r.from_memory_id)!, byId.get(r.to_memory_id)!].map(
-          (m) => ({
-            memoryId: m.id,
-            captureId: m.captureId,
-            quote: m.quote,
-          }),
-        ),
-      }));
+      const edges = relationRows
+        .slice(0, edgeLimit)
+        .flatMap((row) => toMemoryConnection(row, byId) ?? []);
       const clusters: GraphCluster[] = graphKinds.flatMap((kind) => {
         const members = selected.filter((m) => m.kind === kind);
         return members.length
