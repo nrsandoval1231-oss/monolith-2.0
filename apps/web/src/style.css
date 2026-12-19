@@ -1931,3 +1931,59 @@ footer {
     max-height: 50dvh;
   }
 }
+
+.contextual-recall {
+  color: #302d2d;
+  margin-block: 0.75rem 1rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid #91a08f;
+  overflow-wrap: anywhere;
+}
+.contextual-recall h3,
+.contextual-recall h4,
+.contextual-recall p,
+.contextual-recall blockquote,
+.contextual-recall figure {
+  margin: 0;
+}
+.contextual-recall h3,
+.contextual-recall h4 {
+  font-size: 1rem;
+}
+.contextual-recall p[aria-live]:empty {
+  display: none;
+}
+.contextual-recall ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.contextual-recall li {
+  padding-block: 0.5rem;
+  border-block-start: 1px solid #c7c4b9;
+}
+.contextual-recall time,
+.contextual-recall figcaption {
+  font-size: 0.875rem;
+}
+.contextual-recall blockquote {
+  margin-block: 0.25rem;
+  white-space: pre-wrap;
+}
+.contextual-recall mark {
+  background: #e6ded5;
+  color: inherit;
+}
+.contextual-recall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+.contextual-recall .text-button {
+  color: inherit;
+  min-height: 44px;
+}
+.contextual-recall :is(h3, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -40,6 +40,18 @@ export interface RejectedNoteRelationshipPage extends NoteRelationshipList {
   nextCursor: string | null;
 }
 
+export interface ContextualSuggestion {
+  relationship: NoteRelationship;
+  relatedTitle: string;
+}
+
+export interface ContextualRecall {
+  noteVersion: number;
+  state: "ready" | "pending" | "silent";
+  contextKey: string | null;
+  suggestions: ContextualSuggestion[];
+}
+
 const version = z.number().int().min(0).max(2147483646);
 export const noteRelationshipReviewSchema = z.strictObject({
   decision: z.enum(["confirm", "reject", "undo"]),

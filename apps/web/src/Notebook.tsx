@@ -11,6 +11,7 @@ import { api, ApiError } from "./api";
 import { clearDraft, loadDraft } from "./draft";
 import { NoteOrganizationPanel } from "./Organization";
 import { NoteRelationships } from "./NoteRelationships";
+import { ContextualRecall, type WritingEdit } from "./ContextualRecall";
 
 type Operation = { create: CreateCapture } | { edit: NoteEdit };
 type Draft = {
@@ -95,6 +96,7 @@ export function Notebook({
   onDeletedDraft,
   onCheckpoint,
   organizationRevision,
+  contextualRecallEnabled,
   onOrganizationChanged,
   onOpenRelatedPassage,
   onRelationshipsChanged,
@@ -106,6 +108,7 @@ export function Notebook({
   onDeletedDraft: (id: string) => void;
   onCheckpoint?: (checkpoint: () => boolean) => void;
   organizationRevision: number;
+  contextualRecallEnabled: boolean;
   onOrganizationChanged: () => void;
   onOpenRelatedPassage: (passage: NoteRelationshipPassage) => void;
   onRelationshipsChanged: (captureId: string) => void;
@@ -128,6 +131,11 @@ export function Notebook({
   const releases = useRef(new Map<string, () => void>());
   const timer = useRef<number | undefined>(undefined);
   const input = useRef<HTMLTextAreaElement>(null);
+  const [editorFocused, setEditorFocused] = useState(false);
+  const [writingEdit, setWritingEdit] = useState<WritingEdit | null>(null);
+  const editSequence = useRef(0);
+  const blurredEdit = useRef<number | null>(null);
+  const composition = useRef<string | null>(null);
   const owner = session.id;
   const callbacks = useRef({ onSaved, onDeletedDraft });
   callbacks.current = { onSaved, onDeletedDraft };
@@ -318,6 +326,8 @@ export function Notebook({
 
   function switchTo(next: Draft) {
     const previous = active.current.slot;
+    cancelRecallEdit();
+    composition.current = null;
     ++reviewGeneration.current;
     ++recoveryGeneration.current;
     retries.current = 0;
@@ -505,8 +515,10 @@ export function Notebook({
   }, [owner, capture?.id]);
 
   useEffect(() => {
-    if (checkpoint) checkpointNow();
-    else {
+    if (checkpoint) {
+      cancelRecallEdit();
+      checkpointNow();
+    } else {
       const current = active.current;
       if (!capture && current.noteId && !dirty(current)) {
         void api<{ capture: Capture }>(`/api/captures/${current.noteId}`)
@@ -555,6 +567,7 @@ export function Notebook({
     )
       return;
     ++reviewGeneration.current;
+    cancelRecallEdit();
     if (!keepDraft) {
       persist({ ...current, text: current.saved, pending: undefined });
       switchTo(fresh(latest.capture));
@@ -569,6 +582,34 @@ export function Notebook({
     });
     setLatest(null);
     void save();
+  }
+
+  function cancelRecallEdit() {
+    ++editSequence.current;
+    setWritingEdit(null);
+  }
+
+  function caretOffset(editor: HTMLTextAreaElement) {
+    return [...editor.value.slice(0, editor.selectionEnd)].length;
+  }
+
+  function markWriting(editor: HTMLTextAreaElement, previous: string) {
+    const normalize = (text: string) => text.trim().replace(/\s+/gu, " ");
+    if (
+      (normalize(editor.value) === normalize(previous) &&
+        normalize(editor.value) === normalize(active.current.saved)) ||
+      editor.value === active.current.saved ||
+      editor.selectionStart !== editor.selectionEnd
+    ) {
+      cancelRecallEdit();
+      return;
+    }
+    setWritingEdit({
+      sequence: ++editSequence.current,
+      at: performance.now(),
+      text: editor.value,
+      offset: caretOffset(editor),
+    });
   }
 
   function write(text: string) {
@@ -613,7 +654,37 @@ export function Notebook({
         placeholder="Start writing…"
         value={draft.text}
         maxLength={10000}
-        onChange={(event) => write(event.target.value)}
+        onFocus={() => setEditorFocused(true)}
+        onBlur={() => {
+          blurredEdit.current = editSequence.current;
+          setEditorFocused(false);
+        }}
+        onSelect={({ currentTarget: editor }) => {
+          if (
+            writingEdit?.text === editor.value &&
+            (editor.selectionStart !== editor.selectionEnd ||
+              caretOffset(editor) !== writingEdit.offset)
+          )
+            cancelRecallEdit();
+        }}
+        onCompositionStart={() => {
+          composition.current = active.current.text;
+          cancelRecallEdit();
+        }}
+        onCompositionEnd={({ currentTarget: editor }) => {
+          const previous = composition.current;
+          composition.current = null;
+          if (previous !== null) markWriting(editor, previous);
+          if (editor.value !== active.current.text) write(editor.value);
+        }}
+        onChange={({ currentTarget: editor }) => {
+          if (
+            composition.current === null &&
+            editor.value !== active.current.text
+          )
+            markWriting(editor, active.current.text);
+          write(editor.value);
+        }}
       />
       <div className="notebook-actions">
         <span className="small-note" role="status">
@@ -712,6 +783,18 @@ export function Notebook({
           ))}
         </section>
       )}
+      <ContextualRecall
+        key={`${owner}:${draft.slot}`}
+        enabled={contextualRecallEnabled && !checkpoint}
+        captureId={draft.noteId}
+        noteVersion={draft.version}
+        savedText={dirty(draft) || draft.conflict ? undefined : draft.saved}
+        edit={writingEdit}
+        focused={editorFocused && writingEdit?.sequence !== blurredEdit.current}
+        editor={input}
+        editSequence={editSequence}
+        onReview={onRelationshipsChanged}
+      />
       {draft.noteId && !checkpoint && (
         <NoteOrganizationPanel
           key={draft.slot + ":" + draft.noteId}
@@ -740,6 +823,7 @@ export function Notebook({
           capture={capture}
           version={draft.version}
           onRestore={(text) => {
+            cancelRecallEdit();
             write(text);
             input.current?.focus();
           }}

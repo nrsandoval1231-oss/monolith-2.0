@@ -28,3 +28,12 @@ unreviewed extraction, connected evidence, processing/history and human reviews.
 No chat stream, sidebar, dashboard, graph visualization or configuration screen.
 Fixture mode is visibly labeled. Deletion invalidates pending recall responses and
 source-intelligence views; historical user correction drafts remain protected.
+
+## Contextual recall timing
+
+Set `VITE_CONTEXTUAL_RECALL_PAUSE_MS` in the environment when starting Vite or
+building the app to change the quiet interval. Use a whole number from 300 to
+10000 milliseconds. The default is 1500 milliseconds.
+The interval is measured from the most recent meaningful input and recall also
+waits for the exact revision to be saved. For example, launch local development
+with `VITE_CONTEXTUAL_RECALL_PAUSE_MS=2000 npm run dev` from the repository root.

@@ -1,5 +1,6 @@
 import type {
   CollectionList,
+  ContextualRecall,
   NoteOrganization,
   NoteRelationshipList,
   NoteRelationshipReview,
@@ -71,6 +72,22 @@ export function reviewRelationship(
   );
 }
 
+export function readContextualRecall(
+  captureId: string,
+  version: number,
+  offset: number,
+  signal: AbortSignal,
+) {
+  const query = new URLSearchParams({
+    version: String(version),
+    offset: String(offset),
+  });
+  return api<ContextualRecall>(
+    `/api/captures/${encodeURIComponent(captureId)}/contextual-recall?${query}`,
+    { signal },
+  );
+}
+
 export function readCollections(cursor?: string) {
   const params = new URLSearchParams(cursor ? { cursor } : {});
   return api<CollectionList>("/api/collections?" + params);
@@ -115,14 +132,19 @@ export async function api<T>(
   const attempts = idempotent ? 2 : 1;
   let response: Response | undefined;
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    init?.signal?.throwIfAborted();
     try {
+      const timeout = AbortSignal.timeout(timeoutMs);
       response = await fetch(path, {
         ...init,
         credentials: "same-origin",
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: init?.signal
+          ? AbortSignal.any([init.signal, timeout])
+          : timeout,
         headers: { "Content-Type": "application/json", ...init?.headers },
       });
     } catch (e) {
+      init?.signal?.throwIfAborted();
       if (attempt < attempts) continue;
       if (await sessionHasEnded()) {
         announceSessionEnded();

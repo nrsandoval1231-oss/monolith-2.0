@@ -31,6 +31,7 @@ import { SourceMemoryPanel } from "./SourceMemoryPanel";
 import { MemoryControls } from "./MemoryControls";
 import { api } from "./api";
 import { Notebook, NoteHistory, deleteNotebookDrafts } from "./Notebook";
+import { notifyRecallSourceChanged } from "./ContextualRecall";
 import { CollectionFilter } from "./Organization";
 import { relationshipPassagePath } from "./NoteRelationships";
 import "@fontsource/inter/400.css";
@@ -236,7 +237,12 @@ function App() {
   const recentSequence = useRef(0);
   const lifecycleChannel = useRef<BroadcastChannel | null>(null);
   const lifecycleHandlers = useRef<{
-    sourceChanged: (captureId: string, publish?: boolean) => void;
+    sourceChanged: (
+      captureId: string,
+      publish?: boolean,
+      refreshLocal?: boolean,
+      localSave?: boolean,
+    ) => void;
     receiveDeletion: (receipt: DeletionReceipt) => void;
   } | null>(null);
   async function signIn() {
@@ -424,7 +430,9 @@ function App() {
     captureId: string,
     publish = false,
     refreshLocal = true,
+    localSave = false,
   ) {
+    notifyRecallSourceChanged(captureId, localSave);
     setIntelligenceRevision((n) => n + 1);
     if (refreshLocal) setSourcePanelRevision((n) => n + 1);
     organizationChanged();
@@ -436,6 +444,7 @@ function App() {
       });
   }
   function relationshipsChanged(captureId: string) {
+    notifyRecallSourceChanged(captureId);
     setIntelligenceRevision((n) => n + 1);
     setSourcePanelRevision((n) => n + 1);
     postLifecycle({
@@ -717,8 +726,14 @@ function App() {
                     homeCheckpoint.current = checkpoint;
                   }}
                   onSaved={(id) =>
-                    lifecycleHandlers.current?.sourceChanged(id, true)
+                    lifecycleHandlers.current?.sourceChanged(
+                      id,
+                      true,
+                      true,
+                      true,
+                    )
                   }
+                  contextualRecallEnabled={modelMode !== "disabled"}
                   organizationRevision={intelligenceRevision}
                   onOrganizationChanged={organizationChanged}
                   onOpenRelatedPassage={openRelationshipPassage}
@@ -985,8 +1000,14 @@ function App() {
                     detailCheckpoint.current = checkpoint;
                   }}
                   onSaved={(id) =>
-                    lifecycleHandlers.current?.sourceChanged(id, true)
+                    lifecycleHandlers.current?.sourceChanged(
+                      id,
+                      true,
+                      true,
+                      true,
+                    )
                   }
+                  contextualRecallEnabled={modelMode !== "disabled"}
                   organizationRevision={intelligenceRevision}
                   onOrganizationChanged={organizationChanged}
                   onOpenRelatedPassage={openRelationshipPassage}

@@ -1,14 +1,14 @@
-# Sprint 002C · Grounded note relationships
+# Sprint 002D · Contextual recall
 
 ## Scope
 
-- Reuse consent-gated worker leases, current organization, validated source passages and PostgreSQL/pgvector. Use shared metadata and semantic similarity to shortlist, then require explicit compatible evidence in both owner-written passages.
-- Resolve people only with corroborating explicit contact identifiers. Require independently supported project and topic labels for project links. Record explicit temporal follow-ups from later to earlier without claiming supersession.
-- Return stable note pairs with scoped passages, type, rationale, confidence and review state. In the editor, make both passages inspectable and offer confirm, reject and undo without taking focus from the writing surface.
-- Keep rejected links accessible from either endpoint through independent pagination while the active list stays bounded. Carry rejection through edits and rebuilds. Keep confirmation on unchanged evidence. Fence reads, publication and writes by eligibility and version. Cascade deletion through links and reviews. Use the same current grounded links in Remember and Explore.
+- Evaluate acknowledged owner-authored revisions after a configurable writing pause. Start at 1.5 seconds. Coalesce rapid input and ignore trivial edits. Cancel late results when the editing context changes.
+- Use current 002C links and exact supporting passages. Display up to three relevant, distinct notes beneath the editor with their title, date, excerpt and grounded explanation. Stay silent on weak evidence or disabled processing.
+- Open both passages within the writing context. Preserve the draft, caret, focus and scroll. Offer scoped dismissal and Undo alongside the existing relationship confirmation, rejection and undo decisions.
+- Preserve same-owner, revision, correction and deletion boundaries. Keep capture and keyword search independent of processing. Use existing PostgreSQL and worker publications.
 
 ## Acceptance and handoff
 
-Extend synthetic Riverside with ambiguous contacts, unrelated projects, same-label decoys, changed terms, rejection, undo, concurrent review, interrupted processing, stale results and deleted evidence. Verify both exact passages, stable direction and absence of hidden resurrection. Preserve Sprint 001B and 002B regressions and inspect retained and deleted links in a populated restore drill.
+Replay synthetic Riverside writing sessions on desktop and mobile, including quiet intervals, rapid typing, topic changes, late responses, feedback, deletion and disabled processing. Record useful and missed opportunities, inappropriate interruptions and observed display latency against explicit fixture labels. Retain screenshots and the full verification record.
 
-Run the local full verification gates and open a dedicated PR for independent review. Dismissible contextual timing belongs to 002D, portability to 002E, ranking experiments to 003 and the Universe redesign to 004. [PRD and D022](PRD.md) · [Roadmap](ROADMAP.md)
+Use disposable local infrastructure and submit a dedicated PR for independent review. Follow [D021 and D022](DECISIONS.md), [PRD §8](PRD.md#8-intelligence-contract) and the [roadmap](ROADMAP.md). Portable export continues in 002E, ranking evaluation in 003 and Universe work in 004.

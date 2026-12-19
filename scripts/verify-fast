@@ -106,6 +106,12 @@ const areas = [
     browsers: ["intelligence", ...draftChecks],
   },
   {
+    paths:
+      /^(apps\/web\/src\/(ContextualRecall|contextual-recall|useContextualRecall|Notebook|api)\.|apps\/api\/src\/(app|contextual-recall)\.|packages\/contracts\/src\/contextual-recall\.|packages\/db\/src\/(contextual-recall|note-relationships)\.)/,
+    tests: ["contextual-recall"],
+    browsers: ["contextual-recall", "intelligence", ...draftChecks],
+  },
+  {
     paths: /^infra\/cloudflare\/(processing-grants\.sql|apply-processing-grants\.mjs|enable-processing\.ts)$/,
     tests: ["intelligence-grants"],
   },

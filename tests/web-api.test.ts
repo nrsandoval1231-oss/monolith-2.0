@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { api, ApiError } from "../apps/web/src/api";
+import { api, ApiError, readContextualRecall } from "../apps/web/src/api";
 
 afterEach(() => vi.restoreAllMocks());
 const ok = () => new Response(JSON.stringify({ ok: true }));
@@ -13,6 +13,26 @@ test("an idempotent GET is retried once after a network failure", async () => {
     .mockResolvedValueOnce(ok());
   await expect(api("/api/captures/x")).resolves.toEqual({ ok: true });
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test("aborting contextual recall cancels the read without retrying or probing the session", async () => {
+  const controller = new AbortController();
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
+    (_path, options) =>
+      new Promise((_resolve, reject) => {
+        const signal = options!.signal!;
+        signal.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+      }),
+  );
+  const request = readContextualRecall("note", 2, 13, controller.signal);
+  controller.abort();
+  await expect(request).rejects.toMatchObject({ name: "AbortError" });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock.mock.calls[0][0]).toBe(
+    "/api/captures/note/contextual-recall?version=2&offset=13",
+  );
 });
 
 test("an idempotent GET is retried once after a 503 and then reports it", async () => {
