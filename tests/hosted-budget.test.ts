@@ -2,7 +2,10 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { configuration } from "@monolith/memory";
 import { testPool } from "./db";
 import { migrate } from "../packages/db/src/migrate";
-import { createOwnerModel } from "../packages/db/src/model";
+import {
+  createOwnerModel,
+  getMonthlyModelUsage,
+} from "../packages/db/src/model";
 
 const pool = testPool();
 const baseEnv = {
@@ -63,6 +66,62 @@ test("hosted cumulative cap is optional and requires positive cap and nonzero pr
         [key]: "0",
       }),
     ).toThrow(key);
+  }
+});
+
+test("monthly cap cannot exceed USD 24 and enforces month reservations across the UTC boundary", async () => {
+  expect(() =>
+    configuration({ ...baseEnv, MODEL_MONTHLY_COST_MICROUSD: "24000001" }),
+  ).toThrow("MODEL_MONTHLY_COST_MICROUSD");
+  await pool.query(
+    `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,created_at)
+     VALUES(gen_random_uuid(),'bob','extract','reserved',20000,24000000,date_trunc('month',now()) - interval '1 month' + interval '1 second')`,
+  );
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => successfulResponse());
+  try {
+    const model = createOwnerModel(pool, {
+      ...baseEnv,
+      MODEL_MONTHLY_COST_MICROUSD: "24000000",
+    })!;
+    await expect(model.extract("alice", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    const status = await getMonthlyModelUsage(pool);
+    expect(status.limitMicroUsd).toBe("24000000");
+    expect(status.spentMicroUsd).toBe("0");
+    expect(status.reservedMicroUsd).toBe("24000000");
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+test("monthly budget counts settled usage and permits at most one simultaneous last reservation", async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => successfulResponse());
+  try {
+    const model = createOwnerModel(pool, {
+      ...baseEnv,
+      MODEL_MONTHLY_COST_MICROUSD: "20000",
+    })!;
+    const results = await Promise.allSettled([
+      model.extract("alice", source),
+      model.extract("bob", source),
+    ]);
+    expect(results.map(({ status }) => status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((await getMonthlyModelUsage(pool)).spentMicroUsd).toBe("200");
+    await expect(model.extract("carol", source)).rejects.toThrow(
+      "model_quota_exceeded",
+    );
+  } finally {
+    fetchMock.mockRestore();
   }
 });
 

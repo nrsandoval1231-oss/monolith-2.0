@@ -25,3 +25,7 @@ playwright-report/
 # Regenerated screenshots: committed PNGs stay tracked as retained evidence;
 # new ones are local-only. Record hashes in a manifest instead (see DECISIONS D013).
 tests/evidence/**/*.png
+.personal-provider.env
+/infra/personal/provider.env
+/infra/personal/admission.json
+/infra/personal/deployment.json

@@ -1,0 +1,37 @@
+name: monolith-personal
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: monolith_alpha_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin-password
+      POSTGRES_DB: monolith_alpha_personal
+      PGDATA: /var/lib/postgresql/data/pgdata
+    secrets:
+      - source: admin-password
+        target: admin-password
+    ports:
+      - "127.0.0.1:${PERSONAL_DB_PORT:-55433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monolith_alpha_admin -d monolith_alpha_personal"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  pgdata:
+
+secrets:
+  admin-password:
+    file: ${PERSONAL_STORAGE_DIR:?Set PERSONAL_STORAGE_DIR}/admin-password.txt

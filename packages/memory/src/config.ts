@@ -63,6 +63,12 @@ export function configuration(env: ModelEnv) {
     env.MODEL_TOTAL_COST_MICROUSD === undefined
       ? undefined
       : integer(env, "MODEL_TOTAL_COST_MICROUSD", 1, 100000000);
+  // Optional for compatibility with existing deployments. The private alpha
+  // can set a stricter calendar-month cap, but no runtime can raise USD 24.
+  const monthlyCostMicroUsd =
+    env.MODEL_MONTHLY_COST_MICROUSD === undefined
+      ? undefined
+      : integer(env, "MODEL_MONTHLY_COST_MICROUSD", 1, 24000000);
   const inputPrice = integer(
     env,
     "MODEL_INPUT_MICROUSD_PER_MILLION",
@@ -81,7 +87,7 @@ export function configuration(env: ModelEnv) {
     0,
     100000000,
   );
-  if (totalCostMicroUsd !== undefined) {
+  if (totalCostMicroUsd !== undefined || monthlyCostMicroUsd !== undefined) {
     for (const [key, value] of [
       ["MODEL_INPUT_MICROUSD_PER_MILLION", inputPrice],
       ["MODEL_OUTPUT_MICROUSD_PER_MILLION", outputPrice],
@@ -123,5 +129,6 @@ export function configuration(env: ModelEnv) {
     outputPrice,
     embeddingPrice,
     totalCostMicroUsd,
+    monthlyCostMicroUsd,
   };
 }

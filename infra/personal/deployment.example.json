@@ -1,0 +1,7 @@
+{
+  "iphoneDnsName": null,
+  "storageDirectory": null,
+  "databasePort": 55433,
+  "bindPort": 13002,
+  "composeProject": "monolith-alpha-personal"
+}

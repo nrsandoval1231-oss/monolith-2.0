@@ -1,0 +1,11 @@
+{
+  "setupVersion": 1,
+  "storageEncryptionVerified": false,
+  "ownerAcceptsUnencryptedDisk": false,
+  "offDeviceKeyVerified": false,
+  "backupRecipient": null,
+  "backupDirectory": null,
+  "independentStorageVerified": false,
+  "providerHardLimitVerified": false,
+  "providerSharingDisabled": false
+}
