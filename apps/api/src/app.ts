@@ -9,6 +9,7 @@ import {
   createCaptureSchema,
   collectionIdSchema,
   organizationPatchSchema,
+  noteRelationshipReviewSchema,
   correctionSchema,
   noteEditSchema,
   type Session,
@@ -36,6 +37,10 @@ import {
   OrganizationConflictError,
 } from "@monolith/db/organization";
 import { authenticate } from "./auth";
+import {
+  NoteRelationshipConflictError,
+  NoteRelationshipRepository,
+} from "@monolith/db/note-relationships";
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
 export function createApp(
   repository: CaptureRepository,
@@ -49,6 +54,10 @@ export function createApp(
     readDeadline: repository.options.readDeadline,
   });
   const exporter = new ExportRepository(repository.pool);
+  const noteRelationships = new NoteRelationshipRepository(
+    repository.pool,
+    repository.options.readDeadline,
+  );
   const organization = new OrganizationRepository(
     repository.pool,
     repository.options.readDeadline,
@@ -295,6 +304,60 @@ export function createApp(
       await organization.collections(c.get("user").id, cursor.data ?? null),
     );
   });
+  app.get("/api/captures/:id/relationships", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    const result =
+      id.success && (await noteRelationships.get(c.get("user").id, id.data));
+    return result
+      ? c.json(result)
+      : c.json(error("not_found", "Note not found."), 404);
+  });
+  app.get("/api/captures/:id/relationships/rejected", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    if (!id.success) return c.json(error("not_found", "Note not found."), 404);
+    const cursor = z.uuid().optional().safeParse(c.req.query("cursor"));
+    if (!cursor.success)
+      return c.json(
+        error("invalid_input", "Invalid rejected relationships page."),
+        400,
+      );
+    const result = await noteRelationships.getRejected(
+      c.get("user").id,
+      id.data,
+      cursor.data ?? null,
+    );
+    return result
+      ? c.json(result)
+      : c.json(error("not_found", "Note not found."), 404);
+  });
+  app.patch("/api/captures/:id/relationships/:relationshipId", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    const relationship = z.uuid().safeParse(c.req.param("relationshipId"));
+    if (!id.success || !relationship.success)
+      return c.json(error("not_found", "Connection not found."), 404);
+    if (!c.req.header("Content-Type")?.startsWith("application/json"))
+      return c.json(
+        error("invalid_input", "Send a JSON connection decision."),
+        400,
+      );
+    const input = noteRelationshipReviewSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!input.success)
+      return c.json(
+        error("invalid_input", "Invalid connection decision."),
+        400,
+      );
+    const review = await noteRelationships.review(
+      c.get("user").id,
+      id.data,
+      relationship.data,
+      input.data,
+    );
+    return review
+      ? c.json({ review })
+      : c.json(error("not_found", "Connection not found."), 404);
+  });
   app.get("/api/captures/:id/organization", async (c) => {
     const id = z.uuid().safeParse(c.req.param("id"));
     const result =
@@ -464,6 +527,14 @@ export function createApp(
           "This thought was deleted. Its original submission cannot be saved again.",
         ),
         410,
+      );
+    if (err instanceof NoteRelationshipConflictError)
+      return c.json(
+        error(
+          "relationship_conflict",
+          "This connection changed. Review the latest passages and try again.",
+        ),
+        409,
       );
     if (err instanceof OrganizationConflictError)
       return c.json(

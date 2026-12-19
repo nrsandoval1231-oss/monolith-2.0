@@ -1,7 +1,11 @@
 import type {
   CollectionList,
   NoteOrganization,
+  NoteRelationshipList,
+  NoteRelationshipReview,
+  NoteRelationshipReviewInput,
   OrganizationPatch,
+  RejectedNoteRelationshipPage,
 } from "@monolith/contracts";
 
 export class ApiError extends Error {
@@ -40,6 +44,30 @@ export function saveOrganization(
         ...changes,
       }),
     },
+  );
+}
+
+export function readRelationships(captureId: string) {
+  return api<NoteRelationshipList>(
+    `/api/captures/${encodeURIComponent(captureId)}/relationships`,
+  );
+}
+
+export function readRejectedRelationships(captureId: string, cursor?: string) {
+  const suffix = cursor ? `?${new URLSearchParams({ cursor })}` : "";
+  return api<RejectedNoteRelationshipPage>(
+    `/api/captures/${encodeURIComponent(captureId)}/relationships/rejected${suffix}`,
+  );
+}
+
+export function reviewRelationship(
+  captureId: string,
+  relationshipId: string,
+  input: NoteRelationshipReviewInput,
+) {
+  return api<{ review: NoteRelationshipReview }>(
+    `/api/captures/${encodeURIComponent(captureId)}/relationships/${encodeURIComponent(relationshipId)}`,
+    { method: "PATCH", body: JSON.stringify(input) },
   );
 }
 

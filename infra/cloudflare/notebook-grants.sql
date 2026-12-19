@@ -1,4 +1,4 @@
--- Apply after migrations 011 and 012. Supply the existing runtime role explicitly.
+-- Apply after migrations 011 through 013. Supply the existing runtime role explicitly.
 \set ON_ERROR_STOP on
 BEGIN;
 GRANT SELECT, INSERT ON note_revisions TO :"app_role";
@@ -8,4 +8,7 @@ GRANT SELECT ON current_note_organization, note_organization_overrides TO :"app_
 GRANT INSERT ON note_organization_overrides TO :"app_role";
 GRANT UPDATE (version, title, tags, excluded_collections)
   ON note_organization_overrides TO :"app_role";
+GRANT SELECT ON note_relationships, current_note_relationships, memory_connection_projection,
+  note_relationship_reviews TO :"app_role";
+GRANT INSERT ON note_relationship_reviews TO :"app_role";
 COMMIT;

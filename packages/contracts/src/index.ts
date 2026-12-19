@@ -126,6 +126,8 @@ export interface MemoryExportDocument {
   }>;
   noteOrganization?: Array<Record<string, unknown>>;
   noteOrganizationOverrides?: Array<Record<string, unknown>>;
+  noteRelationships?: Array<Record<string, unknown>>;
+  noteRelationshipReviews?: Array<Record<string, unknown>>;
   corrections: Array<{
     id: string;
     capture_id: string;
@@ -164,3 +166,5 @@ export interface NoteRevision {
 }
 
 export * from "./organization";
+
+export * from "./note-relationships";

@@ -1,3 +1,5 @@
+import type { NoteRelationshipType } from "./note-relationships";
+
 export interface GithubEvidence {
   repositoryId: string;
   repository: string;
@@ -120,7 +122,10 @@ export interface MemoryEvidence {
   };
 }
 export type ConnectionType =
-  "shared_project" | "related" | "potential_conflict" | "potential_supersedes";
+  | NoteRelationshipType
+  | "related"
+  | "potential_conflict"
+  | "potential_supersedes";
 export interface MemoryConnection {
   id: string;
   fromMemoryId: string;
@@ -129,7 +134,15 @@ export interface MemoryConnection {
   rationale: string;
   confidence: number;
   status: "suggested" | "accepted" | "rejected";
-  evidence: Array<{ memoryId: string; captureId: string; quote: string }>;
+  grounded?: true;
+  evidence: Array<{
+    memoryId: string;
+    captureId: string;
+    quote: string;
+    noteVersion?: number;
+    spanStart?: number;
+    spanEnd?: number;
+  }>;
 }
 export interface RecallResponse {
   mode: ModelMode;

@@ -15,7 +15,8 @@
     "./reconcile": "./src/reconcile.ts",
     "./graph": "./src/graph.ts",
     "./organization": "./src/organization.ts",
-    "./deadline": "./src/deadline.ts"
+    "./deadline": "./src/deadline.ts",
+    "./note-relationships": "./src/note-relationships.ts"
   },
   "dependencies": {
     "pg": "^8.16.0",

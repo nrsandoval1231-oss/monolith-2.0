@@ -13,7 +13,7 @@ const wordCharacter = "[\\p{L}\\p{M}\\p{N}\\p{Pc}]";
 const literalPattern = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function explicitContact(text: string, label: string) {
+export function explicitContact(text: string, label: string) {
   // Only a directly attached, unambiguous email permits grouping across notes.
   // Keep the mailbox spelling exact and normalize only the domain casing.
   const pattern = new RegExp(

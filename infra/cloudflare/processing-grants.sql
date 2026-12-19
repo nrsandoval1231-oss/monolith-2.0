@@ -36,6 +36,11 @@ GRANT SELECT ON current_note_organization, note_revisions,
 GRANT SELECT, INSERT ON note_organization TO :"app_role";
 GRANT UPDATE (note_version, source_revision, job_id, title, tags, collections)
   ON note_organization TO :"app_role";
+GRANT UPDATE (related_job_id) ON note_organization TO :"app_role";
+GRANT SELECT, INSERT ON note_relationships TO :"app_role";
+GRANT UPDATE (from_memory_id, to_memory_id, type, rationale, confidence, basis, legacy_rejected)
+  ON note_relationships TO :"app_role";
+GRANT SELECT ON memory_connection_projection, current_note_relationships TO :"app_role";
 
 -- Verify effective privileges (including inherited and PUBLIC grants); abort the transaction on any surprise.
 SELECT set_config('monolith.app_role', :'app_role', true);
@@ -53,7 +58,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks','artifacts',
     'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage',
     'note_organization','current_note_organization','note_revisions','github_connections','github_repositories',
-    'github_documents','github_versions','github_observations'] LOOP
+    'github_documents','github_versions','github_observations','note_relationships','memory_connection_projection','current_note_relationships'] LOOP
     IF NOT has_table_privilege(r, t, 'SELECT') THEN bad := bad || ('missing SELECT on ' || t); END IF;
   END LOOP;
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks'] LOOP
@@ -61,7 +66,7 @@ BEGIN
   END LOOP;
   IF NOT has_table_privilege(r, 'captures', 'DELETE') THEN bad := bad || 'missing DELETE on captures'; END IF;
   -- Required processing grants.
-  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage','note_organization'] LOOP
+  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage','note_organization','note_relationships'] LOOP
     IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
   END LOOP;
   IF NOT has_table_privilege(r, 'memory_relationships', 'DELETE') THEN bad := bad || 'missing DELETE on memory_relationships'; END IF;
@@ -70,7 +75,9 @@ BEGIN
     'processing_jobs.available_at','processing_jobs.error_code','processing_jobs.finished_at','model_usage.status',
     'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd',
     'captures.state','memory_relationships.status','note_organization.note_version','note_organization.source_revision',
-    'note_organization.job_id','note_organization.title','note_organization.tags','note_organization.collections'] LOOP
+    'note_organization.job_id','note_organization.title','note_organization.tags','note_organization.collections','note_organization.related_job_id',
+    'note_relationships.from_memory_id','note_relationships.to_memory_id','note_relationships.type','note_relationships.rationale',
+    'note_relationships.confidence','note_relationships.basis','note_relationships.legacy_rejected'] LOOP
     IF NOT has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
       bad := bad || ('missing UPDATE on ' || c);
     END IF;
@@ -82,10 +89,10 @@ BEGIN
       bad := bad || ('forbidden UPDATE on ' || c);
     END IF;
   END LOOP;
-  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings','note_organization'] LOOP
+  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings','note_organization','note_relationships','note_relationship_reviews'] LOOP
     IF has_table_privilege(r, t, 'UPDATE') THEN bad := bad || ('forbidden table-wide UPDATE on ' || t); END IF;
   END LOOP;
-  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings','note_organization'] LOOP
+  FOREACH t IN ARRAY ARRAY['audit_events','corrections','capture_tombstones','memories','processing_jobs','model_usage','memory_reviews','memory_embeddings','note_organization','note_relationships','note_relationship_reviews'] LOOP
     IF has_table_privilege(r, t, 'DELETE') THEN bad := bad || ('forbidden DELETE on ' || t); END IF;
   END LOOP;
   FOREACH t IN ARRAY ARRAY['note_revisions','current_note_organization'] LOOP

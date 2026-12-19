@@ -364,3 +364,19 @@ Apply migrations 011 and 012 before the matching runtime. The
 choices with processing disabled. Enable generated-organization writes only with
 the [processing grants](../infra/cloudflare/processing-grants.sql) and the existing
 processing opt-in. Backups can contain metadata until operator retention expires.
+
+### Grounded note relationships
+
+Migration 013 stores a stable note pair, references to the two supporting memory
+passages and append-only owner reviews. A rejection applies to the pair through
+reprocessing and edits. Confirmation carries while the same evidence basis is
+still current. Undo restores the prior applicable decision. Rejected relationships
+have their own paginated list and require explicit undo before returning to
+active suggestions. Current reads require
+both endpoint revisions and correction generations to remain eligible. Deleting
+either note cascades through the pair and its reviews. Structured JSON adds
+`noteRelationships` for the current projection and `noteRelationshipReviews` for
+review history. Existing `relationships` remains the legacy memory-edge section.
+Apply migration 013 and the updated notebook and processing role grants before
+starting matching runtimes. The API role records reviews and the processor role
+writes generated links. Historical backup retention remains as documented above.

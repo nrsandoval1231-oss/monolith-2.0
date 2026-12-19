@@ -1,4 +1,8 @@
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
+import {
+  type MemoryConnectionRow,
+  toMemoryConnection,
+} from "./memory-connections";
 import { withReadDeadline, type ReadDeadline } from "./deadline";
 import type { Pool, PoolClient } from "pg";
 import type {
@@ -316,27 +320,21 @@ export class RecallRepository {
     owner: string,
     memories: MemoryEvidence[],
     includeRejected = false,
+    incidentIds?: string[],
   ): Promise<MemoryConnection[]> {
     if (!memories.length) return [];
     const byId = new Map(memories.map((m) => [m.id, m]));
     const rows = (
-      await client.query(
-        `SELECT * FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[]) AND ($3::boolean OR status<>'rejected') ORDER BY created_at,id LIMIT 100`,
-        [owner, [...byId.keys()], includeRejected],
+      await client.query<MemoryConnectionRow>(
+        `SELECT * FROM memory_connection_projection
+         WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) AND to_memory_id=ANY($2::uuid[])
+           AND ($3::boolean OR status<>'rejected')
+           AND ($4::uuid[] IS NULL OR from_memory_id=ANY($4::uuid[]) OR to_memory_id=ANY($4::uuid[]))
+         ORDER BY grounded DESC,created_at,id LIMIT 100`,
+        [owner, [...byId.keys()], includeRejected, incidentIds ?? null],
       )
     ).rows;
-    return rows.map((r) => ({
-      id: r.id,
-      fromMemoryId: r.from_memory_id,
-      toMemoryId: r.to_memory_id,
-      type: r.type,
-      rationale: r.rationale,
-      confidence: Number(r.confidence),
-      status: r.status,
-      evidence: [byId.get(r.from_memory_id)!, byId.get(r.to_memory_id)!].map(
-        (m) => ({ memoryId: m.id, captureId: m.captureId, quote: m.quote }),
-      ),
-    }));
+    return rows.flatMap((row) => toMemoryConnection(row, byId) ?? []);
   }
   /** Rank source-valid memories using semantic, keyword, entity, and bounded recency signals; cite evidence and uncertainty. */
   async recall(
@@ -1211,7 +1209,7 @@ export class RecallRepository {
         }
         const relatedRows = (
           await client.query(
-            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND m.id IN (SELECT to_memory_id FROM memory_relationships WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_relationships WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) ORDER BY m.created_at DESC,m.id LIMIT 60`,
+            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND m.id IN (SELECT to_memory_id FROM memory_connection_projection WHERE owner_id=$1 AND from_memory_id=ANY($2::uuid[]) UNION SELECT from_memory_id FROM memory_connection_projection WHERE owner_id=$1 AND to_memory_id=ANY($2::uuid[])) ORDER BY m.created_at DESC,m.id LIMIT 60`,
             [owner, current.map((m) => m.id)],
           )
         ).rows;
@@ -1226,6 +1224,7 @@ export class RecallRepository {
           owner,
           [...current.filter((m) => m.reviewState !== "rejected"), ...related],
           true,
+          current.map((m) => m.id),
         );
         const jobs = (
           await client.query(

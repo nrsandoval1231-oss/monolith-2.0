@@ -82,6 +82,14 @@ const sections = [
     "SELECT to_jsonb(t)-'owner_id' AS data FROM memory_relationships t WHERE owner_id=$1 ORDER BY id",
   ],
   [
+    "noteRelationships",
+    "SELECT to_jsonb(t)-'owner_id' AS data FROM current_note_relationships t WHERE owner_id=$1 ORDER BY id",
+  ],
+  [
+    "noteRelationshipReviews",
+    "SELECT to_jsonb(t)-'owner_id'-'operation_id' AS data FROM note_relationship_reviews t WHERE owner_id=$1 ORDER BY relationship_id,version",
+  ],
+  [
     "embeddings",
     "SELECT to_jsonb(t)-'owner_id'-'embedding' AS data FROM memory_embeddings t WHERE owner_id=$1 ORDER BY id",
   ],
