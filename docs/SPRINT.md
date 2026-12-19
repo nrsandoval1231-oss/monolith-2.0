@@ -13,7 +13,7 @@ Open a dedicated reviewable PR with bounded startup records and dependency-free 
 
 ## Acceptance
 
-Extend [PRD §6 and §9](PRD.md#6-user-journeys) using fictional Riverside notes. Both project notes organize together and the garden note stays separate despite a shared name. Owner changes survive reprocessing. Contextual links resolve to current supporting passages. Rejection persists, undo works and Markdown links open after export.
+Extend [PRD §6](PRD.md#6-user-journeys) and [§9](PRD.md#9-success-criteria--acceptance) using fictional Riverside notes. Both project notes organize together and the garden note stays separate despite a shared name. Owner changes survive reprocessing. Contextual links resolve to current supporting passages. Rejection persists, undo works and Markdown links open after export.
 
 Exercise concurrent edits, interrupted processing, frozen retries, stale results, deletion, owner isolation, disabled processing and the Sprint 001A/001B regressions. Run focused checks during work and `npm ci`, `npm run verify`, applicable browser suites and restore verification at handoff. Record exact SHAs, results, limitations and manual device, accessibility and visual checks.
 
