@@ -1,12 +1,13 @@
 # Sprint 002 · Engineering harness and automatic organization
 
-## 002A · Harness and design
+## 002B · Automatic organization
 
-Open a dedicated reviewable PR with bounded startup records and dependency-free fast verification. Reconcile the [UI guide](MONOLITH_UI_CANONICAL.md) with [D021 and 04 Sage & Clay](BRAND.md). Document missing approved artwork and visual checks. Keep runtime styling changes and organization features out of this PR.
+- Generate titles, restrained tags and people, project, topic and date collections from consent-eligible saved web notes using the existing worker. Present organization after saving. Browse and filter collections without duplicating a note.
+- Allow title and tag overrides, collection dismissal and restoration, and a return to automatic values. Keep these choices across processing, version changes and retries. Fence publication and reads by current note version, correction generation and lease eligibility.
+- Extend the Riverside fixture through disabled keyword search, processing, grouping and owner control. Preserve D021, save and recovery reliability, evidence and JSON export. Harness and design authority were merged in [PR #59](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/59).
 
-## 002B–E · Organization
+## 002C–E · Follow-on work
 
-- Produce concise titles, restrained tags and automatic people, project, topic and date collections from eligible saved revisions. Allow multiple memberships on one stable note ID. Preserve owner edits and overrides through reprocessing.
 - Show related notes in the editor after natural pauses, with grounded explanations and links to both exact passages. Confirm, reject and undo relationships. Keep contextual suggestions dismissible and preserve typing focus.
 - Provide portable Markdown with readable filenames, stable references and working relative links. Preserve structured JSON export.
 - Reuse existing PostgreSQL, pgvector, leased jobs, retrieval and evidence. Require consent before processing. Keep persistence and search available with processing disabled. Fence results by current source revisions and reject late results for deleted or superseded sources. Keep owner text and correction history intact.
@@ -19,4 +20,4 @@ Exercise concurrent edits, interrupted processing, frozen retries, stale results
 
 ## Delivery boundary
 
-Open 002A for independent review before starting feature implementation. Keep follow-on PRs cleanly stacked where useful. Use disposable databases and synthetic fixtures. Deployment, production access, private imports, live providers, spending and merging are outside this delivery. Preserve the [canonical architecture](ARCHITECTURE.md) and existing Sprint 001B reliability.
+Submit 002B as a dedicated PR for independent review. Keep follow-on PRs cleanly stacked where useful. Use disposable databases and synthetic fixtures. Deployment, production access, private imports, live providers, spending and merging are outside this delivery. Preserve the [canonical architecture](ARCHITECTURE.md) and existing Sprint 001B reliability.

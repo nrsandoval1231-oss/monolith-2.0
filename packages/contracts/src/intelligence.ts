@@ -24,6 +24,7 @@ export type MemoryKind =
 export type ModelMode = "disabled" | "fixture" | "remote";
 export interface ProcessingSource {
   captureId: string;
+  organizeNote?: boolean;
   github?: GithubEvidence;
   capturedAt: string;
   originalText: string;
@@ -59,6 +60,7 @@ export interface ModelUsage {
 }
 export interface ExtractResult {
   candidates: CandidateInput[];
+  organization?: unknown;
   usage: ModelUsage;
 }
 export interface EmbedResult {

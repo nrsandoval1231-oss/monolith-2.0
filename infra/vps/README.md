@@ -112,7 +112,7 @@ Run these on the VPS over SSH. Replace values in CAPS.
 ## Settings that must agree (Cloudflare API Worker vs VPS)
 
 The API stamps each new capture with the **processing version**
-(`extract-v7:<extraction model>:<embedding model>:<dimensions>:effort=<effort>`) and embeds recall
+(`extract-v8:<extraction model>:<embedding model>:<dimensions>:effort=<effort>`) and embeds recall
 questions. The processor only claims jobs carrying a version it lists. If the two disagree, jobs sit
 unprocessed (never wrongly processed).
 

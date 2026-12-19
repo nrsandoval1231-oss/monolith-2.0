@@ -174,8 +174,10 @@ export async function runRestoreCheck(env: NodeJS.ProcessEnv = process.env) {
   } finally {
     await restored?.end().catch(() => {});
     await live.end().catch(() => {});
+    // Let PostgreSQL finish closing the pool sessions before removing the scratch DB.
+    // FORCE here can interrupt a session while its socket is still closing.
     await admin
-      .query(`DROP DATABASE IF EXISTS ${scratch.database} WITH (FORCE)`)
+      .query(`DROP DATABASE IF EXISTS ${scratch.database}`)
       .catch(() => {});
     await admin.end().catch(() => {});
     await rm(plain, { force: true });

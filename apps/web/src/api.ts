@@ -1,3 +1,9 @@
+import type {
+  CollectionList,
+  NoteOrganization,
+  OrganizationPatch,
+} from "@monolith/contracts";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -6,6 +12,40 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+type OrganizationChanges = Omit<
+  OrganizationPatch,
+  "noteVersion" | "operationVersion"
+>;
+
+export function readOrganization(captureId: string) {
+  return api<{ organization: NoteOrganization }>(
+    `/api/captures/${encodeURIComponent(captureId)}/organization`,
+  );
+}
+
+export function saveOrganization(
+  captureId: string,
+  current: NoteOrganization,
+  changes: OrganizationChanges,
+) {
+  return api<{ organization: NoteOrganization }>(
+    `/api/captures/${encodeURIComponent(captureId)}/organization`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        noteVersion: current.noteVersion,
+        operationVersion: current.operationVersion,
+        ...changes,
+      }),
+    },
+  );
+}
+
+export function readCollections(cursor?: string) {
+  const params = new URLSearchParams(cursor ? { cursor } : {});
+  return api<CollectionList>("/api/collections?" + params);
 }
 const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
 /** Tell the app shell (which shows a sign-in link and keeps drafts) that the Access session is gone. */

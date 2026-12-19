@@ -17,7 +17,7 @@ afterEach(() => {
     rmSync(path, { recursive: true, force: true });
 });
 
-function fixture() {
+function fixture(extraFiles: string[] = []) {
   const cwd = mkdtempSync(join(tmpdir(), "monolith-verify-fast-"));
   temporary.push(cwd);
   function write(path: string, content = "\n") {
@@ -58,6 +58,7 @@ function fixture() {
     "tests/processing.test.ts",
     "tests/web-api.test.ts",
     "tests/browser/notebook-cross-tab.spec.ts",
+    ...extraFiles,
   ])
     write(file);
   git("add", ".");
@@ -110,6 +111,27 @@ test("checks a documentation-only range without pretending it ran tests", () => 
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout).toContain("No automated tests mapped");
   expect(result.stdout).not.toContain("TypeScript:");
+});
+
+test("maps organization changes to isolated model, database and browser checks", () => {
+  const { write, run } = fixture([
+    "tests/organization-model.test.ts",
+    "tests/organization.test.ts",
+    "tests/browser/organization.spec.ts",
+    "tests/browser/intelligence.spec.ts",
+  ]);
+  write("packages/memory/src/organization.ts");
+
+  const result = run(["--plan"]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("Unit: organization-model");
+  expect(result.stdout).toContain(
+    "Database (skipped, add --db): notebook, organization, processing",
+  );
+  expect(result.stdout).toContain("playwright.config.ts: organization");
+  expect(result.stdout).toContain(
+    "playwright.intelligence.config.ts: intelligence",
+  );
 });
 
 test("refuses database options before executing selected opt-in checks", () => {

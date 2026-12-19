@@ -1,3 +1,4 @@
+import { OrganizationRepository } from "@monolith/db/organization";
 import { beforeAll, afterAll, test, expect } from "vitest";
 import { Pool } from "pg";
 import { testPool, testDatabaseUrl } from "./db";
@@ -35,10 +36,10 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides TO ${role}`,
     );
     await admin.query(
-      `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role}`,
+      `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,note_organization,note_organization_overrides TO ${role}`,
     );
     await admin.query(
       `GRANT DELETE ON captures,memory_relationships TO ${role}`,
@@ -58,6 +59,12 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     );
     await admin.query(
       `GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd) ON model_usage TO ${role}`,
+    );
+    await admin.query(
+      `GRANT UPDATE(note_version,source_revision,job_id,title,tags,collections) ON note_organization TO ${role}`,
+    );
+    await admin.query(
+      `GRANT UPDATE(version,title,tags,excluded_collections) ON note_organization_overrides TO ${role}`,
     );
     expect(
       (
@@ -92,6 +99,23 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
       idempotencyKey: crypto.randomUUID(),
     });
     await processing.runBatch(owner);
+    const organizations = new OrganizationRepository(pool);
+    const versions = [model.version];
+    expect((await organizations.get(owner, capture.id, versions))?.status).toBe(
+      "ready",
+    );
+    await organizations.patch(
+      owner,
+      capture.id,
+      { noteVersion: 0, operationVersion: 0, title: "My own title" },
+      versions,
+    );
+    await organizations.patch(
+      owner,
+      capture.id,
+      { noteVersion: 0, operationVersion: 1, tags: [] },
+      versions,
+    );
     const result = await recall.recall(owner, "What changed about Monolith?");
     expect(result.evidence).toHaveLength(1);
     await recall.review(owner, result.evidence[0].id, {
@@ -99,9 +123,12 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
       expectedVersion: 0,
       idempotencyKey: crypto.randomUUID(),
     });
-    expect(
-      JSON.parse(await new ExportRepository(pool).snapshot(owner)).embeddings,
-    ).toHaveLength(2);
+    const output = JSON.parse(await new ExportRepository(pool).snapshot(owner));
+    expect(output.embeddings).toHaveLength(2);
+    expect(output.noteOrganization).toHaveLength(1);
+    expect(output.noteOrganizationOverrides).toMatchObject([
+      { title: "My own title", tags: [] },
+    ]);
     await expect(
       pool.query(
         "UPDATE captures SET original_text='overwrite' WHERE owner_id=$1",

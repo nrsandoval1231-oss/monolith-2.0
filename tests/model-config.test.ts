@@ -151,7 +151,7 @@ test("disabled and fixture modes ignore the new settings and never call fetch", 
 test("effort is part of the processing version; the output cap is not", () => {
   const version = (settings: Record<string, string> = {}) =>
     createModel({ ...env, ...settings })!.version;
-  const base = "extract-v7:test-extract:test-embed:32";
+  const base = "extract-v8:test-extract:test-embed:32";
   expect(version()).toBe(`${base}:effort=medium`);
   expect(version({ MODEL_REASONING_EFFORT: "high" })).toBe(
     `${base}:effort=high`,
@@ -162,9 +162,10 @@ test("effort is part of the processing version; the output cap is not", () => {
   expect(version({ MODEL_MAX_OUTPUT_TOKENS: "2048" })).toBe(version());
   expect(fixtureModel().version).not.toContain("effort");
 });
-test("a changed effort needs explicit compatibility; the pre-effort v5 and v4 strings drain by default", () => {
+test("a changed effort needs explicit compatibility; same-effort v7 and pre-effort jobs drain by default", () => {
   const model = createModel(env)!;
   expect(model.compatibleVersions).toEqual([
+    "extract-v7:test-extract:test-embed:32:effort=medium",
     "extract-v7:test-extract:test-embed:32",
     "extract-v6:test-extract:test-embed:32",
     "extract-v5:test-extract:test-embed:32",
@@ -174,6 +175,12 @@ test("a changed effort needs explicit compatibility; the pre-effort v5 and v4 st
   expect(model.compatibleVersions).not.toContain(
     createModel({ ...env, MODEL_REASONING_EFFORT: "high" })!.version,
   );
+  expect(model.compatibleVersions).not.toContain(
+    "extract-v7:test-extract:test-embed:32:effort=high",
+  );
+  expect(
+    createModel({ ...env, MODEL_REASONING_EFFORT: "omit" })!.compatibleVersions,
+  ).toContain("extract-v7:test-extract:test-embed:32:effort=provider-default");
   // Other models are never adopted by default.
   expect(
     createModel({ ...env, EXTRACTION_MODEL: "other" })!.compatibleVersions,

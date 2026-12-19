@@ -14,6 +14,7 @@
     "./recall": "./src/recall.ts",
     "./reconcile": "./src/reconcile.ts",
     "./graph": "./src/graph.ts",
+    "./organization": "./src/organization.ts",
     "./deadline": "./src/deadline.ts"
   },
   "dependencies": {

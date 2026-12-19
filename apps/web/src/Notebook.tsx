@@ -8,6 +8,7 @@ import type {
 } from "@monolith/contracts";
 import { api, ApiError } from "./api";
 import { clearDraft, loadDraft } from "./draft";
+import { NoteOrganizationPanel } from "./Organization";
 
 type Operation = { create: CreateCapture } | { edit: NoteEdit };
 type Draft = {
@@ -91,6 +92,8 @@ export function Notebook({
   onSaved,
   onDeletedDraft,
   onCheckpoint,
+  organizationRevision,
+  onOrganizationChanged,
 }: {
   session: Session;
   capture?: Capture;
@@ -98,6 +101,8 @@ export function Notebook({
   onSaved: (id: string) => void;
   onDeletedDraft: (id: string) => void;
   onCheckpoint?: (checkpoint: () => boolean) => void;
+  organizationRevision: number;
+  onOrganizationChanged: () => void;
 }) {
   const [draft, setDraft] = useState(() => fresh(capture));
   const active = useRef(draft);
@@ -700,6 +705,16 @@ export function Notebook({
             </button>
           ))}
         </section>
+      )}
+      {draft.noteId && !checkpoint && (
+        <NoteOrganizationPanel
+          key={draft.slot + ":" + draft.noteId}
+          captureId={draft.noteId}
+          noteVersion={draft.version}
+          revision={organizationRevision}
+          hasUnsavedText={dirty(draft)}
+          onChanged={onOrganizationChanged}
+        />
       )}
       {capture && (
         <NoteHistory

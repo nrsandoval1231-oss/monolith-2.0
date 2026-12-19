@@ -13,6 +13,7 @@ const localTests = new Set([
   "github-client",
   "graph-layout",
   "model-config",
+  "organization-model",
   "processing-validation",
   "release",
   "request-log",
@@ -73,15 +74,23 @@ const areas = [
       /^(apps\/worker\/|packages\/db\/(src\/(jobs|processing|reconcile|model)\.|migrate.ts$|migrations\/)|packages\/memory\/)/,
     tests: [
       "model-config",
+      "processing-model",
       "processing-validation",
       "processing",
       "notebook",
       "correction-version",
+      "worker",
     ],
   },
   {
     paths: /^packages\/db\/src\/(recall|deadline|graph)\./,
     tests: ["recall-context", "recall-temporal", "read-deadline", "graph"],
+  },
+  {
+    paths:
+      /^(apps\/web\/src\/(main|Notebook|Organization|api)\.|apps\/api\/src\/app\.|packages\/contracts\/|packages\/memory\/src\/(organization|model|fixtures)\.|packages\/db\/(src\/(captures|organization|processing)\.|migrations\/))/,
+    tests: ["organization", "organization-model"],
+    browsers: ["organization", "intelligence"],
   },
   {
     paths:

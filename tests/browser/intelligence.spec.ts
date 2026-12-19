@@ -2,13 +2,199 @@ import { test, expect } from "@playwright/test";
 import type {
   CaptureIntelligence,
   GraphResponse,
+  NoteOrganization,
   RecallResponse,
 } from "@monolith/contracts";
+import { riversideSources } from "@monolith/memory/fixtures";
 const originals = [
   "We originally planned Monolith as a productivity dashboard.",
   "We changed direction. Monolith should focus on personal memory and continuity instead.",
   "We decided to keep the interface simple and capture-first.",
 ];
+
+test("Riverside organization is revision-scoped and owner choices survive editing", async ({
+  page,
+}, info) => {
+  const headers = { Origin: "http://localhost:5273" };
+  const captures: string[] = [];
+  const noteEditor = page.getByRole("region", { name: "Note editor" });
+  const editor = noteEditor.getByRole("textbox", { name: "Note text" });
+  const panel = page.getByRole("region", { name: "Note organization" });
+  const dialog = page.getByRole("dialog");
+  const filter = dialog.getByRole("combobox", {
+    name: "Collection",
+    exact: true,
+  });
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  const allNotes = page.getByRole("button", { name: "All notes", exact: true });
+  async function organization(id: string): Promise<NoteOrganization> {
+    const response = await page.request.get(`/api/captures/${id}/organization`);
+    expect(response.ok()).toBe(true);
+    return (await response.json()).organization;
+  }
+
+  try {
+    await page.goto("/");
+    for (const [text, capturedAt] of [
+      [riversideSources.call, "2026-03-03T12:00:00.000Z"],
+      [riversideSources.update, "2026-03-18T12:00:00.000Z"],
+      [riversideSources.garden, "2026-04-02T12:00:00.000Z"],
+    ]) {
+      await page.clock.setFixedTime(new Date(capturedAt));
+      const saved = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/api/captures") &&
+          response.request().method() === "POST" &&
+          response.status() === 201,
+      );
+      await editor.fill(text);
+      captures.push((await (await saved).json()).capture.id);
+      await expect(noteEditor.getByRole("status")).toHaveText("Saved");
+      await page.getByRole("button", { name: "New note", exact: true }).click();
+    }
+    await expect
+      .poll(
+        async () =>
+          Promise.all(
+            captures.map(async (id) => (await organization(id)).status),
+          ),
+        { timeout: 20000 },
+      )
+      .toEqual(["ready", "ready", "ready"]);
+    const [, updatedId, gardenId] = captures;
+    const projectNote = await organization(updatedId);
+    const gardenNote = await organization(gardenId);
+    const projectPerson = projectNote.collections.find(
+      ({ kind }) => kind === "person",
+    );
+    const gardenPerson = gardenNote.collections.find(
+      ({ kind }) => kind === "person",
+    );
+    expect(projectPerson).toMatchObject({ label: "Jo" });
+    expect(gardenPerson).toMatchObject({ label: "Jo" });
+    expect(projectPerson?.id).not.toBe(gardenPerson?.id);
+
+    await page.reload();
+    await allNotes.click();
+    await expect(
+      filter.getByRole("option", { name: "Jo · Riverside update (1)" }),
+    ).toHaveCount(1);
+    await expect(
+      filter.getByRole("option", { name: "Jo · Neighborhood garden (1)" }),
+    ).toHaveCount(1);
+    await filter.selectOption({ label: "Riverside (2)" });
+    await expect(
+      dialog.getByText(riversideSources.call, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText(riversideSources.update, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText(riversideSources.garden, { exact: true }),
+    ).toHaveCount(0);
+    await expect(dialog.locator(".capture-list li")).toHaveCount(2);
+    await filter.selectOption({ label: "Utility service (2)" });
+    await expect(dialog.locator(".capture-list li")).toHaveCount(2);
+    await filter.selectOption({ label: "2026-03-18 (1)" });
+    await expect(dialog.locator(".capture-list li")).toHaveCount(1);
+    await expect(
+      dialog.getByText(riversideSources.update, { exact: true }),
+    ).toBeVisible();
+    await filter.selectOption({ label: "Riverside (2)" });
+    await dialog.getByRole("button", { name: /Riverside update/ }).click();
+
+    await expect(panel.getByRole("list", { name: "Tags" })).toContainText(
+      "Utility service",
+    );
+    await panel.getByText("Edit title and tags").click();
+    await panel.getByLabel("Note title").fill("Utility work, owner title");
+    await panel
+      .getByRole("button", { name: "Save title", exact: true })
+      .click();
+    await expect(
+      panel.getByText("Utility work, owner title", { exact: true }),
+    ).toBeVisible();
+    await panel.getByLabel("Note tags").clear();
+    await panel.getByRole("button", { name: "Save tags", exact: true }).click();
+    await expect(panel.getByRole("list", { name: "Tags" })).toHaveCount(0);
+    await panel
+      .getByRole("button", { name: "Hide Riverside collection" })
+      .click();
+    await expect(
+      panel.getByRole("button", { name: "Restore Riverside collection" }),
+    ).toBeVisible();
+    await close.click();
+    await expect(dialog.locator(".capture-list li")).toHaveCount(1);
+    await expect(
+      dialog.getByText(riversideSources.call, { exact: true }),
+    ).toBeVisible();
+
+    await page.goto("/#capture/" + updatedId);
+    await editor.fill(riversideSources.revisedUpdate);
+    await expect(noteEditor.getByRole("status")).toHaveText("Saved");
+    await expect
+      .poll(async () => organization(updatedId), { timeout: 20000 })
+      .toMatchObject({
+        status: "ready",
+        noteVersion: 1,
+        title: "Utility work, owner title",
+        tags: [],
+        overrides: {
+          title: "Utility work, owner title",
+          tags: [],
+          excludedCollections: [
+            projectNote.collections.find(({ kind }) => kind === "project")?.id,
+          ],
+        },
+      });
+    await page.reload();
+    await expect(editor).toHaveValue(riversideSources.revisedUpdate);
+    await expect(
+      panel.getByText("Utility work, owner title", { exact: true }),
+    ).toBeVisible();
+    await expect(panel.getByRole("list", { name: "Tags" })).toHaveCount(0);
+    await panel
+      .getByRole("button", { name: "Restore Riverside collection" })
+      .click();
+    await expect(
+      panel.getByRole("button", { name: "Hide Riverside collection" }),
+    ).toBeVisible();
+    await panel.getByText("Edit title and tags").click();
+    await panel.getByRole("button", { name: "Use automatic title" }).click();
+    await expect(
+      panel.getByText("Riverside update", { exact: true }),
+    ).toBeVisible();
+    await panel.getByRole("button", { name: "Use automatic tags" }).click();
+    await expect(panel.getByRole("list", { name: "Tags" })).toContainText(
+      "Utility service",
+    );
+    await expect(editor).toHaveValue(riversideSources.revisedUpdate);
+    await panel.screenshot({
+      path: info.outputPath("riverside-note-organization.png"),
+    });
+
+    const removed = await page.request.delete(`/api/captures/${updatedId}`, {
+      headers,
+    });
+    expect(removed.ok()).toBe(true);
+    await page.goto("/");
+    await allNotes.click();
+    await filter.selectOption({ label: "Riverside (1)" });
+    await expect(dialog.locator(".capture-list li")).toHaveCount(1);
+    await expect(
+      dialog.getByText(riversideSources.call, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText(riversideSources.revisedUpdate, { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    for (const id of captures)
+      await page.request.delete(`/api/captures/${id}`, {
+        headers,
+        timeout: 3000,
+      });
+  }
+});
 
 test("real persisted processing, evidence recall, owner review and deletion", async ({
   page,

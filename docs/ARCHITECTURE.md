@@ -29,6 +29,17 @@ evidence exists. Counts are projection-scoped. Kind grouping and spatial proximi
 are presentation, not new relationship inference. No unconstrained synthesis layer
 is introduced.
 
+Web note organization uses the same consent gate, lease, extraction request and
+publication transaction as existing memory processing. Exact note text grounds
+candidate labels. A capture contributes at most one membership per collection ID.
+Project and topic IDs group normalized labels within an owner. Date memberships use
+the original UTC capture day. Person mentions use note scope unless the original
+supplies an explicit matching contact identifier. Labels alone never join people.
+A separate owner override row survives revisions and processing. Reads fence
+metadata by current note version and correction generation. Enabled workers can
+admit one existing eligible note at a time when idle, including notes saved with
+processing disabled. Search continues to match the latest owner-authored text.
+
 Security: verified identity and owner predicates at runtime boundaries, strict
 requests, private responses, composite owner foreign keys, source/hash validation,
 state/cost bounds, privacy-safe errors, and cascade deletion for all derived data.
