@@ -35,6 +35,11 @@ export interface NoteRelationshipList {
   relationships: NoteRelationship[];
 }
 
+/** Current, eligible rejections. The cursor is a stable relationship ID. */
+export interface RejectedNoteRelationshipPage extends NoteRelationshipList {
+  nextCursor: string | null;
+}
+
 const version = z.number().int().min(0).max(2147483646);
 export const noteRelationshipReviewSchema = z.strictObject({
   decision: z.enum(["confirm", "reject", "undo"]),

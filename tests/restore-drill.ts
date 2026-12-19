@@ -658,7 +658,7 @@ try {
       ),
   );
   const restoredRelationships = new NoteRelationshipRepository(restored);
-  const bareLinks = await restoredRelationships.get("alice", kept.id);
+  const bareLinks = await restoredRelationships.getRejected("alice", kept.id);
   check(
     "KNOWN GAP: the unreconciled copy restores the deleted note's grounded link and rejection",
     bareLinks?.relationships.some(
@@ -754,6 +754,10 @@ try {
       removedOrganizationRows.rowCount === 0,
   );
   const reconciledLinks = await restoredRelationships.get("alice", kept.id);
+  const reconciledRejections = await restoredRelationships.getRejected(
+    "alice",
+    kept.id,
+  );
   const survivingLink = reconciledLinks?.relationships.find(
     ({ id }) => id === toSurvivor.id,
   );
@@ -772,6 +776,7 @@ try {
       survivingLink.to.noteVersion === toSurvivor.to.noteVersion &&
       survivingLink.to.quote === toSurvivor.to.quote &&
       reconciledLinks?.relationships.length === 1 &&
+      reconciledRejections?.relationships.length === 0 &&
       purgedLink.rowCount === 0,
   );
   const original = exportedList.tombstones.find(

@@ -5,6 +5,7 @@ import type {
   NoteRelationshipReview,
   NoteRelationshipReviewInput,
   OrganizationPatch,
+  RejectedNoteRelationshipPage,
 } from "@monolith/contracts";
 
 export class ApiError extends Error {
@@ -49,6 +50,13 @@ export function saveOrganization(
 export function readRelationships(captureId: string) {
   return api<NoteRelationshipList>(
     `/api/captures/${encodeURIComponent(captureId)}/relationships`,
+  );
+}
+
+export function readRejectedRelationships(captureId: string, cursor?: string) {
+  const suffix = cursor ? `?${new URLSearchParams({ cursor })}` : "";
+  return api<RejectedNoteRelationshipPage>(
+    `/api/captures/${encodeURIComponent(captureId)}/relationships/rejected${suffix}`,
   );
 }
 

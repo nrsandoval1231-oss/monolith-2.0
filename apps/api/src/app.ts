@@ -312,6 +312,24 @@ export function createApp(
       ? c.json(result)
       : c.json(error("not_found", "Note not found."), 404);
   });
+  app.get("/api/captures/:id/relationships/rejected", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    if (!id.success) return c.json(error("not_found", "Note not found."), 404);
+    const cursor = z.uuid().optional().safeParse(c.req.query("cursor"));
+    if (!cursor.success)
+      return c.json(
+        error("invalid_input", "Invalid rejected relationships page."),
+        400,
+      );
+    const result = await noteRelationships.getRejected(
+      c.get("user").id,
+      id.data,
+      cursor.data ?? null,
+    );
+    return result
+      ? c.json(result)
+      : c.json(error("not_found", "Note not found."), 404);
+  });
   app.patch("/api/captures/:id/relationships/:relationshipId", async (c) => {
     const id = z.uuid().safeParse(c.req.param("id"));
     const relationship = z.uuid().safeParse(c.req.param("relationshipId"));

@@ -4,6 +4,7 @@ import type {
   GraphResponse,
   NoteOrganization,
   NoteRelationshipList,
+  RejectedNoteRelationshipPage,
   RecallResponse,
 } from "@monolith/contracts";
 import { riversideSources } from "@monolith/memory/fixtures";
@@ -1002,9 +1003,7 @@ test("Riverside editor opens exact relationship passages and reviews a persisted
     await page.reload();
     await open();
     await expect(active).toHaveCount(0);
-    await panel
-      .getByText("Rejected relationships (1)", { exact: true })
-      .click();
+    await panel.getByText("Rejected relationships", { exact: true }).click();
     await panel
       .getByRole("list", { name: "Rejected relationships" })
       .getByRole("button", { name: "Undo relationship review" })
@@ -1023,6 +1022,194 @@ test("Riverside editor opens exact relationship passages and reviews a persisted
         timeout: 3000,
       });
       expect(removed.ok(), `Cleanup failed for synthetic capture ${id}`).toBe(
+        true,
+      );
+    }
+  }
+});
+
+test("rejected relationships stay inspectable and reversible beyond a full active page", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const headers = { Origin: "http://localhost:5273" };
+  const captures: string[] = [];
+  const panel = page.getByRole("region", {
+    name: "Related notes",
+    exact: true,
+  });
+  const active = panel.getByRole("list", { name: "Active relationships" });
+  const rejected = panel.getByRole("list", { name: "Rejected relationships" });
+  const openActive = () =>
+    panel.getByText("Related notes", { exact: true }).click();
+  const openRejected = () =>
+    panel.getByText("Rejected relationships", { exact: true }).click();
+  const rowFor = (list: typeof active, capturedAt: string) =>
+    list.getByRole("listitem").filter({
+      has: page.locator(`time[datetime="${capturedAt}"]`),
+    });
+  const readActive = async (id: string): Promise<NoteRelationshipList> => {
+    const response = await page.request.get(
+      `/api/captures/${id}/relationships`,
+    );
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const readRejected = async (
+    id: string,
+  ): Promise<RejectedNoteRelationshipPage> => {
+    const response = await page.request.get(
+      `/api/captures/${id}/relationships/rejected`,
+    );
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const readIntelligence = async (id: string): Promise<CaptureIntelligence> => {
+    const response = await page.request.get(`/api/captures/${id}/intelligence`);
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+
+  try {
+    // Each note shares quoted Riverside project evidence with the other 32.
+    // Rejecting one pair leaves 31 active relationships at each endpoint.
+    for (let i = 0; i < 33; i++) {
+      const response = await page.request.post("/api/captures", {
+        headers,
+        data: {
+          originalText:
+            i === 0 ? riversideSources.call : riversideSources.update,
+          capturedAt: new Date(Date.UTC(2026, 2, i + 1, 12)).toISOString(),
+          idempotencyKey: crypto.randomUUID(),
+        },
+      });
+      expect(response.status()).toBe(201);
+      captures.push((await response.json()).capture.id);
+    }
+    const anchor = captures[0];
+    await expect
+      .poll(
+        async () => (await readActive(captures.at(-1)!)).relationships.length,
+        {
+          timeout: 45000,
+        },
+      )
+      .toBe(30);
+    const before = await readActive(anchor);
+    expect(before.relationships).toHaveLength(30);
+    const target = before.relationships[0];
+    const [here, there] =
+      target.from.captureId === anchor
+        ? [target.from, target.to]
+        : [target.to, target.from];
+
+    await page.goto(`/#capture/${anchor}`);
+    await openActive();
+    await expect(active.getByRole("listitem")).toHaveCount(30);
+    await rowFor(active, there.capturedAt)
+      .getByRole("button", { name: "Reject relationship", exact: true })
+      .click();
+    await expect(rowFor(active, there.capturedAt)).toHaveCount(0);
+    await expect(active.getByRole("listitem")).toHaveCount(30);
+
+    await page.reload();
+    await openRejected();
+    const rejectedHere = rowFor(rejected, there.capturedAt);
+    await rejectedHere
+      .getByText("Inspect both passages", { exact: true })
+      .click();
+    await expect(rejectedHere.locator("blockquote")).toHaveText([
+      here.quote,
+      there.quote,
+    ]);
+    await rejectedHere
+      .getByRole("link", { name: "Open related note passage" })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Cited passage" }).locator("mark"),
+    ).toHaveText(there.quote);
+    await openActive();
+    await expect(active.getByRole("listitem")).toHaveCount(30);
+    await expect(rowFor(active, here.capturedAt)).toHaveCount(0);
+    await openRejected();
+    await expect(rowFor(rejected, here.capturedAt)).toBeVisible();
+
+    const previousEvidence = (await readIntelligence(there.captureId))
+      .current[0].id;
+    await page
+      .getByRole("button", { name: "Process again", exact: true })
+      .click();
+    await expect
+      .poll(
+        async () => {
+          const refreshed = (await readIntelligence(there.captureId))
+            .current[0];
+          return Boolean(refreshed && refreshed.id !== previousEvidence);
+        },
+        { timeout: 20000 },
+      )
+      .toBe(true);
+    expect((await readRejected(anchor)).relationships).toMatchObject([
+      { id: target.id, status: "rejected", version: 1 },
+    ]);
+    expect((await readRejected(there.captureId)).relationships).toMatchObject([
+      { id: target.id, status: "rejected", version: 1 },
+    ]);
+    const remaining = await readActive(there.captureId);
+    expect(remaining.relationships).toHaveLength(30);
+    expect(remaining.relationships.some(({ id }) => id === target.id)).toBe(
+      false,
+    );
+
+    // Make 31 rejected rows at this endpoint so the browser must fetch a second page.
+    for (const link of remaining.relationships) {
+      const response = await page.request.patch(
+        `/api/captures/${there.captureId}/relationships/${link.id}`,
+        {
+          headers,
+          data: {
+            decision: "reject",
+            noteVersion: remaining.noteVersion,
+            version: link.version,
+            basis: link.basis,
+            operationId: crypto.randomUUID(),
+          },
+        },
+      );
+      expect(response.ok()).toBe(true);
+    }
+    await page.reload();
+    await openRejected();
+    await expect(rejected.getByRole("listitem")).toHaveCount(30);
+    await panel
+      .getByRole("button", {
+        name: "Load more rejected relationships",
+        exact: true,
+      })
+      .click();
+    await expect(rejected.getByRole("listitem")).toHaveCount(31);
+    await rowFor(rejected, here.capturedAt)
+      .getByRole("button", { name: "Undo relationship review", exact: true })
+      .click();
+    await openActive();
+    await expect(rowFor(active, here.capturedAt)).toBeVisible();
+    expect((await readRejected(anchor)).relationships).toEqual([]);
+    expect((await readActive(there.captureId)).relationships).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: target.id,
+          status: "suggested",
+          version: 2,
+        }),
+      ]),
+    );
+  } finally {
+    for (const id of captures) {
+      const response = await page.request.delete(`/api/captures/${id}`, {
+        headers,
+        timeout: 3000,
+      });
+      expect(response.ok(), `Cleanup failed for synthetic capture ${id}`).toBe(
         true,
       );
     }

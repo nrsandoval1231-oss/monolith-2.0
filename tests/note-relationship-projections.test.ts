@@ -5,7 +5,10 @@ import { ExportRepository } from "@monolith/db/export";
 import { GraphRepository } from "@monolith/db/graph";
 import { LifecycleRepository } from "@monolith/db/lifecycle";
 import { migrate } from "@monolith/db/migrate";
-import { NoteRelationshipRepository } from "@monolith/db/note-relationships";
+import {
+  NoteRelationshipConflictError,
+  NoteRelationshipRepository,
+} from "@monolith/db/note-relationships";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { RecallRepository } from "@monolith/db/recall";
 import { fixtureModel, riversideSources } from "@monolith/memory";
@@ -97,15 +100,47 @@ test("Remember, Explore and JSON share current grounded links, rejection and del
   ]);
   expect(JSON.stringify(rejectedExport)).not.toContain(rejectionOperation);
 
-  expect(
-    await notes.review(owner, first.id, link.id, {
-      decision: "undo",
+  await expect(
+    notes.review(owner, second.id, link.id, {
+      decision: "confirm",
       noteVersion: 0,
       version: 1,
       basis: link.basis,
       operationId: crypto.randomUUID(),
     }),
-  ).toMatchObject({ status: "suggested", version: 2 });
+  ).rejects.toBeInstanceOf(NoteRelationshipConflictError);
+
+  // Before the remediation, confirm could supersede a rejection directly.
+  // Its subsequent undo restored a rejection without an available undo action.
+  await pool.query(
+    `INSERT INTO note_relationship_reviews(owner_id,relationship_id,version,operation_id,capture_id,note_version,requested_basis,decision,status,basis)
+     VALUES($1,$2,2,gen_random_uuid(),$3,0,$4,'confirm','accepted',$4),
+           ($1,$2,3,gen_random_uuid(),$3,0,$4,'undo','rejected',NULL)`,
+    [owner, link.id, first.id, link.basis],
+  );
+  for (const { id } of [first, second]) {
+    expect(await notes.get(owner, id)).toEqual({
+      noteVersion: 0,
+      relationships: [],
+    });
+    expect(await notes.getRejected(owner, id)).toMatchObject({
+      relationships: [
+        { id: link.id, status: "rejected", version: 3, canUndo: true },
+      ],
+      nextCursor: null,
+    });
+  }
+  expect((await project()).relationships).toEqual([]);
+  expect((await graph.projection(owner))?.edges).toEqual([]);
+  expect(
+    await notes.review(owner, second.id, link.id, {
+      decision: "undo",
+      noteVersion: 0,
+      version: 3,
+      basis: link.basis,
+      operationId: crypto.randomUUID(),
+    }),
+  ).toMatchObject({ status: "suggested", version: 4 });
   expect((await project()).relationships).toContainEqual(edge);
   expect((await graph.projection(owner))?.edges).toContainEqual(edge);
   expect((await graph.projection("another-owner"))?.edges).toEqual([]);

@@ -48,7 +48,9 @@ temporal follow-up points from the later recorded note toward the earlier note.
 The relationship is a possible connection and carries no claim of causation or
 supersession. A stable pair stores the current evidence references, with immutable
 owner review events. Revision and correction fences and endpoint deletion apply to
-editor, Remember, Explore and the current relationship export. Idle workers can
+editor, Remember, Explore and the current relationship export. The editor reads a
+bounded active list and pages eligible rejections independently by stable
+relationship ID from either endpoint. Idle workers can
 inspect one already processed note locally without calling a provider.
 
 Security: verified identity and owner predicates at runtime boundaries, strict

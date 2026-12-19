@@ -41,6 +41,11 @@ const contactNotes = {
   separate:
     "Jo (garden-jo@example.invalid) requested more gardening volunteers.",
 };
+const denseNotes = Array.from(
+  { length: 34 },
+  (_, index) =>
+    `Riverside utility service inspection ${index + 1} recorded a meter reading.`,
+);
 const extendedFixtures = new Map<
   string,
   {
@@ -95,6 +100,19 @@ const extendedFixtures = new Map<
       value: "five",
     },
   ],
+  ...denseNotes.map(
+    (text) =>
+      [
+        text,
+        {
+          kind: "project" as const,
+          subject: "Riverside",
+          predicate: "utility service",
+          topic: "Utility service",
+          value: "meter reading",
+        },
+      ] as const,
+  ),
   ...Object.entries(contactNotes).map(
     ([context, text]) =>
       [
@@ -258,6 +276,12 @@ afterAll(() => pool.end());
 const relationshipsPath = (id: string) => `${notePath(id)}/relationships`;
 const getRelationships = async (noteId: string, app = enabled) =>
   json<NoteRelationshipList>(await app.request(relationshipsPath(noteId)));
+const rejectedPath = (id: string, cursor?: string) =>
+  `${relationshipsPath(id)}/rejected${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`;
+const getRejected = async (noteId: string, cursor?: string, app = enabled) =>
+  json<NoteRelationshipList & { nextCursor: string | null }>(
+    await app.request(rejectedPath(noteId, cursor)),
+  );
 const reviewInput = (
   projection: { noteVersion: number },
   relationship: NoteRelationship,
@@ -509,7 +533,8 @@ test("review retries and reprocessing preserve the owner decision until undo or 
   ).toMatchObject({
     review: { status: "rejected", canUndo: true },
   });
-  const rejected = await getRelationships(later.id);
+  expect((await getRelationships(later.id)).relationships).toEqual([]);
+  const rejected = await getRejected(later.id);
   const [rejectedEdge] = rejected.relationships;
   expect(rejectedEdge.status).toBe("rejected");
   expect(
@@ -548,7 +573,8 @@ test("review retries and reprocessing preserve the owner decision until undo or 
     ).status,
   ).toBe(409);
   expect(await jobs.runBatch(owner, 1)).toBe(1);
-  const revised = await getRelationships(later.id);
+  expect((await getRelationships(later.id)).relationships).toEqual([]);
+  const revised = await getRejected(later.id);
   expect(revised.relationships).toMatchObject([
     { id: first.id, status: "rejected" },
   ]);
@@ -567,6 +593,148 @@ test("review retries and reprocessing preserve the owner decision until undo or 
   });
   await expectExactPassages(stillRejected);
 });
+
+test("rejected pairs remain reachable for undo from either endpoint of a dense graph", async () => {
+  const notes: Capture[] = [];
+  for (const text of denseNotes) notes.push(await create(enabled, text));
+  for (let index = 0; index < notes.length; index += 2)
+    expect(await jobs.runBatch(owner)).toBe(2);
+  expect(await jobs.runBatch(owner)).toBe(0);
+
+  const anchor = notes[0].id;
+  const initial = await getRelationships(anchor);
+  expect(initial.relationships).toHaveLength(30);
+  const [target] = initial.relationships;
+  const otherEndpoint = (edge: NoteRelationship) =>
+    edge.from.captureId === anchor ? edge.to.captureId : edge.from.captureId;
+  const opposite = otherEndpoint(target);
+  await json(
+    await review(anchor, target, reviewInput(initial, target, "confirm")),
+  );
+  const confirmed = await getRelationships(anchor);
+  const [accepted] = confirmed.relationships;
+  expect(accepted).toMatchObject({ id: target.id, status: "accepted" });
+  expect(
+    await json(
+      await review(
+        anchor,
+        accepted,
+        reviewInput(confirmed, accepted, "reject"),
+      ),
+    ),
+  ).toMatchObject({
+    review: { id: target.id, status: "rejected", canUndo: true },
+  });
+
+  for (const endpoint of [anchor, opposite]) {
+    const active = await getRelationships(endpoint);
+    expect(active.relationships).toHaveLength(30);
+    expect(
+      active.relationships.every(
+        ({ id, status }) => id !== target.id && status !== "rejected",
+      ),
+    ).toBe(true);
+    expect((await getRejected(endpoint)).relationships).toMatchObject([
+      { id: target.id, status: "rejected", canUndo: true },
+    ]);
+  }
+  const remaining = await pool.query<{ count: number }>(
+    `SELECT count(*)::int AS count FROM current_note_relationships
+     WHERE owner_id=$1 AND status<>'rejected' AND $2 IN (capture_low_id,capture_high_id)`,
+    [owner, opposite],
+  );
+  expect(remaining.rows[0].count).toBe(32);
+
+  const reloaded = api();
+  await jobs.enqueue(owner, anchor, crypto.randomUUID());
+  expect(await jobs.runBatch(owner, 1)).toBe(1);
+  for (const endpoint of [anchor, opposite]) {
+    const rejected = await getRejected(endpoint, undefined, reloaded);
+    expect(rejected.relationships).toMatchObject([
+      { id: target.id, basis: target.basis, status: "rejected" },
+    ]);
+  }
+
+  // Reject the remaining 32 pairs, exercising the active cap twice.
+  const rejectedIds = [target.id];
+  for (const length of [30, 2]) {
+    const active = await getRelationships(anchor);
+    expect(active.relationships).toHaveLength(length);
+    for (const edge of active.relationships) {
+      await json(
+        await review(anchor, edge, reviewInput(active, edge, "reject")),
+      );
+      rejectedIds.push(edge.id);
+    }
+  }
+  expect((await getRelationships(anchor)).relationships).toEqual([]);
+  const firstPage = await getRejected(anchor);
+  expect(firstPage.relationships).toHaveLength(30);
+  expect(firstPage.nextCursor).toBe(firstPage.relationships.at(-1)!.id);
+  const secondPage = await getRejected(anchor, firstPage.nextCursor!);
+  expect(secondPage.relationships).toHaveLength(3);
+  expect(secondPage.nextCursor).toBeNull();
+  const allRejected = [...firstPage.relationships, ...secondPage.relationships];
+  expect(allRejected.map(({ id }) => id)).toEqual(rejectedIds.sort());
+  expect(
+    allRejected.every(
+      ({ status, canUndo }) => status === "rejected" && canUndo,
+    ),
+  ).toBe(true);
+  expect(
+    (await foreign.request(rejectedPath(anchor, firstPage.nextCursor!))).status,
+  ).toBe(404);
+  expect((await enabled.request(rejectedPath(anchor, "invalid"))).status).toBe(
+    400,
+  );
+
+  const fromOpposite = await getRejected(opposite);
+  const [rejectedTarget] = fromOpposite.relationships;
+  expect(
+    await json(
+      await review(
+        opposite,
+        rejectedTarget,
+        reviewInput(fromOpposite, rejectedTarget, "undo"),
+      ),
+    ),
+  ).toMatchObject({
+    review: { id: target.id, status: "accepted" },
+  });
+  expect((await getRejected(opposite)).relationships).toEqual([]);
+  expect((await getRelationships(anchor)).relationships).toMatchObject([
+    { id: target.id, status: "accepted" },
+  ]);
+  expect((await getRelationships(opposite)).relationships[0]).toMatchObject({
+    id: target.id,
+    status: "accepted",
+  });
+
+  const stale = allRejected.find(({ id }) => id !== target.id)!;
+  await expect(
+    pool.query(
+      "UPDATE note_relationship_reviews SET version=version WHERE owner_id=$1 AND relationship_id=$2",
+      [owner, stale.id],
+    ),
+  ).rejects.toThrow(/immutable/);
+  const staleEndpoint = otherEndpoint(stale);
+  await revise(staleEndpoint, riversideSources.garden);
+  expect((await getRejected(staleEndpoint)).relationships).toEqual([]);
+  expect(
+    (await review(anchor, stale, reviewInput(firstPage, stale, "undo"))).status,
+  ).toBe(409);
+  await json(await request(enabled, notePath(staleEndpoint), "DELETE"));
+  expect((await enabled.request(rejectedPath(staleEndpoint))).status).toBe(404);
+  expect(
+    (await review(anchor, stale, reviewInput(firstPage, stale, "undo"))).status,
+  ).toBe(404);
+  const purged = await pool.query(
+    `SELECT id FROM note_relationships WHERE owner_id=$1 AND id=$2
+     UNION ALL SELECT relationship_id FROM note_relationship_reviews WHERE owner_id=$1 AND relationship_id=$2`,
+    [owner, stale.id],
+  );
+  expect(purged.rowCount).toBe(0);
+}, 30_000);
 
 test("a correction or deletion hides both endpoints immediately and fences late publication", async () => {
   const { earlier, later } = await earlierAndLater();

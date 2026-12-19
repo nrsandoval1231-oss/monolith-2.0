@@ -1,12 +1,31 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import type {
   NoteRelationship,
   NoteRelationshipPassage,
+  RejectedNoteRelationshipPage,
 } from "@monolith/contracts";
-import { ApiError, readRelationships, reviewRelationship } from "./api";
+import {
+  ApiError,
+  readRejectedRelationships,
+  readRelationships,
+  reviewRelationship,
+} from "./api";
 
 type Decision = "confirm" | "reject" | "undo";
 type Review = Parameters<typeof reviewRelationship>[2];
+type ReviewAttempt = {
+  id: string;
+  input: Review;
+  origin: "active" | "rejected";
+};
 const typeLabel: Record<NoteRelationship["type"], string> = {
   shared_project: "Shared project",
   shared_entity: "Shared entity",
@@ -73,6 +92,166 @@ function Passage({
   );
 }
 
+function RejectedRelationships({
+  captureId,
+  noteVersion,
+  scope,
+  reviewBusy,
+  summaryRef,
+  renderList,
+}: {
+  captureId: string;
+  noteVersion: number;
+  scope: string;
+  reviewBusy: boolean;
+  summaryRef: Ref<HTMLElement>;
+  renderList: (
+    relationships: NoteRelationship[],
+    label: string,
+    loading: boolean,
+  ) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState<
+    (RejectedNoteRelationshipPage & { scope: string }) | null
+  >(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const request = useRef(0);
+  const listDisclosure = useRef<HTMLDetailsElement>(null);
+  const nextFocus = useRef<string | null>(null);
+  const latestScope = useRef(scope);
+  latestScope.current = scope;
+
+  const load = useCallback(
+    async (cursor?: string, control?: HTMLButtonElement) => {
+      nextFocus.current = null;
+      const sequence = ++request.current;
+      const current = () =>
+        sequence === request.current && scope === latestScope.current;
+      setLoading(true);
+      setError("");
+      try {
+        const result = await readRejectedRelationships(captureId, cursor);
+        if (!current()) return;
+        if (result.noteVersion !== noteVersion) {
+          setPage(null);
+          setError(
+            "Reopen the latest saved revision to inspect its rejected relationships.",
+          );
+          return;
+        }
+        if (control && document.activeElement === control)
+          nextFocus.current = result.relationships[0]?.id ?? null;
+        setPage((previous) => {
+          const relationships =
+            cursor && previous?.scope === scope
+              ? [
+                  ...new Map(
+                    [...previous.relationships, ...result.relationships].map(
+                      (item) => [item.id, item],
+                    ),
+                  ).values(),
+                ]
+              : result.relationships;
+          return { ...result, scope, relationships };
+        });
+      } catch {
+        if (current()) setError("Rejected relationships could not be loaded.");
+      } finally {
+        if (current()) setLoading(false);
+      }
+    },
+    [captureId, noteVersion, scope],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    void load();
+    return () => {
+      ++request.current;
+    };
+  }, [load, open]);
+
+  const visible = page?.scope === scope ? page : null;
+  const nextCursor = visible?.nextCursor;
+  useEffect(() => {
+    if (!visible || !nextFocus.current) return;
+    const item = [
+      ...(listDisclosure.current?.querySelectorAll<HTMLElement>(
+        "[data-relationship-row]",
+      ) ?? []),
+    ].find((element) => element.dataset.relationshipRow === nextFocus.current);
+    item?.focus();
+    nextFocus.current = null;
+  }, [visible]);
+
+  return (
+    <details
+      ref={listDisclosure}
+      onToggle={(event) => {
+        if (event.target !== event.currentTarget) return;
+        setOpen(event.currentTarget.open);
+        if (!event.currentTarget.open) {
+          ++request.current;
+          setPage(null);
+          setError("");
+          setLoading(false);
+        }
+      }}
+    >
+      <summary ref={summaryRef}>Rejected relationships</summary>
+      {open && (
+        <>
+          <p className="small-note" aria-live="polite">
+            {loading ? "Loading rejected relationships…" : ""}
+          </p>
+          {error && (
+            <p className="small-note" role="alert">
+              {error}
+            </p>
+          )}
+          {visible?.relationships.length === 0 && (
+            <p className="small-note">
+              No rejected relationships for this revision.
+            </p>
+          )}
+          {visible &&
+            visible.relationships.length > 0 &&
+            renderList(
+              visible.relationships,
+              "Rejected relationships",
+              loading,
+            )}
+          {nextCursor && (
+            <button
+              type="button"
+              className="text-button"
+              aria-disabled={loading || reviewBusy}
+              onClick={(event) => {
+                if (!loading && !reviewBusy)
+                  void load(nextCursor, event.currentTarget);
+              }}
+            >
+              Load more rejected relationships
+            </button>
+          )}
+          {error && !visible && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={loading || reviewBusy}
+              onClick={() => void load()}
+            >
+              Retry rejected relationships
+            </button>
+          )}
+        </>
+      )}
+    </details>
+  );
+}
+
 export function NoteRelationships({
   captureId,
   noteVersion,
@@ -90,7 +269,7 @@ export function NoteRelationships({
 }) {
   const [open, setOpen] = useState(false);
   const [projection, setProjection] = useState<{
-    revision: number;
+    scope: string;
     relationships: NoteRelationship[];
   } | null>(null);
   const [loadStatus, setLoadStatus] = useState("");
@@ -98,15 +277,17 @@ export function NoteRelationships({
   const [notice, setNotice] = useState("");
   const [reviewError, setReviewError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [attempt, setAttempt] = useState<{ id: string; input: Review } | null>(
-    null,
-  );
+  const [attempt, setAttempt] = useState<ReviewAttempt | null>(null);
   const [reload, setReload] = useState(0);
   const generation = useRef(0);
   const mounted = useRef(false);
   const currentRevision = useRef(revision);
   const reviewing = useRef(false);
-  const panel = useRef<HTMLElement>(null);
+  const activeSummary = useRef<HTMLElement>(null);
+  const rejectedSummary = useRef<HTMLElement>(null);
+  const scope = `${captureId}:${noteVersion}:${revision}:${reload}`;
+  const currentScope = useRef(scope);
+  currentScope.current = scope;
   currentRevision.current = revision;
 
   useEffect(() => {
@@ -120,7 +301,7 @@ export function NoteRelationships({
     if (!open) return;
     const sequence = ++generation.current;
     const current = () =>
-      sequence === generation.current && currentRevision.current === revision;
+      sequence === generation.current && currentScope.current === scope;
     setLoadError("");
     setLoadStatus("Loading related notes…");
     void readRelationships(captureId)
@@ -133,7 +314,7 @@ export function NoteRelationships({
           );
           return;
         }
-        setProjection({ revision, relationships: result.relationships });
+        setProjection({ scope, relationships: result.relationships });
       })
       .catch(() => {
         if (!current()) return;
@@ -146,12 +327,9 @@ export function NoteRelationships({
     return () => {
       ++generation.current;
     };
-  }, [captureId, noteVersion, open, reload, revision]);
+  }, [captureId, noteVersion, open, scope]);
 
-  async function saveReview(
-    review: { id: string; input: Review },
-    control: HTMLButtonElement,
-  ) {
+  async function saveReview(review: ReviewAttempt, control: HTMLButtonElement) {
     if (reviewing.current || hasUnsavedText) return;
     const atRevision = revision;
     const current = () =>
@@ -171,9 +349,16 @@ export function NoteRelationships({
       if (!mounted.current) return;
       setAttempt(null);
       if (current()) {
-        setNotice(reviewNotice[saved.status]);
+        setNotice(
+          review.input.decision === "undo"
+            ? reviewNotice.suggested
+            : reviewNotice[saved.status],
+        );
         if (document.activeElement === control)
-          panel.current?.querySelector("summary")?.focus();
+          (review.origin === "rejected"
+            ? rejectedSummary
+            : activeSummary
+          ).current?.focus();
       }
       setReload((value) => value + 1);
     } catch (error) {
@@ -202,23 +387,27 @@ export function NoteRelationships({
   }
 
   const relationships =
-    projection?.revision === revision ? projection.relationships : null;
-  const canReview = !busy && !hasUnsavedText && !attempt && !loadStatus;
+    projection?.scope === scope ? projection.relationships : null;
+  const canReview = !busy && !hasUnsavedText && !attempt;
   function reviewButton(
     relationship: NoteRelationship,
     decision: Decision,
     label: string,
+    loading: boolean,
   ) {
+    const allowed = canReview && !loading;
     return (
       <button
         type="button"
         className="text-button"
-        aria-disabled={!canReview}
+        aria-disabled={!allowed}
         onClick={(event) => {
-          if (!canReview) return;
+          if (!allowed) return;
           void saveReview(
             {
               id: relationship.id,
+              origin:
+                relationship.status === "rejected" ? "rejected" : "active",
               input: {
                 decision,
                 noteVersion,
@@ -236,7 +425,7 @@ export function NoteRelationships({
     );
   }
 
-  function list(items: NoteRelationship[], label: string) {
+  function list(items: NoteRelationship[], label: string, loading: boolean) {
     return (
       <ul className="note-relationship-list" aria-label={label}>
         {items.map((relationship) => {
@@ -249,7 +438,11 @@ export function NoteRelationships({
               ? relationship.to
               : relationship.from;
           return (
-            <li key={relationship.id}>
+            <li
+              key={relationship.id}
+              data-relationship-row={relationship.id}
+              tabIndex={-1}
+            >
               <h4>
                 {typeLabel[relationship.type]} ·{" "}
                 <time dateTime={other.capturedAt}>
@@ -267,15 +460,26 @@ export function NoteRelationships({
                 <Passage label="Related note" passage={other} onOpen={onOpen} />
               </details>
               <div className="note-relationship-actions">
-                {relationship.status !== "accepted" &&
-                  reviewButton(relationship, "confirm", "Confirm relationship")}
+                {relationship.status === "suggested" &&
+                  reviewButton(
+                    relationship,
+                    "confirm",
+                    "Confirm relationship",
+                    loading,
+                  )}
                 {relationship.status !== "rejected" &&
-                  reviewButton(relationship, "reject", "Reject relationship")}
+                  reviewButton(
+                    relationship,
+                    "reject",
+                    "Reject relationship",
+                    loading,
+                  )}
                 {relationship.canUndo &&
                   reviewButton(
                     relationship,
                     "undo",
                     "Undo relationship review",
+                    loading,
                   )}
               </div>
             </li>
@@ -285,58 +489,57 @@ export function NoteRelationships({
     );
   }
 
-  const acceptedOrSuggested =
-    relationships?.filter((item) => item.status !== "rejected") ?? [];
-  const rejected =
-    relationships?.filter((item) => item.status === "rejected") ?? [];
   return (
-    <section
-      className="note-relationships"
-      aria-label="Related notes"
-      ref={panel}
-    >
+    <section className="note-relationships" aria-label="Related notes">
+      <p className="small-note" aria-live="polite">
+        {notice}
+      </p>
+      {reviewError && (
+        <p className="small-note" role="alert">
+          {reviewError}
+        </p>
+      )}
+      {attempt && reviewError && (
+        <button
+          type="button"
+          className="text-button"
+          aria-disabled={busy || hasUnsavedText}
+          onClick={(event) => void saveReview(attempt, event.currentTarget)}
+        >
+          Retry review
+        </button>
+      )}
       <details
         onToggle={(event) => {
-          if (event.target === event.currentTarget)
-            setOpen(event.currentTarget.open);
+          if (event.target !== event.currentTarget) return;
+          setOpen(event.currentTarget.open);
+          if (!event.currentTarget.open) {
+            ++generation.current;
+            setProjection(null);
+            setLoadStatus("");
+            setLoadError("");
+          }
         }}
       >
-        <summary>Related notes</summary>
+        <summary ref={activeSummary}>Related notes</summary>
         {open && (
           <>
             <p className="small-note" aria-live="polite">
-              {notice || (!relationships && loadStatus) || ""}
+              {!relationships ? loadStatus : ""}
             </p>
-            {(loadError || reviewError) && (
+            {loadError && (
               <p className="small-note" role="alert">
-                {loadError || reviewError}
+                {loadError}
               </p>
             )}
-            {attempt && reviewError && (
-              <button
-                type="button"
-                className="text-button"
-                aria-disabled={busy || hasUnsavedText}
-                onClick={(event) =>
-                  void saveReview(attempt, event.currentTarget)
-                }
-              >
-                Retry review
-              </button>
-            )}
-            {relationships && acceptedOrSuggested.length === 0 && (
+            {relationships?.length === 0 && (
               <p className="small-note">
                 No active relationships for this revision.
               </p>
             )}
-            {acceptedOrSuggested.length > 0 &&
-              list(acceptedOrSuggested, "Active relationships")}
-            {rejected.length > 0 && (
-              <details>
-                <summary>Rejected relationships ({rejected.length})</summary>
-                {list(rejected, "Rejected relationships")}
-              </details>
-            )}
+            {relationships &&
+              relationships.length > 0 &&
+              list(relationships, "Active relationships", !!loadStatus)}
             <button
               type="button"
               className="text-button"
@@ -348,6 +551,14 @@ export function NoteRelationships({
           </>
         )}
       </details>
+      <RejectedRelationships
+        captureId={captureId}
+        noteVersion={noteVersion}
+        scope={scope}
+        reviewBusy={busy}
+        summaryRef={rejectedSummary}
+        renderList={list}
+      />
     </section>
   );
 }

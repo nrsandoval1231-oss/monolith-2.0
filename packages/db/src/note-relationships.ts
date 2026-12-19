@@ -8,6 +8,7 @@ import type {
   NoteRelationshipReviewInput,
   NoteRelationshipStatus,
   NoteRelationshipType,
+  RejectedNoteRelationshipPage,
 } from "@monolith/contracts";
 import { classifyNoteRelationship, sourceHash } from "@monolith/memory";
 import { withReadDeadline, type ReadDeadline } from "./deadline";
@@ -52,7 +53,7 @@ function reviewReceipt(row: ChoiceRow): NoteRelationshipReview {
     id: row.relationship_id,
     status: row.status,
     version: row.version,
-    canUndo: row.decision !== "undo",
+    canUndo: row.status === "rejected" || row.decision !== "undo",
   };
 }
 
@@ -73,7 +74,30 @@ export class NoteRelationshipRepository {
     private readonly deadline?: ReadDeadline,
   ) {}
 
-  get(owner: string, captureId: string): Promise<NoteRelationshipList | null> {
+  async get(
+    owner: string,
+    captureId: string,
+  ): Promise<NoteRelationshipList | null> {
+    const page = await this.readPage(owner, captureId, "active", null);
+    return page
+      ? { noteVersion: page.noteVersion, relationships: page.relationships }
+      : null;
+  }
+
+  getRejected(
+    owner: string,
+    captureId: string,
+    cursor: string | null = null,
+  ): Promise<RejectedNoteRelationshipPage | null> {
+    return this.readPage(owner, captureId, "rejected", cursor);
+  }
+
+  private readPage(
+    owner: string,
+    captureId: string,
+    kind: "active" | "rejected",
+    cursor: string | null,
+  ): Promise<RejectedNoteRelationshipPage | null> {
     return withReadDeadline(
       this.pool,
       async (client) => {
@@ -84,16 +108,33 @@ export class NoteRelationshipRepository {
           [owner, captureId],
         );
         if (!capture) return null;
-        const { rows } = await client.query<LinkRow>(
-          `${viewEdges} ORDER BY CASE status WHEN 'accepted' THEN 0 WHEN 'suggested' THEN 1 ELSE 2 END, confidence DESC,id LIMIT 30`,
-          [owner, captureId],
-        );
+        const pageSize = 30;
+        const rejected = kind === "rejected";
+        const { rows } = rejected
+          ? await client.query<LinkRow>(
+              `${viewEdges} AND status='rejected' AND ($3::uuid IS NULL OR id>$3) ORDER BY id LIMIT $4`,
+              [owner, captureId, cursor, pageSize + 1],
+            )
+          : await client.query<LinkRow>(
+              `${viewEdges} AND status<>'rejected' ORDER BY (status='accepted') DESC, confidence DESC,id LIMIT $3`,
+              [owner, captureId, pageSize],
+            );
+        const page = rows.slice(0, pageSize);
+        // Advance past the queried rows even when an evidence check drops a row.
+        const nextCursor =
+          rows.length > pageSize ? page[pageSize - 1].id : null;
+        if (!page.length)
+          return {
+            noteVersion: capture.note_version,
+            relationships: [],
+            nextCursor,
+          };
         const passages = await client.query(
           `SELECT ${sourceFields} FROM memories m ${sourceJoin}
          WHERE m.owner_id=$1 AND m.id=ANY($2::uuid[])`,
           [
             owner,
-            rows.flatMap((row) => [row.from_memory_id, row.to_memory_id]),
+            page.flatMap((row) => [row.from_memory_id, row.to_memory_id]),
           ],
         );
         const byId = new Map<string, ReturnType<typeof passage>>();
@@ -102,7 +143,7 @@ export class NoteRelationshipRepository {
           if (match) byId.set(match.id, passage(match));
         }
         const relationships: NoteRelationship[] = [];
-        for (const row of rows) {
+        for (const row of page) {
           const from = byId.get(row.from_memory_id);
           const to = byId.get(row.to_memory_id);
           if (!from || !to) continue;
@@ -114,12 +155,12 @@ export class NoteRelationshipRepository {
             basis: row.basis,
             status: row.status,
             version: row.version,
-            canUndo: row.can_undo,
+            canUndo: row.status === "rejected" || row.can_undo,
             from,
             to,
           });
         }
-        return { noteVersion: capture.note_version, relationships };
+        return { noteVersion: capture.note_version, relationships, nextCursor };
       },
       this.deadline,
     );
@@ -184,26 +225,34 @@ export class NoteRelationshipRepository {
         link.version !== input.version ||
         link.basis !== input.basis ||
         noteVersion !== input.noteVersion ||
-        (input.decision === "undo" && !link.can_undo)
+        (link.status === "rejected" && input.decision !== "undo") ||
+        (input.decision === "undo" &&
+          !link.can_undo &&
+          link.status !== "rejected")
       )
         throw new NoteRelationshipConflictError();
 
       let status: NoteRelationshipStatus =
         input.decision === "confirm" ? "accepted" : "rejected";
       if (input.decision === "undo") {
-        const {
-          rows: [prior],
-        } = await client.query<ChoiceRow>(
-          "SELECT * FROM note_relationship_reviews WHERE owner_id=$1 AND relationship_id=$2 AND version=$3",
-          [owner, relationshipId, link.version - 1],
-        );
-        status =
-          prior?.status === "rejected" ||
-          (prior?.status === "accepted" && prior.basis === link.basis)
-            ? prior.status
-            : !prior && link.version > 0 && link.legacy_rejected
-              ? "rejected"
-              : "suggested";
+        // Older histories can end in an undo that restored a rejection. A new
+        // explicit undo clears that rejection instead of undoing the undo.
+        status = "suggested";
+        if (link.can_undo) {
+          const {
+            rows: [prior],
+          } = await client.query<ChoiceRow>(
+            "SELECT * FROM note_relationship_reviews WHERE owner_id=$1 AND relationship_id=$2 AND version=$3",
+            [owner, relationshipId, link.version - 1],
+          );
+          status =
+            prior?.status === "rejected" ||
+            (prior?.status === "accepted" && prior.basis === link.basis)
+              ? prior.status
+              : !prior && link.version > 0 && link.legacy_rejected
+                ? "rejected"
+                : "suggested";
+        }
       }
       const {
         rows: [inserted],

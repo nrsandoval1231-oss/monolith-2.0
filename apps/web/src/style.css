@@ -1856,6 +1856,9 @@ footer {
   color: #302d2d;
   margin: 0 0 1rem;
 }
+.note-relationships p[aria-live]:empty {
+  margin: 0;
+}
 .note-relationships summary {
   min-height: 44px;
   padding: 0.65rem 0;
@@ -1905,7 +1908,7 @@ footer {
   opacity: 0.45;
   cursor: default;
 }
-.note-relationships :is(summary, button, a):focus-visible {
+.note-relationships :is(summary, button, a, li):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
