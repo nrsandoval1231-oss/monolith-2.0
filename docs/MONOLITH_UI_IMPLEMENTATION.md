@@ -1,8 +1,10 @@
 # Canonical UI implementation plan and execution ledger
 
+> Historical implementation ledger. [D021 and 04 Sage & Clay](BRAND.md) govern current branding. Use the [canonical UI guide](MONOLITH_UI_CANONICAL.md) for current behavior.
+
 Goal: implement the authorized Home, Remember and Explore experience around the existing owner-scoped memory engine. Spec: [MONOLITH_UI_CANONICAL.md](MONOLITH_UI_CANONICAL.md), plus the user's complete master specification.
 
-This document records the original implementation plan and historical repair ledger. Current supplied artwork, 105/74 verification and the owner-authorized merge continuation are tracked in [the acceptance ledger](MONOLITH_PRIVATE_PILOT_ACCEPTANCE.md). Earlier missing-artwork and no-merge delivery boundaries below describe that original phase; the later merge authorization does not permit deployment.
+This document records the original implementation plan and historical repair ledger. The supplied artwork of that phase, 105/74 verification and the owner-authorized merge continuation are tracked in [the acceptance ledger](MONOLITH_PRIVATE_PILOT_ACCEPTANCE.md). Earlier missing-artwork and no-merge delivery boundaries below describe that original phase; the later merge authorization does not permit deployment.
 
 ## Reconnaissance
 

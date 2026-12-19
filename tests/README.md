@@ -1,9 +1,30 @@
 # Verification harness
 
-One implementation coordinator and one independent final reviewer. The canonical UI
-request explicitly authorized bounded parallel builders with exclusive file ownership;
-this supersedes the earlier no-parallel-implementation convention for that task.
-No additional CI services.
+Follow [AGENTS](../AGENTS.md) for ownership, verification and handoff. One
+coordinator integrates changes and an independent reviewer records the review of
+the submitted head.
+
+## Fast local checks
+
+Run `npm run verify:fast` during development. It compares the working branch
+against the merge base with the local `origin/main`, including staged, unstaged
+and untracked changes. It prints the selected checks and reports checks that
+need an explicit database or browser opt-in. Use `npm run verify:fast -- --plan`
+to inspect the selection and `npm run verify:fast -- --base HEAD` to focus on
+uncommitted work.
+
+- `npm run verify:fast -- --db` includes mapped PostgreSQL integration tests.
+  Set `TEST_DATABASE_URL` to an explicit disposable loopback database ending in
+  `_test`.
+- `npm run verify:fast -- --browser` includes mapped Playwright specs. Set
+  `DATABASE_URL` to a separate migrated disposable loopback `_test` database.
+  The runner starts development servers and uses disabled processing or the
+  suites' deterministic fixtures.
+- Keep `npm run verify`, the applicable browser suites and restore verification
+  as delivery gates. The fast check covers mapped paths and aims to finish in
+  under a minute on the default path.
+
+## Comprehensive coverage
 
 - Vitest integration tests use a real PostgreSQL/pgvector disposable `_test`
   database. They exercise reconnect persistence, concurrent duplicate writes,

@@ -1,8 +1,10 @@
 # PR #5 visual acceptance
 
-The three individually approved screenshots govern Home A, Remember B and the final Living Mind C. The rejected six-screen composite is not used. [Original images, supplied vector artwork and hashes](design-reference/README.md) are retained. All reference-image and standalone-brand-file intake gates are **closed**. The exact supplied M, Monolith 2.0 horizontal lockup and primary favicon are integrated without redrawing, cropping or generated substitutes.
+> Historical PR #5 receipt. Its approvals apply to that runtime. Use [04 Sage & Clay](BRAND.md) and the [canonical UI guide](MONOLITH_UI_CANONICAL.md) for current visual sign-off.
 
-This is a current assessment; earlier observations about absent artwork/text identity describe older runtimes only. [Historical comparison at the prior brand head](https://github.com/nrsandoval1231-oss/monolith-2.0/blob/3d1c42e32c492f39b93ce5dce63e4c50241682b2/docs/MONOLITH_UI_VISUAL_ACCEPTANCE.md) and retained earlier evidence remain available. They are not the current brand gate status.
+At the PR #5 baseline, the three individually approved screenshots governed Home A, Remember B and the final Living Mind C. The rejected six-screen composite is not used. [Original images, supplied vector artwork and hashes](design-reference/README.md) are retained. All reference-image and standalone-brand-file intake gates are **closed**. The exact supplied M, Monolith 2.0 horizontal lockup and primary favicon are integrated without redrawing, cropping or generated substitutes.
+
+The assessment below describes the PR #5 integration and related runtimes. [Historical comparison at the prior brand head](https://github.com/nrsandoval1231-oss/monolith-2.0/blob/3d1c42e32c492f39b93ce5dce63e4c50241682b2/docs/MONOLITH_UI_VISUAL_ACCEPTANCE.md) and retained earlier evidence remain available. See the canonical UI guide for the D021 asset gate.
 
 ## Implemented desktop/mobile comparison
 
