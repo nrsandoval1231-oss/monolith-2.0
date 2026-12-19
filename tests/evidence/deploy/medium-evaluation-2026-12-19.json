@@ -1,0 +1,400 @@
+{
+  "release": "f9f100dd06b1a0d352b500f1c68f03c8f880061e",
+  "status": "passed",
+  "timing": {
+    "startedAt": "2026-12-19T00:22:05.266Z",
+    "completedAt": "2026-12-19T00:25:09.007Z",
+    "durationMs": 183741
+  },
+  "usage": {
+    "available": true,
+    "completed": {
+      "rows": 64,
+      "reservedMicroUsd": 51200000,
+      "inputTokens": 10638,
+      "outputTokens": 4803,
+      "embeddingTokens": 601,
+      "reportedCostMicroUsd": 277268
+    },
+    "reservations": {
+      "reservedRows": 0,
+      "reservedMicroUsd": 0,
+      "failedRows": 0,
+      "failedReservedMicroUsd": 0,
+      "failedActualUsageUnknown": true
+    }
+  },
+  "queueFailures": 0,
+  "cleanup": {
+    "deleted": 20,
+    "failed": 0
+  },
+  "batches": [
+    {
+      "processed": 1,
+      "durationMs": 10302
+    },
+    {
+      "processed": 2,
+      "durationMs": 11638
+    },
+    {
+      "processed": 2,
+      "durationMs": 15702
+    },
+    {
+      "processed": 2,
+      "durationMs": 14108
+    },
+    {
+      "processed": 2,
+      "durationMs": 12019
+    },
+    {
+      "processed": 2,
+      "durationMs": 12761
+    },
+    {
+      "processed": 2,
+      "durationMs": 12806
+    },
+    {
+      "processed": 2,
+      "durationMs": 13099
+    },
+    {
+      "processed": 2,
+      "durationMs": 12718
+    },
+    {
+      "processed": 2,
+      "durationMs": 12069
+    },
+    {
+      "processed": 1,
+      "durationMs": 6606
+    }
+  ],
+  "sources": [
+    {
+      "id": "M01",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M02",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M03",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M04",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M05",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M06",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M07",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M08",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M09",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M10",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M11",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M12",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M13",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M14",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M15",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M16",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M17",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M18",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M19",
+      "attempts": 1,
+      "failures": 0
+    },
+    {
+      "id": "M20",
+      "attempts": 1,
+      "failures": 0
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "state": "answered",
+      "latencyMs": 869,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q02",
+      "state": "answered",
+      "latencyMs": 656,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q03",
+      "state": "answered",
+      "latencyMs": 730,
+      "citations": 2,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q04",
+      "state": "answered",
+      "latencyMs": 646,
+      "citations": 3,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q05",
+      "state": "answered",
+      "latencyMs": 717,
+      "citations": 2,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q06",
+      "state": "answered",
+      "latencyMs": 695,
+      "citations": 2,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q07",
+      "state": "answered",
+      "latencyMs": 669,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q08",
+      "state": "answered",
+      "latencyMs": 646,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q09",
+      "state": "answered",
+      "latencyMs": 624,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q10",
+      "state": "answered",
+      "latencyMs": 654,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q11",
+      "state": "answered",
+      "latencyMs": 675,
+      "citations": 2,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q12",
+      "state": "answered",
+      "latencyMs": 850,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q13",
+      "state": "answered",
+      "latencyMs": 732,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q14",
+      "state": "abstained",
+      "latencyMs": 685,
+      "citations": 2,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q15",
+      "state": "answered",
+      "latencyMs": 685,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q16",
+      "state": "answered",
+      "latencyMs": 687,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q17",
+      "state": "answered",
+      "latencyMs": 657,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q18",
+      "state": "answered",
+      "latencyMs": 661,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q19",
+      "state": "answered",
+      "latencyMs": 679,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q20",
+      "state": "answered",
+      "latencyMs": 703,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q21",
+      "state": "abstained",
+      "latencyMs": 650,
+      "citations": 0,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q22",
+      "state": "abstained",
+      "latencyMs": 627,
+      "citations": 0,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    },
+    {
+      "id": "Q23",
+      "state": "answered",
+      "latencyMs": 687,
+      "citations": 1,
+      "invalidCitations": 0,
+      "missingExpected": [
+        "M03"
+      ],
+      "unexpected": []
+    },
+    {
+      "id": "Q24",
+      "state": "abstained",
+      "latencyMs": 733,
+      "citations": 0,
+      "invalidCitations": 0,
+      "missingExpected": [],
+      "unexpected": []
+    }
+  ]
+}
