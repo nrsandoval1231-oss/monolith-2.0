@@ -167,7 +167,8 @@ rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. **Update 2026-12-17:**
 
 **Note 2026-12-19:** PR #49 (merge `82cce82`, change `9192b3e`) fixes the three wrong abstentions (Q11, Q14, Q19; Q04
 partial) in recall. The live `medium` re-run on 2026-12-19 confirmed it from the VPS release: all four answer from their
-expected sources, 22 of 24 pass on an independent reading, Q23 is partial as before, none fail. Deployments labelled
+expected sources. Of 24 questions, only Q23 lacks an expected source (M03). The original independent tally
+accounts for 23 grades. The receipt reconciles the full set of outcomes separately. Deployments labelled
 `82cce82` were found on 2026-12-18 (made 2026-12-17, no receipt from the time); their content is still not verified,
 and the re-run did not go through the deployed API Worker. Names typed entirely in lowercase are not shortened.
 

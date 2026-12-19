@@ -30,7 +30,26 @@ Two readings: the operator's and a separate independent review of all 24 answers
 memories against the corpus texts. The independent review checked every evidence quote by script: each
 appears word for word in the note it is attributed to, at the reported offsets.
 
-- **22 pass, 1 partial, 0 fail** (independent count). No answer states something its sources do not say.
+### Reconciliation of all 24 questions
+
+The original review reported 22 passes, 1 partial and 0 failures. That accounts for 23 grades.
+The retained summary has no per-question human grades, so the missing grade cannot be assigned.
+The table below groups the recorded results by harness state and source coverage. It does not
+reconstruct a human pass rate.
+
+| Outcome | Questions | Count |
+| --- | --- | ---: |
+| Answered with all expected sources | Q01–Q13, Q15–Q20 | 19 |
+| Qualified answer with both expected sources, flagged as abstained | Q14 | 1 |
+| Expected abstention with no citations | Q21, Q22, Q24 | 3 |
+| Answered with one expected source missing | Q23 | 1 |
+| Total | Q01–Q24 | 24 |
+
+The summary reports zero invalid citations and zero unexpected sources. Only Q23 lists a missing
+source. Source coverage alone cannot establish answer quality. The independent reviewer reported
+no unsupported claims.
+
+### Individual findings
 - **Q11, Q19 and Q04 are fixed.** Each cites exactly its expected sources.
 - **Q14 is fixed, but the harness still labels it `abstained`.** It now cites M14 and M15 and ends "The
   available sources do not establish a confirmed value", which is the expected answer. The label comes

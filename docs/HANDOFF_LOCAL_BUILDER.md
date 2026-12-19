@@ -47,10 +47,11 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
    harness's USD 20 cap at zero, which is why the scope is a reviewed constant.
 2. **Re-run the `medium` live evaluation harness: done 2026-12-19**
    (`tests/evidence/deploy/medium-evaluation-rerun-2026-12-19.md`). No wrong abstentions; Q11, Q14, Q19 and
-   Q04 are fixed; 22 of 24 pass on an independent reading, Q23 is partial as before, none fail; 0
-   `model_timeout`; cleanup 20 of 20; USD 0.2773. The run used the VPS release, not the deployed API
-   Worker, so **still open:** the gates the `82cce82` deployment left unrecorded. The served manifest
-   matches the build, and `GET /api/intelligence/status` `processingVersion` equals the worker's
+   Q04 are fixed. The summary accounts for all 24 questions. Only Q23 lacks an expected source
+   (M03). The original reviewer tally accounts for 23 grades. See the receipt for the breakdown.
+   No model timeouts occurred. Cleanup removed all 20 notes. Estimated cost was USD 0.2773.
+   **Still open for hosted staging.** The harness ran on the VPS. Verify the served manifest against
+   the build and compare `GET /api/intelligence/status` `processingVersion` with the worker's
    `memory_worker_started` version (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`).
    Both sit behind Access; check them with owner action 7. The harness state file is kept in
    `/opt/monolith/evaluation` on the VPS; a further run needs the earlier report file moved aside first.
