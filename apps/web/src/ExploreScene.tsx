@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import {
   Vector3,
   BufferGeometry,
@@ -19,6 +19,7 @@ import {
   QuadraticBezierCurve3,
 } from "three";
 import type { GraphResponse } from "@monolith/contracts";
+import { ExploreLabels, type ExploreLabel } from "./ExploreLabels";
 import {
   clusterCenter,
   nodeColor,
@@ -60,10 +61,6 @@ function World(p: SceneProps) {
   const frame = useRef(0);
   const mounted = useRef(false);
   const { camera, invalidate, size, gl } = useThree();
-  const htmlPortal = useMemo(
-    () => ({ current: gl.domElement.parentElement! }),
-    [gl],
-  );
   useEffect(() => {
     const canvas = gl.domElement;
     const lost = (event: Event) => {
@@ -402,7 +399,76 @@ function World(p: SceneProps) {
     }
     return result;
   };
-  const labels = [...takeLabels(prioritized, 8), ...takeLabels(progressive, 6)];
+  const nodeLabels: ExploreLabel[] = [
+    ...takeLabels(prioritized, 8),
+    ...takeLabels(progressive, 6),
+  ].map((item) => ({
+    id: item.id,
+    position: item.position,
+    content: (
+      <button
+        className="explore-node-label"
+        aria-current={p.selected === item.id ? "true" : undefined}
+        onFocus={() => setHovered(item.id)}
+        onBlur={() => setHovered(null)}
+        onClick={() => p.onOpen(item.id)}
+      >
+        {label(item)}
+      </button>
+    ),
+  }));
+  const clusterLabels: ExploreLabel[] = p.graph.clusters
+    .filter((cluster) => !focalId || cluster.id === p.cluster)
+    .map((cluster) => {
+      const [x, y, z] = clusterCenter(cluster.id);
+      return {
+        id: `cluster:${cluster.id}`,
+        position: [x - 1.6, y, z - 0.8],
+        centered: true,
+        content: (
+          <button
+            className={
+              "explore-cluster" + (p.cluster === cluster.id ? " active" : "")
+            }
+            aria-pressed={p.cluster === cluster.id}
+            onClick={() => p.onCluster(cluster.id)}
+          >
+            {cluster.label}
+          </button>
+        ),
+      };
+    });
+  const hoverLabel: ExploreLabel[] =
+    hoverItem && hoverItem.id !== p.preview && hoverItem.id !== p.selected
+      ? [
+          {
+            id: `hover:${hoverItem.id}`,
+            position: hoverItem.position,
+            content: (
+              <div className="explore-hover-card" aria-hidden="true">
+                <strong>{label(hoverItem)}</strong>
+                <time>
+                  {new Date(hoverItem.date).toLocaleDateString(undefined, {
+                    dateStyle: "medium",
+                  })}
+                </time>
+                <p>{hoverItem.excerpt.slice(0, 144)}</p>
+              </div>
+            ),
+          },
+        ]
+      : [];
+  const labels = [
+    ...nodeLabels.filter(
+      (entry) => entry.id === focalId || entry.id === hovered,
+    ),
+    ...clusterLabels.filter((entry) => entry.id === `cluster:${p.cluster}`),
+    ...hoverLabel,
+    ...clusterLabels.filter((entry) => entry.id !== `cluster:${p.cluster}`),
+    ...nodeLabels.filter(
+      (entry) => entry.id !== focalId && entry.id !== hovered,
+    ),
+  ];
   return (
     <>
       <color attach="background" args={[chalk]} />
@@ -478,74 +544,7 @@ function World(p: SceneProps) {
         <sphereGeometry args={[1, 14, 10]} />
         <meshStandardMaterial roughness={0.96} metalness={0} />
       </instancedMesh>
-      {labels.map((item) => (
-        <Html
-          key={item.id}
-          portal={htmlPortal}
-          position={[
-            item.position[0] + 0.27,
-            item.position[1],
-            item.position[2],
-          ]}
-          zIndexRange={[5, 2]}
-          pointerEvents="none"
-        >
-          <button
-            className="explore-node-label"
-            aria-current={p.selected === item.id ? "true" : undefined}
-            onFocus={() => setHovered(item.id)}
-            onBlur={() => setHovered(null)}
-            onClick={() => p.onOpen(item.id)}
-          >
-            {label(item)}
-          </button>
-        </Html>
-      ))}
-      {hoverItem &&
-        hoverItem.id !== p.preview &&
-        hoverItem.id !== p.selected && (
-          <Html
-            portal={htmlPortal}
-            position={hoverItem.position}
-            zIndexRange={[8, 7]}
-            pointerEvents="none"
-          >
-            <div className="explore-hover-card" aria-hidden="true">
-              <strong>{label(hoverItem)}</strong>
-              <time>
-                {new Date(hoverItem.date).toLocaleDateString(undefined, {
-                  dateStyle: "medium",
-                })}
-              </time>
-              <p>{hoverItem.excerpt.slice(0, 144)}</p>
-            </div>
-          </Html>
-        )}
-      {p.graph.clusters
-        .filter((c) => !focalId || c.id === p.cluster)
-        .map((c) => {
-          const [x, y, z] = clusterCenter(c.id);
-          return (
-            <Html
-              portal={htmlPortal}
-              key={c.id}
-              position={[x - 1.6, y, z - 0.8]}
-              center
-              zIndexRange={[2, 1]}
-              pointerEvents="none"
-            >
-              <button
-                className={
-                  "explore-cluster" + (p.cluster === c.id ? " active" : "")
-                }
-                aria-pressed={p.cluster === c.id}
-                onClick={() => p.onCluster(c.id)}
-              >
-                {c.label}
-              </button>
-            </Html>
-          );
-        })}
+      <ExploreLabels labels={labels} />
     </>
   );
 }

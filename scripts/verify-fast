@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 
 const localTests = new Set([
   "contextual-recall-poll",
+  "explore-label-layout",
   "note-relationship-evidence",
   "github-client",
   "graph-layout",
@@ -39,9 +40,9 @@ const areas = [
   },
   {
     paths:
-      /^(apps\/web\/src\/(Explore|graph-layout|explore\.)|packages\/contracts\/)/,
-    tests: ["graph-layout"],
-    browsers: ["explore-loading", "explore-originals"],
+      /^(apps\/web\/src\/(Explore|graph-layout|explore(?:-label-layout)?\.)|packages\/contracts\/)/,
+    tests: ["explore-label-layout", "graph-layout"],
+    browsers: ["explore-loading", "explore-originals", "pilot-explore"],
   },
   {
     paths:

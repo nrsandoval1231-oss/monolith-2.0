@@ -94,6 +94,7 @@ export default function ExplorePage({
     [restoredCamera, setRestoredCamera] = useState<CameraPose | null>(null),
     [sourceRead, setSourceRead] = useState<{
       id: string;
+      selection: string;
       revision: number;
       source?: Capture;
       error?: string;
@@ -269,29 +270,21 @@ export default function ExplorePage({
   const node = nodes.find((entry) => entry.id === selected);
   const capture = captures.find((entry) => entry.id === selected);
   const sourceId = node?.evidence.captureId ?? capture?.id;
-  const selectedVersion = node?.evidence.noteVersion;
+  // The graph omits noteVersion for first-revision evidence.
+  const selectedVersion = node?.evidence.noteVersion ?? 0;
   const loadedSource =
-    sourceRead?.id === sourceId && sourceRead?.revision === revision
+    sourceRead?.id === sourceId &&
+    sourceRead?.selection === selected &&
+    sourceRead?.revision === revision
       ? sourceRead
       : null;
   const source = capture ?? loadedSource?.source;
-  const matchingSubjectCount = node
-    ? new Set(
-        nodes
-          .filter((item) => item.evidence.subject === node.evidence.subject)
-          .map((item) => item.evidence.captureId),
-      ).size
-    : 0;
-  const readerTitle = source
-    ? noteTitle(source)
-    : node
-      ? matchingSubjectCount > 1
-        ? passageLabel(node.evidence.subject, node.evidence.quote)
-        : node.evidence.subject
-      : "Note";
+  const readerTitle = source ? noteTitle(source) : "Note";
   const previous = trail.at(-1);
   const related =
-    sourceId && activeGraph ? connectedSources(activeGraph, sourceId) : [];
+    source && sourceId && activeGraph
+      ? connectedSources(activeGraph, sourceId)
+      : [];
   const activeCluster = activeGraph?.clusters.find(
     (item) => item.id === cluster,
   );
@@ -312,34 +305,34 @@ export default function ExplorePage({
   }, [selected]);
 
   useEffect(() => {
-    if (!sourceId || capture) return;
+    if (!selected || !sourceId || capture) return;
     const controller = new AbortController();
+    const scope = { id: sourceId, selection: selected, revision };
     function refreshProjection() {
       if (controller.signal.aborted) return;
       renderedRevision.current = null;
+      overviewRevision.current = null;
+      cameraPose.current = null;
       setGraph(null);
       setOverview(null);
+      setSourceRead(null);
       setSelected(null);
       setCluster(null);
       setFocusNotice("The source changed. Showing your current notes.");
       setRetry((value) => value + 1);
     }
-    setSourceRead({ id: sourceId, revision });
+    setSourceRead(scope);
     void api<{ capture: Capture }>(
       `/api/captures/${encodeURIComponent(sourceId)}`,
       { signal: controller.signal },
     )
       .then(({ capture: current }) => {
         if (controller.signal.aborted) return;
-        if (
-          selectedVersion !== undefined &&
-          current.noteVersion !== undefined &&
-          selectedVersion !== current.noteVersion
-        ) {
+        if (selectedVersion !== (current.noteVersion ?? 0)) {
           refreshProjection();
           return;
         }
-        setSourceRead({ id: sourceId, revision, source: current });
+        setSourceRead({ ...scope, source: current });
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -351,13 +344,12 @@ export default function ExplorePage({
           return;
         }
         setSourceRead({
-          id: sourceId,
-          revision,
+          ...scope,
           error: "The full note could not be loaded.",
         });
       });
     return () => controller.abort();
-  }, [sourceId, capture, revision, selectedVersion, sourceRetry]);
+  }, [selected, sourceId, capture, revision, selectedVersion, sourceRetry]);
 
   function rememberLocation() {
     const location = { cluster, selected, camera: cameraPose.current };
@@ -367,6 +359,7 @@ export default function ExplorePage({
   }
   function back() {
     if (!previous) return;
+    setSourceRead(null);
     setTrail((items) => items.slice(0, -1));
     setCluster(previous.cluster);
     setSelected(previous.selected);
@@ -376,6 +369,7 @@ export default function ExplorePage({
   }
   function openReader(id: string) {
     if (id === selected) return;
+    setSourceRead(null);
     rememberLocation();
     if (list) cameraPose.current = null;
     setSelected(id);
@@ -740,7 +734,7 @@ export default function ExplorePage({
                   </button>
                 </p>
               )}
-              {node && (
+              {source && node && (
                 <details className="explore-evidence" open>
                   <summary>
                     {node.evidence.sourceKind === "correction"
@@ -839,6 +833,7 @@ export default function ExplorePage({
           <button
             type="button"
             className="explore-text-button explore-ask-action"
+            disabled={!source}
             onClick={ask}
           >
             Ask Monolith <LinkArrow />

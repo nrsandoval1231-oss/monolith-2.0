@@ -61,6 +61,11 @@ export class GraphRepository {
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
       await client.query("SET LOCAL statement_timeout='5000ms'");
+      // Cold statistics can favor nested loops that pair all endpoint memories
+      // before joining the persisted edges. Prefer set joins in this snapshot.
+      // Required lateral loops still work, and their planner penalties must not
+      // cause JIT compilation to dominate a bounded projection.
+      await client.query("SET LOCAL enable_nestloop=off; SET LOCAL jit=off");
       const load = async (extra: string, params: unknown[]) =>
         (
           await client.query(
