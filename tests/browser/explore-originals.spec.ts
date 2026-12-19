@@ -30,9 +30,7 @@ test("unprocessed originals remain searchable and selectable in Explore", async 
     )
       .getByRole("button", { name: "Explore", exact: true })
       .click();
-    await expect(
-      page.locator(".explore-context nav button").first(),
-    ).toBeVisible();
+    await expect(page.locator(".explore-projection")).toBeVisible();
     const projection = await (await page.request.get("/api/graph")).json();
     expect(projection.mode).toBe("disabled");
     expect(projection.nodes).toEqual([]);

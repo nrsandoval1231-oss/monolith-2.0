@@ -98,18 +98,18 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     ).toHaveCount(0);
     await destination(page, "Remember");
     await expect(
-      page.getByRole("heading", { name: /What would you like/ }),
+      page.getByRole("heading", { name: "Remember", exact: true }),
     ).toBeVisible();
     await expect(page.locator(".remember-page canvas")).toHaveCount(0);
     await page.screenshot({
       path: `${evidence}/${info.project.name}-remember-ready.png`,
       fullPage: true,
     });
-    const question = page.locator(".remember-page input");
+    const question = page.getByLabel("Your memory question", { exact: true });
     await question.fill("What did we decide Monolith should become, and why?");
     const rememberStart = performance.now();
     await page
-      .locator(".remember-page form")
+      .locator(".remember-question-form")
       .evaluate((form: HTMLFormElement) => form.requestSubmit());
     await expect(
       page.locator('.remember-page [data-testid="recall-answer"]'),
@@ -147,11 +147,17 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     await expect(
       page.locator('.remember-page [data-testid="recall-answer"]'),
     ).toContainText("capture-first");
+    await expect(
+      page.getByRole("button", { name: "Open cited passage 1", exact: true }),
+    ).toBeVisible();
     const inspectSource = page
       .locator(".remember-page")
       .getByRole("button", { name: "Inspect source 1", exact: true });
     if (!(await inspectSource.isVisible()))
       await page.locator(".remember-context-panel summary").first().click();
+    await expect(inspectSource).toHaveAccessibleDescription(
+      /Original capture|Note revision|Interpretation source/i,
+    );
     await inspectSource.click();
     await expect(
       page.getByRole("dialog").getByRole("textbox", { name: "Note text" }),
@@ -186,7 +192,7 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
         focusedGraph.nodes.map((node: { id: string }) => node.id),
       ).toContain(id);
     await expect(
-      page.getByRole("heading", { name: /The Living/ }),
+      page.getByRole("region", { name: "Explore your memories" }),
     ).toBeVisible();
     await expect(page.locator(".explore-page canvas")).toBeVisible({
       timeout: 20000,
@@ -229,7 +235,7 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       edges: projection.edges.length,
     };
     // HTTP completion alone does not establish that React installed the new projection.
-    const cluster = page.locator(".explore-context nav button").first();
+    const cluster = page.locator(".explore-cluster").first();
     await expect(cluster).toBeVisible();
     await expect(page.locator(".explore-page")).toHaveAttribute(
       "aria-busy",

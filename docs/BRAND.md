@@ -32,3 +32,5 @@ Playfair Display 48/32 px for editorial headings. Inter 16 px for notes and cont
 - Explore presents a single rotatable Universe. Check overhead, tilted and selected states with the same graph. Keep labels legible as density increases. Preserve keyboard access, reduced motion and the equivalent list.
 
 Compare screenshots with the [approved 04 board and seven companion references](design-reference/04/README.md) before declaring visual fidelity. The source artwork is still needed for exact logo reproduction.
+
+The bundled standing-book mark, monochrome symbol and Sage tile are provisional vectors reconstructed from option 04. The favicon reuses the standing-book mark and the 180 px touch icon is a raster rendering of the tile. The live wordmark uses Inter Medium. Production outlines, seams and proportions remain subject to approval when the original vector artwork arrives. Playfair Display and Inter ship with the application for same-origin use.

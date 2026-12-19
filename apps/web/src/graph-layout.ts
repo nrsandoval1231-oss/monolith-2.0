@@ -1,17 +1,40 @@
-import type { GraphNode, MemoryConnection } from "@monolith/contracts";
+import type {
+  GraphNode,
+  GraphResponse,
+  MemoryConnection,
+} from "@monolith/contracts";
+const sentenceBoundaries = new Intl.Segmenter(undefined, {
+  granularity: "sentence",
+});
+
+export function passageLabel(subject: string, passage: string) {
+  const first = sentenceBoundaries
+    .segment(passage.trim())
+    [Symbol.iterator]()
+    .next().value;
+  return first?.segment.trim().slice(0, 86) || subject;
+}
 export type Point3 = [number, number, number];
-export const clusterColors: Record<string, string> = {
-  fact: "#367d75",
-  preference: "#865b92",
-  person: "#7855a3",
-  project: "#946b36",
-  decision: "#936830",
-  goal: "#6f7841",
-  commitment: "#8d5781",
-  event: "#467f9e",
-  relationship: "#4f806a",
-  captures: "#67608e",
-};
+const clusterOrder = [
+  "project",
+  "fact",
+  "person",
+  "commitment",
+  "event",
+  "decision",
+  "goal",
+  "relationship",
+  "preference",
+];
+const sageClusters = new Set([
+  "project",
+  "person",
+  "goal",
+  "relationship",
+  "decision",
+]);
+export const nodeColor = (cluster: string) =>
+  sageClusters.has(cluster) ? "#91A08F" : "#C7C4B9";
 function random(seed: string) {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -25,15 +48,26 @@ function random(seed: string) {
 }
 export function clusterCenter(id: string): Point3 {
   const r = random("cluster:" + id);
-  return [(r() - 0.5) * 12, (r() - 0.5) * 8, (r() - 0.5) * 7];
+  if (id === "captures") return [0, 0, 0];
+  const index = clusterOrder.indexOf(id);
+  const angle =
+    ((index === -1 ? r() : index / clusterOrder.length) + (r() - 0.5) * 0.05) *
+    Math.PI *
+    2;
+  const radius = 5.5 + r() * 2;
+  return [
+    Math.cos(angle) * radius,
+    (r() - 0.5) * 2.8,
+    Math.sin(angle) * radius * 0.8,
+  ];
 }
 export function nodePosition(id: string, cluster: string): Point3 {
   const r = random(id);
   const c = clusterCenter(cluster);
   return [
-    c[0] + (r() + r() + r() - 1.5) * 3.1,
-    c[1] + (r() + r() + r() - 1.5) * 2.5,
-    c[2] + (r() + r() + r() - 1.5) * 2.8,
+    c[0] + (r() + r() + r() - 1.5) * 3.4,
+    c[1] + (r() + r() + r() - 1.5) * 2.7,
+    c[2] + (r() + r() + r() - 1.5) * 3.1,
   ];
 }
 export function visibleEdges(
@@ -49,6 +83,31 @@ export function visibleEdges(
         ids.has(e.toMemoryId),
     )
     .slice(0, 200);
+}
+
+/** One connected-note entry per source, with all of its in-view persisted edges. */
+export function connectedSources(graph: GraphResponse, sourceId: string) {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const connected = new Map<
+    string,
+    { node: GraphNode; edges: MemoryConnection[] }
+  >();
+  for (const edge of visibleEdges(graph.nodes, graph.edges)) {
+    const from = byId.get(edge.fromMemoryId)!;
+    const to = byId.get(edge.toMemoryId)!;
+    const other =
+      from.evidence.captureId === sourceId
+        ? to
+        : to.evidence.captureId === sourceId
+          ? from
+          : null;
+    if (!other || other.evidence.captureId === sourceId) continue;
+    const key = other.evidence.captureId;
+    const existing = connected.get(key);
+    if (existing) existing.edges.push(edge);
+    else connected.set(key, { node: other, edges: [edge] });
+  }
+  return [...connected.values()];
 }
 
 /** Expand a real cluster while retaining some overview context. No spatial link is an edge. */

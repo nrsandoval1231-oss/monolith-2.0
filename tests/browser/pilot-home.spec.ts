@@ -334,11 +334,11 @@ test("initial session failure keeps Home recovery available and retry restores n
   });
   await active.getByRole("button", { name: "Remember", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: /What would you like to remember/ }),
+    page.getByRole("heading", { name: "Remember", exact: true }),
   ).toBeVisible();
   await active.getByRole("button", { name: "Explore", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "The Living Mind", exact: true }),
+    page.getByRole("region", { name: "Explore your memories", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {

@@ -64,9 +64,7 @@ test("scene cleanup, reduced motion and actual WebGL loss retain source access",
       await expect(page.locator(".explore-page canvas")).toBeVisible({
         timeout: 20000,
       });
-      await expect(
-        page.locator(".explore-context nav button").first(),
-      ).toBeVisible();
+      await expect(page.locator(".explore-cluster").first()).toBeVisible();
       await go(page, "Home");
       await expect(page.locator("canvas")).toHaveCount(0);
       await cdp.send("HeapProfiler.collectGarbage");

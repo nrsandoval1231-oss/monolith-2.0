@@ -26,7 +26,7 @@ No runtime code changed for this intake. The previous 102 automated and 58 brows
 
 The owner supplied `monolith-logo-svgs.zip` in commit `69535599214d17b9cad9d9f083e272eec2ab4df0`, containing 12 standalone path-based SVGs. All entries were safely extracted under [logo-originals/](logo-originals/) with byte-for-byte archive verification. XML inspection found no scripts, external resources, raster images, font-dependent text or event handlers. The standalone-brand-file intake gate is closed.
 
-The earlier runtime used the supplied `monolith-mark.svg`, `monolith-2.0-logo-horizontal.svg` and primary app icon. Copies in `apps/web/public/brand/` preserve the exact supplied bytes. No mark was redrawn, traced, cropped or generated. The supplied vectors establish this owner's integration artwork; the historical screenshots describe that composition.
+The earlier runtime used the supplied `monolith-mark.svg`, `monolith-2.0-logo-horizontal.svg` and primary app icon. The original files and checksums are kept here with the historical screenshots. The application uses the provisional [04 standing-book artwork](../BRAND.md).
 
 - [Complete SVG + transparent PNG package](monolith-logo-assets.zip)
 - Metallic M: [SVG](logo-originals/monolith-mark.svg) · [transparent PNG](logo-png/monolith-mark.png)

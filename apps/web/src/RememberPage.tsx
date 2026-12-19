@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ModelMode, RecallResponse } from "@monolith/contracts";
+import type {
+  CaptureList,
+  MemoryEvidence,
+  ModelMode,
+  RecallResponse,
+} from "@monolith/contracts";
 import { api } from "./api";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
@@ -8,7 +13,6 @@ import "./remember.css";
 type Turn = {
   id: number;
   question: string;
-  /** The previous question sent as separate retrieval context, when the user opted in. */
   priorQuestion: string | null;
   result: RecallResponse;
 };
@@ -18,40 +22,86 @@ type Props = {
     captureId: string,
     passage?: { version: number; start: number; end: number },
   ) => void;
-  onKeyword: (value: string) => void;
   onExplore: (memoryIds: string[]) => void;
   initialQuestion?: string;
   mode: ModelMode;
   unavailable?: boolean;
 };
-const prompts = [
-  "What ideas have I been exploring?",
-  "What decisions have I made recently?",
-  "What would I like to revisit?",
-];
+const tabs = ["Sources", "Timeline", "Related"] as const;
+const date = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+
+function boundedTitle(firstLine: string) {
+  const points = [...firstLine];
+  return points.length > 88
+    ? points.slice(0, 88).join("").trimEnd() + "…"
+    : firstLine;
+}
+
+function keywordExcerpt(text: string, query: string) {
+  const plain = text.trim().replace(/\s+/gu, " ");
+  const points = [...plain];
+  const limit = 240;
+  if (points.length <= limit) return plain;
+  const lower = plain.toLowerCase();
+  const normalizedQuery = query.toLowerCase();
+  const candidates = [
+    normalizedQuery,
+    ...normalizedQuery.split(/\s+/u).filter((part) => part.length > 2),
+  ];
+  const match =
+    candidates.map((part) => lower.indexOf(part)).find((index) => index >= 0) ??
+    0;
+  const start = Math.max(
+    0,
+    Math.min(points.length - limit, [...plain.slice(0, match)].length - 50),
+  );
+  const end = start + limit;
+  return (
+    (start ? "…" : "") +
+    points.slice(start, end).join("").trim() +
+    (end < points.length ? "…" : "")
+  );
+}
 
 export function RememberPage({
   revision,
   onOpen,
-  onKeyword,
   onExplore,
   initialQuestion = "",
   mode,
   unavailable,
 }: Props) {
   const [question, setQuestion] = useState("");
+  const [followUp, setFollowUp] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [invalidated, setInvalidated] = useState(false);
   const [context, setContext] = useState(false);
-  const [tab, setTab] = useState<"Sources" | "Timeline" | "Related">("Sources");
+  const [tab, setTab] = useState<(typeof tabs)[number]>("Sources");
+  const [keywordQuery, setKeywordQuery] = useState<string | null>(null);
+  const [keyword, setKeyword] = useState<CaptureList | null>(null);
+  const [keywordPending, setKeywordPending] = useState(false);
+  const [keywordError, setKeywordError] = useState("");
+  const keywordController = useRef<AbortController | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const sequence = useRef(0);
   const initial = useRef("");
-  const active = turns.find((turn) => turn.id === selected);
+  const active =
+    keywordQuery === null
+      ? turns.find((turn) => turn.id === selected)
+      : undefined;
   const result = active?.result;
-  const occupied = !!active || !!pending || !!error;
+  const keywordCursor = keyword?.nextCursor;
+  const searchDisabled =
+    !question.trim() ||
+    !!pending ||
+    (keywordPending && question.trim() === keywordQuery);
+
   useLayoutEffect(() => {
     ++sequence.current;
     if (active || pending) {
@@ -63,10 +113,12 @@ export function RememberPage({
     setPending("");
     setError("");
     setContext(false);
+    if (keywordQuery !== null) void loadKeywords(keywordQuery);
   }, [revision]);
   useEffect(
     () => () => {
       ++sequence.current;
+      keywordController.current?.abort();
     },
     [],
   );
@@ -77,20 +129,76 @@ export function RememberPage({
     }
   }, [initialQuestion]);
 
-  async function ask(value: string) {
+  async function loadKeywords(value: string, cursor?: string) {
+    const clean = value.trim();
+    if (!clean) return;
+    keywordController.current?.abort();
+    const controller = new AbortController();
+    keywordController.current = controller;
+    setKeywordQuery(clean);
+    setKeywordPending(true);
+    setKeywordError("");
+    setInvalidated(false);
+    setError("");
+    if (!cursor) setKeyword(null);
+    const params = new URLSearchParams({ q: clean });
+    if (cursor) params.set("cursor", cursor);
+    try {
+      const response = await api<CaptureList>(`/api/captures?${params}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setKeyword((previous) => ({
+        ...response,
+        captures:
+          cursor && previous
+            ? [...previous.captures, ...response.captures]
+            : response.captures,
+      }));
+    } catch (cause) {
+      if (!controller.signal.aborted)
+        setKeywordError(
+          cause instanceof Error
+            ? cause.message
+            : "Search is unavailable. Please retry.",
+        );
+    } finally {
+      if (!controller.signal.aborted) setKeywordPending(false);
+    }
+  }
+
+  function clearKeywords() {
+    keywordController.current?.abort();
+    setKeywordQuery(null);
+    setKeyword(null);
+    setKeywordPending(false);
+    setKeywordError("");
+  }
+
+  function clearSearch() {
+    clearKeywords();
+    setQuestion("");
+    setFollowUp("");
+    setSelected(null);
+    setContext(false);
+    setInvalidated(false);
+    setError("");
+    searchInput.current?.focus();
+  }
+
+  async function ask(value: string, follow = false) {
     const clean = value.trim();
     if (!clean || pending) return;
-    if (context && active && clean.length > 350) {
+    if (follow && context && active && clean.length > 350) {
       setError(
         "Use up to 350 characters with retrieval context, or turn context off. Your full question is preserved.",
       );
       return;
     }
-    // The prior question travels as a separate, weaker signal, never mixed into the question text.
-    // Store exactly what is sent (and later shown): the server accepts at most 350 characters.
     const priorQuestion =
-      context && active ? active.question.slice(0, 350).trim() : null;
+      follow && context && active ? active.question.slice(0, 350).trim() : null;
     const id = ++sequence.current;
+    clearKeywords();
     setInvalidated(false);
     setPending(clean);
     setError("");
@@ -113,7 +221,9 @@ export function RememberPage({
         { id, question: clean, priorQuestion, result: response },
       ]);
       setSelected(id);
-      setQuestion("");
+      setQuestion(clean);
+      setFollowUp("");
+      setTab("Sources");
     } catch (cause) {
       if (id === sequence.current)
         setError(
@@ -126,10 +236,23 @@ export function RememberPage({
     }
   }
 
+  function inspect(item: MemoryEvidence) {
+    onOpen(
+      item.captureId,
+      item.sourceKind === "capture"
+        ? {
+            version: item.noteVersion ?? 0,
+            start: item.spanStart,
+            end: item.spanEnd,
+          }
+        : undefined,
+    );
+  }
+
   const contextualContent = result && (
     <>
       <div className="remember-tabs" role="tablist" aria-label="Recall context">
-        {(["Sources", "Timeline", "Related"] as const).map((name) => (
+        {tabs.map((name, index) => (
           <button
             key={name}
             id={`remember-tab-${name}`}
@@ -138,17 +261,15 @@ export function RememberPage({
             aria-selected={tab === name}
             tabIndex={tab === name ? 0 : -1}
             onKeyDown={(event) => {
-              const names = ["Sources", "Timeline", "Related"] as const;
-              const position = names.indexOf(name);
               const next =
                 event.key === "ArrowRight"
-                  ? names[(position + 1) % 3]
+                  ? tabs[(index + 1) % tabs.length]
                   : event.key === "ArrowLeft"
-                    ? names[(position + 2) % 3]
+                    ? tabs[(index + tabs.length - 1) % tabs.length]
                     : event.key === "Home"
-                      ? names[0]
+                      ? tabs[0]
                       : event.key === "End"
-                        ? names[2]
+                        ? tabs[tabs.length - 1]
                         : undefined;
               if (next) {
                 event.preventDefault();
@@ -160,7 +281,7 @@ export function RememberPage({
             onClick={() => setTab(name)}
           >
             {name}
-            {name === "Sources" ? ` · ${result.evidence.length}` : ""}
+            {name === "Sources" ? ` (${result.evidence.length})` : ""}
           </button>
         ))}
       </div>
@@ -177,28 +298,29 @@ export function RememberPage({
                 className="remember-source"
                 key={item.id}
                 aria-label={"Inspect source " + (index + 1)}
-                onClick={() =>
-                  onOpen(
-                    item.captureId,
-                    item.sourceKind === "capture"
-                      ? {
-                          version: item.noteVersion ?? 0,
-                          start: item.spanStart,
-                          end: item.spanEnd,
-                        }
-                      : undefined,
-                  )
-                }
+                aria-describedby={`remember-source-${index}-origin remember-source-${index}-quote`}
+                onClick={() => inspect(item)}
               >
-                <span className="remember-eyebrow">
-                  [{index + 1}]{" "}
+                <span
+                  className="remember-eyebrow"
+                  id={`remember-source-${index}-origin`}
+                >
+                  <time dateTime={item.capturedAt}>
+                    {date.format(new Date(item.capturedAt))}
+                  </time>
+                  {" · "}
                   {item.sourceKind === "correction"
                     ? "Interpretation source"
                     : item.noteVersion
                       ? "Note revision"
                       : "Original capture"}
                 </span>
-                <span>{item.quote}</span>
+                <span
+                  className="remember-quotation"
+                  id={`remember-source-${index}-quote`}
+                >
+                  {item.quote}
+                </span>
                 <span className="remember-muted">
                   {item.reviewState === "accepted"
                     ? item.reviewOrigin === "carried"
@@ -213,9 +335,8 @@ export function RememberPage({
                       : "Uncertain attribution"}{" "}
                   · {item.temporalState}
                 </span>
-                <span className="remember-muted">
-                  {new Date(item.capturedAt).toLocaleDateString()} · Inspect
-                  source <LinkArrow />
+                <span className="remember-source-arrow" aria-hidden="true">
+                  →
                 </span>
               </button>
             ))
@@ -230,23 +351,12 @@ export function RememberPage({
                 <button
                   className="remember-source"
                   key={item.id}
-                  onClick={() =>
-                    onOpen(
-                      item.captureId,
-                      item.sourceKind === "capture"
-                        ? {
-                            version: item.noteVersion ?? 0,
-                            start: item.spanStart,
-                            end: item.spanEnd,
-                          }
-                        : undefined,
-                    )
-                  }
+                  onClick={() => inspect(item)}
                 >
-                  <time dateTime={item.capturedAt}>
-                    {new Date(item.capturedAt).toLocaleDateString()}
+                  <time dateTime={item.capturedAt} className="remember-eyebrow">
+                    {date.format(new Date(item.capturedAt))}
                   </time>
-                  <span>{item.quote}</span>
+                  <span className="remember-quotation">{item.quote}</span>
                   <span className="remember-muted">{item.temporalState}</span>
                 </button>
               ))
@@ -271,7 +381,7 @@ export function RememberPage({
       </div>
       {result.evidence.length > 0 && (
         <button
-          className="remember-explore"
+          className="text-button remember-explore"
           onClick={() =>
             onExplore([...new Set(result.evidence.map((item) => item.id))])
           }
@@ -284,215 +394,273 @@ export function RememberPage({
 
   return (
     <section
-      className={`remember-page ${occupied ? "remember-active" : "remember-empty"}`}
+      className={`remember-page${result ? " remember-active" : ""}`}
       aria-label="Remember"
     >
-      <div className="remember-editorial">
-        <div className="remember-intro">
-          <p className="remember-eyebrow">REMEMBER</p>
-          <h1>
-            {occupied ? (
-              "A little more clarity."
-            ) : (
-              <>
-                What would you like
-                <br />
-                to remember?
-              </>
-            )}
-          </h1>
-          {!occupied && (
-            <p className="remember-subtitle">
-              Ask anything. Your memories, ideas, decisions, and experiences —
-              connected and ready.
-            </p>
-          )}
-        </div>
-        {occupied && (
-          <div
-            className="remember-conversation"
-            aria-live="polite"
-            aria-busy={!!pending}
-          >
-            <p className="remember-eyebrow">YOUR QUESTION</p>
-            <h2>{pending || active?.question || question}</h2>
-            {pending && (
-              <p className="remember-loading" role="status">
-                Looking through your memories…
-              </p>
-            )}
-            {error && (
-              <p role="alert" className="remember-error">
-                {error}
-              </p>
-            )}
-            {active && !pending && (
-              <>
-                <RecallPanel
-                  result={active.result}
-                  onOpen={onOpen}
-                  showEvidence={false}
-                />
-                {active.priorQuestion && (
-                  <details className="remember-query">
-                    <summary>Retrieval context used</summary>
-                    <p>
-                      <strong>Prior question:</strong> {active.priorQuestion}
-                    </p>
-                    <p>
-                      <strong>Current question:</strong> {active.question}
-                    </p>
-                    <p>
-                      Context guides source retrieval. Answers are grounded in
-                      returned sources; this is not a stored conversation.
-                    </p>
-                  </details>
-                )}
-              </>
-            )}
-          </div>
-        )}
+      <div className="remember-search">
+        <h1>Remember</h1>
         <form
           className="remember-question-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (mode === "disabled") {
-              setInvalidated(false);
-              onKeyword(question.trim());
-            } else void ask(question);
+            if (mode === "disabled") void loadKeywords(question);
+            else void ask(question);
           }}
         >
           <div className="remember-input-shell">
-            <span aria-hidden="true" className="remember-input-spark">
-              ✧
-            </span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 4.5 4.5" />
+            </svg>
             <input
-              aria-label={
-                occupied ? "Your follow-up question" : "Your memory question"
-              }
+              ref={searchInput}
+              aria-label="Your memory question"
               placeholder={
-                occupied ? "Ask a follow-up question…" : "Ask Monolith anything"
+                mode === "disabled"
+                  ? "Search notes…"
+                  : "Search notes or ask a question…"
               }
-              maxLength={context && active ? 350 : 500}
+              maxLength={500}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               disabled={!!pending}
             />
+            {question && (
+              <button
+                type="button"
+                className="remember-icon-button"
+                aria-label="Clear search"
+                disabled={!!pending}
+                onClick={clearSearch}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
             <button
+              className="remember-icon-button"
               aria-label={
-                mode === "disabled"
-                  ? "Search text"
-                  : occupied
-                    ? "Submit follow-up question"
-                    : "Submit memory question"
+                mode === "disabled" ? "Search text" : "Submit memory question"
               }
-              title={mode === "disabled" ? "Search text" : "Ask Monolith"}
-              disabled={!question.trim() || !!pending}
+              title={mode === "disabled" ? "Search text" : "Ask a question"}
+              disabled={searchDisabled}
               type="submit"
             >
-              ↑
+              <span aria-hidden="true">→</span>
             </button>
           </div>
-          {mode === "disabled" ? (
-            <button
-              type="button"
-              className="text-button"
-              disabled={!question.trim() || !!pending}
-              onClick={() => void ask(question)}
-            >
-              Ask from sources
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="text-button"
-              disabled={!question.trim()}
-              onClick={() => onKeyword(question.trim())}
-            >
-              Search text
-            </button>
-          )}
-          {active && (
-            <label className="remember-context-choice">
-              <input
-                type="checkbox"
-                checked={context}
-                onChange={(event) => {
-                  setContext(event.target.checked);
-                }}
-              />
-              Include the previous question as retrieval context (up to 350
-              characters)
-            </label>
-          )}
-          <p className="remember-capability">
-            {unavailable
-              ? "Text search · Processing status unavailable."
-              : mode === "disabled"
-                ? "Text search · AI processing disabled."
-                : mode === "fixture"
-                  ? "Development fixture mode · live model quality is not verified."
-                  : "Grounded in your memories. Inspect the sources behind every answer."}
-          </p>
+          <div className="remember-search-actions">
+            {mode === "disabled" ? (
+              <button
+                type="button"
+                className="text-button"
+                disabled={!question.trim() || !!pending || keywordPending}
+                onClick={() => void ask(question)}
+              >
+                Ask from sources
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="text-button"
+                disabled={searchDisabled}
+                onClick={() => void loadKeywords(question)}
+              >
+                Search text
+              </button>
+            )}
+            {(unavailable || mode === "disabled") && (
+              <p className="remember-muted">
+                {unavailable
+                  ? "Processing status unavailable."
+                  : "AI processing disabled."}
+              </p>
+            )}
+          </div>
         </form>
         {invalidated && (
-          <p role="status" className="remember-capability">
+          <p role="status" className="remember-muted">
             Your notes changed. Ask again for current evidence.
           </p>
         )}
-        {!occupied && mode !== "disabled" && (
-          <div className="remember-prompts">
-            <p className="remember-eyebrow">
-              A FEW WAYS TO BEGIN · GENERAL PROMPTS
+      </div>
+      {keywordQuery !== null && (
+        <section
+          aria-label="Search results"
+          className="remember-keywords"
+          aria-busy={keywordPending}
+        >
+          {keywordPending && (
+            <p role="status" className="remember-muted">
+              Searching your notes…
             </p>
-            <div>
-              {prompts.map((prompt) => (
-                <button
-                  key={prompt}
-                  onClick={() => {
-                    setQuestion(prompt);
-                    void ask(prompt);
-                  }}
-                >
-                  {prompt}
-                  <LinkArrow />
-                </button>
-              ))}
+          )}
+          {keywordError && (
+            <p role="alert" className="remember-error">
+              {keywordError}
+            </p>
+          )}
+          {!!keyword?.captures.length && (
+            <ol>
+              {keyword.captures.map((item) => {
+                const text = (item.currentText ?? item.originalText).trim();
+                const [firstLine, ...remainingLines] = text.split(/\r?\n/u);
+                const title = boundedTitle(
+                  item.title || firstLine || "Untitled note",
+                );
+                const snippet = keywordExcerpt(
+                  item.title || !remainingLines.length || title !== firstLine
+                    ? text
+                    : remainingLines.join("\n"),
+                  keywordQuery,
+                );
+                return (
+                  <li key={item.id}>
+                    <h2>
+                      <button onClick={() => onOpen(item.id)}>{title}</button>
+                    </h2>
+                    {snippet && snippet !== title && <p>{snippet}</p>}
+                    <time dateTime={item.capturedAt}>
+                      {date.format(new Date(item.capturedAt))}
+                    </time>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {!keywordPending &&
+            !keywordError &&
+            keyword?.captures.length === 0 && (
+              <p>No matching notes. Try a word you remember using.</p>
+            )}
+          {keywordCursor && (
+            <button
+              className="text-button"
+              disabled={keywordPending}
+              onClick={() => void loadKeywords(keywordQuery, keywordCursor)}
+            >
+              Load more
+            </button>
+          )}
+        </section>
+      )}
+      {(active || pending || error) && (
+        <div className="remember-response">
+          <div className="remember-editorial">
+            <div className="remember-conversation" aria-busy={!!pending}>
+              {pending && (
+                <p className="remember-loading" role="status">
+                  Looking for supporting notes…
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="remember-error">
+                  {error}
+                </p>
+              )}
+              {result && !pending && (
+                <>
+                  <h2>Answer</h2>
+                  <RecallPanel
+                    result={result}
+                    onOpen={onOpen}
+                    showEvidence={false}
+                  />
+                  {active?.priorQuestion && (
+                    <details className="remember-query">
+                      <summary>Retrieval context used</summary>
+                      <p>
+                        <strong>Prior question:</strong> {active.priorQuestion}
+                      </p>
+                      <p>
+                        <strong>Current question:</strong> {active.question}
+                      </p>
+                    </details>
+                  )}
+                </>
+              )}
             </div>
+            {active && (
+              <form
+                className="remember-follow-up"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void ask(followUp, true);
+                }}
+              >
+                <div className="remember-input-shell">
+                  <input
+                    aria-label="Your follow-up question"
+                    placeholder="Ask a follow-up…"
+                    maxLength={context ? 350 : 500}
+                    value={followUp}
+                    onChange={(event) => setFollowUp(event.target.value)}
+                    disabled={!!pending}
+                  />
+                  <button
+                    className="remember-icon-button"
+                    aria-label="Submit follow-up question"
+                    type="submit"
+                    disabled={!followUp.trim() || !!pending}
+                  >
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+                <label className="remember-context-choice">
+                  <input
+                    type="checkbox"
+                    checked={context}
+                    onChange={(event) => setContext(event.target.checked)}
+                  />
+                  Include the previous question as retrieval context (up to 350
+                  characters)
+                </label>
+              </form>
+            )}
           </div>
-        )}
-        {turns.length > 0 && (
-          <nav className="remember-session" aria-label="This session">
-            <p className="remember-eyebrow">THIS SESSION</p>
+          {result && !pending && (
+            <details
+              className="remember-context-panel"
+              open={window.matchMedia("(min-width: 761px)").matches}
+            >
+              <summary>
+                Sources & context <span aria-hidden="true">⌄</span>
+              </summary>
+              {contextualContent}
+            </details>
+          )}
+        </div>
+      )}
+      {turns.length > 0 && (
+        <details className="remember-session">
+          <summary>This session</summary>
+          <nav aria-label="This session">
             {[...turns].reverse().map((turn) => (
               <button
                 key={turn.id}
-                aria-current={selected === turn.id ? "true" : undefined}
+                aria-current={active?.id === turn.id ? "true" : undefined}
                 onClick={() => {
+                  clearKeywords();
                   setSelected(turn.id);
+                  setQuestion(turn.question);
+                  setFollowUp("");
                   setError("");
+                  setTab("Sources");
                 }}
                 disabled={!!pending}
               >
-                {turn.question}
-                <LinkArrow />
+                {turn.question} <LinkArrow />
               </button>
             ))}
           </nav>
-        )}
-      </div>
-      {result && !pending && (
-        <details
-          className="remember-context-panel"
-          open={
-            typeof window !== "undefined" &&
-            window.matchMedia("(min-width: 761px)").matches
-          }
-        >
-          <summary>
-            Sources & context <span aria-hidden="true">⌄</span>
-          </summary>
-          {contextualContent}
         </details>
       )}
     </section>

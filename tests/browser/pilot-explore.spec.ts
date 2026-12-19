@@ -285,6 +285,23 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     await page.route("**/api/graph*", (route) =>
       route.fulfill({ json: graph }),
     );
+    await page.route("**/api/captures/renderer-capture-*", (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      const evidence = graph.nodes.find(
+        (node) => node.evidence.captureId === id,
+      )?.evidence;
+      return route.fulfill({
+        json: {
+          capture: {
+            id,
+            title: evidence?.subject,
+            currentText: evidence?.quote,
+            originalText: evidence?.quote,
+            capturedAt: evidence?.capturedAt,
+          },
+        },
+      });
+    });
     await page.goto("/");
     const started = performance.now();
     await destination(page, "Explore");
@@ -338,14 +355,41 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     ).toContainText(graph.nodes[0].evidence.quote);
     await page.getByRole("button", { name: /3D view/ }).click();
     await expect(canvas).toBeVisible();
-    await expect(page.locator(".explore-node-label")).toContainText(
-      "Renderer subject 0",
+    await expect(
+      page
+        .locator(".explore-node-label")
+        .filter({ hasText: "Renderer subject 0" }),
+    ).toBeVisible();
+    await expect(canvas).toHaveAttribute("data-camera-position", /./);
+    const initialCamera = await canvas.getAttribute("data-camera-position");
+    const initialTarget = await canvas.getAttribute("data-camera-target");
+    const reader = page.getByRole("complementary", { name: "Reading panel" });
+    await reader
+      .getByRole("region", { name: "Connected notes" })
+      .getByRole("button", { name: /^Renderer subject 1 / })
+      .click();
+    await expect(
+      reader.getByRole("heading", { name: "Renderer subject 1", exact: true }),
+    ).toBeVisible();
+    await expect(canvas).not.toHaveAttribute(
+      "data-camera-position",
+      initialCamera!,
     );
+    await page.getByRole("button", { name: "Back to previous view" }).click();
+    await expect(
+      reader.getByRole("heading", { name: "Renderer subject 0", exact: true }),
+    ).toBeVisible();
+    await expect(canvas).toHaveAttribute(
+      "data-camera-position",
+      initialCamera!,
+    );
+    await expect(canvas).toHaveAttribute("data-camera-target", initialTarget!);
+    measurements.connectedNoteCameraRestored = true;
     await page
       .getByRole("button", { name: "Close memory", exact: true })
       .click();
     const cluster = page
-      .locator(".explore-context nav button")
+      .locator(".explore-cluster")
       .filter({ hasText: "Renderer project" });
     await cluster.click();
     await expect(cluster).toHaveClass(/active/);
@@ -373,7 +417,7 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
       .getByLabel("Search this projection", { exact: true })
       .fill("Renderer subject 119");
     await expect(page.locator(".explore-intro")).toContainText(
-      "1 matches in this projection",
+      "1 match in this projection",
     );
     const afterSearch = await canvas.screenshot();
     expect(beforeSearch.equals(afterSearch)).toBe(false);

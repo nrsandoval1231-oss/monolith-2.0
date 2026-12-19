@@ -165,7 +165,7 @@ test("Explore retains the pending projection but removes all source data after s
     );
     await expect(sources).toHaveCount(1);
     await expect(sources.first()).toHaveText(originalText);
-    await expect(explore.locator(".explore-context nav")).toContainText(
+    await expect(explore.locator(".explore-list nav")).toContainText(
       "Source captures",
     );
 
@@ -180,14 +180,8 @@ test("Explore retains the pending projection but removes all source data after s
     await expect(
       explore.getByRole("button", { name: /Open source memory/ }),
     ).toHaveCount(0);
-    await expect(explore.locator(".explore-context nav button")).toHaveCount(0);
-    await expect
-      .poll(async () =>
-        (
-          await explore.locator(".explore-stat-rows strong").allTextContents()
-        ).every((count) => count.trim() === "0"),
-      )
-      .toBe(true);
+    await expect(explore.locator(".explore-list nav button")).toHaveCount(0);
+    await expect(explore.locator(".explore-projection")).toHaveCount(0);
   } finally {
     release();
   }

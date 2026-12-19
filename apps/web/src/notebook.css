@@ -1,0 +1,113 @@
+.notebook-surface {
+  --editor-gutter: clamp(1rem, 3.5vw, 2.5rem);
+  border: 1px solid var(--stone);
+  border-radius: 16px;
+  background: var(--chalk);
+}
+
+.notebook-surface:focus-within {
+  border-color: var(--sage);
+}
+
+.notebook .notebook-surface textarea {
+  display: block;
+  width: 100%;
+  min-height: clamp(11rem, 35svh, 18rem);
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  padding: var(--editor-gutter);
+  caret-color: var(--clay);
+  color: var(--ink);
+  background: transparent;
+  font: 1rem/1.7 var(--font-body);
+  resize: vertical;
+  scroll-margin-block: 1rem 5rem;
+}
+
+.notebook-home .notebook-surface textarea {
+  min-height: clamp(17rem, 44svh, 32rem);
+}
+
+.notebook-surface textarea:placeholder-shown {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  line-height: 1.25;
+}
+
+.notebook-surface textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.notebook-surface textarea:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.notebook-surface:has(textarea:focus-visible) {
+  border-color: color-mix(in srgb, var(--clay), var(--ink) 42%);
+}
+
+.notebook-surface .notebook-actions {
+  min-height: 3.25rem;
+  margin-inline: var(--editor-gutter);
+  border-block-start: 1px solid var(--oat);
+  color: var(--ink);
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-content: center;
+}
+
+.notebook-surface .notebook-actions .small-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.notebook-surface .notebook-actions button {
+  margin: 0 0 0 auto;
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+  text-underline-offset: 0.22em;
+}
+
+.notebook-surface .notebook-actions button span {
+  margin-inline-start: 0.25rem;
+}
+
+.notebook .contextual-recall {
+  color: var(--ink);
+  margin-block: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-inline-start: 2px solid var(--sage);
+  background: color-mix(in srgb, var(--sage) 10%, var(--chalk));
+  border-radius: 0 8px 8px 0;
+}
+
+.notebook .contextual-recall h3 {
+  font: 600 0.75rem/1.4 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.notebook .contextual-recall h4 {
+  font: 500 1.25rem/1.25 var(--font-heading);
+}
+
+.notebook .contextual-recall li {
+  padding-block: 0.65rem 0.25rem;
+  border-color: var(--oat);
+}
+
+.notebook .contextual-recall mark {
+  background: var(--oat);
+  color: var(--ink);
+}
+
+@media (max-width: 650px) {
+  .notebook-home .notebook-surface textarea {
+    min-height: clamp(9rem, 29svh, 13rem);
+  }
+}

@@ -1,12 +1,41 @@
 import { test, expect } from "@playwright/test";
 
-test("supplied vector branding loads and header controls stay separate across breakpoints", async ({
+test("option 04 branding and local type load and header controls stay separate across breakpoints", async ({
   page,
 }, info) => {
   await page.goto("/");
   const header = page.getByRole("link", { name: "Monolith home", exact: true });
   const logo = header.locator("img");
-  await expect(header).toHaveText("Monolith");
+  await expect(header).toHaveText("monolith");
+  await expect(logo).toHaveAttribute("src", "/brand/standing-book.svg");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    "href",
+    "/brand/standing-book.svg",
+  );
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+    "href",
+    "/brand/app-icon.png",
+  );
+  expect((await page.request.get("/brand/app-icon.png")).ok()).toBe(true);
+  const palette = await page.evaluate(async () => {
+    await Promise.all([
+      document.fonts.load('400 32px "Playfair Display"'),
+      document.fonts.load("500 16px Inter"),
+    ]);
+    const style = getComputedStyle(document.documentElement);
+    return {
+      chalk: style.getPropertyValue("--chalk").trim(),
+      clay: style.getPropertyValue("--clay").trim(),
+      fonts: [...document.fonts]
+        .filter((font) => font.status === "loaded")
+        .map((font) => font.family.replaceAll('"', "")),
+    };
+  });
+  expect(palette.chalk).toBe("#faf8f3");
+  expect(palette.clay).toBe("#cb8765");
+  expect(palette.fonts).toEqual(
+    expect.arrayContaining(["Playfair Display", "Inter"]),
+  );
   await expect(logo).toBeVisible();
   await expect
     .poll(() =>

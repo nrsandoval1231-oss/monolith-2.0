@@ -106,16 +106,17 @@ test("shipped CSP is applied and the production build runs under it", async ({
     // Remember and Explore (lazy three.js scene) are the newest CSP risks.
     await destination(page, "Remember");
     await expect(
-      page.getByRole("heading", { name: /What would you like/ }),
+      page.getByRole("heading", { name: "Remember", exact: true }),
     ).toBeVisible();
     await page.getByLabel("Your memory question").fill(text);
     await page
       .getByRole("button", { name: "Search text", exact: true })
       .click();
     await expect(
-      page.getByRole("dialog").getByText(text, { exact: true }),
+      page
+        .getByRole("region", { name: "Search results" })
+        .getByText(text, { exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
     await page
       .getByRole("button", { name: "Ask from sources", exact: true })
       .click();
@@ -124,7 +125,7 @@ test("shipped CSP is applied and the production build runs under it", async ({
     ).toBeVisible();
     await destination(page, "Explore");
     await expect(
-      page.getByRole("heading", { name: /The Living/ }),
+      page.getByRole("region", { name: "Explore your memories" }),
     ).toBeVisible();
     const scene = page.locator(".explore-page canvas");
     const fallback = page.locator(".explore-fallback");

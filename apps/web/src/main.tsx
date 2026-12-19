@@ -37,40 +37,30 @@ import { relationshipPassagePath } from "./NoteRelationships";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
-import "@fontsource/sora/400.css";
-import "@fontsource/sora/500.css";
-import "@fontsource/sora/600.css";
+import "@fontsource/playfair-display/400.css";
+import "@fontsource/playfair-display/400-italic.css";
+import "@fontsource/playfair-display/500.css";
 import "@monolith/ui/tokens.css";
 import "./style.css";
 
-type IconName = "see" | "speak" | "write" | "arrow" | "close" | "archive";
+type IconName =
+  "arrow" | "close" | "archive" | "note" | "home" | "remember" | "explore";
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
-    see: (
-      <>
-        <rect x="4" y="4" width="24" height="24" rx="6" />
-        <circle cx="12" cy="12" r="2" />
-        <path d="m5 24 8-8 5 5 4-4 5 6" />
-      </>
-    ),
-    speak: (
-      <>
-        <rect x="12" y="3" width="8" height="17" rx="4" />
-        <path d="M7 15v2a9 9 0 0 0 18 0v-2M16 26v4m-5 0h10" />
-      </>
-    ),
-    write: (
-      <>
-        <path d="m7 22-1 5 5-1L26 11l-4-4L7 22Z" />
-        <path d="m19 10 4 4M7 6h8M6 13h5M15 27h11" />
-      </>
-    ),
     arrow: <path d="M7 16h18m-7-7 7 7-7 7" />,
     close: <path d="m9 9 14 14M23 9 9 23" />,
     archive: (
+      <path d="M16 8c-4-3-8-3-12-2v19c4-1 8-1 12 2 4-3 8-3 12-2V6c-4-1-8-1-12 2Zm0 0v19" />
+    ),
+    note: (
+      <path d="M9 3h10l6 6v20H7V5a2 2 0 0 1 2-2Zm10 0v7h6M11 16h10m-10 5h8" />
+    ),
+    home: <path d="m4 14 12-10 12 10v14h-9v-9h-6v9H4Z" />,
+    remember: <path d="M22 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 8 8" />,
+    explore: (
       <>
-        <rect x="6" y="8" width="20" height="20" rx="3" />
-        <path d="M10 4h12M12 14h8" />
+        <circle cx="16" cy="16" r="9" />
+        <ellipse cx="16" cy="16" rx="14" ry="5" transform="rotate(-35 16 16)" />
       </>
     ),
   };
@@ -190,13 +180,29 @@ function App() {
   } | null>(null);
   const [citedRevision, setCitedRevision] = useState<NoteRevision | null>(null);
   const citedPassage = useRef<HTMLElement | null>(null);
-  const focusRelationshipPassage = useRef<string | null>(null);
+  const rememberReturn = useRef<{
+    scroll: number;
+    opener: HTMLElement | null;
+  } | null>(null);
   useEffect(() => {
-    if (citedRevision && focusRelationshipPassage.current === location.hash) {
-      focusRelationshipPassage.current = null;
-      citedPassage.current?.focus();
-    }
+    if (!citedRevision) return;
+    citedPassage.current?.focus({ preventScroll: true });
+    citedPassage.current
+      ?.querySelector("mark")
+      ?.scrollIntoView({ block: "nearest" });
   }, [citedRevision]);
+  useEffect(() => {
+    if (view || !rememberReturn.current) return;
+    const saved = rememberReturn.current;
+    rememberReturn.current = null;
+    if (page !== "remember") return;
+    const frame = requestAnimationFrame(() => {
+      if (saved.opener?.isConnected)
+        saved.opener.focus({ preventScroll: true });
+      window.scrollTo(0, saved.scroll);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page, view]);
   const [notice, setNotice] = useState("");
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
   const [modelUnavailable, setModelUnavailable] = useState(false);
@@ -608,6 +614,15 @@ function App() {
     citation?: { version: number; start: number; end: number },
   ) {
     if (homeCheckpoint.current?.() === false) return;
+    if (page === "remember" && !view) {
+      rememberReturn.current = {
+        scroll: window.scrollY,
+        opener:
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null,
+      };
+    }
     returnToList.current = view === "list";
     listInvalidated.current = false;
     location.hash =
@@ -636,19 +651,18 @@ function App() {
       start: source.spanStart,
       end: source.spanEnd,
     });
-    if (location.hash === hash) focusRelationshipPassage.current = hash;
   }
   const date = (value: string) =>
     new Intl.DateTimeFormat(undefined, {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(value));
+  const recentDate = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+  });
   return (
     <div className="shell">
-      <header
-        className={"app-header" + (page === "home" ? " home-header" : "")}
-        aria-hidden={!!view}
-      >
+      <header className="app-header" aria-hidden={!!view}>
         <a
           className="wordmark"
           href="/"
@@ -673,17 +687,14 @@ function App() {
           ))}
         </nav>
         <div className="header-actions">
-          {session?.mode === "development" && (
-            <span className="dev-label">Local development</span>
-          )}
           <button
             className="saved-button"
             aria-label="All notes"
+            title="All notes"
             disabled={!session}
             onClick={() => void loadList("")}
           >
             <Icon name="archive" />
-            <span>All notes</span>
           </button>
         </div>
       </header>
@@ -703,7 +714,9 @@ function App() {
             className="home notebook-home"
             aria-labelledby="home-title"
           >
-            <h1 id="home-title">What’s on your mind?</h1>
+            <h1 id="home-title" className="sr-only">
+              Home
+            </h1>
             {loadingSession ? (
               <p className="session-message" role="status">
                 Opening your memory…
@@ -756,12 +769,15 @@ function App() {
                   aria-labelledby="recent-title"
                 >
                   <div className="section-heading">
-                    <h2 id="recent-title">Recent notes</h2>
+                    <h2 id="recent-title" aria-label="Recent notes">
+                      Recents
+                    </h2>
                     <button
                       className="text-button"
+                      aria-label="View all notes"
                       onClick={() => void loadList("")}
                     >
-                      View all <LinkArrow />
+                      All notes <LinkArrow />
                     </button>
                   </div>
                   {recentLoading && recent.length === 0 ? (
@@ -779,38 +795,30 @@ function App() {
                       </button>
                     </p>
                   ) : recent.length ? (
-                    <div className="recent-grid">
+                    <div className="recent-list">
                       {recent.map((item) => (
                         <button
                           className="recent-card"
                           key={item.id}
                           onClick={() => openCapture(item.id)}
                         >
+                          <Icon name="note" />
                           <span className="recent-title">
                             {item.title ??
                               (item.currentText ?? item.originalText)
                                 .trim()
                                 .split("\n")[0]}
                           </span>
-                          <span className="recent-preview">
-                            {(item.currentText ?? item.originalText)
-                              .trim()
-                              .split("\n")
-                              .slice(item.title ? 0 : 1)
-                              .join("\n")
-                              .trim()}
-                          </span>
                           <time dateTime={item.updatedAt ?? item.createdAt}>
-                            {date(item.updatedAt ?? item.createdAt)}
+                            {recentDate.format(
+                              new Date(item.updatedAt ?? item.createdAt),
+                            )}
                           </time>
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <p className="recent-empty">
-                      Your world begins with a thought. Save something you'd
-                      like to return to.
-                    </p>
+                    <p className="small-note">No recent notes yet.</p>
                   )}
                 </section>
               </>
@@ -823,7 +831,6 @@ function App() {
               revision={intelligenceRevision}
               mode={modelMode}
               unavailable={modelUnavailable}
-              onKeyword={(value) => void loadList(value)}
               onOpen={openCapture}
               initialQuestion={initialQuestion}
               onExplore={(ids: string[]) => {
@@ -850,13 +857,6 @@ function App() {
           {notice}
         </p>
       </main>
-      <footer aria-hidden={!!view}>
-        <span>YOUR WORLD. CONNECTED.</span>
-        <span className="privacy-note">
-          <i />
-          Private by design
-        </span>
-      </footer>
       <nav
         className="mobile-nav"
         aria-label="Mobile navigation"
@@ -869,9 +869,7 @@ function App() {
             disabled={item !== "home" && !session}
             onClick={() => navigate(item)}
           >
-            <span aria-hidden="true">
-              {item === "home" ? "⌂" : item === "remember" ? "◷" : "◎"}
-            </span>
+            <Icon name={item} />
             {item[0].toUpperCase() + item.slice(1)}
           </button>
         ))}
@@ -967,7 +965,7 @@ function App() {
                       ? "No matching thoughts."
                       : collection
                         ? "No notes in this collection."
-                        : "Your first thought belongs here."}
+                        : "No notes yet."}
                   </p>
                   <span>
                     {search
@@ -990,9 +988,37 @@ function App() {
           )}
           {view === "detail" && capture && (
             <>
+              {citedRevision && passage && (
+                <section
+                  className="cited-passage"
+                  aria-label="Cited passage"
+                  tabIndex={-1}
+                  ref={citedPassage}
+                >
+                  <h3>
+                    {citedRevision.version === 0
+                      ? "First version"
+                      : `Cited revision ${citedRevision.version}`}
+                  </h3>
+                  {citedRevision.version !== (capture.noteVersion ?? 0) && (
+                    <p className="small-note">Earlier saved revision</p>
+                  )}
+                  <div className="original-text">
+                    {Array.from(citedRevision.text)
+                      .slice(0, passage.start)
+                      .join("")}
+                    <mark>
+                      {Array.from(citedRevision.text)
+                        .slice(passage.start, passage.end)
+                        .join("")}
+                    </mark>
+                    {Array.from(citedRevision.text).slice(passage.end).join("")}
+                  </div>
+                </section>
+              )}
               {session && capture.source === "web" ? (
                 <Notebook
-                  key={capture.id}
+                  key={`editor:${capture.id}`}
                   session={session}
                   capture={capture}
                   checkpoint={false}
@@ -1028,33 +1054,6 @@ function App() {
                 </div>
               )}
               {capture.github && <GithubCitation source={capture.github} />}
-              {citedRevision && passage && (
-                <section
-                  aria-label="Cited passage"
-                  tabIndex={-1}
-                  ref={citedPassage}
-                >
-                  <h3>
-                    {citedRevision.version === 0
-                      ? "First version"
-                      : `Cited revision ${citedRevision.version}`}
-                  </h3>
-                  {citedRevision.version !== (capture.noteVersion ?? 0) && (
-                    <p className="small-note">Earlier saved revision</p>
-                  )}
-                  <div className="original-text">
-                    {Array.from(citedRevision.text)
-                      .slice(0, passage.start)
-                      .join("")}
-                    <mark>
-                      {Array.from(citedRevision.text)
-                        .slice(passage.start, passage.end)
-                        .join("")}
-                    </mark>
-                    {Array.from(citedRevision.text).slice(passage.end).join("")}
-                  </div>
-                </section>
-              )}
               {capture.source !== "web" && <NoteHistory capture={capture} />}
 
               <dl className="source-meta">
@@ -1092,14 +1091,14 @@ function App() {
                 </div>
               </dl>
               <SourceMemoryPanel
-                key={capture.id + ":" + sourcePanelRevision}
+                key={`processing:${capture.id}:${sourcePanelRevision}`}
                 captureId={capture.id}
                 onChanged={() => sourceChanged(capture.id, true, false)}
                 mode={modelMode}
                 revision={sourcePanelRevision}
               />
               <MemoryControls
-                key={capture.id}
+                key={`lifecycle:${capture.id}`}
                 captureId={capture.id}
                 onDeleted={deleted}
                 onState={onLifecycleState}
