@@ -44,6 +44,7 @@ export function RememberPage({
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+  const [invalidated, setInvalidated] = useState(false);
   const [context, setContext] = useState(false);
   const [tab, setTab] = useState<"Sources" | "Timeline" | "Related">("Sources");
   const sequence = useRef(0);
@@ -53,6 +54,10 @@ export function RememberPage({
   const occupied = !!active || !!pending || !!error;
   useLayoutEffect(() => {
     ++sequence.current;
+    if (active || pending) {
+      setInvalidated(true);
+      setQuestion((value) => value || pending || active?.question || "");
+    }
     setTurns([]);
     setSelected(null);
     setPending("");
@@ -86,6 +91,7 @@ export function RememberPage({
     const priorQuestion =
       context && active ? active.question.slice(0, 350).trim() : null;
     const id = ++sequence.current;
+    setInvalidated(false);
     setPending(clean);
     setError("");
     try {
@@ -350,8 +356,10 @@ export function RememberPage({
           className="remember-question-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (mode === "disabled") onKeyword(question.trim());
-            else void ask(question);
+            if (mode === "disabled") {
+              setInvalidated(false);
+              onKeyword(question.trim());
+            } else void ask(question);
           }}
         >
           <div className="remember-input-shell">
@@ -427,6 +435,11 @@ export function RememberPage({
                   : "Grounded in your memories. Inspect the sources behind every answer."}
           </p>
         </form>
+        {invalidated && (
+          <p role="status" className="remember-capability">
+            Your notes changed. Ask again for current evidence.
+          </p>
+        )}
         {!occupied && mode !== "disabled" && (
           <div className="remember-prompts">
             <p className="remember-eyebrow">

@@ -13,6 +13,6 @@ test("the restore drill passes every check", () => {
   );
   const failures = run.stdout.split("\n").filter((l) => l.startsWith("FAIL"));
   expect(failures).toEqual([]);
-  expect(run.status).toBe(0);
+  expect(run.status, run.stderr).toBe(0);
   expect(run.stdout).toMatch(/\n(\d+)\/\1 checks passed/);
 }, 260000);

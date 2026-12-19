@@ -251,9 +251,9 @@
   pointer-events: auto;
 }
 .explore-tools button {
-  border: 1px solid #ffffff12;
+  border: 1px solid #ded5c7;
   border-radius: 6px;
-  background: #12121a;
+  background: var(--surface);
   color: var(--muted);
   padding: 10px 13px;
   font-size: 10px;
@@ -261,8 +261,8 @@
 .explore-cluster {
   border: 0 !important;
   background: none !important;
-  color: #c6bed6 !important;
-  text-shadow: 0 2px 12px #000;
+  color: #554066 !important;
+  text-shadow: 0 1px 5px #fffcf7;
   white-space: nowrap;
   font-size: 12px !important;
   letter-spacing: 0.08em;
@@ -283,7 +283,7 @@
   white-space: nowrap;
   font-size: 10px;
   color: var(--text);
-  background: #111019b8;
+  background: #fffcf7ed;
   border-radius: 4px;
   padding: 5px 9px;
 }
@@ -307,9 +307,9 @@
   line-height: 1.9;
 }
 .explore-state button {
-  background: #272234;
+  background: var(--surface);
   color: var(--text);
-  border: 1px solid #615373;
+  border: 1px solid #b7aa98;
   border-radius: 6px;
   padding: 9px 16px;
 }
@@ -335,7 +335,7 @@
   display: block;
   width: 100%;
   border: 1px solid #8670560e;
-  background: #14131dcc;
+  background: #fffcf7ed;
   color: var(--text);
   border-radius: 8px;
   text-align: left;
@@ -557,7 +557,7 @@
   min-height: 430px;
   padding: 24px;
   border-color: #c5c9dc29;
-  background: linear-gradient(135deg, #2627318c, #14161f9c);
+  background: linear-gradient(135deg, #fffcf7ef, #f3e9daed);
   box-shadow:
     inset 0 1px 0 #f0f0ff0c,
     0 14px 50px #0003;
@@ -620,7 +620,7 @@
   border: 1px solid #b8bbcf24;
   border-radius: 30px;
   padding: 7px 15px;
-  background: #1718219c;
+  background: #fffcf7ef;
   backdrop-filter: blur(18px);
   box-sizing: border-box;
   min-height: 48px;
@@ -638,7 +638,7 @@
 .explore-tools button {
   background: transparent;
   border: 0;
-  border-left: 1px solid #ffffff12;
+  border-left: 1px solid #ded5c7;
   border-radius: 0;
   padding: 7px 10px;
   white-space: nowrap;
@@ -651,8 +651,8 @@
   color: var(--text);
 }
 .explore-cluster {
-  background: #191a25bd !important;
-  border: 1px solid #c6c6df2b !important;
+  background: #fffcf7ed !important;
+  border: 1px solid #ded5c7 !important;
   border-radius: 20px;
   font-size: 10px !important;
   letter-spacing: 0.035em;

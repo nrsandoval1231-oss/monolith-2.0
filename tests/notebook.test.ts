@@ -96,7 +96,12 @@ test("Riverside journeys retain the original and expose only current text in key
   expect(
     await (await app("another-owner").request(path + "/revisions")).json(),
   ).toMatchObject({ error: { code: "not_found" } });
-  expect((await post("/api/captures", march18)).status).toBe(200);
+  const replay = await post("/api/captures", march18);
+  expect(replay.status).toBe(200);
+  expect((await replay.json()).capture).toMatchObject({
+    noteVersion: 0,
+    currentText: march18.originalText,
+  });
   expect(
     (
       await post("/api/captures", {

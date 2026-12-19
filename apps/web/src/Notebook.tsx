@@ -260,6 +260,21 @@ export function Notebook({
       }
     }
   }
+  function reserve(slot: string) {
+    if (releases.current.has(slot)) return;
+    void claim(prefix(owner) + slot)
+      .then((release) => {
+        if (!release) return;
+        if (
+          (mounted.current && active.current.slot === slot) ||
+          writing.current.has(slot)
+        )
+          releases.current.set(slot, release);
+        else release();
+      })
+      .catch(() => {});
+  }
+
   function switchTo(next: Draft) {
     const previous = active.current.slot;
     retries.current = 0;
@@ -269,6 +284,7 @@ export function Notebook({
       releases.current.delete(previous);
     }
     apply(next);
+    reserve(next.slot);
     setLatest(null);
     setStatus("");
     scan();
@@ -336,16 +352,8 @@ export function Notebook({
   }
 
   useEffect(() => {
-    const current = active.current;
-    const key = prefix(owner) + current.slot;
     mounted.current = true;
-    void claim(key)
-      .then((release) => {
-        if (!release) return;
-        if (!mounted.current || active.current.slot !== current.slot) release();
-        else releases.current.set(current.slot, release);
-      })
-      .catch(() => {});
+    reserve(active.current.slot);
     const legacy = loadDraft(owner);
     if (
       legacy?.originalText &&
@@ -492,16 +500,9 @@ export function Notebook({
         {!capture && (
           <button
             className="text-button"
-            onClick={async () => {
+            onClick={() => {
               if (!checkpointNow()) return;
-              const next = fresh();
-              switchTo(next);
-              const release = await claim(prefix(owner) + next.slot).catch(
-                () => null,
-              );
-              if (release && active.current.slot === next.slot)
-                releases.current.set(next.slot, release);
-              else release?.();
+              switchTo(fresh());
               input.current?.focus();
             }}
           >

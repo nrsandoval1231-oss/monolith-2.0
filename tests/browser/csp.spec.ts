@@ -95,7 +95,6 @@ test("shipped CSP is applied and the production build runs under it", async ({
     await listed.click();
     await expect(page.getByTestId("original-text")).toHaveText(text);
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("button", { name: "All notes", exact: true }).click();
     const download = page.waitForEvent("download");
     await page
       .getByRole("button", { name: "Export my memories", exact: true })

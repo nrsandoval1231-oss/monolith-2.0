@@ -232,10 +232,9 @@ test("a saved correction refreshes current intelligence and invalidates open rec
     );
     await expect(other.getByTestId("recall-answer")).toHaveCount(0);
     await expect(
-      other.getByText(
-        "Your memories changed. Ask again for current evidence.",
-        { exact: true },
-      ),
+      other.getByText("Your notes changed. Ask again for current evidence.", {
+        exact: true,
+      }),
     ).toBeVisible();
   } finally {
     await other.close();
@@ -648,20 +647,6 @@ test("owner acceptance and rejection remain visible and effective after real rep
       ),
     ).toBe(false);
     await page.goto("/");
-    await page.getByRole("button", { name: "Remember", exact: true }).click();
-    await page
-      .getByLabel("Your memory question")
-      .fill("What did we decide Monolith should become, and why?");
-    await page
-      .getByRole("button", { name: /Submit (?:memory|follow-up) question/ })
-      .click();
-    await expect(page.getByTestId("recall-answer")).toContainText(
-      accepted.originalText,
-    );
-    await expect(page.getByTestId("recall-answer")).not.toContainText(
-      rejected.originalText,
-    );
-
     const desktopNav = page.getByRole("navigation", {
       name: "Main navigation",
       exact: true,
@@ -692,9 +677,10 @@ test("owner acceptance and rejection remain visible and effective after real rep
     const sources = remember.locator(".remember-context-panel");
     if ((await sources.getAttribute("open")) === null)
       await sources.locator("summary").click();
-    const acceptedSource = sources.locator(".remember-source").filter({
-      hasText: accepted.originalText,
-    });
+    const acceptedSource = sources
+      .locator(".remember-source")
+      .filter({ hasText: accepted.originalText })
+      .filter({ hasText: "Accepted · carried from your earlier review" });
     await expect(acceptedSource).toBeVisible();
     await expect(acceptedSource).toContainText(
       "Accepted · carried from your earlier review",

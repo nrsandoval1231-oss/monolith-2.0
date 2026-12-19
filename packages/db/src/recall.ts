@@ -1229,7 +1229,7 @@ export class RecallRepository {
         );
         const jobs = (
           await client.query(
-            "SELECT * FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 ORDER BY created_at DESC LIMIT 30",
+            "SELECT * FROM processing_jobs j WHERE j.owner_id=$1 AND j.capture_id=$2 AND j.note_version=(SELECT c.note_version FROM captures c WHERE c.owner_id=$1 AND c.id=$2) ORDER BY j.source_revision DESC,j.generation DESC LIMIT 30",
             [owner, captureId],
           )
         ).rows.map((r) => ({

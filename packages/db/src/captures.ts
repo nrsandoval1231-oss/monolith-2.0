@@ -261,5 +261,9 @@ export async function createCaptureInTransaction(
     await enqueueJob(client, owner, row.id, processingVersion);
   if (inserted.rowCount && processingVersion) row.state = "queued";
 
-  return { capture: fromRow(row), created: Boolean(inserted.rowCount) };
+  // A creation replay acknowledges the immutable first write, even after edits.
+  return {
+    capture: fromRow({ ...row, note_version: 0, edited_at: undefined }),
+    created: Boolean(inserted.rowCount),
+  };
 }
