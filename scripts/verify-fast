@@ -99,6 +99,10 @@ const areas = [
     browsers: ["github-sources"],
   },
   {
+    paths: /^infra\/cloudflare\/(processing-grants\.sql|apply-processing-grants\.mjs|enable-processing\.ts)$/,
+    tests: ["intelligence-grants"],
+  },
+  {
     paths: /^infra\/(backup|vps)\//,
     tests: ["backup", "vps-backup"],
   },

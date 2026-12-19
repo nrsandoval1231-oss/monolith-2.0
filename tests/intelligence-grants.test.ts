@@ -1,6 +1,7 @@
+import { spawnSync } from "node:child_process";
 import { OrganizationRepository } from "@monolith/db/organization";
 import { beforeAll, afterAll, test, expect } from "vitest";
-import { Pool } from "pg";
+import { Pool, escapeLiteral } from "pg";
 import { testPool, testDatabaseUrl } from "./db";
 import { migrate } from "@monolith/db/migrate";
 import { CaptureRepository } from "@monolith/db";
@@ -8,7 +9,12 @@ import { LifecycleRepository } from "@monolith/db/lifecycle";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { RecallRepository } from "@monolith/db/recall";
 import { ExportRepository } from "@monolith/db/export";
-import { fixtureModel, fixtureSources } from "@monolith/memory";
+import {
+  fixtureModel,
+  fixtureSources,
+  riversideSources,
+} from "@monolith/memory";
+import { runOwnerBatch } from "../apps/worker/src/runner";
 const admin = testPool();
 function restrictedPool(role: string) {
   const url = new URL(testDatabaseUrl);
@@ -164,3 +170,155 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     await admin.query(`DROP ROLE ${role}`);
   }
 });
+
+test("deployed processor grants support idle catch-up and edited note publication without API write grants", async () => {
+  const url = new URL(testDatabaseUrl);
+  const database = decodeURIComponent(url.pathname.slice(1));
+  const role = "processor_test_" + crypto.randomUUID().replaceAll("-", "");
+  const password = crypto.randomUUID();
+  const owner = "worker-" + crypto.randomUUID();
+  const workerUrl = new URL(url);
+  workerUrl.username = role;
+  workerUrl.password = password;
+  const worker = new Pool({ connectionString: workerUrl.toString() });
+  await admin.query(
+    `CREATE ROLE ${role} LOGIN PASSWORD ${escapeLiteral(password)}`,
+  );
+  try {
+    const setup = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        "infra/cloudflare/enable-processing.ts",
+        role,
+        database,
+      ],
+      { input: `${url}\n`, encoding: "utf8", timeout: 15000 },
+    );
+    if (setup.error) throw setup.error;
+    expect(setup.status, setup.stderr).toBe(0);
+    expect(setup.stdout).toContain("privilege verification passed");
+    expect(
+      (await worker.query("SELECT session_user, current_user")).rows[0],
+    ).toEqual({ session_user: role, current_user: role });
+
+    const env = {
+      NODE_ENV: "development",
+      MEMORY_MODE: "fixture",
+      PROCESSOR_OWNER_ID: owner,
+    };
+    const failures: string[] = [];
+    const run = () => runOwnerBatch(worker, env, (code) => failures.push(code));
+    expect(await run()).toBe(0);
+
+    const model = fixtureModel();
+    const { capture } = await new CaptureRepository(admin).create(owner, {
+      originalText: riversideSources.update,
+      capturedAt: "2026-03-18T12:00:00.000Z",
+      idempotencyKey: crypto.randomUUID(),
+    });
+    const processing = new ProcessingRepository(admin, model);
+    expect(await processing.status(owner, capture.id)).toEqual([]);
+    expect(await run()).toBe(1);
+    expect(failures).toEqual([]);
+    expect(await processing.status(owner, capture.id)).toMatchObject([
+      { status: "completed", attempts: 1 },
+    ]);
+    const currentOrganization = () =>
+      worker.query(
+        "SELECT note_version,title,tags FROM current_note_organization WHERE owner_id=$1 AND capture_id=$2",
+        [owner, capture.id],
+      );
+    expect((await currentOrganization()).rows).toEqual([
+      {
+        note_version: 0,
+        title: "Riverside update",
+        tags: ["Utility service", "Temporary power"],
+      },
+    ]);
+
+    const captureEditor = new CaptureRepository(admin, {
+      processingVersion: model.version,
+    });
+    await captureEditor.revise(owner, capture.id, {
+      expectedVersion: 0,
+      operationId: crypto.randomUUID(),
+      text: riversideSources.revisedUpdate,
+    });
+    expect((await currentOrganization()).rows).toEqual([]);
+    expect(await run()).toBe(1);
+    expect(failures).toEqual([]);
+    expect((await currentOrganization()).rows).toMatchObject([
+      { note_version: 1, title: "Riverside update" },
+    ]);
+    expect(await captureEditor.revision(owner, capture.id, 0)).toMatchObject({
+      text: riversideSources.update,
+    });
+    const detail = await new RecallRepository(worker, model).detail(
+      owner,
+      capture.id,
+    );
+    expect(detail?.current).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          noteVersion: 1,
+          quote: expect.stringContaining("September"),
+        }),
+      ]),
+    );
+    expect(
+      detail?.current.every(({ quote }) => !quote.includes("August")),
+    ).toBe(true);
+    expect(detail?.history).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ quote: expect.stringContaining("August") }),
+      ]),
+    );
+
+    // Simulate an existing completed job from before the organization projection was added.
+    await admin.query(
+      "DELETE FROM note_organization WHERE owner_id=$1 AND capture_id=$2",
+      [owner, capture.id],
+    );
+    expect(await run()).toBe(1);
+    expect(failures).toEqual([]);
+    expect((await currentOrganization()).rows).toMatchObject([
+      { note_version: 1 },
+    ]);
+    expect(await run()).toBe(0);
+    expect(await processing.status(owner, capture.id)).toHaveLength(3);
+
+    const readOnlySources = [
+      "note_revisions",
+      "current_note_organization",
+      "github_connections",
+      "github_repositories",
+      "github_documents",
+      "github_versions",
+      "github_observations",
+    ];
+    const writes = await worker.query<{ relation: string }>(
+      `SELECT relation FROM unnest($1::text[]) AS t(relation)
+       WHERE has_any_column_privilege(relation,'INSERT,UPDATE') OR has_table_privilege(relation,'DELETE,TRUNCATE')`,
+      [readOnlySources],
+    );
+    expect(writes.rows).toEqual([]);
+    for (const table of [
+      "note_organization_overrides",
+      "github_auth_states",
+      "github_sync_runs",
+    ])
+      await expect(
+        worker.query(`SELECT 1 FROM ${table} LIMIT 1`),
+      ).rejects.toMatchObject({ code: "42501" });
+    await expect(
+      worker.query("UPDATE note_organization SET owner_id=owner_id"),
+    ).rejects.toMatchObject({ code: "42501" });
+  } finally {
+    await worker.end();
+    await admin.query("DELETE FROM users WHERE id=$1", [owner]);
+    await admin.query(`DROP OWNED BY ${role}`);
+    await admin.query(`DROP ROLE ${role}`);
+  }
+}, 30000);
