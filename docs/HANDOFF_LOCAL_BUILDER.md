@@ -12,14 +12,14 @@ omits the VPS address and every credential.
   (the receipt; this record does not repeat its tables).
 - **Private alpha with personal data: still NO-GO** until the remaining steps below pass, each with its
   own owner "go". No personal data has been admitted and the GitHub connector stays off.
-- **A deployment labelled `82cce82` (the recall fix) is live, but unverified and not proven live.** The
+- **The recall fix holds against the live model; the deployment labelled `82cce82` is unverified.** The
   `medium` evaluation wrongly abstained on Q11, Q14 and Q19 (Q04 partial). PR #49 (merge `82cce82`, change
   `9192b3e`, `packages/db/src/recall.ts`) fixes that in recall. A read-only inspection on 2026-12-18 found
   deployments labelled `82cce82` on the API Worker (deployment message), Pages (source) and the VPS (release
   folder), made on 2026-12-17 with no receipt from the time
   (`tests/evidence/deploy/staging-redeploy-82cce82-observed-2026-12-18.md`). Their content was not checked.
-  The fix itself is verified only by an offline replay and 13 new database tests; it has **not been run
-  against the live model**. The processing version is unchanged, so no reprocessing is needed. Known limit:
+  The fix passed the live `medium` re-run on 2026-12-19 from the VPS release (step 2 below); the deployed
+  API Worker itself is still unchecked. The processing version is unchanged, so no reprocessing is needed. Known limit:
   names typed entirely in lowercase are not shortened and can still be missed.
 
 ## Current state (2026-12-18)
@@ -45,18 +45,16 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
    owner scope to `live-evaluation-20261218`; the retired scope `live-evaluation-20261217` keeps its user
    row, 20 tombstones and about USD 0.29 of usage rows and must not be reused. Each new scope starts the
    harness's USD 20 cap at zero, which is why the scope is a reviewed constant.
-2. **Re-run the `medium` live evaluation harness** (about USD 0.30 at the configured prices; reported tokens
-   times configured prices, not an invoice), in the release image under the processor role, as in the
-   go-live receipt. The image does not contain `tests/`, so mount the release's `tests/` read-only into
-   the container. Mount a persistent host directory (owned by the `monolith` user, mode 700) at the
-   container's `.tmp`, remove any earlier report file first, and keep the state file afterwards: the last
-   run's state was lost with its throwaway container. Before the run, close the gates the `82cce82`
-   deployment left unrecorded: the served manifest matches the build, and `GET /api/intelligence/status`
-   `processingVersion` equals the worker's `memory_worker_started` version
-   (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`).
-   Gate: Q11, Q14 and Q19 answer from their expected sources; Q04 cites its expected sources; Q21, Q22 and
-   Q24 still abstain; the other answered questions are unchanged; every citation is valid; 0
-   `model_timeout`; cleanup deletes 20 of 20.
+2. **Re-run the `medium` live evaluation harness: done 2026-12-19**
+   (`tests/evidence/deploy/medium-evaluation-rerun-2026-12-19.md`). No wrong abstentions; Q11, Q14, Q19 and
+   Q04 are fixed. The summary accounts for all 24 questions. Only Q23 lacks an expected source
+   (M03). The original reviewer tally accounts for 23 grades. See the receipt for the breakdown.
+   No model timeouts occurred. Cleanup removed all 20 notes. Estimated cost was USD 0.2773.
+   **Still open for hosted staging.** The harness ran on the VPS. Verify the served manifest against
+   the build and compare `GET /api/intelligence/status` `processingVersion` with the worker's
+   `memory_worker_started` version (`extract-v7:gpt-6.2-astra:text-embedding-3-small:1536:effort=medium`).
+   Both sit behind Access; check them with owner action 7. The harness state file is kept in
+   `/opt/monolith/evaluation` on the VPS; a further run needs the earlier report file moved aside first.
 3. **Owner action 7:** Access whole-hostname policy and session expiry, denial of a foreign identity, the
    API Worker variables matching the VPS (including `MODEL_TOTAL_COST_MICROUSD`, which the receipt does not
    show checked equal on both), and the OpenAI no-training/retention terms recorded in a dated note
@@ -72,7 +70,8 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 - Restoring a real note from a backup was not exercised: live held 0 captures at the drill.
 - The prepaid-balance hard stop is owner-confirmed, not independently checked.
 - Second-identity denial and WebKit / physical-device behavior.
-- PR #49 against the live model (step 2 above), and the unrecorded gates of the `82cce82` deployment.
+- The unrecorded gates of the `82cce82` deployment (step 2 above). The live re-run exercised the VPS
+  release, not the deployed API Worker.
 - Compound recall questions can abstain; accepted for the alpha (see below).
 - No tool reconciles deletions after a Neon instant restore; it is a manual procedure (VPS runbook,
   "Backups").

@@ -160,16 +160,17 @@ rollback and live state: `docs/HANDOFF_LOCAL_BUILDER.md`. **Update 2026-12-17:**
 | 3 | Backups | Done 2026-12-17 (receipt stage 2): `backup_ok`, encrypted, checksum matched; nightly service healthy. |
 | 4 | Live restore drill | Done 2026-12-17 (receipt stage 2): `SAFE TO USE` in a new empty Neon project. Live held 0 captures, so restoring a real note was not exercised. |
 | 5 | OpenAI key, terms + real hard stop | Partly done 2026-12-17 (receipt stage 6): both models answered on the new key. Prepaid balance with auto-recharge off is owner-confirmed, not independently checked. **Open:** OpenAI no-training/retention terms not yet recorded (dated note); `MODEL_TOTAL_COST_MICROUSD=100000000` on the API Worker not shown equal to the VPS (checked under action 7). |
-| 6 | First live run + `medium` evaluation | Run 2026-12-17 (receipt stages 7, 8): 0 `model_timeout` in 21 notes; 3 of 24 evaluation questions wrongly abstained. Fix merged as PR #49; a deployment labelled `82cce82` is live (content not verified); not yet run against the live model (see note below). |
+| 6 | First live run + `medium` evaluation | Run 2026-12-17 (receipt stages 7, 8): 0 `model_timeout` in 21 notes; 3 of 24 evaluation questions wrongly abstained. Fix merged as PR #49; a deployment labelled `82cce82` is live (content not verified); re-run live on 2026-12-19 from the VPS release: 0 wrong abstentions, 0 `model_timeout` in 20 notes ([receipt](../tests/evidence/deploy/medium-evaluation-rerun-2026-12-19.md)). |
 | 7 | Access/denial + settings agreement | Open. |
 | 8 | Physical iPhone + Explore sign-off | Open. iPhone 15 emulation in Chromium passes 39/39; that is not Safari or a device. |
 | 9 | Personal-data admission | Open. Owner names the start date; stop contact is the owner. |
 
-**Note 2026-12-18:** PR #49 (merge `82cce82`, change `9192b3e`) fixes the three wrong abstentions (Q11, Q14, Q19; Q04
-partial) in recall. It is verified only by offline replay and 13 new database tests. Deployments labelled `82cce82`
-were found on 2026-12-18 (made 2026-12-17, no receipt from the time, content not verified); the fix has not been run
-against the live model. The live `medium` re-run is pending; PR #52 gives the harness the new owner scope it needs
-(handoff, steps 1 and 2). The processing version is unchanged. Names typed entirely in lowercase are not shortened.
+**Note 2026-12-19:** PR #49 (merge `82cce82`, change `9192b3e`) fixes the three wrong abstentions (Q11, Q14, Q19; Q04
+partial) in recall. The live `medium` re-run on 2026-12-19 confirmed it from the VPS release: all four answer from their
+expected sources. Of 24 questions, only Q23 lacks an expected source (M03). The original independent tally
+accounts for 23 grades. The receipt reconciles the full set of outcomes separately. Deployments labelled
+`82cce82` were found on 2026-12-18 (made 2026-12-17, no receipt from the time); their content is still not verified,
+and the re-run did not go through the deployed API Worker. Names typed entirely in lowercase are not shortened.
 
 **Known limitations to tell the owner before the pilot.** (1) Compound questions can abstain: "what did we
 decide X should become, what interface should we keep, and why?" returns "insufficient evidence" even when
@@ -190,14 +191,14 @@ synthetic data only (API test with two mutation checks, browser test on desktop 
 | Item | Estimate | Basis |
 | --- | --- | --- |
 | Neon | About USD 5–7 with the processor polling every 1200 s; about USD 19–20 if the compute never sleeps (15 s polling, or the old 5-minute cron left scheduled). Observed 2026-12-18: the worker log reports 1200 s and the cron was removed at go-live | The org is on Launch (API, 2026-12-16), billed by use. Measured: 15.1 CU-hours in the 2.5 days after the plan change, which is the 0.25 CU compute awake the whole time. The per-CU-hour price (about USD 0.106 assumed) must be read on the Neon billing page. Storage is ~58 MiB, a few cents. |
-| OpenAI | USD 2–5 at 5–10 short captures/day; longer notes cost more | Measured live at `medium` on 2026-12-17: average **USD 0.0147 per short note** (20 synthetic notes, range 0.0081–0.0212; the first live note was 0.0128), about 4.5x the USD 0.0033 measured at `low`. Reported tokens at configured prices, not an invoice. |
+| OpenAI | USD 2–5 at 5–10 short captures/day; longer notes cost more | Measured live at `medium` on 2026-12-17 (USD 0.0139 on the 2026-12-19 re-run): average **USD 0.0147 per short note** (20 synthetic notes, range 0.0081–0.0212; the first live note was 0.0128), about 4.5x the USD 0.0033 measured at `low`. Reported tokens at configured prices, not an invoice. |
 | Hostinger VPS | USD 0 incremental | Already paid; shared with n8n (D019). |
 | Cloudflare Workers/Pages/Access | USD 0 incremental | Single owner within free allowances; the plan was not inspected. |
 | **Total** | **about USD 7–25 / month** | Neon polling interval decides most of the spread. Model spend is bounded by the OpenAI prepaid balance and the USD 100 lifetime cap (`MODEL_TOTAL_COST_MICROUSD`). |
 
 ### Owner pilot (100 real captures)
 
-**Entry:** the remaining steps in the handoff pass (harness release staged, `medium` re-run, owner actions 7 and 8), then the owner writes a start date here. **Daily (2 minutes):**
+**Entry:** the remaining steps in the handoff pass (the open `82cce82` deployment gates, owner actions 7 and 8), then the owner writes a start date here. **Daily (2 minutes):**
 capture naturally (target 3–10 a day, about 3–4 weeks to 100), plus the existing daily routine above.
 **Weekly review (15 minutes), logged privately, never in this repository:** ask 10 recall questions whose
 answers you know are in your captures, and score each:
