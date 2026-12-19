@@ -83,6 +83,7 @@ export interface MemoryEvidence {
   id: string;
   captureId: string;
   sourceKind: "capture" | "correction";
+  noteVersion?: number;
   correctionId: string | null;
   quote: string;
   spanStart: number;

@@ -16,7 +16,7 @@ import type {
   IntelligenceStatus,
   ModelMode,
   QueueHealth,
-  RecallResponse,
+  NoteRevision,
 } from "@monolith/contracts";
 const SourcesPanel = lazy(() =>
   import("./SourcesPanel").then((m) => ({ default: m.SourcesPanel })),
@@ -26,20 +26,10 @@ import { RememberPage } from "./RememberPage";
 const ExplorePage = lazy(() => import("./ExplorePage"));
 import { Brand } from "./Brand";
 import { LinkArrow } from "./LinkArrow";
-import { Atmosphere } from "./Atmosphere";
-import { RecallPanel } from "./RecallPanel";
 import { SourceMemoryPanel } from "./SourceMemoryPanel";
 import { MemoryControls } from "./MemoryControls";
-import { api, ApiError } from "./api";
-import {
-  clearDraft,
-  editDraft,
-  loadDraft,
-  newDraft,
-  storedDraftKey,
-  storeDraft,
-  type Draft,
-} from "./draft";
+import { api } from "./api";
+import { Notebook, NoteHistory, deleteNotebookDrafts } from "./Notebook";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -157,16 +147,6 @@ function queueNotice(queue: QueueHealth | null): string | null {
   return null;
 }
 function App() {
-  const [mobileHome, setMobileHome] = useState(
-    () => window.matchMedia("(max-width: 650px)").matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 650px)");
-    const update = () => setMobileHome(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
   const [focusIds, setFocusIds] = useState<string[]>([]);
   const lifecycleSender = useRef(crypto.randomUUID());
   const [initialQuestion, setInitialQuestion] = useState("");
@@ -190,31 +170,25 @@ function App() {
   }, []);
   const [loadingSession, setLoadingSession] = useState(true);
   const initialSignInStarted = useRef(false);
-  const [draft, setDraft] = useState<Draft>(newDraft);
-  const [storageOk, setStorageOk] = useState(true);
-  const [view, setView] = useState<
-    | "write"
-    | "see"
-    | "speak"
-    | "file"
-    | "list"
-    | "detail"
-    | "recall"
-    | "sources"
-    | null
-  >(
+  const [view, setView] = useState<"list" | "detail" | "sources" | null>(
     new URLSearchParams(window.location.search).has("github")
       ? "sources"
       : null,
   );
-  const [saveError, setSaveError] = useState("");
-  const [saveConflict, setSaveConflict] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const homeCheckpoint = useRef<(() => boolean) | null>(null);
+  const detailCheckpoint = useRef<(() => boolean) | null>(null);
+  const returnToList = useRef(false);
+  const listInvalidated = useRef(false);
+  const [passage, setPassage] = useState<{
+    version: number;
+    start: number;
+    end: number;
+  } | null>(null);
+  const [citedRevision, setCitedRevision] = useState<NoteRevision | null>(null);
   const [notice, setNotice] = useState("");
-  const [question, setQuestion] = useState("");
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
+  const [modelUnavailable, setModelUnavailable] = useState(false);
   const [queue, setQueue] = useState<QueueHealth | null>(null);
-  const [recallResult, setRecallResult] = useState<RecallResponse | null>(null);
   const [intelligenceRevision, setIntelligenceRevision] = useState(0);
   const [sourcePanelRevision, setSourcePanelRevision] = useState(0);
   const [search, setSearch] = useState("");
@@ -246,11 +220,11 @@ function App() {
   };
   const [readError, setReadError] = useState("");
   const [reading, setReading] = useState(false);
-  const textarea = useRef<HTMLTextAreaElement>(null);
   const readSequence = useRef(0);
+  const recentSequence = useRef(0);
   const lifecycleChannel = useRef<BroadcastChannel | null>(null);
   const lifecycleHandlers = useRef<{
-    sourceChanged: (captureId: string) => void;
+    sourceChanged: (captureId: string, publish?: boolean) => void;
     receiveDeletion: (receipt: DeletionReceipt) => void;
   } | null>(null);
   async function signIn() {
@@ -258,32 +232,20 @@ function App() {
     setSessionError("");
     try {
       const s = await api<Session>("/api/session");
-      let recovered = loadDraft(s.id);
-      if (recovered.originalText) {
-        try {
-          const status = await api<{ deleted: boolean }>(
-            "/api/submissions/" + recovered.idempotencyKey,
-          );
-          if (status.deleted) {
-            clearDraft(s.id, recovered.idempotencyKey);
-            recovered = newDraft();
-          }
-        } catch {
-          /* Keep entered text during an outage; server tombstones still reject deleted keys. */
-        }
-      }
+      setSession(s);
+      setLoadingSession(false);
       try {
         const status = await api<IntelligenceStatus>(
           "/api/intelligence/status",
         );
         setModelMode(status.mode);
+        setModelUnavailable(false);
         setQueue(status.queue ?? null);
       } catch {
         setModelMode("disabled");
+        setModelUnavailable(true);
         setQueue(null);
       }
-      setDraft(recovered);
-      setSession(s);
     } catch (e) {
       setSessionError((e as Error).message);
     } finally {
@@ -296,30 +258,24 @@ function App() {
     void signIn();
   }, []);
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      // The shared recovery copy holds one draft; another tab may have replaced
-      // this tab's, so closing now would lose its text.
-      const replaced =
-        !!session &&
-        !!draft.originalText &&
-        storedDraftKey(session.id) !== draft.idempotencyKey;
-      if (
-        (draft.originalText && !storageOk) ||
-        replaced ||
-        navigation.current.dirty ||
-        navigation.current.busy
-      ) {
-        e.preventDefault();
-        e.returnValue = "";
+    const warn = (event: BeforeUnloadEvent) => {
+      if (navigation.current.dirty || navigation.current.busy) {
+        event.preventDefault();
+        event.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [draft.originalText, draft.idempotencyKey, storageOk, session]);
-  useEffect(() => {
-    if (view === "write") textarea.current?.focus();
-  }, [view]);
-  async function loadDetail(id: string) {
+  }, []);
+  async function loadDetail(route: string) {
+    const [id, version, start, end] = route.split("/");
+    const cite =
+      version === undefined
+        ? null
+        : { version: Number(version), start: Number(start), end: Number(end) };
+    setPassage(cite);
+    setCitedRevision(null);
+    detailCheckpoint.current = null;
     const seq = ++readSequence.current;
     setView("detail");
     setReading(true);
@@ -329,7 +285,15 @@ function App() {
       const result = await api<{ capture: Capture }>(
         "/api/captures/" + encodeURIComponent(id),
       );
-      if (seq === readSequence.current) setCapture(result.capture);
+      const revision = cite
+        ? await api<{ revision: NoteRevision }>(
+            `/api/captures/${id}/revisions/${cite.version}`,
+          )
+        : null;
+      if (seq === readSequence.current) {
+        setCapture(result.capture);
+        setCitedRevision(revision?.revision ?? null);
+      }
     } catch (e) {
       if (seq === readSequence.current) setReadError((e as Error).message);
     } finally {
@@ -343,7 +307,7 @@ function App() {
       const active = navigation.current;
       if (
         active.captureId &&
-        active.captureId !== match?.[1] &&
+        active.captureId !== match?.[1]?.split("/")[0] &&
         (active.busy || active.dirty)
       ) {
         if (
@@ -361,6 +325,18 @@ function App() {
           return;
         }
       }
+      if (
+        active.captureId &&
+        active.captureId !== match?.[1]?.split("/")[0] &&
+        detailCheckpoint.current?.() === false
+      ) {
+        history.replaceState(
+          null,
+          "",
+          location.pathname + location.search + "#capture/" + active.captureId,
+        );
+        return;
+      }
       if (match) void loadDetail(match[1]);
       else {
         ++readSequence.current;
@@ -372,51 +348,6 @@ function App() {
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, [session]);
-  function updateDraft(next: Draft) {
-    setDraft(next);
-    if (session) setStorageOk(storeDraft(session.id, next));
-  }
-  async function save() {
-    if (!session || saving || !draft.originalText.trim()) return;
-    setSaving(true);
-    setSaveError("");
-    setSaveConflict(false);
-    const submitted = { ...draft, pending: true };
-    updateDraft(submitted);
-    try {
-      await api<{ capture: Capture }>("/api/captures", {
-        method: "POST",
-        body: JSON.stringify({
-          originalText: submitted.originalText,
-          capturedAt: submitted.capturedAt,
-          idempotencyKey: submitted.idempotencyKey,
-        }),
-      });
-      clearDraft(session.id, submitted.idempotencyKey);
-      setDraft(newDraft());
-      setView(null);
-      setRecentRevision((n) => n + 1);
-      setIntelligenceRevision((n) => n + 1);
-      setNotice("Thought saved. It’s here when you need it.");
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 410) {
-        clearDraft(session.id, submitted.idempotencyKey);
-        setDraft(newDraft());
-        setSaveError("");
-        setView(null);
-        setNotice("This thought was deleted. Its old draft was cleared.");
-        return;
-      }
-      setSaveError((e as Error).message);
-      setSaveConflict(e instanceof ApiError && e.status === 409);
-      // A definite validation rejection can be edited. Ambiguous responses retain
-      // the frozen payload and key until a retry confirms its committed state.
-      if (e instanceof ApiError && [400, 413].includes(e.status))
-        updateDraft({ ...submitted, pending: false });
-    } finally {
-      setSaving(false);
-    }
-  }
   async function loadList(q: string, more = false) {
     const seq = ++readSequence.current;
     setView("list");
@@ -442,34 +373,24 @@ function App() {
       if (seq === readSequence.current) setReading(false);
     }
   }
-  async function loadRecall(q: string) {
-    const seq = ++readSequence.current;
-    setView("recall");
-    setReading(true);
-    setReadError("");
-    setRecallResult(null);
-    try {
-      const result = await api<RecallResponse>(
-        "/api/recall",
-        { method: "POST", body: JSON.stringify({ question: q }) },
-        30000,
-      );
-      if (seq === readSequence.current) setRecallResult(result);
-    } catch (e) {
-      if (seq === readSequence.current) setReadError((e as Error).message);
-    } finally {
-      if (seq === readSequence.current) setReading(false);
-    }
-  }
   function close() {
-    if (saving || lifecycleBusy) return false;
+    if (
+      lifecycleBusy ||
+      (view === "detail" && detailCheckpoint.current?.() === false)
+    )
+      return false;
     if (
       lifecycleDirty &&
       !window.confirm("Discard this unsaved interpretation?")
     )
       return false;
     ++readSequence.current;
-    setView(null);
+    if (view === "detail" && returnToList.current) {
+      if (listInvalidated.current) void loadList(search);
+      else setView("list");
+    } else setView(null);
+    listInvalidated.current = false;
+    returnToList.current = false;
     setReadError("");
     if (location.hash)
       history.replaceState(null, "", location.pathname + location.search);
@@ -482,12 +403,10 @@ function App() {
   ) {
     setIntelligenceRevision((n) => n + 1);
     if (refreshLocal) setSourcePanelRevision((n) => n + 1);
-    if (view === "recall") {
-      ++readSequence.current;
-      setRecallResult(null);
-      setReading(false);
-      setReadError("");
-    }
+    ++recentSequence.current;
+    setRecentRevision((n) => n + 1);
+    if (view === "list") void loadList(search);
+    if (returnToList.current) listInvalidated.current = true;
     if (publish)
       postLifecycle({
         type: "source_changed",
@@ -504,6 +423,7 @@ function App() {
     }
   }
   function receiveDeletion(receipt: DeletionReceipt) {
+    ++recentSequence.current;
     setRecent((current) =>
       current.filter((item) => item.id !== receipt.captureId),
     );
@@ -511,10 +431,9 @@ function App() {
     if (!session) return;
     setIntelligenceRevision((n) => n + 1);
     setSourcePanelRevision((n) => n + 1);
-    setRecallResult(null);
-    clearDraft(session.id, receipt.submissionKey);
-    setDraft((current) =>
-      current.idempotencyKey === receipt.submissionKey ? newDraft() : current,
+    deleteNotebookDrafts(session.id, receipt);
+    window.dispatchEvent(
+      new CustomEvent("monolith:note-deleted", { detail: receipt }),
     );
     setList((previous) => ({
       ...previous,
@@ -524,7 +443,8 @@ function App() {
     // details not yet loaded and list snapshots that still contain the source.
     ++readSequence.current;
     setReading(false);
-    const selected = location.hash === "#capture/" + receipt.captureId;
+    if (returnToList.current) listInvalidated.current = true;
+    const selected = location.hash.split("/")[1] === receipt.captureId;
     setCapture((current) =>
       current?.id === receipt.captureId ? null : current,
     );
@@ -584,28 +504,30 @@ function App() {
   }, [session]);
   useEffect(() => {
     if (!session) return;
-    let active = true;
+    const sequence = ++recentSequence.current;
     setRecentLoading(true);
     void api<CaptureList>("/api/captures?q=")
       .then((result) => {
-        if (active) {
+        if (sequence === recentSequence.current) {
           setRecent(result.captures.slice(0, 3));
           setRecentError("");
         }
       })
       .catch(() => {
-        if (active) setRecentError("Recent memories could not be loaded.");
+        if (sequence === recentSequence.current)
+          setRecentError("Recent memories could not be loaded.");
       })
       .finally(() => {
-        if (active) setRecentLoading(false);
+        if (sequence === recentSequence.current) setRecentLoading(false);
       });
     return () => {
-      active = false;
+      ++recentSequence.current;
     };
   }, [session, recentRevision]);
   function navigate(next: "home" | "remember" | "explore") {
     if (next !== "home" && !session) return;
-    if (!close()) return;
+    if (homeCheckpoint.current?.() === false || !close()) return;
+    setView(null);
     setPage(next);
   }
   async function exportMemories() {
@@ -642,79 +564,27 @@ function App() {
       setExporting(false);
     }
   }
-  function openCapture(id: string) {
-    location.hash = "capture/" + id;
+  function openCapture(
+    id: string,
+    citation?: { version: number; start: number; end: number },
+  ) {
+    if (homeCheckpoint.current?.() === false) return;
+    returnToList.current = view === "list";
+    listInvalidated.current = false;
+    location.hash =
+      "capture/" +
+      id +
+      (citation
+        ? `/${citation.version}/${citation.start}/${citation.end}`
+        : "");
   }
   const date = (value: string) =>
     new Intl.DateTimeFormat(undefined, {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(value));
-  const captureModes = [
-    { label: "Speak", view: "speak", icon: "speak" },
-    { label: "Write", view: "write", icon: "write" },
-    { label: "Capture", view: "see", icon: "see" },
-    { label: "Add File", view: "file", icon: "archive" },
-  ] as const;
-  const homeComposer = (
-    <form
-      key="home-composer"
-      className="home-composer"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <label className="sr-only" htmlFor="home-thought">
-        Capture a thought
-      </label>
-      <Icon name="write" />
-      <textarea
-        rows={1}
-        id="home-thought"
-        placeholder="Capture a thought, decision, or experience…"
-        value={draft.originalText}
-        readOnly={saving || draft.pending}
-        maxLength={10000}
-        onChange={(event) => updateDraft(editDraft(draft, event.target.value))}
-      />
-      <button
-        className="home-save"
-        aria-label="Save capture"
-        disabled={saving || !draft.originalText.trim()}
-      >
-        <Icon name="arrow" />
-      </button>
-    </form>
-  );
-  const captureActions = (
-    <div
-      key="capture-actions"
-      className="capture-actions"
-      aria-label="Capture a moment"
-    >
-      {(mobileHome
-        ? [captureModes[2], captureModes[0], captureModes[1], captureModes[3]]
-        : captureModes
-      ).map((action) => (
-        <button
-          key={action.label}
-          className={"capture-action capture-" + action.view}
-          aria-label={action.label}
-          onClick={() => {
-            setNotice("");
-            setView(action.view);
-          }}
-        >
-          <Icon name={action.icon} />
-          <span>{action.label}</span>
-        </button>
-      ))}
-    </div>
-  );
   return (
     <div className="shell">
-      <Atmosphere />
       <header
         className={"app-header" + (page === "home" ? " home-header" : "")}
         aria-hidden={!!view}
@@ -748,12 +618,12 @@ function App() {
           )}
           <button
             className="saved-button"
-            aria-label="Saved thoughts"
+            aria-label="All notes"
             disabled={!session}
             onClick={() => void loadList("")}
           >
             <Icon name="archive" />
-            <span>Saved thoughts</span>
+            <span>All notes</span>
           </button>
         </div>
       </header>
@@ -767,21 +637,13 @@ function App() {
         </p>
       )}
       <main className={"app-main page-" + page} aria-hidden={!!view}>
-        {page === "home" && (
-          <section className="home" aria-labelledby="home-title">
-            <div className="hero-brand">
-              <Brand hero />
-            </div>
-            <div className="intro">
-              <p className="greeting">
-                {new Date().getHours() < 12
-                  ? "Good morning."
-                  : new Date().getHours() < 18
-                    ? "Good afternoon."
-                    : "Good evening."}
-              </p>
-              <h1 id="home-title">WHAT’S ON YOUR MIND?</h1>
-            </div>
+        {(session || page === "home") && (
+          <section
+            hidden={page !== "home"}
+            className="home notebook-home"
+            aria-labelledby="home-title"
+          >
+            <h1 id="home-title">What’s on your mind?</h1>
             {loadingSession ? (
               <p className="session-message" role="status">
                 Opening your memory…
@@ -796,57 +658,21 @@ function App() {
               </div>
             ) : (
               <>
-                {mobileHome
-                  ? [captureActions, homeComposer]
-                  : [homeComposer, captureActions]}
-                {!storageOk && view !== "write" && (
-                  <p role="alert" className="error">
-                    Browser draft storage is unavailable. Keep this page open
-                    until saved.
-                  </p>
-                )}
-                {saveError && view !== "write" && (
-                  <p role="alert" className="error">
-                    {saveError}{" "}
-                    <button
-                      className="text-button"
-                      onClick={() => setView("write")}
-                    >
-                      Review draft
-                    </button>
-                  </p>
-                )}
-                {draft.pending && (
-                  <p className="small-note">
-                    Retry to confirm this submission before editing.
-                  </p>
-                )}
-                <form
-                  className="question-field home-recall"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (modelMode === "disabled")
-                      void loadList(question.trim());
-                    else void loadRecall(question.trim());
+                <Notebook
+                  key={session.id}
+                  session={session}
+                  checkpoint={page !== "home" || !!view}
+                  onCheckpoint={(checkpoint) => {
+                    homeCheckpoint.current = checkpoint;
                   }}
-                >
-                  <input
-                    aria-label="Ask Monolith"
-                    value={question}
-                    onChange={(event) => setQuestion(event.target.value)}
-                    maxLength={500}
-                    placeholder="Ask something from your world…"
-                  />
-                  <button
-                    aria-label={
-                      modelMode === "disabled"
-                        ? "Search your captures"
-                        : "Recall your memories"
-                    }
-                  >
-                    <Icon name="arrow" />
-                  </button>
-                </form>
+                  onSaved={(id) =>
+                    lifecycleHandlers.current?.sourceChanged(id, true)
+                  }
+                  onDeletedDraft={() => {
+                    setRecentRevision((n) => n + 1);
+                    setIntelligenceRevision((n) => n + 1);
+                  }}
+                />
                 {modelMode === "fixture" && (
                   <p className="retrieval-hint">Deterministic fixture mode</p>
                 )}
@@ -860,7 +686,7 @@ function App() {
                   aria-labelledby="recent-title"
                 >
                   <div className="section-heading">
-                    <h2 id="recent-title">Recent Memories</h2>
+                    <h2 id="recent-title">Recent notes</h2>
                     <button
                       className="text-button"
                       onClick={() => void loadList("")}
@@ -870,7 +696,7 @@ function App() {
                   </div>
                   {recentLoading && recent.length === 0 ? (
                     <p className="small-note" aria-live="polite">
-                      Loading recent memories…
+                      Loading recent notes…
                     </p>
                   ) : recentError ? (
                     <p className="small-note">
@@ -891,18 +717,22 @@ function App() {
                           onClick={() => openCapture(item.id)}
                         >
                           <span className="recent-title">
-                            {item.originalText.split(/(?<=[.!?])\s|\n/)[0]}
+                            {
+                              (item.currentText ?? item.originalText)
+                                .trim()
+                                .split("\n")[0]
+                            }
                           </span>
                           <span className="recent-preview">
-                            {item.originalText
-                              .slice(
-                                item.originalText.split(/(?<=[.!?])\s|\n/)[0]
-                                  .length,
-                              )
+                            {(item.currentText ?? item.originalText)
+                              .trim()
+                              .split("\n")
+                              .slice(1)
+                              .join("\n")
                               .trim()}
                           </span>
-                          <time dateTime={item.capturedAt}>
-                            {date(item.capturedAt)}
+                          <time dateTime={item.updatedAt ?? item.createdAt}>
+                            {date(item.updatedAt ?? item.createdAt)}
                           </time>
                         </button>
                       ))}
@@ -923,6 +753,8 @@ function App() {
             <RememberPage
               revision={intelligenceRevision}
               mode={modelMode}
+              unavailable={modelUnavailable}
+              onKeyword={(value) => void loadList(value)}
               onOpen={openCapture}
               initialQuestion={initialQuestion}
               onExplore={(ids: string[]) => {
@@ -980,21 +812,9 @@ function App() {
           title={
             view === "sources"
               ? "Sources"
-              : view === "write"
-                ? "Leave a thought"
-                : view === "list"
-                  ? search
-                    ? "Find a thought"
-                    : "Saved thoughts"
-                  : view === "recall"
-                    ? "Remembered, with evidence"
-                    : view === "detail"
-                      ? "The original"
-                      : view === "see"
-                        ? "Keep a glimpse"
-                        : view === "file"
-                          ? "Keep a file"
-                          : "Let it out"
+              : view === "list"
+                ? "All notes"
+                : "Note"
           }
           close={close}
         >
@@ -1003,122 +823,28 @@ function App() {
               <SourcesPanel onOpen={openCapture} />
             </Suspense>
           )}
-          {view === "recall" && recallResult && (
-            <RecallPanel result={recallResult} onOpen={openCapture} />
-          )}
-          {view === "recall" && !reading && !recallResult && !readError && (
-            <p className="small-note">
-              Your memories changed. Ask again for current evidence.
-            </p>
-          )}
-          {view === "write" && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void save();
-              }}
-            >
-              <p className="dialog-description">
-                It doesn’t need to be finished. Just worth keeping.
-              </p>
-              <label className="sr-only" htmlFor="thought">
-                Your thought
-              </label>
-              <textarea
-                ref={textarea}
-                autoFocus
-                data-initial-focus
-                id="thought"
-                placeholder="What’s on your mind?"
-                value={draft.originalText}
-                readOnly={saving || draft.pending}
-                maxLength={10000}
-                onChange={(e) => updateDraft(editDraft(draft, e.target.value))}
-              />
-              {!storageOk && (
-                <p role="alert" className="error">
-                  Browser draft storage is unavailable. Keep this page open
-                  until saved.
-                </p>
-              )}
-              {saveError && (
-                <p className="error" role="alert">
-                  {saveError}
-                </p>
-              )}
-              {saveConflict && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    updateDraft({
-                      ...draft,
-                      idempotencyKey: crypto.randomUUID(),
-                      pending: false,
-                    });
-                    setSaveConflict(false);
-                    setSaveError("");
-                  }}
-                >
-                  Keep as a new thought
-                </button>
-              )}
-              {draft.pending && !saving && (
-                <p className="small-note">
-                  Retry to confirm this submission before editing. This prevents
-                  duplicate thoughts.
-                </p>
-              )}
-              <div className="composer-footer">
-                <span>
-                  {draft.originalText.length.toLocaleString()} / 10,000
-                  <span className="draft-note">
-                    {storageOk ? " · Draft kept on this device" : ""}
-                  </span>
-                </span>
-                <button
-                  className="primary-button"
-                  disabled={saving || !draft.originalText.trim()}
-                >
-                  {saving ? "Saving…" : "Save thought"}
-                  <Icon name="arrow" />
-                </button>
-              </div>
-              {saveError.includes("Sign in") && (
-                <a className="login-link" href="/cdn-cgi/access/login">
-                  Sign in again
-                </a>
-              )}
-            </form>
-          )}
-          {(view === "see" || view === "speak" || view === "file") && (
-            <div className="unavailable">
-              <Icon name={view === "file" ? "archive" : view} />
-              <p>
-                {view === "see"
-                  ? "Image capture is not available yet."
-                  : view === "file"
-                    ? "File capture is not available yet."
-                    : "Audio capture is not available yet."}
-              </p>
-              <p className="dialog-description">
-                For now, leave it in words. Your original text is saved exactly
-                as you write it.
-              </p>
-              <button
-                className="primary-button"
-                onClick={() => setView("write")}
-              >
-                Write a thought
-                <Icon name="arrow" />
-              </button>
-            </div>
-          )}
           {view === "list" && (
             <>
-              <p className="dialog-description">
-                {search ? `Matching “${search}”` : "Small things, safely kept."}
-              </p>
+              <form
+                className="notes-search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void loadList(
+                    String(
+                      new FormData(event.currentTarget).get("q") ?? "",
+                    ).trim(),
+                  );
+                }}
+              >
+                <input
+                  aria-label="Search notes"
+                  name="q"
+                  defaultValue={search}
+                  placeholder="Search notes…"
+                  maxLength={500}
+                />
+                <button className="text-button">Search</button>
+              </form>
               <button
                 className="text-button"
                 disabled={exporting}
@@ -1138,17 +864,13 @@ function App() {
                 Sources · GitHub
               </button>
               <p className="basic-label">Basic text search</p>
-              <p className="small-note">
-                Literal word matching, without AI answers or inferred
-                connections.
-              </p>
               {list.captures.length > 0 && (
                 <ol className="capture-list">
                   {list.captures.map((item) => (
                     <li key={item.id}>
                       <button onClick={() => openCapture(item.id)}>
                         <span className="capture-preview">
-                          {item.originalText}
+                          {item.currentText ?? item.originalText}
                         </span>
                         <time dateTime={item.capturedAt}>
                           {date(item.capturedAt)}
@@ -1185,11 +907,56 @@ function App() {
           )}
           {view === "detail" && capture && (
             <>
-              <p className="basic-label">TEXT CAPTURE · ORIGINAL SOURCE</p>
+              {session && capture.source === "web" ? (
+                <Notebook
+                  key={capture.id}
+                  session={session}
+                  capture={capture}
+                  checkpoint={false}
+                  onCheckpoint={(checkpoint) => {
+                    detailCheckpoint.current = checkpoint;
+                  }}
+                  onSaved={(id) =>
+                    lifecycleHandlers.current?.sourceChanged(id, true)
+                  }
+                  onDeletedDraft={() => {
+                    setCapture(null);
+                    setView(null);
+                    history.replaceState(
+                      null,
+                      "",
+                      location.pathname + location.search,
+                    );
+                  }}
+                />
+              ) : (
+                <div className="original-text">
+                  {capture.currentText ?? capture.originalText}
+                </div>
+              )}
               {capture.github && <GithubCitation source={capture.github} />}
-              <div className="original-text" data-testid="original-text">
-                {capture.originalText}
-              </div>
+              {citedRevision && passage && (
+                <section aria-label="Cited passage">
+                  <h3>
+                    {citedRevision.version === 0
+                      ? "First version"
+                      : `Cited revision ${citedRevision.version}`}
+                  </h3>
+                  <div className="original-text">
+                    {Array.from(citedRevision.text)
+                      .slice(0, passage.start)
+                      .join("")}
+                    <mark>
+                      {Array.from(citedRevision.text)
+                        .slice(passage.start, passage.end)
+                        .join("")}
+                    </mark>
+                    {Array.from(citedRevision.text).slice(passage.end).join("")}
+                  </div>
+                </section>
+              )}
+              {capture.source !== "web" && <NoteHistory capture={capture} />}
+
               <dl className="source-meta">
                 <div>
                   <dt>Captured</dt>
@@ -1200,7 +967,7 @@ function App() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Saved</dt>
+                  <dt>First saved</dt>
                   <dd>
                     <time dateTime={capture.createdAt}>
                       {date(capture.createdAt)}
@@ -1240,12 +1007,11 @@ function App() {
               />
             </>
           )}
-          {reading &&
-            (view === "list" || view === "detail" || view === "recall") && (
-              <p role="status" className="small-note">
-                Opening your thoughts…
-              </p>
-            )}
+          {reading && (view === "list" || view === "detail") && (
+            <p role="status" className="small-note">
+              Opening your thoughts…
+            </p>
+          )}
           {readError && (
             <div className="error" role="alert">
               {readError}
@@ -1254,9 +1020,7 @@ function App() {
                 onClick={() =>
                   view === "detail"
                     ? void loadDetail(location.hash.slice(9))
-                    : view === "recall"
-                      ? void loadRecall(question.trim())
-                      : void loadList(search)
+                    : void loadList(search)
                 }
               >
                 Try again

@@ -38,6 +38,10 @@ const sections = [
     "SELECT to_jsonb(t)-'owner_id'-'idempotency_key' AS data FROM captures t WHERE owner_id=$1 ORDER BY id",
   ],
   [
+    "noteRevisions",
+    "SELECT to_jsonb(t)-'owner_id'-'operation_id' AS data FROM note_revisions t WHERE owner_id=$1 ORDER BY capture_id,version",
+  ],
+  [
     "corrections",
     "SELECT (to_jsonb(t)-'owner_id'-'idempotency_key') || jsonb_build_object('author','user') AS data FROM corrections t WHERE owner_id=$1 ORDER BY capture_id,version",
   ],

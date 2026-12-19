@@ -15,8 +15,12 @@ unscheduled. Provider calls occur outside DB transactions. Durable leases,
 attempt limits, source revisions and global request generations protect retries,
 corrections, deletion and processing-version upgrades. Defaults make no model calls.
 
-Originals, user-authored corrections, generated interpretations and human reviews
-are distinct. AI candidates remain unreviewed; model suggestions never silently
+Owner text edits append revisions to existing web captures. PostgreSQL serves the
+latest note text for keyword search and recent activity, while retaining the first
+capture and each saved version. Revision writes and processing publication serialize
+on the capture. Processing jobs carry both the note version and correction version.
+Originals, text revisions, user-authored corrections, generated interpretations and
+human reviews are distinct. AI candidates remain unreviewed; model suggestions never silently
 become verified user facts. Historical decisions, proposed conflicts/supersessions
 and user overrides are inspectable with provenance. The UI adds Home, Remember, and a lazy React Three Fiber Explore scene. A read-only
 owner-scoped /api/graph projection reuses source validation and persisted relationships:

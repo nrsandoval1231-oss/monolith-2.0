@@ -57,11 +57,12 @@ test("real persisted processing, evidence recall, owner review and deletion", as
         )
         .toBe(true);
     }
+    await page.getByRole("button", { name: "Remember", exact: true }).click();
     await page
-      .getByLabel("Ask Monolith")
+      .getByLabel("Your memory question")
       .fill("What did we decide Monolith should become, and why?");
     await page
-      .getByRole("button", { name: "Recall your memories", exact: true })
+      .getByRole("button", { name: /Submit (?:memory|follow-up) question/ })
       .click();
     await expect(page.getByTestId("recall-answer")).toContainText(
       "personal memory",
@@ -76,10 +77,16 @@ test("real persisted processing, evidence recall, owner review and deletion", as
       path: `tests/evidence/canonical-ui/regression-${info.project.name}-recall.png`,
       fullPage: true,
     });
-    await page
-      .getByRole("button", { name: "Inspect source 1", exact: true })
-      .click();
-    await expect(page.getByTestId("original-text")).toBeVisible();
+    const source = page.getByRole("button", {
+      name: "Inspect source 1",
+      exact: true,
+    });
+    if (!(await source.isVisible()))
+      await page.locator(".remember-context-panel summary").first().click();
+    await source.click();
+    await expect(
+      page.getByRole("dialog").getByRole("textbox", { name: "Note text" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "Extracted interpretations",
@@ -202,11 +209,12 @@ test("a saved correction refreshes current intelligence and invalidates open rec
       originals[0],
     );
     await other.goto("/");
+    await other.getByRole("button", { name: "Remember", exact: true }).click();
     await other
-      .getByLabel("Ask Monolith")
+      .getByLabel("Your memory question")
       .fill("What was Monolith originally planned as?");
     await other
-      .getByRole("button", { name: "Recall your memories", exact: true })
+      .getByRole("button", { name: /Submit (?:memory|follow-up) question/ })
       .click();
     await expect(other.getByTestId("recall-answer")).toContainText(
       originals[0],
@@ -640,11 +648,12 @@ test("owner acceptance and rejection remain visible and effective after real rep
       ),
     ).toBe(false);
     await page.goto("/");
+    await page.getByRole("button", { name: "Remember", exact: true }).click();
     await page
-      .getByLabel("Ask Monolith")
+      .getByLabel("Your memory question")
       .fill("What did we decide Monolith should become, and why?");
     await page
-      .getByRole("button", { name: "Recall your memories", exact: true })
+      .getByRole("button", { name: /Submit (?:memory|follow-up) question/ })
       .click();
     await expect(page.getByTestId("recall-answer")).toContainText(
       accepted.originalText,
@@ -652,10 +661,7 @@ test("owner acceptance and rejection remain visible and effective after real rep
     await expect(page.getByTestId("recall-answer")).not.toContainText(
       rejected.originalText,
     );
-    await expect(page.locator(".recall-evidence")).toContainText(
-      "Accepted · carried from your earlier review",
-    );
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+
     const desktopNav = page.getByRole("navigation", {
       name: "Main navigation",
       exact: true,

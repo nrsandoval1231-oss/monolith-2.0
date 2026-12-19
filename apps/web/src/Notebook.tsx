@@ -1,0 +1,724 @@
+import { useEffect, useRef, useState } from "react";
+import type {
+  Capture,
+  CreateCapture,
+  NoteEdit,
+  NoteRevision,
+  Session,
+} from "@monolith/contracts";
+import { api, ApiError } from "./api";
+import { clearDraft, loadDraft } from "./draft";
+
+type Operation = { create: CreateCapture } | { edit: NoteEdit };
+type Draft = {
+  slot: string;
+  text: string;
+  saved: string;
+  capturedAt: string;
+  noteId?: string;
+  version: number;
+  pending?: Operation;
+  conflict?: boolean;
+};
+const prefix = (owner: string) =>
+  `monolith:v2:draft:${encodeURIComponent(owner)}:`;
+const textOf = (capture: Capture) =>
+  capture.currentText ?? capture.originalText;
+const fresh = (capture?: Capture): Draft => ({
+  slot: crypto.randomUUID(),
+  text: capture ? textOf(capture) : "",
+  saved: capture ? textOf(capture) : "",
+  capturedAt: "",
+  noteId: capture?.id,
+  version: capture?.noteVersion ?? 0,
+});
+const dirty = (draft: Draft) => !!draft.pending || draft.text !== draft.saved;
+const title = (text: string) =>
+  text.trim().split("\n")[0]?.slice(0, 100) || "Untitled note";
+
+function recoverable(owner: string): Draft[] {
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix(owner)))
+      .flatMap((key) => {
+        try {
+          const draft = JSON.parse(
+            localStorage.getItem(key) ?? "null",
+          ) as Draft | null;
+          return draft &&
+            typeof draft.text === "string" &&
+            key === prefix(owner) + draft.slot
+            ? [draft]
+            : [];
+        } catch {
+          return [];
+        }
+      });
+  } catch {
+    return [];
+  }
+}
+
+/** Keep a slot claimed until this editor stops using it, including detached checkpoints. */
+async function claim(key: string): Promise<(() => void) | null> {
+  if (!navigator.locks) return null;
+  return new Promise((resolve, reject) => {
+    void navigator.locks
+      .request(key, { ifAvailable: true }, async (lock) => {
+        if (!lock) return resolve(null);
+        await new Promise<void>((release) => resolve(release));
+      })
+      .catch(reject);
+  });
+}
+
+export function Notebook({
+  session,
+  capture,
+  checkpoint,
+  onSaved,
+  onDeletedDraft,
+  onCheckpoint,
+}: {
+  session: Session;
+  capture?: Capture;
+  checkpoint: boolean;
+  onSaved: (id: string) => void;
+  onDeletedDraft: (id: string) => void;
+  onCheckpoint?: (checkpoint: () => boolean) => void;
+}) {
+  const [draft, setDraft] = useState(() => fresh(capture));
+  const active = useRef(draft);
+  const [status, setStatus] = useState("");
+  const [storageOk, setStorageOk] = useState(true);
+  const [recovery, setRecovery] = useState<Draft[]>([]);
+  const [latest, setLatest] = useState<Capture | null>(null);
+  const writing = useRef(new Set<string>());
+  const mounted = useRef(false);
+  const retries = useRef(0);
+  const releases = useRef(new Map<string, () => void>());
+  const timer = useRef<number | undefined>(undefined);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const owner = session.id;
+  const callbacks = useRef({ onSaved, onDeletedDraft });
+  callbacks.current = { onSaved, onDeletedDraft };
+
+  function scan() {
+    setRecovery(
+      recoverable(owner).filter(
+        (item) =>
+          item.slot !== active.current.slot &&
+          !releases.current.has(item.slot) &&
+          (capture ? item.noteId === capture.id : true),
+      ),
+    );
+  }
+  function persist(next: Draft) {
+    try {
+      const key = prefix(owner) + next.slot;
+      if (dirty(next)) localStorage.setItem(key, JSON.stringify(next));
+      else localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function apply(next: Draft) {
+    active.current = next;
+    setDraft(next);
+    const protectedLocally = persist(next);
+    setStorageOk(protectedLocally || !dirty(next));
+    return protectedLocally;
+  }
+  function schedule(delay = 750) {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void save(), delay);
+  }
+  async function save(current = active.current) {
+    if (
+      !dirty(current) ||
+      current.conflict ||
+      writing.current.has(current.slot) ||
+      (!current.pending && !current.text.trim())
+    )
+      return;
+    const pending: Operation =
+      current.pending ??
+      (current.noteId
+        ? {
+            edit: {
+              text: current.text,
+              expectedVersion: current.version,
+              operationId: crypto.randomUUID(),
+            },
+          }
+        : {
+            create: {
+              originalText: current.text,
+              capturedAt: current.capturedAt,
+              idempotencyKey: current.slot,
+            },
+          });
+    const isActive = () =>
+      mounted.current && active.current.slot === current.slot;
+    const pendingDraft = { ...current, pending };
+    if (isActive()) apply(pendingDraft);
+    else persist(pendingDraft);
+    writing.current.add(current.slot);
+    if (isActive()) setStatus("Saving…");
+    try {
+      const result =
+        "create" in pending
+          ? await api<{ capture: Capture }>("/api/captures", {
+              method: "POST",
+              body: JSON.stringify(pending.create),
+            }).then(({ capture }) => ({
+              id: capture.id,
+              version: 0,
+              text: pending.create.originalText,
+            }))
+          : await api<{ revision: NoteRevision }>(
+              `/api/captures/${current.noteId}/revisions`,
+              {
+                method: "POST",
+                body: JSON.stringify(pending.edit),
+              },
+            ).then(({ revision }) => ({ ...revision, id: current.noteId! }));
+      // Detached writes can advance only their own persisted operation. A
+      // missing entry indicates deletion or recovery by another editor.
+      const working = isActive()
+        ? active.current
+        : recoverable(owner).find((item) => item.slot === current.slot);
+      if (
+        !working ||
+        JSON.stringify(working.pending) !== JSON.stringify(pending)
+      )
+        return;
+      if (isActive()) retries.current = 0;
+      const next = {
+        ...working,
+        noteId: result.id,
+        version: result.version,
+        saved: result.text,
+        pending: undefined,
+      };
+      if (isActive()) {
+        apply(next);
+        setStatus(
+          next.text === result.text ? "Saved" : "Changes waiting to save",
+        );
+        if (dirty(next)) schedule();
+      } else {
+        persist(next);
+      }
+      callbacks.current.onSaved(result.id);
+      if (!isActive() && dirty(next) && next.text.trim()) {
+        writing.current.delete(current.slot);
+        await save(next);
+      }
+    } catch (error) {
+      if (!isActive()) {
+        if (error instanceof ApiError && [404, 410].includes(error.status))
+          deleteNotebookDrafts(owner, {
+            captureId: current.noteId ?? "",
+            submissionKey: current.slot,
+          });
+        return;
+      }
+      if (error instanceof ApiError && [404, 410].includes(error.status)) {
+        apply({ ...current, text: current.saved, pending: undefined });
+        switchTo(fresh());
+        setStatus("This note was deleted. Its local draft was cleared.");
+        if (current.noteId) callbacks.current.onDeletedDraft(current.noteId);
+      } else if (error instanceof ApiError && error.status === 409) {
+        apply({ ...active.current, conflict: true });
+        setStatus("This note changed elsewhere. Your draft is still here.");
+      } else if (
+        error instanceof ApiError &&
+        [400, 413].includes(error.status)
+      ) {
+        apply({ ...active.current, pending: undefined });
+        setStatus(error.message);
+      } else {
+        setStatus("Save needs retry. Your changes are still here.");
+        const transient =
+          error instanceof ApiError &&
+          (error.status === 0 || error.status === 429 || error.status >= 500);
+        if (transient && navigator.onLine && retries.current < 3) {
+          const delay =
+            error.status === 429 ? 60_000 : 5_000 * 2 ** retries.current;
+          ++retries.current;
+          schedule(delay);
+        }
+      }
+    } finally {
+      writing.current.delete(current.slot);
+      if (!isActive()) {
+        releases.current.get(current.slot)?.();
+        releases.current.delete(current.slot);
+        if (mounted.current) scan();
+      }
+    }
+  }
+  function switchTo(next: Draft) {
+    const previous = active.current.slot;
+    retries.current = 0;
+    window.clearTimeout(timer.current);
+    if (!writing.current.has(previous)) {
+      releases.current.get(previous)?.();
+      releases.current.delete(previous);
+    }
+    apply(next);
+    setLatest(null);
+    setStatus("");
+    scan();
+  }
+  async function recover(slot: string) {
+    const key = prefix(owner) + slot;
+    try {
+      const release = await claim(key);
+      if (!release && navigator.locks) {
+        setStatus("This draft is open in another tab.");
+        return;
+      }
+      const found = recoverable(owner).find((item) => item.slot === slot);
+      if (!found) {
+        release?.();
+        scan();
+        return;
+      }
+      // Reconcile before exposing the text or reusing its write operation.
+      try {
+        if (found.noteId) await api(`/api/captures/${found.noteId}`);
+        else if (
+          found.pending &&
+          (await api<{ deleted: boolean }>(`/api/submissions/${slot}`)).deleted
+        )
+          throw new ApiError("Note deleted", 410);
+      } catch (error) {
+        if (error instanceof ApiError && [404, 410].includes(error.status)) {
+          deleteNotebookDrafts(owner, {
+            captureId: found.noteId ?? "",
+            submissionKey: slot,
+          });
+          release?.();
+          scan();
+          setStatus("This note was deleted. Its local draft was cleared.");
+          return;
+        }
+      }
+      if (!mounted.current) {
+        release?.();
+        return;
+      }
+      if (release) releases.current.set(slot, release);
+      switchTo(found);
+      setStatus(
+        found.conflict
+          ? "This draft needs conflict review."
+          : "Draft recovered",
+      );
+      input.current?.focus();
+      schedule();
+    } catch {
+      setStatus("This draft could not be reopened.");
+    }
+  }
+  function checkpointNow() {
+    const current = active.current;
+    if (dirty(current) && !persist(current)) {
+      setStorageOk(false);
+      void save();
+      return false;
+    }
+    void save();
+    return true;
+  }
+
+  useEffect(() => {
+    const current = active.current;
+    const key = prefix(owner) + current.slot;
+    mounted.current = true;
+    void claim(key)
+      .then((release) => {
+        if (!release) return;
+        if (!mounted.current || active.current.slot !== current.slot) release();
+        else releases.current.set(current.slot, release);
+      })
+      .catch(() => {});
+    const legacy = loadDraft(owner);
+    if (
+      legacy?.originalText &&
+      !capture &&
+      !recoverable(owner).some((item) => item.slot === legacy.idempotencyKey)
+    ) {
+      const migrated = {
+        ...fresh(),
+        slot: legacy.idempotencyKey,
+        text: legacy.originalText,
+        capturedAt: legacy.capturedAt,
+        pending: legacy.pending
+          ? {
+              create: {
+                originalText: legacy.originalText,
+                capturedAt: legacy.capturedAt,
+                idempotencyKey: legacy.idempotencyKey,
+              },
+            }
+          : undefined,
+      };
+      if (persist(migrated)) clearDraft(owner, legacy.idempotencyKey);
+    }
+    scan();
+    const warn = (event: BeforeUnloadEvent) => {
+      if (dirty(active.current) && !persist(active.current)) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    const online = () => schedule(0);
+    const refresh = (event: StorageEvent) => {
+      if (!event.key || event.key.startsWith(prefix(owner))) scan();
+    };
+    const onDelete = (event: Event) => {
+      const data = (event as CustomEvent).detail;
+      const current = active.current;
+      if (
+        current.noteId === data.captureId ||
+        current.slot === data.submissionKey
+      ) {
+        switchTo(fresh());
+        setStatus("This note was deleted.");
+      } else scan();
+    };
+    window.addEventListener("monolith:note-deleted", onDelete);
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("online", online);
+    window.addEventListener("storage", refresh);
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(timer.current);
+      for (const [slot, release] of releases.current) {
+        if (!writing.current.has(slot)) {
+          release();
+          releases.current.delete(slot);
+        }
+      }
+      window.removeEventListener("monolith:note-deleted", onDelete);
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("online", online);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [owner, capture?.id]);
+
+  useEffect(() => {
+    if (checkpoint) checkpointNow();
+    else {
+      const current = active.current;
+      if (!capture && current.noteId && !dirty(current)) {
+        void api<{ capture: Capture }>(`/api/captures/${current.noteId}`)
+          .then(({ capture: latest }) => {
+            if (active.current === current)
+              apply({ ...fresh(latest), slot: current.slot });
+          })
+          .catch(() => {});
+      }
+    }
+  }, [checkpoint]);
+  useEffect(() => {
+    onCheckpoint?.(checkpointNow);
+  });
+
+  async function reviewConflict() {
+    if (!draft.noteId) return;
+    try {
+      setLatest(
+        (await api<{ capture: Capture }>(`/api/captures/${draft.noteId}`))
+          .capture,
+      );
+    } catch (error) {
+      setStatus((error as Error).message);
+    }
+  }
+
+  function write(text: string) {
+    const current = active.current;
+    const next = {
+      ...current,
+      text,
+      capturedAt: current.capturedAt || new Date().toISOString(),
+    };
+    apply(next);
+    if (current.conflict) return;
+    setStatus(
+      next.text === next.saved && !next.pending
+        ? next.noteId
+          ? "Saved"
+          : ""
+        : next.text.trim()
+          ? "Changes waiting to save"
+          : next.noteId
+            ? "A saved note needs text. Add text or delete the note."
+            : "",
+    );
+    schedule();
+  }
+
+  return (
+    <section className="notebook" aria-label="Note editor">
+      <label
+        className="sr-only"
+        htmlFor={capture ? "existing-note" : "new-note"}
+      >
+        Note text
+      </label>
+      <textarea
+        id={capture ? "existing-note" : "new-note"}
+        ref={input}
+        autoFocus={
+          !location.hash &&
+          !capture &&
+          !window.matchMedia("(pointer: coarse)").matches
+        }
+        placeholder="Start writing…"
+        value={draft.text}
+        maxLength={10000}
+        onChange={(event) => write(event.target.value)}
+      />
+      <div className="notebook-actions">
+        <span className="small-note" role="status">
+          {status || (draft.noteId ? "Saved" : "")}
+        </span>
+        {!capture && (
+          <button
+            className="text-button"
+            onClick={async () => {
+              if (!checkpointNow()) return;
+              const next = fresh();
+              switchTo(next);
+              const release = await claim(prefix(owner) + next.slot).catch(
+                () => null,
+              );
+              if (release && active.current.slot === next.slot)
+                releases.current.set(next.slot, release);
+              else release?.();
+              input.current?.focus();
+            }}
+          >
+            New note
+          </button>
+        )}
+        {status.startsWith("Save needs retry") && (
+          <button
+            className="text-button"
+            onClick={() => {
+              window.clearTimeout(timer.current);
+              retries.current = 0;
+              void save();
+            }}
+          >
+            Retry save
+          </button>
+        )}
+      </div>
+      {!storageOk && (
+        <p className="error" role="alert">
+          Draft recovery is unavailable. Keep this page open or copy your text
+          before leaving.
+        </p>
+      )}
+      {draft.conflict && (
+        <div className="note-conflict">
+          {draft.noteId && (
+            <button
+              className="text-button"
+              onClick={() => void reviewConflict()}
+            >
+              Review saved version
+            </button>
+          )}
+          {latest && (
+            <>
+              <pre className="original-text">{textOf(latest)}</pre>
+              <button
+                className="text-button"
+                onClick={() => {
+                  persist({ ...draft, text: draft.saved, pending: undefined });
+                  switchTo(fresh(latest));
+                }}
+              >
+                Use saved version
+              </button>
+              <button
+                className="text-button"
+                onClick={() => {
+                  apply({
+                    ...draft,
+                    version: latest.noteVersion ?? 0,
+                    saved: textOf(latest),
+                    pending: undefined,
+                    conflict: false,
+                  });
+                  setLatest(null);
+                  void save();
+                }}
+              >
+                Save my text as a new revision
+              </button>
+            </>
+          )}
+          {!draft.noteId && (
+            <button
+              className="text-button"
+              onClick={() => {
+                persist({ ...draft, text: draft.saved, pending: undefined });
+                const next = {
+                  ...fresh(),
+                  text: draft.text,
+                  capturedAt: draft.capturedAt,
+                };
+                switchTo(next);
+                schedule();
+              }}
+            >
+              Keep as a separate note
+            </button>
+          )}
+        </div>
+      )}
+      {recovery.length > 0 && (
+        <section className="note-recovery" aria-label="Recover drafts">
+          <h3>Recover drafts</h3>
+          {recovery.map((item) => (
+            <button
+              className="text-button"
+              key={item.slot}
+              onClick={() => {
+                if (checkpointNow()) void recover(item.slot);
+              }}
+            >
+              {title(item.text || item.saved)}
+            </button>
+          ))}
+        </section>
+      )}
+      {capture && (
+        <NoteHistory
+          capture={capture}
+          version={draft.version}
+          onRestore={(text) => {
+            write(text);
+            input.current?.focus();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+export function deleteNotebookDrafts(
+  owner: string,
+  receipt: { captureId: string; submissionKey: string },
+) {
+  for (const item of recoverable(owner)) {
+    if (
+      item.noteId !== receipt.captureId &&
+      item.slot !== receipt.submissionKey
+    )
+      continue;
+    try {
+      localStorage.removeItem(prefix(owner) + item.slot);
+    } catch {
+      /* Best effort. */
+    }
+  }
+}
+
+export function NoteHistory({
+  capture,
+  version,
+  onRestore,
+}: {
+  capture: Capture;
+  version?: number;
+  onRestore?: (text: string) => void;
+}) {
+  const details = useRef<HTMLDetailsElement>(null);
+  const [history, setHistory] = useState<NoteRevision[]>([]);
+  const [before, setBefore] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  async function load(more = false) {
+    try {
+      const result = await api<{
+        revisions: NoteRevision[];
+        nextVersion: number | null;
+      }>(
+        `/api/captures/${capture.id}/revisions${more && before ? "?before=" + before : ""}`,
+      );
+      setHistory((old) =>
+        more ? [...old, ...result.revisions] : result.revisions,
+      );
+      setBefore(result.nextVersion);
+      setError("");
+    } catch (error) {
+      setError((error as Error).message);
+    }
+  }
+  useEffect(() => {
+    if (details.current?.open) void load();
+  }, [capture.id, version]);
+  return (
+    <details
+      ref={details}
+      className="intelligence-disclosure"
+      onToggle={(event) => {
+        if (event.currentTarget.open) void load();
+      }}
+    >
+      <summary>Note history</summary>
+      {error && (
+        <p role="alert">
+          {error} <button onClick={() => void load()}>Retry</button>
+        </p>
+      )}
+      {history.map((entry) => (
+        <details key={entry.version}>
+          <summary>
+            Revision {entry.version} ·{" "}
+            {new Date(entry.createdAt).toLocaleString()}
+          </summary>
+          <div className="original-text">{entry.text}</div>
+          {onRestore && entry.version !== version && (
+            <button
+              className="text-button"
+              onClick={() => onRestore(entry.text)}
+            >
+              Restore revision {entry.version}
+            </button>
+          )}
+        </details>
+      ))}
+      {before !== null && (
+        <button className="text-button" onClick={() => void load(true)}>
+          Earlier revisions
+        </button>
+      )}
+      <details>
+        <summary>
+          First version · {new Date(capture.createdAt).toLocaleString()}
+        </summary>
+        <div className="original-text" data-testid="original-text">
+          {capture.originalText}
+        </div>
+        {onRestore && !!version && (
+          <button
+            className="text-button"
+            onClick={() => onRestore(capture.originalText)}
+          >
+            Restore first version
+          </button>
+        )}
+      </details>
+    </details>
+  );
+}

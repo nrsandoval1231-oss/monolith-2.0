@@ -1,19 +1,11 @@
-export interface Draft {
+interface LegacyDraft {
   originalText: string;
   capturedAt: string;
   idempotencyKey: string;
   pending: boolean;
 }
 const key = (owner: string) => `monolith:v1:draft:${owner}`;
-export function newDraft(): Draft {
-  return {
-    originalText: "",
-    capturedAt: "",
-    idempotencyKey: crypto.randomUUID(),
-    pending: false,
-  };
-}
-function decode(raw: string | null): Draft | null {
+function decode(raw: string | null): LegacyDraft | null {
   try {
     const value = JSON.parse(raw ?? "null");
     if (
@@ -29,9 +21,8 @@ function decode(raw: string | null): Draft | null {
   }
   return null;
 }
-export function loadDraft(owner: string): Draft {
-  // Each tab keeps its own working draft across reloads. Local storage is the
-  // latest recovery copy when a tab/browser has been closed.
+/** Read a draft left by the earlier capture composer during a notebook upgrade. */
+export function loadDraft(owner: string): LegacyDraft | null {
   for (const getStorage of [() => sessionStorage, () => localStorage]) {
     try {
       const draft = decode(getStorage().getItem(key(owner)));
@@ -40,46 +31,7 @@ export function loadDraft(owner: string): Draft {
       /* Try the other storage when one is denied. */
     }
   }
-  return newDraft();
-}
-export function editDraft(draft: Draft, originalText: string): Draft {
-  if (draft.pending) return draft;
-  return {
-    originalText,
-    capturedAt: draft.originalText
-      ? draft.capturedAt
-      : new Date().toISOString(),
-    // No request has been sent yet. Editing a recovered draft creates a new
-    // submission identity, so two tabs can develop different thoughts safely.
-    idempotencyKey: crypto.randomUUID(),
-    pending: false,
-  };
-}
-export function storeDraft(owner: string, draft: Draft): boolean {
-  const raw = JSON.stringify(draft);
-  let sessionOk = false;
-  let localOk = false;
-  try {
-    sessionStorage.setItem(key(owner), raw);
-    sessionOk = true;
-  } catch {
-    /* Warn caller. */
-  }
-  try {
-    localStorage.setItem(key(owner), raw);
-    localOk = true;
-  } catch {
-    /* Warn caller. */
-  }
-  return sessionOk && localOk;
-}
-/** Submission key of the shared local recovery copy, or null when absent or unreadable. */
-export function storedDraftKey(owner: string): string | null {
-  try {
-    return decode(localStorage.getItem(key(owner)))?.idempotencyKey ?? null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 export function clearDraft(owner: string, idempotencyKey: string) {
   // Only remove the confirmed submission, never another tab's newer draft.

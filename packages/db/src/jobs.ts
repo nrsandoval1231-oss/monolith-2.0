@@ -9,7 +9,7 @@ export async function enqueueJob(
   requestKey?: string,
 ) {
   const capture = await client.query(
-    "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+    "SELECT id,note_version FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
     [owner, captureId],
   );
   if (!capture.rowCount) return null;
@@ -37,6 +37,7 @@ export async function enqueueJob(
   if (
     prior.rowCount &&
     prior.rows[0].processor_version === version &&
+    prior.rows[0].note_version === capture.rows[0].note_version &&
     !requestKey
   )
     return prior.rows[0];
@@ -72,7 +73,7 @@ export async function queueHealth(
       `WITH latest AS (
          SELECT DISTINCT ON (j.capture_id) j.status,j.finished_at,j.error_code,j.created_at,j.lease_expires_at,c.state
          FROM processing_jobs j JOIN captures c ON c.owner_id=j.owner_id AND c.id=j.capture_id
-         WHERE j.owner_id=$1 ORDER BY j.capture_id,j.source_revision DESC,j.generation DESC)
+         WHERE j.owner_id=$1 AND j.note_version=c.note_version ORDER BY j.capture_id,j.source_revision DESC,j.generation DESC)
        SELECT
          count(*) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))::int AS waiting,
          COALESCE(EXTRACT(EPOCH FROM now()-min(created_at) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))),0)::int AS oldest,
@@ -100,7 +101,7 @@ export async function unclaimableJobs(
     await pool.query(
       `WITH latest AS (
          SELECT DISTINCT ON (capture_id) status,finished_at,attempts,processor_version,created_at
-         FROM processing_jobs WHERE owner_id=$1 ORDER BY capture_id,source_revision DESC,generation DESC),
+         FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) ORDER BY capture_id,source_revision DESC,generation DESC),
        waiting AS (
          SELECT * FROM latest WHERE status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND NOT (processor_version=ANY($2::text[])))
        SELECT count(*)::int AS n,COALESCE(EXTRACT(EPOCH FROM now()-min(created_at)),0)::int AS oldest,

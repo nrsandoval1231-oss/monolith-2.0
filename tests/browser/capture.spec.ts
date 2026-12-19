@@ -1,171 +1,233 @@
 import { expect, test, type Page } from "@playwright/test";
-test("captures, survives failure/reload, and retrieves original in a fresh browser session", async ({
-  page,
-  browser,
-}, info) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: "Write", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Capture", exact: true }).click();
-  await expect(
-    page.getByText("Image capture is not available yet."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  const text = `A synthetic ${info.project.name} thought ${Date.now()}.\n  Preserve this spacing.  `;
-  await page.getByLabel("Your thought").fill(text);
-  await page.route("**/api/captures", async (route) => {
-    if (route.request().method() === "POST")
-      await route.fulfill({
-        status: 503,
-        contentType: "application/json",
-        body: JSON.stringify({
-          error: {
-            code: "storage_unavailable",
-            message: "Could not save. Please retry.",
-          },
-        }),
-      });
-    else await route.continue();
-  });
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Could not save");
-  await expect(page.getByLabel("Your thought")).toHaveValue(text);
-  await page.reload();
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await expect(page.getByLabel("Your thought")).toHaveValue(text);
-  await page.unroute("**/api/captures");
-  // Simulate a lost response after commit: retry must reuse the same key.
-  let first = true;
-  await page.route("**/api/captures", async (route) => {
-    if (route.request().method() === "POST" && first) {
-      first = false;
-      await route.fetch();
-      await route.abort("failed");
-    } else await route.continue();
-  });
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Your text is still here",
+
+const editor = (page: Page) =>
+  page.getByRole("textbox", { name: "Note text", exact: true });
+const saveStatus = (page: Page) =>
+  page.getByRole("region", { name: "Note editor" }).getByRole("status");
+const draftList = (page: Page) =>
+  page.getByRole("region", { name: "Recover drafts" });
+const origin = "http://localhost:5173";
+const newNote = (page: Page) =>
+  page.getByRole("button", { name: "New note", exact: true });
+const close = (page: Page) =>
+  page.getByRole("button", { name: "Close", exact: true });
+const post = (page: Page, route: string) =>
+  page.waitForResponse(
+    (response) =>
+      response.url().endsWith(route) &&
+      response.request().method() === "POST" &&
+      response.ok(),
   );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Thought saved");
-  await page
-    .getByRole("button", { name: "Saved thoughts", exact: true })
-    .click();
-  await page
-    .getByRole("button", {
-      name: new RegExp(`A synthetic ${info.project.name} thought`),
-    })
-    .first()
-    .click();
-  await expect(page.getByTestId("original-text")).toHaveText(text);
-  const detailUrl = page.url();
-  await page.screenshot({
-    path: `tests/evidence/canonical-ui/regression-prior-phase1-${info.project.name}-detail.png`,
-    fullPage: true,
-  });
-  const fresh = await browser.newContext(info.project.use);
-  const returned = await fresh.newPage();
-  await returned.goto(detailUrl);
-  await expect(returned.getByTestId("original-text")).toHaveText(text);
-  await returned.getByRole("button", { name: "Close", exact: true }).click();
-  await returned.getByLabel("Ask Monolith").fill(text.split("\n")[0]);
-  await returned.getByRole("button", { name: "Search your captures" }).click();
-  await expect(returned.getByText("Basic text search")).toBeVisible();
+
+test("Riverside notes autosave, reopen, retain history and remain searchable without AI", async ({
+  page,
+  context,
+}, info) => {
+  const suffix = " " + info.project.name + "-" + Date.now();
+  const march3 = `Riverside call with Jo${suffix}. Utility service slipped. May need 5–10 MW of temporary power by June. No commitment.`;
+  const march18 = `Riverside update${suffix}. Jo says utility service is now expected in August. Temporary power is still an option.`;
+  const april2 = `Jo at the neighborhood garden${suffix} wants five volunteers for Saturday.`;
+  await page.goto("/");
+  const captures = [];
+  for (const text of [march3, march18, april2]) {
+    const response = post(page, "/api/captures");
+    await editor(page).fill(text);
+    captures.push((await (await response).json()).capture);
+    await expect(saveStatus(page)).toHaveText("Saved");
+    await newNote(page).click();
+  }
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto("/");
+  const recents = reopened.getByRole("region", { name: "Recent notes" });
   await expect(
-    returned.getByRole("button", {
-      name: new RegExp(`A synthetic ${info.project.name} thought`),
-    }),
-  ).toHaveCount(1);
-  await returned.getByRole("button", { name: "Close", exact: true }).click();
-  await returned.getByLabel("Ask Monolith").fill("");
-  await returned.screenshot({
-    path: `tests/evidence/canonical-ui/regression-prior-phase1-${info.project.name}-home.png`,
-    fullPage: true,
+    recents.getByRole("button").filter({ hasText: suffix }),
+  ).toHaveCount(3);
+  await recents.getByRole("button", { name: /Riverside update/ }).click();
+  await expect(editor(reopened)).toHaveValue(march18);
+  const latest = march18.replace("August", "September");
+  const response = post(reopened, `/api/captures/${captures[1].id}/revisions`);
+  await editor(reopened).fill(latest);
+  await response;
+  await expect(saveStatus(reopened)).toHaveText("Saved");
+  await reopened.getByText("Note history", { exact: true }).click();
+  await reopened.getByText(/^First version/).click();
+  await expect(reopened.getByTestId("original-text")).toHaveText(march18);
+  await reopened.screenshot({ path: info.outputPath("note-history.png") });
+  await close(reopened).click();
+  await reopened.getByRole("button", { name: "Remember", exact: true }).click();
+  await reopened.getByLabel("Your memory question").fill("Riverside");
+  await reopened
+    .getByRole("button", { name: "Search text", exact: true })
+    .click();
+  const library = reopened.getByRole("dialog");
+  await expect(
+    library
+      .getByRole("button", { name: /Riverside/ })
+      .filter({ hasText: suffix }),
+  ).toHaveCount(2);
+  await expect(library.getByText(latest)).toBeVisible();
+  await expect(library.getByText(march18)).toHaveCount(0);
+  await expect(library.getByText(april2)).toHaveCount(0);
+  await reopened.request.delete(`/api/captures/${captures[1].id}`, {
+    headers: { Origin: origin },
   });
-  expect(
-    await returned.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  expect(errors).toEqual([]);
-  await fresh.close();
+  await library.getByLabel("Search notes").fill("September");
+  await library.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(library.getByText(latest)).toHaveCount(0);
 });
 
-test("keyboard capture keeps an unsaved draft and works at a narrow viewport", async ({
+test("ambiguous first save and a newer draft survive reload with the same operation", async ({
   page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+}, info) => {
   await page.goto("/");
-  const write = page.getByRole("button", { name: "Write", exact: true });
-  await write.focus();
-  await page.keyboard.press("Enter");
-  const thought = page.getByLabel("Your thought");
-  await expect(thought).toBeFocused();
-  await thought.fill("An unsaved synthetic thought.");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
-  await write.click();
-  await expect(thought).toHaveValue("An unsaved synthetic thought.");
+  const initial = "Interrupted synthetic note " + crypto.randomUUID();
+  const newer = initial + "\nWritten while the first save was in flight.";
+  let deliver!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    deliver = resolve;
+  });
+  const sent = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/captures") && request.method() === "POST",
+  );
+  await page.route("**/api/captures", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await blocked;
+    await route.abort("failed");
+  });
+  await editor(page).fill(initial);
+  const originalRequest = (await sent).postDataJSON();
+  await editor(page).fill(newer);
+  await expect(saveStatus(page)).not.toHaveText("Saved");
+  deliver();
+  await expect(saveStatus(page)).toContainText("Save needs retry");
+  await page.reload();
+  await page.unroute("**/api/captures");
+  const replay = post(page, "/api/captures");
+  await draftList(page).getByRole("button", { name: initial }).click();
+  await expect(editor(page)).toHaveValue(newer);
+  const acknowledged = await replay;
+  expect(acknowledged.status()).toBe(200);
+  expect(acknowledged.request().postDataJSON()).toEqual(originalRequest);
+  await expect(saveStatus(page)).toHaveText("Saved");
+  const { captures } = await (
+    await page.request.get("/api/captures?q=" + encodeURIComponent(initial))
+  ).json();
+  expect(captures).toHaveLength(1);
+  expect(captures[0]).toMatchObject({
+    originalText: initial,
+    currentText: newer,
+    noteVersion: 1,
+  });
+  await page.screenshot({ path: info.outputPath("home.png") });
+});
+
+test("independent drafts survive closing both tabs during an outage", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  const second = await context.newPage();
+  await second.goto("/");
+  const names = ["First offline draft", "Second offline draft"];
+  for (const [index, tab] of [page, second].entries()) {
+    await tab.route("**/api/captures", (route) => route.abort("failed"));
+    await editor(tab).fill(names[index]);
+    await expect(saveStatus(tab)).toContainText("Save needs retry");
+    await tab.close();
+  }
+  const recovered = await context.newPage();
+  await recovered.goto("/");
+  for (const name of names) {
+    await draftList(recovered)
+      .getByRole("button", { name, exact: true })
+      .click();
+    await expect(editor(recovered)).toHaveValue(name);
+    await expect(saveStatus(recovered)).toHaveText("Saved");
+    await newNote(recovered).click();
+  }
+});
+
+test("two tabs conflict explicitly and a deleted draft cannot resurrect its note", async ({
+  page,
+  context,
+}) => {
+  const initial = "Synthetic conflict " + crypto.randomUUID();
+  const create = await page.request.post("/api/captures", {
+    headers: { Origin: origin },
+    data: {
+      originalText: initial,
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    },
+  });
+  const { capture } = await create.json();
+  const url = "/#capture/" + capture.id;
+  const second = await context.newPage();
+  await page.goto(url);
+  await second.goto(url);
+  await expect(editor(page)).toHaveValue(initial);
+  await expect(editor(second)).toHaveValue(initial);
+  const firstText = initial + " first tab";
+  const secondText = initial + " second tab";
+  const revisionRoute = `/api/captures/${capture.id}/revisions`;
+  const first = post(page, revisionRoute);
+  await editor(page).fill(firstText);
+  await first;
+  await editor(second).fill(secondText);
+  await expect(saveStatus(second)).toContainText("changed elsewhere");
+  await second.getByRole("button", { name: "Review saved version" }).click();
+  await expect(
+    second.getByRole("dialog").getByText(firstText, { exact: true }),
+  ).toBeVisible();
+  const resolved = post(second, revisionRoute);
+  await second
+    .getByRole("button", { name: "Save my text as a new revision" })
+    .click();
+  await resolved;
+  await expect(saveStatus(second)).toHaveText("Saved");
+  await second.route("**" + revisionRoute, (route) => route.abort("failed"));
+  await editor(second).fill(initial + " offline edit");
+  await expect(saveStatus(second)).toContainText("Save needs retry");
+  await page
+    .getByRole("button", { name: "Delete thought", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Delete permanently", exact: true })
+    .click();
+  await expect(second.getByRole("dialog")).not.toBeVisible();
+  await expect(draftList(second)).toHaveCount(0);
+  expect((await second.request.get(revisionRoute)).status()).toBe(404);
+});
+
+test("keyboard writing fits a narrow viewport and timestamps first input", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.setFixedTime(new Date("2026-11-07T08:00:00.000Z"));
+  await page.goto("/");
+  await expect(editor(page)).toBeInViewport();
+  await editor(page).focus();
+  await page.clock.setFixedTime(new Date("2026-11-07T14:00:00.000Z"));
+  const response = post(page, "/api/captures");
+  await page.keyboard.insertText(
+    "Synthetic keyboard note " + info.project.name,
+  );
+  expect((await (await response).json()).capture.capturedAt).toBe(
+    "2026-11-07T14:00:00.000Z",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.screenshot({
-    path: "tests/evidence/canonical-ui/regression-prior-phase1-narrow-composer.png",
-    fullPage: true,
-  });
 });
 
-test("timestamps the first writing action rather than an idle page", async ({
+test("storage failure is visible and does not block saving", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-11-07T08:00:00.000Z"));
-  await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page.clock.setFixedTime(new Date("2026-11-07T14:00:00.000Z"));
-  await page
-    .getByLabel("Your thought")
-    .fill("A synthetic thought written after an idle morning.");
-  const response = page.waitForResponse(
-    (r) => r.url().endsWith("/api/captures") && r.request().method() === "POST",
-  );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  const saved = await (await response).json();
-  expect(saved.capture.capturedAt).toBe("2026-11-07T14:00:00.000Z");
-});
-
-test("saving one tab preserves another tab draft and both can save independently", async ({
-  page,
-  context,
-}) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page.getByLabel("Your thought").fill("Synthetic thought A.");
-  const second = await context.newPage();
-  await second.goto("/");
-  await second.getByRole("button", { name: "Write", exact: true }).click();
-  await second.getByLabel("Your thought").fill("Synthetic thought B.");
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Thought saved");
-  await second.reload();
-  await second.getByRole("button", { name: "Write", exact: true }).click();
-  await expect(second.getByLabel("Your thought")).toHaveValue(
-    "Synthetic thought B.",
-  );
-  await second
-    .getByRole("button", { name: "Save thought", exact: true })
-    .click();
-  await expect(second.getByRole("status")).toContainText("Thought saved");
-  await second.close();
-});
-
-test("can save when browser draft storage is denied", async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(window, "localStorage", {
       get() {
@@ -174,162 +236,78 @@ test("can save when browser draft storage is denied", async ({ page }) => {
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page
-    .getByLabel("Your thought")
-    .fill("A synthetic thought without browser storage.");
+  await editor(page).fill("Synthetic note while storage is blocked.");
   await expect(page.getByRole("alert")).toContainText(
-    "Browser draft storage is unavailable",
+    "Draft recovery is unavailable",
   );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Thought saved");
+  await expect(saveStatus(page)).toHaveText("Saved");
 });
 
-test("allows explicit recovery from a conflicting submission without losing text", async ({
-  page,
-}) => {
+test("session expiry preserves entered text", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page.getByLabel("Your thought").fill("A synthetic thought to recover.");
-  await page.route("**/api/captures", async (route) =>
-    route.fulfill({
-      status: 409,
-      contentType: "application/json",
-      body: JSON.stringify({
-        error: {
-          code: "idempotency_conflict",
-          message: "A different thought was already saved from this draft.",
-        },
-      }),
-    }),
-  );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("A different thought");
-  await page
-    .getByRole("button", { name: "Keep as a new thought", exact: true })
-    .click();
-  await expect(page.getByLabel("Your thought")).toHaveValue(
-    "A synthetic thought to recover.",
-  );
-  await expect(page.getByLabel("Your thought")).toBeEditable();
-  await page.unroute("**/api/captures");
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Thought saved");
-});
-
-test("recovers failed text when session storage alone is denied", async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    Object.defineProperty(window, "sessionStorage", {
-      get() {
-        throw new DOMException("Storage denied", "SecurityError");
-      },
-    }),
-  );
-  await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page
-    .getByLabel("Your thought")
-    .fill("Synthetic local recovery without tab storage.");
+  await expect(editor(page)).toBeVisible();
   await page.route("**/api/captures", (route) => route.abort("failed"));
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Your text is still here" }),
-  ).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await expect(page.getByLabel("Your thought")).toHaveValue(
-    "Synthetic local recovery without tab storage.",
-  );
-});
-
-test("a failed read does not claim a save could not be confirmed", async ({
-  page,
-}) => {
-  await page.route("**/api/session", (route) => route.abort("failed"));
-  await page.goto("/");
-  await expect(page.getByRole("alert")).toHaveText(
-    "Could not reach the server. Please try again.",
-  );
-});
-
-test("an expired Access session shows a sign-in message and keeps the draft", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  const text = "A synthetic draft that must survive session expiry.";
-  await page.getByLabel("Your thought").fill(text);
-  // The Access redirect is cross-origin and blocked by connect-src, so a followed request fails;
-  // an unfollowed same-origin probe sees the redirect.
-  await page.route("**/api/captures", (route) =>
-    route.request().method() === "POST"
-      ? route.abort("failed")
-      : route.continue(),
-  );
   await page.route("**/api/session", (route) =>
     route.fulfill({
       status: 302,
       headers: { location: "https://team.cloudflareaccess.invalid/login" },
     }),
   );
-  await page.getByRole("button", { name: "Save thought", exact: true }).click();
+  const entered = "Synthetic note during session expiry.";
+  await editor(page).fill(entered);
   await expect(page.getByText(/Your session has ended/).first()).toBeVisible();
+  await expect(editor(page)).toHaveValue(entered);
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveAttribute("href", "/cdn-cgi/access/login");
-  await expect(page.getByLabel("Your thought")).toHaveValue(text);
 });
 
-/** Close the way a user does; page.close returns before a prompt is answered, so wait for the close. */
-async function closeWithPrompts(tab: Page) {
-  const closed = tab.waitForEvent("close");
-  await tab.close({ runBeforeUnload: true });
-  await closed;
-}
-test("closing a tab whose draft was replaced in the shared recovery copy asks first", async ({
+test("an older keyword response cannot republish text superseded by another tab", async ({
+  page,
   context,
 }) => {
-  const open = async () => {
-    const tab = await context.newPage();
-    await tab.goto("/");
-    await tab.getByRole("button", { name: "Write", exact: true }).click();
-    return tab;
-  };
-  const tabA = await open();
-  const tabB = await open();
-  await tabA.getByLabel("Your thought").fill("Synthetic draft A.");
-  await tabB.getByLabel("Your thought").fill("Synthetic draft B.");
-  const dialogsA: string[] = [];
-  tabA.on("dialog", async (dialog) => {
-    dialogsA.push(dialog.type());
-    await dialog.accept();
+  const token = "obsolete-" + crypto.randomUUID();
+  const response = await page.request.post("/api/captures", {
+    headers: { Origin: origin },
+    data: {
+      originalText: token,
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    },
   });
-  const dialogsB: string[] = [];
-  tabB.on("dialog", async (dialog) => {
-    dialogsB.push(dialog.type());
-    await dialog.accept();
-  });
-  // Tab B overwrote the shared copy, so closing A would silently lose its text.
-  await closeWithPrompts(tabA);
-  expect(dialogsA).toEqual(["beforeunload"]);
-  // Tab B's draft is the stored one, so it can close without a prompt.
-  await closeWithPrompts(tabB);
-  expect(dialogsB).toEqual([]);
-});
-
-test("closing a single tab whose draft is the stored one does not prompt", async ({
-  page,
-}) => {
-  const dialogs: string[] = [];
-  page.on("dialog", async (dialog) => {
-    dialogs.push(dialog.type());
-    await dialog.accept();
-  });
+  const { capture } = await response.json();
+  const writer = await context.newPage();
+  await writer.goto("/#capture/" + capture.id);
+  await expect(editor(writer)).toHaveValue(token);
   await page.goto("/");
-  await page.getByRole("button", { name: "Write", exact: true }).click();
-  await page.getByLabel("Your thought").fill("Synthetic single-tab draft.");
-  await closeWithPrompts(page);
-  expect(dialogs).toEqual([]);
+  await page.getByRole("button", { name: "All notes", exact: true }).click();
+  const library = page.getByRole("dialog");
+  await expect(library.getByText(token, { exact: true })).toBeVisible();
+  let unblock!: () => void;
+  let start!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    unblock = resolve;
+  });
+  const started = new Promise<void>((resolve) => {
+    start = resolve;
+  });
+  let read = 0;
+  await page.route("**/api/captures?q=" + token, async (route) => {
+    if (++read !== 1) return route.continue();
+    const old = await route.fetch();
+    start();
+    await hold;
+    await route.fulfill({ response: old });
+  });
+  await library.getByLabel("Search notes").fill(token);
+  await library.getByRole("button", { name: "Search", exact: true }).click();
+  await started;
+  try {
+    await editor(writer).fill("Replacement " + crypto.randomUUID());
+    await expect(saveStatus(writer)).toHaveText("Saved");
+    await expect(library.getByText("No matching thoughts.")).toBeVisible();
+  } finally {
+    unblock();
+  }
+  await expect(library.getByText(token, { exact: true })).toHaveCount(0);
 });

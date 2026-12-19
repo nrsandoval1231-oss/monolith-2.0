@@ -8,9 +8,14 @@ import type { Config } from "@monolith/config";
 import {
   createCaptureSchema,
   correctionSchema,
+  noteEditSchema,
   type Session,
 } from "@monolith/contracts";
-import { CaptureRepository, ConflictError } from "@monolith/db";
+import {
+  CaptureRepository,
+  ConflictError,
+  NoteConflictError,
+} from "@monolith/db";
 import {
   LifecycleRepository,
   DeletedCaptureError,
@@ -131,6 +136,58 @@ export function createApp(
       ? c.json(receipt)
       : c.json(error("not_found", "Capture not found."), 404);
   });
+  const noteVersion = z.coerce.number().int().min(0).max(2147483647);
+  app.get("/api/captures/:id/revisions", async (c) => {
+    const before = noteVersion.safeParse(c.req.query("before") ?? 2147483647);
+    if (!z.uuid().safeParse(c.req.param("id")).success || !before.success)
+      return c.json(
+        error("invalid_input", "Invalid note or revision cursor."),
+        400,
+      );
+    const result = await repository.revisions(
+      c.get("user").id,
+      c.req.param("id"),
+      before.data,
+    );
+    return result
+      ? c.json(result)
+      : c.json(error("not_found", "Note not found."), 404);
+  });
+  app.get("/api/captures/:id/revisions/:version", async (c) => {
+    const version = noteVersion.safeParse(c.req.param("version"));
+    if (!z.uuid().safeParse(c.req.param("id")).success || !version.success)
+      return c.json(error("invalid_input", "Invalid note revision."), 400);
+    const revision = await repository.revision(
+      c.get("user").id,
+      c.req.param("id"),
+      version.data,
+    );
+    return revision
+      ? c.json({ revision })
+      : c.json(error("not_found", "Note revision not found."), 404);
+  });
+  app.post("/api/captures/:id/revisions", async (c) => {
+    if (!z.uuid().safeParse(c.req.param("id")).success)
+      return c.json(error("not_found", "Note not found."), 404);
+    if (!c.req.header("Content-Type")?.startsWith("application/json"))
+      return c.json(error("invalid_input", "Send a JSON note revision."), 400);
+    const input = noteEditSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!input.success)
+      return c.json(
+        error("invalid_input", "Enter a note of up to 10,000 characters."),
+        400,
+      );
+    const revision = await repository.revise(
+      c.get("user").id,
+      c.req.param("id"),
+      input.data,
+    );
+    return revision
+      ? c.json({ revision })
+      : c.json(error("not_found", "Note not found."), 404);
+  });
   app.get("/api/captures/:id/corrections", async (c) => {
     if (!z.uuid().safeParse(c.req.param("id")).success)
       return c.json(error("not_found", "Capture not found."), 404);
@@ -235,7 +292,12 @@ export function createApp(
       retrieval: "basic-keyword",
       nextCursor:
         rows.length > 30 && last
-          ? btoa(JSON.stringify({ createdAt: last.createdAt, id: last.id }))
+          ? btoa(
+              JSON.stringify({
+                createdAt: last.updatedAt ?? last.createdAt,
+                id: last.id,
+              }),
+            )
           : null,
     });
   });
@@ -328,6 +390,14 @@ export function createApp(
           "This thought was deleted. Its original submission cannot be saved again.",
         ),
         410,
+      );
+    if (err instanceof NoteConflictError)
+      return c.json(
+        error(
+          "note_conflict",
+          "This note changed in another session. Review the latest version before continuing.",
+        ),
+        409,
       );
     if (err instanceof CorrectionConflictError)
       return c.json(

@@ -231,7 +231,9 @@ export function SourceMemoryPanel({
             <p className="small-note">
               {memory.sourceKind === "correction"
                 ? "User interpretation source"
-                : "Original capture source"}{" "}
+                : memory.noteVersion
+                  ? `Note revision ${memory.noteVersion}`
+                  : "Original capture source"}{" "}
               · characters {memory.spanStart}–{memory.spanEnd}
               <br />
               Extracted {new Date(memory.extractedAt).toLocaleString()} ·{" "}

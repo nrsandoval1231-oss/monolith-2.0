@@ -171,6 +171,20 @@ try {
     made.push({ id: (await res.json()).capture.id as string, key });
   }
   const [deletedBefore, deletedAfter, kept] = made;
+  // Reuse known fixture text so the backed-up edited sources also have derivatives.
+  const notebook = new CaptureRepository(live, {
+    processingVersion: model.version,
+  });
+  for (const [capture, text] of [
+    [deletedAfter, texts[1]],
+    [kept, texts[2]],
+  ] as const) {
+    await notebook.revise("alice", capture.id, {
+      text,
+      expectedVersion: 0,
+      operationId: crypto.randomUUID(),
+    });
+  }
   const processor = new ProcessingRepository(live, model);
   for (let i = 0; i < 4; i++) await processor.runBatch("alice", 2);
   check(
@@ -607,6 +621,14 @@ try {
         ],
       )
     ).rowCount === 0 && !(await exists(restored, staleId!)),
+  );
+  const restoredNotebook = new CaptureRepository(restored);
+  check(
+    "the kept note retains its first version and revisions, and the deleted note's revisions are absent",
+    (await restoredNotebook.revision("alice", kept.id, 0))?.text === texts[2] &&
+      (await restoredNotebook.revision("alice", kept.id, 1))?.text ===
+        texts[2] &&
+      (await restoredNotebook.revision("alice", deletedAfter.id, 1)) === null,
   );
   const original = exportedList.tombstones.find(
     (t: { capture_id: string }) => t.capture_id === deletedBefore.id,

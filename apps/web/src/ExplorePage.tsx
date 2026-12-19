@@ -249,7 +249,7 @@ export default function ExplorePage({
             aria-pressed={selected === c.id}
             onClick={() => setSelected(c.id)}
           >
-            {c.originalText.slice(0, 160)}
+            {(c.currentText ?? c.originalText).slice(0, 160)}
           </button>
         ))}
     </div>
@@ -362,7 +362,9 @@ export default function ExplorePage({
             <span className="explore-eyebrow">
               {node.evidence.sourceKind === "correction"
                 ? "USER CORRECTION"
-                : "ORIGINAL SOURCE"}
+                : node.evidence.noteVersion
+                  ? `NOTE REVISION ${node.evidence.noteVersion}`
+                  : "ORIGINAL SOURCE"}
             </span>
             <blockquote>“{node.evidence.quote}”</blockquote>
             <time>
@@ -381,7 +383,9 @@ export default function ExplorePage({
         ) : capture ? (
           <>
             <h2>Captured thought</h2>
-            <blockquote>{capture.originalText}</blockquote>
+            <blockquote>
+              {capture.currentText ?? capture.originalText}
+            </blockquote>
             <time>{new Date(capture.capturedAt).toLocaleDateString()}</time>
             <p>Original capture · {capture.state}</p>
           </>

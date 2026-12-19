@@ -5,7 +5,7 @@
   width: min(1280px, 100%);
   margin: 0 auto;
   padding: clamp(52px, 10vh, 125px) 36px 72px;
-  color: #eeedf2;
+  color: var(--text);
   display: flex;
   gap: clamp(38px, 6vw, 88px);
   align-items: flex-start;
@@ -21,7 +21,7 @@
 .remember-eyebrow {
   font-size: 10px;
   letter-spacing: 0.18em;
-  color: #9b98ad;
+  color: var(--muted);
   font-weight: 500;
   margin: 0 0 24px;
 }
@@ -32,12 +32,12 @@
   line-height: 1.15;
   letter-spacing: -0.055em;
   margin: 0 0 26px;
-  color: #f0edf4;
+  color: var(--text);
 }
 .remember-subtitle {
   max-width: 550px;
   font-size: 15px;
-  color: #a5a1b4;
+  color: var(--muted);
   line-height: 1.8;
   margin: 0 0 42px;
 }
@@ -48,9 +48,9 @@
   min-height: 66px;
   border: 1px solid #61566c66;
   border-radius: 40px;
-  background: linear-gradient(110deg, #ffffff08, #b395e80b);
+  background: linear-gradient(110deg, #86705608, #b395e80b);
   padding: 8px 10px 8px 24px;
-  box-shadow: 0 10px 45px #0002;
+  box-shadow: 0 10px 45px #47342312;
 }
 .remember-input-shell:focus-within {
   border-color: #b9a6da99;
@@ -58,7 +58,7 @@
 }
 .remember-input-spark {
   font-size: 26px;
-  color: #b2a3cc;
+  color: var(--text);
 }
 .remember-input-shell input {
   width: 100%;
@@ -66,13 +66,13 @@
   border: 0 !important;
   outline: 0 !important;
   background: transparent !important;
-  color: #eeedf2;
+  color: var(--text);
   padding: 8px 0 !important;
   box-shadow: none !important;
   font-size: 14px;
 }
 .remember-input-shell input::placeholder {
-  color: #aaa3b8;
+  color: var(--muted);
 }
 .remember-input-shell button {
   flex-shrink: 0;
@@ -82,7 +82,7 @@
   width: 42px;
   height: 42px;
   font-size: 24px;
-  color: #e2d9ee;
+  color: var(--text);
   cursor: pointer;
 }
 .remember-input-shell button:disabled {
@@ -91,7 +91,7 @@
 }
 .remember-capability {
   font-size: 11px;
-  color: #938b9f;
+  color: var(--muted);
   line-height: 1.6;
   margin: 13px 20px 0;
 }
@@ -114,15 +114,15 @@
   padding: 12px 15px;
   border-radius: 8px;
   border: 1px solid #aaa0ba22;
-  background: #ffffff03;
-  color: #aaa5b7;
+  background: #86705603;
+  color: var(--muted);
   font-size: 11px;
   text-align: left;
   cursor: pointer;
 }
 .remember-prompts button:hover {
   border-color: #aa94ca66;
-  color: #eee;
+  color: var(--text);
 }
 .remember-active {
   padding-top: 52px;
@@ -130,7 +130,7 @@
 .remember-active .remember-intro h1 {
   font-size: 29px;
   margin-bottom: 45px;
-  color: #c5bdcf;
+  color: var(--text);
 }
 .remember-active .remember-intro > .remember-eyebrow {
   font-size: 9px;
@@ -151,15 +151,15 @@
   font-size: 16px;
   line-height: 1.9;
   white-space: pre-wrap;
-  color: #dbd6e3;
+  color: var(--text);
 }
 .remember-conversation .basic-label {
   font-size: 10px;
   letter-spacing: 0.13em;
-  color: #a79ab8;
+  color: var(--muted);
 }
 .remember-conversation .small-note {
-  color: #a79db4;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.65;
 }
@@ -170,15 +170,15 @@
 }
 .remember-conversation .recall-evidence li {
   padding: 15px 0;
-  border-bottom: 1px solid #ffffff0d;
+  border-bottom: 1px solid #8670560d;
 }
 .remember-conversation blockquote {
   margin: 12px 0;
-  color: #c0b8cd;
+  color: var(--text);
 }
 .remember-conversation .uncertainty-note {
   font-size: 13px;
-  color: #b8afc3;
+  color: var(--text);
   line-height: 1.8;
   margin: 25px 0;
 }
@@ -193,7 +193,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #a59bb3;
+  color: var(--muted);
   font-size: 11px;
   margin: 16px 15px;
 }
@@ -216,15 +216,15 @@
   width: 100%;
   padding: 13px 0;
   border: 0;
-  border-bottom: 1px solid #ffffff0c;
+  border-bottom: 1px solid #8670560c;
   text-align: left;
   background: none;
-  color: #a29bad;
+  color: var(--muted);
   font-size: 12px;
   cursor: pointer;
 }
 .remember-session button[aria-current="true"] {
-  color: #e1d8ed;
+  color: var(--text);
 }
 .remember-context-panel {
   width: 300px;
@@ -232,36 +232,36 @@
   margin-top: 116px;
   border: 1px solid #ab94c420;
   border-radius: 13px;
-  background: #14111b99;
+  background: var(--surface);
   overflow: hidden;
 }
 .remember-context-panel > summary {
   padding: 19px 20px;
   cursor: pointer;
   font-size: 12px;
-  color: #c8bcd8;
+  color: var(--text);
   list-style: none;
   display: flex;
   justify-content: space-between;
 }
 .remember-tabs {
   display: flex;
-  border-top: 1px solid #ffffff08;
-  border-bottom: 1px solid #ffffff08;
+  border-top: 1px solid #86705608;
+  border-bottom: 1px solid #86705608;
   padding: 0 13px;
   gap: 10px;
 }
 .remember-tabs button {
   border: 0;
   background: none;
-  color: #94899f;
+  color: var(--muted);
   padding: 14px 4px;
   font-size: 10px;
   cursor: pointer;
   border-bottom: 1px solid transparent;
 }
 .remember-tabs button[aria-selected="true"] {
-  color: #dfd1ee;
+  color: var(--text);
   border-bottom-color: #c0a2df;
 }
 .remember-context-content {
@@ -269,7 +269,7 @@
   overflow: auto;
   padding: 4px 19px;
   font-size: 12px;
-  color: #b9aec7;
+  color: var(--text);
   line-height: 1.7;
 }
 .remember-source {
@@ -280,9 +280,9 @@
   padding: 19px 0;
   background: none;
   border: 0;
-  border-bottom: 1px solid #ffffff0c;
+  border-bottom: 1px solid #8670560c;
   text-align: left;
-  color: #c8bed5;
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -294,7 +294,7 @@
 
 .remember-muted {
   font-size: 10px;
-  color: #94879f;
+  color: var(--muted);
 }
 .remember-explore {
   display: block;
@@ -304,16 +304,16 @@
   border-radius: 6px;
   background: #b29ac40c;
   font-size: 11px;
-  color: #c3afd6;
+  color: var(--text);
   cursor: pointer;
 }
 .remember-related {
-  border-bottom: 1px solid #ffffff0c;
+  border-bottom: 1px solid #8670560c;
   padding: 8px 0;
 }
 .remember-query {
   font-size: 11px;
-  color: #9e91ad;
+  color: var(--muted);
   line-height: 1.7;
   margin-top: 25px;
   white-space: pre-wrap;
@@ -322,13 +322,13 @@
   cursor: pointer;
 }
 .remember-loading {
-  color: #b7a4cd;
+  color: var(--text);
   font-size: 14px;
   min-height: 150px;
 }
 .remember-error {
   font-size: 13px;
-  color: #edb4c5;
+  color: var(--text);
   line-height: 1.7;
 }
 .remember-page button:focus-visible,
@@ -413,8 +413,8 @@
     scroll-padding-bottom: 24px;
     margin: 0;
     border-radius: 18px 18px 0 0;
-    background: #17131f;
-    box-shadow: 0 -20px 80px #0008;
+    background: var(--surface);
+    box-shadow: 0 -20px 80px #47342333;
     padding-bottom: 20px;
   }
 }
@@ -453,7 +453,7 @@
   background: linear-gradient(115deg, #f3edf90c, #c6b7dc09);
   box-shadow:
     inset 0 1px 0 #f9f4ff20,
-    0 8px 40px #0002;
+    0 8px 40px #47342312;
 }
 .remember-empty .remember-prompts {
   margin-top: 36px;
@@ -470,7 +470,7 @@
   padding: 11px 14px;
   gap: 12px;
   font-size: 10px;
-  background: #ffffff03;
+  background: #86705603;
 }
 .remember-empty .remember-session {
   margin: 50px auto 0;

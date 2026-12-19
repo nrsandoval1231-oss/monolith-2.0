@@ -48,11 +48,11 @@ test("Strict Mode starts only one initial session load", async ({ page }) => {
   });
 
   await page.goto("/");
-  const write = page.getByRole("button", { name: "Write", exact: true });
+  const write = page.getByRole("textbox", { name: "Note text" });
   await expect(write).toBeVisible();
   try {
     await write.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(write).toBeEditable();
     if (sessionRequests > 1) {
       releaseSecondSession();
       await secondSessionResponseFinished;
@@ -60,7 +60,7 @@ test("Strict Mode starts only one initial session load", async ({ page }) => {
       releaseSecondStatus();
       await secondStatusResponseFinished;
     }
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(write).toBeEditable();
     expect(sessionRequests).toBe(1);
     expect(statusRequests).toBe(1);
   } finally {

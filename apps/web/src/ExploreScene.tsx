@@ -4,7 +4,6 @@ import { Html, OrbitControls } from "@react-three/drei";
 import {
   Vector3,
   CanvasTexture,
-  AdditiveBlending,
   BufferGeometry,
   Float32BufferAttribute,
   QuadraticBezierCurve3,
@@ -241,7 +240,7 @@ function World(p: SceneProps) {
         <lineSegments key={batch.key} geometry={batch.geometry}>
           {batch.suggested ? (
             <lineDashedMaterial
-              color="#bfc4d5"
+              color="#776e84"
               transparent
               opacity={batch.opacity}
               dashSize={0.25}
@@ -250,7 +249,7 @@ function World(p: SceneProps) {
             />
           ) : (
             <lineBasicMaterial
-              color="#bfc4d5"
+              color="#776e84"
               transparent
               opacity={batch.opacity}
               linewidth={0.7}
@@ -297,14 +296,13 @@ function World(p: SceneProps) {
                 color={clusterColors[n.clusterId]}
                 transparent
                 opacity={dim ? 0.12 : 0.9}
-                blending={AdditiveBlending}
                 depthWrite={false}
               />
             </sprite>
             <mesh>
               <sphereGeometry args={[active ? 0.035 : 0.02, 10, 10]} />
               <meshBasicMaterial
-                color="#f0eef9"
+                color="#594e68"
                 transparent
                 opacity={dim ? 0.15 : 1}
               />
@@ -346,7 +344,6 @@ function World(p: SceneProps) {
               <spriteMaterial
                 map={glowTexture}
                 color={clusterColors.captures}
-                blending={AdditiveBlending}
                 transparent
                 opacity={dim ? 0.12 : 0.9}
                 depthWrite={false}
@@ -355,7 +352,7 @@ function World(p: SceneProps) {
             <mesh>
               <sphereGeometry args={[active ? 0.035 : 0.02, 10, 10]} />
               <meshBasicMaterial
-                color="#f0eef9"
+                color="#594e68"
                 transparent
                 opacity={dim ? 0.15 : 1}
               />
@@ -363,7 +360,7 @@ function World(p: SceneProps) {
             {(active || hovered === c.id) && (
               <Html portal={htmlPortal} center position={[0, 0.4, 0]}>
                 <span className="explore-node-label">
-                  {c.originalText.slice(0, 60)}
+                  {(c.currentText ?? c.originalText).slice(0, 60)}
                 </span>
               </Html>
             )}

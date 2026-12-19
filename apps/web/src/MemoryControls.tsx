@@ -249,8 +249,8 @@ export function MemoryControls({
           >
             <h3>Let this thought go?</h3>
             <p>
-              This removes the original and its correction history from active
-              storage.
+              This removes the note, its revisions and interpretation history
+              from active storage.
             </p>
             <p className="small-note">
               This does not erase backups or exported files. Your operator

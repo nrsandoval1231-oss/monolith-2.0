@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ModelMode, RecallResponse } from "@monolith/contracts";
 import { api } from "./api";
 import { RecallPanel } from "./RecallPanel";
@@ -14,10 +14,15 @@ type Turn = {
 };
 type Props = {
   revision: number;
-  onOpen: (captureId: string) => void;
+  onOpen: (
+    captureId: string,
+    passage?: { version: number; start: number; end: number },
+  ) => void;
+  onKeyword: (value: string) => void;
   onExplore: (memoryIds: string[]) => void;
   initialQuestion?: string;
   mode: ModelMode;
+  unavailable?: boolean;
 };
 const prompts = [
   "What ideas have I been exploring?",
@@ -28,9 +33,11 @@ const prompts = [
 export function RememberPage({
   revision,
   onOpen,
+  onKeyword,
   onExplore,
   initialQuestion = "",
   mode,
+  unavailable,
 }: Props) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -44,7 +51,7 @@ export function RememberPage({
   const active = turns.find((turn) => turn.id === selected);
   const result = active?.result;
   const occupied = !!active || !!pending || !!error;
-  useEffect(() => {
+  useLayoutEffect(() => {
     ++sequence.current;
     setTurns([]);
     setSelected(null);
@@ -164,13 +171,26 @@ export function RememberPage({
                 className="remember-source"
                 key={item.id}
                 aria-label={"Inspect source " + (index + 1)}
-                onClick={() => onOpen(item.captureId)}
+                onClick={() =>
+                  onOpen(
+                    item.captureId,
+                    item.sourceKind === "capture"
+                      ? {
+                          version: item.noteVersion ?? 0,
+                          start: item.spanStart,
+                          end: item.spanEnd,
+                        }
+                      : undefined,
+                  )
+                }
               >
                 <span className="remember-eyebrow">
                   [{index + 1}]{" "}
                   {item.sourceKind === "correction"
                     ? "Interpretation source"
-                    : "Original capture"}
+                    : item.noteVersion
+                      ? "Note revision"
+                      : "Original capture"}
                 </span>
                 <span>{item.quote}</span>
                 <span className="remember-muted">
@@ -204,7 +224,18 @@ export function RememberPage({
                 <button
                   className="remember-source"
                   key={item.id}
-                  onClick={() => onOpen(item.captureId)}
+                  onClick={() =>
+                    onOpen(
+                      item.captureId,
+                      item.sourceKind === "capture"
+                        ? {
+                            version: item.noteVersion ?? 0,
+                            start: item.spanStart,
+                            end: item.spanEnd,
+                          }
+                        : undefined,
+                    )
+                  }
                 >
                   <time dateTime={item.capturedAt}>
                     {new Date(item.capturedAt).toLocaleDateString()}
@@ -319,7 +350,8 @@ export function RememberPage({
           className="remember-question-form"
           onSubmit={(event) => {
             event.preventDefault();
-            void ask(question);
+            if (mode === "disabled") onKeyword(question.trim());
+            else void ask(question);
           }}
         >
           <div className="remember-input-shell">
@@ -340,17 +372,38 @@ export function RememberPage({
             />
             <button
               aria-label={
-                occupied
-                  ? "Submit follow-up question"
-                  : "Submit memory question"
+                mode === "disabled"
+                  ? "Search text"
+                  : occupied
+                    ? "Submit follow-up question"
+                    : "Submit memory question"
               }
-              title="Ask Monolith"
+              title={mode === "disabled" ? "Search text" : "Ask Monolith"}
               disabled={!question.trim() || !!pending}
               type="submit"
             >
               ↑
             </button>
           </div>
+          {mode === "disabled" ? (
+            <button
+              type="button"
+              className="text-button"
+              disabled={!question.trim() || !!pending}
+              onClick={() => void ask(question)}
+            >
+              Ask from sources
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="text-button"
+              disabled={!question.trim()}
+              onClick={() => onKeyword(question.trim())}
+            >
+              Search text
+            </button>
+          )}
           {active && (
             <label className="remember-context-choice">
               <input
@@ -365,14 +418,16 @@ export function RememberPage({
             </label>
           )}
           <p className="remember-capability">
-            {mode === "disabled"
-              ? "Keyword evidence only · semantic model disabled."
-              : mode === "fixture"
-                ? "Development fixture mode · live model quality is not verified."
-                : "Grounded in your memories. Inspect the sources behind every answer."}
+            {unavailable
+              ? "Text search · Processing status unavailable."
+              : mode === "disabled"
+                ? "Text search · AI processing disabled."
+                : mode === "fixture"
+                  ? "Development fixture mode · live model quality is not verified."
+                  : "Grounded in your memories. Inspect the sources behind every answer."}
           </p>
         </form>
-        {!occupied && (
+        {!occupied && mode !== "disabled" && (
           <div className="remember-prompts">
             <p className="remember-eyebrow">
               A FEW WAYS TO BEGIN · GENERAL PROMPTS
