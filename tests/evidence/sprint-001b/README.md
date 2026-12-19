@@ -13,6 +13,21 @@ Recovery can take over a slot only after obtaining its Web Lock and confirming t
 
 The outage tests abort write requests and allow app and status reads so the browser can reload. The browser suites use desktop Chromium and Pixel 7 emulation, and the no-lock cases remove the capability before app code loads.
 
+## Verification
+
+| Command | Result |
+| --- | --- |
+| `npm ci` | Completed |
+| `npm run verify` | 367 tests in 52 files, TypeScript and local builds passed |
+| `npm run test:browser` | 84 passed, including all six cross-tab cases across desktop and mobile |
+| `npm run test:browser:canonical` | 4 passed |
+| `npm run test:browser:intelligence` | 10 passed |
+| `npm run test:browser:pilot` | 4 passed |
+| `npm run test:browser:csp` | 1 passed with the WebGL renderer |
+| `npm run test:restore-drill` | 34 of 34 checks passed |
+
+The first full browser run passed 82 of 84 cases and exposed a request-order assumption in the mixed-capability test. The final test holds the second create until the first is acknowledged. The full browser rerun passed, with the application code unchanged.
+
 ## Limits
 
 Recovery without exclusive ownership can leave more than one local entry for a note. Conflicting edits require owner review. Local storage denial still requires the editor to stay open until its text is acknowledged. Physical-device and screen-reader checks remain separate, and independent review of the updated head remains open.

@@ -227,6 +227,14 @@ test("a lock-enabled tab copies an unsent lockless draft without duplicating its
   }
 
   const network = await writesDuringOutage(context);
+  let releaseSecond!: () => void;
+  const secondWrite = new Promise<void>((resolve) => {
+    releaseSecond = resolve;
+  });
+  await b.route("**/api/captures", async (route) => {
+    if (route.request().method() === "POST") await secondWrite;
+    await route.fallback();
+  });
   const original = "Unsent shared recovery " + crypto.randomUUID();
   await editor(a).fill(original);
   await recover(b, original).click();
@@ -249,6 +257,7 @@ test("a lock-enabled tab copies an unsent lockless draft without duplicating its
   network.reconnect();
   await a.clock.resume();
   await expect(status(a)).toHaveText("Saved");
+  releaseSecond();
   await b.clock.resume();
   await expect(status(b)).toContainText("changed elsewhere");
   await expect(editor(b)).toHaveValue(second);

@@ -74,8 +74,8 @@ A later keystroke remains recoverable if the response arrives late. The browser
 does not rely on a request sent during unload.
 
 Recovery offers each unsaved draft individually. A browser with Web Locks can
-take over a slot that another editor has released. When exclusive ownership is
-unavailable or a stored entry has no ownership marker, recovery leaves the
+take over a slot that another editor has released. When Web Locks are unavailable
+or the stored entry lacks a lock-backed ownership marker, recovery leaves the
 original entry available and opens a separate local slot. The copy keeps the
 original capture submission key and any frozen create or edit request. Concurrent
 copies can therefore replay one creation and resolve divergent edits through
