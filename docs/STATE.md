@@ -1,7 +1,7 @@
 # Monolith engineering state
 
-- **Synced main** `b8536f09b80a09b698a069742ea93abe4f8daef4`. PR #57 was independently reviewed and merged. Sprint 001B ships autosave, owner revisions, keyword search and cross-tab recovery with or without Web Locks.
-- **Active branch** `codex/sprint-002-harness`. Sprint 002A harness and D021 documentation are ready for independent review. Feature code belongs in a separate PR.
-- **Last verified** `61891900bba7becb009778ff02c11d653020326e`. Verification passed 370 tests, 103 browser checks and 34 restore checks. [Sprint 002A receipt](../tests/evidence/sprint-002a/README.md)
-- **Design dependency** Approved Sage & Clay source vectors and original outlined wordmark are absent from this checkout. Visual sign-off also needs the approved 04 board and physical-device checks. [Brand authority](BRAND.md)
-- **Next** Begin Sprint 002B with revision-scoped organization contracts and a synthetic Riverside fixture on a fresh feature branch. Track harness review separately. [Sprint acceptance](SPRINT.md)
+- **Synced main** `4539a299313cc72ae2d6117b7749a9e995cb83b4`. Sprint 001B capture reliability and the Sprint 002A harness are merged. D021 Sage & Clay remains the design authority.
+- **Active branch** `codex/sprint-002b-organization`. Consent-gated titles, tags and collections, owner overrides and Riverside acceptance are ready for independent review.
+- **Last verified implementation** `f9cb9c829db86e524ac1cf67cee86ef50a8b6cfd`. Passed 383 tests, 109 browser checks and 37 restore checks. [Sprint 002B evidence](../tests/evidence/sprint-002b/README.md)
+- **Open checks** Independent review, live-provider quality, physical devices, screen-reader operation and comparison with the approved Sage & Clay board. The source logo artwork remains outstanding. [Brand authority](BRAND.md)
+- **Next** After Sprint 002B review, start Sprint 002C from the reviewed code. Trace the existing relationship and evidence paths, then specify an editor projection for current grounded passages. [Sprint acceptance](SPRINT.md)
