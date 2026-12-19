@@ -2,6 +2,8 @@
 
 Implementation `8ca6689d27f4f7142dd53d138a9d0dc3df56f72a` on `affab548b69f7e8b787bc964348f7fea45017e3d` (PR #62).
 
+The [pending lifecycle remediation receipt](pending-lifecycle.md) records delayed-publication regressions, request bounds and follow-up verification for PR #63.
+
 ## Riverside writing replay
 
 The frozen fixture includes an earlier Riverside utility call, the unrelated garden note, and a writer editing the saved Riverside utility update. A matching earlier call is the labeled opportunity. Idle Home, uninterrupted typing, dismissal in the current context, an owner-rejected link, deletion of its source and a change to the garden topic are silence cases. The late response test holds a real ready response until the writer has changed topic. That old opportunity is withdrawn and excluded from the eligible denominator. Explicit Undo outcomes are also excluded.

@@ -1,7 +1,7 @@
 # Monolith engineering state
 
 - **Base** `affab548b69f7e8b787bc964348f7fea45017e3d` on main. Sprint 002C grounded relationships and paginated rejection history are merged.
-- **Active branch** `codex/sprint-002d-contextual-recall`. Saved writing pauses can surface grounded suggestions and open exact passages inline. Stale contexts and rejected or deleted links stay excluded.
-- **Last verified implementation** `8ca6689d27f4f7142dd53d138a9d0dc3df56f72a`. Full verification passed 401 tests, 121 browser checks and 40 restore checks. [Sprint 002D receipt](../tests/evidence/sprint-002d/README.md)
-- **Open checks** Independent review, physical devices, screen readers, human-judged D022 relevance and hosted operation.
-- **Next** After 002D review and integration, sync main and begin 002E portable export from the existing JSON export, evidence and revision boundaries. [Roadmap](ROADMAP.md)
+- **Active branch** `codex/sprint-002d-contextual-recall`. [PR #63](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/63) adds bounded retries for delayed worker publication. Stale contexts and rejected or deleted links stay excluded.
+- **Last verified implementation** `102fd1d73b9b67ea75439585af4007c57d434c7b`. Full verification passed 417 tests, 125 browser checks and 40 restore checks. [Pending recall verification](../tests/evidence/sprint-002d/pending-lifecycle.md)
+- **Open checks** Independent re-review, physical devices, screen readers, human-judged D022 relevance and hosted operation.
+- **Next** Wait for confirmed integration of PR #63. Sprint 002E remains deferred. [Roadmap](ROADMAP.md)
