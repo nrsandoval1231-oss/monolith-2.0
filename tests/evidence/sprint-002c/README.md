@@ -32,4 +32,8 @@ Verification used disposable PostgreSQL/pgvector databases, deterministic synthe
 
 ## Limits
 
-Matching is deliberately conservative. An undated or uncertain update can remain an undirected shared-project suggestion. Remember displays links only when both proof passages are among its existing selected results. The editor projection is bounded to 30 links. Legacy memory-edge and review history remain available via the existing interfaces for compatibility. Physical device and screen-reader testing, live-provider quality and the D022 human relevance targets remain unmeasured. Contextual timing, advanced ranking and Universe redesign belong to later sprints.
+Matching is deliberately conservative. An undated or uncertain update can remain an undirected shared-project suggestion. Remember displays links only when both proof passages are among its existing selected results. The active editor projection is bounded to 30 links. Eligible rejections are available through separate, paginated history from either endpoint. Legacy memory-edge and review history remain available via the existing interfaces for compatibility. Physical device and screen-reader testing, live-provider quality and the D022 human relevance targets remain unmeasured. Contextual timing, advanced ranking and Universe redesign belong to later sprints.
+
+## Independent review remediation
+
+See [Rejected relationship history](rejected-history.md) for the dense-graph regression and re-review verification.
