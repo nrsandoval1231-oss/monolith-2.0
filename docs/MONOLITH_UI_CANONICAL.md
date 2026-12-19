@@ -1,6 +1,6 @@
 # Monolith — canonical UI
 
-**December 18, 2026 · Product direction.** Follow [PRD §4](PRD.md#4-product-experience) and [D020](DECISIONS.md). The first thing the owner can do is write. Keep **Monolith** as the visible name and **Your world. Connected.** as the tagline. Use the same warm ivory surfaces, legible text, restrained accents and generous spacing across Home, Remember, Explore and every note. Preserve the supplied M, Sora headings and Inter body and control typography. Omit the version number from the visible lockup.
+**December 18, 2026 · Product direction.** Follow [PRD §4](PRD.md#4-product-experience) and [D020](DECISIONS.md). The first thing the owner can do is write. Keep **Monolith** as the visible name and **Your world. Connected.** as the tagline. Use the same warm ivory surfaces, legible text, restrained accents and generous spacing across Home, Remember, Explore and every note. Apply [04 Sage & Clay](BRAND.md) exclusively under D021. Omit the version number from the visible lockup.
 
 ## Navigation and responsive behavior
 
@@ -8,7 +8,7 @@ Keep Home, Remember and Explore centered on desktop, identity left and compact a
 
 ## Page and interaction states
 
-**Home and note editor.** A single multiline editor is ready for text or paste in the first viewport. No title, folder, mode selection or setup step. Use subdued save feedback, a clear New note action and a compact Recents list with access to all notes. Tap a note to continue editing in place. Show a first-line preview and date before an automatic or owner title exists. Keep media controls out of the primary writing path.
+**Home and note editor.** A single multiline editor is ready for text or paste in the first viewport. No title, folder, mode selection or setup step. Use subdued save feedback, a clear New note action and a compact Recents list with access to all notes. Tap a note to continue editing in place. Show a first-line preview and date before an automatic or owner title exists. Keep Speak, Photo and Upload file in one quiet row below the writing area as supported. Show contextual recall only when grounded in relevant notes and never shift focus.
 
 **Save and recovery.** Distinguish local-only work, saving, saved, retry needed and conflicting edits. Announce meaningful transitions accessibly without interrupting typing. Show Saved only when the current text is acknowledged. Keep the draft through failed or ambiguous saves. Retry the same operation exactly. Protect newer input, including work in other tabs. If local recovery is unavailable, warn promptly. Offer recovery on return and explicit resolution of competing revisions.
 
@@ -16,7 +16,7 @@ Keep Home, Remember and Explore centered on desktop, identity left and compact a
 
 **Remember.** One input for keywords or questions. Show matching notes with snippets and dates. Open the matching passage in one action and preserve scroll and query on return. Keep keyword lookup available without a model. Label any fallback. A grounded answer links each supported claim to the exact source revision. Preserve uncertainty and distinguish no results from service failure. Keep follow-ups explicit and bounded. Session history is temporary. Invalidate stale results after a revision, correction or deletion. Pass actual note IDs into Explore.
 
-**Explore.** Keep the existing React Three Fiber / Three.js scene with deterministic organic positions on the same warm ivory background. Use restrained violet for people, amber for projects, teal for ideas and blue for events. Color and proximity describe layout only. Draw batched curves exclusively for supported persisted relationships. Distinguish suggested dashes from accepted edges with text equivalents. Keep unprocessed notes free of invented relationships. Counts reflect the bounded projection. Retain selection, focus, orbit, zoom, pan, recenter, search highlighting and an equivalent accessible list. Bound queries and GPU work. Load the scene separately so it never delays writing or search.
+**Explore.** Keep the existing React Three Fiber / Three.js scene with deterministic organic positions on the same warm ivory background. Use one continuous Universe from overhead to oblique views. Use matte sage and stone nodes with fine connections, sparse labels and clay for selection. Dim unrelated nodes on selection. Omit time sliders and view switches. Color and proximity describe layout only. Draw batched curves exclusively for supported persisted relationships. Distinguish suggested dashes from accepted edges with text equivalents. Keep unprocessed notes free of invented relationships. Counts reflect the bounded projection. Retain selection, focus, orbit, zoom, pan, recenter, search highlighting and an equivalent accessible list. Bound queries and GPU work. Load the scene separately so it never delays writing or search.
 
 **Note detail and history.** Show the current owner text first. A citation opens the cited revision with the passage highlighted and a clear historical label if applicable. Make the original, time, provenance and earlier versions easy to inspect. Separate Edit note from Correct interpretation. Preserve explicit deletion, export, undo where supported and review history. Never show a deleted passage as current evidence.
 
@@ -24,7 +24,7 @@ Keep Home, Remember and Explore centered on desktop, identity left and compact a
 
 Check desktop and mobile writing, save interruption and recovery, note history, collections, Remember with and without sources, Explore overview and focus, and the accessible list. Verify visible focus, screen-reader names and status, contrast, keyboard order, reduced motion and narrow-screen layouts. Sparse accounts stay sparse. No invented examples in live UI, competing primary actions, analytics dashboard or decorative graph on Home or Remember.
 
-Retain relevant screenshots and compare new work against the owner-approved warm ivory direction. Record anything that still needs owner visual review. Functional tests alone cannot certify fidelity.
+Retain relevant screenshots and compare new work against the [approved identity](BRAND.md). Record anything that still needs owner visual review. Functional tests alone cannot certify fidelity.
 
 ## Integration decisions
 

@@ -40,7 +40,7 @@ Keep the current Monolith repository and [architecture](ARCHITECTURE.md). Use th
 
 ## 4. Product experience
 
-Use **Monolith** as the visible name and a consistent warm ivory design. Retain Home, Remember and Explore. The everyday actions are writing, reopening and finding notes. Details belong in the [UI guide](MONOLITH_UI_CANONICAL.md).
+Use **Monolith** as the visible name and the sole approved [04 Sage & Clay identity](BRAND.md). Retain Home, Remember and Explore. The everyday actions are writing, reopening and finding notes. Details belong in the [UI guide](MONOLITH_UI_CANONICAL.md).
 
 ### Home · Open and write
 
