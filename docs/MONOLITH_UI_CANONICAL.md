@@ -32,6 +32,6 @@ Extend the existing authenticated capture, detail, recall, review, correction, d
 
 ## Approved assets and visual sign-off
 
-The [brand specification](BRAND.md) defines the target. The approved 04 board, production standing-book vectors and original outlined artwork are not tracked in this checkout. The wordmark uses Inter Medium as an approximation until the original artwork is supplied. Obtain approved, inspectable source assets before certifying the lockup, monochrome variant, Sage tile and favicon. Check those variants at their actual display sizes.
+The [brand specification](BRAND.md) defines the target. The [eight approved references](design-reference/04/README.md) include the 04 board. Production standing-book vectors and original outlined artwork remain outstanding. The wordmark uses Inter Medium as an approximation until the original artwork is supplied. Obtain approved, inspectable source assets before certifying the lockup, monochrome variant, Sage tile and favicon. Check those variants at their actual display sizes.
 
 Keep the earlier images, supplied SVGs and their hashes in the [historical reference register](design-reference/README.md). The checked-in runtime still contains earlier brand assets. This documentation update makes the target explicit and leaves runtime restyling for authorized implementation. Compare implemented changes against the approved 04 board on desktop and a physical phone before claiming visual fidelity.
