@@ -3,6 +3,7 @@
 **Latest: [staging go-live, 2026-12-17](staging-go-live-2026-12-17.md)** (processing is now on, run from the VPS).
 After it: [`82cce82` found deployed, observed 2026-12-18](staging-redeploy-82cce82-observed-2026-12-18.md).
 Then: [VPS release `f9f100d` staged and built, processor not restarted](vps-release-f9f100d-staged-2026-12-18.md).
+Then: [`medium` evaluation re-run, 2026-12-19](medium-evaluation-rerun-2026-12-19.md): the recall fix holds live.
 
 ## Handoff state: 2026-11-16 (read this first)
 
