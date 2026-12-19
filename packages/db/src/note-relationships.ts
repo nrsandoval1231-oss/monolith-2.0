@@ -232,15 +232,18 @@ export class NoteRelationshipRepository {
           note_version: number;
           source_text: string | null;
           pending: boolean | null;
+          retry_after_ms: number | null;
         }>(
           `SELECT c.note_version,coalesce(n.text,c.original_text) AS source_text,
               job.processor_version=ANY($3::text[]) AND job.finished_at IS NULL
-                AND job.status IN ('pending','running','failed')
-                AND job.available_at<=now()+interval '5 seconds' AS pending
+                AND (job.status='running' OR (job.status IN ('pending','failed') AND job.attempts<3)) AS pending,
+              CASE WHEN job.available_at>now() THEN
+                ceil(1000*extract(epoch FROM (least(job.available_at,now()+interval '2147483647 milliseconds')-now())))::int
+              END AS retry_after_ms
            FROM captures c LEFT JOIN note_revisions n
              ON (n.owner_id,n.capture_id,n.version)=(c.owner_id,c.id,c.note_version)
            LEFT JOIN LATERAL (
-             SELECT status,finished_at,processor_version,available_at FROM processing_jobs j
+             SELECT status,finished_at,processor_version,available_at,attempts FROM processing_jobs j
              WHERE j.owner_id=c.owner_id AND j.capture_id=c.id AND j.note_version=c.note_version
                AND j.source_revision=coalesce((SELECT max(r.version) FROM corrections r
                  WHERE (r.owner_id,r.capture_id)=(c.owner_id,c.id)),0)
@@ -312,15 +315,19 @@ export class NoteRelationshipRepository {
           })),
           captureId,
         );
+        const state = suggestions.length
+          ? "ready"
+          : capture.pending
+            ? "pending"
+            : "silent";
         return {
           noteVersion: version,
-          state: suggestions.length
-            ? "ready"
-            : capture.pending
-              ? "pending"
-              : "silent",
+          state,
           contextKey,
           suggestions,
+          ...(state === "pending" && capture.retry_after_ms !== null
+            ? { retryAfterMs: capture.retry_after_ms }
+            : {}),
         };
       },
       this.deadline,

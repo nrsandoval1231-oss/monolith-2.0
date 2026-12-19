@@ -1583,7 +1583,7 @@ test("a late contextual result cannot resurface after the writer changes topic",
   const delivery = new Promise<void>((resolve) => {
     delivered = resolve;
   });
-  let firstReady = true;
+  let obsoleteRevisionReads = 0;
   const editor = page
     .getByRole("region", { name: "Note editor" })
     .getByRole("textbox", { name: "Note text" });
@@ -1605,20 +1605,31 @@ test("a late contextual result cannot resurface after the writer changes topic",
     await page.route(
       `**/api/captures/${writing}/contextual-recall?**`,
       async (route) => {
+        const version = new URL(route.request().url()).searchParams.get(
+          "version",
+        );
+        if (version !== "1") return route.continue();
+        obsoleteRevisionReads++;
+        if (obsoleteRevisionReads === 1) {
+          const pending: ContextualRecall = {
+            noteVersion: 1,
+            state: "pending",
+            contextKey: null,
+            suggestions: [],
+          };
+          await route.fulfill({ json: pending });
+          return;
+        }
+        // Hold real evidence on the delayed retry, even when the worker takes
+        // longer than the first retry interval to publish it.
+        await waitForContextualJob(page, writing);
         const response = await route.fetch();
         const result = (await response.json()) as ContextualRecall;
-        if (
-          firstReady &&
-          result.state === "ready" &&
-          result.suggestions.length
-        ) {
-          firstReady = false;
-          intercepted(result);
-          await held;
-          // The editor may abort this request rather than let the response reach it.
-          await route.fulfill({ response }).catch(() => {});
-          delivered();
-        } else await route.fulfill({ response });
+        intercepted(result);
+        await held;
+        // The editor may abort this request rather than let the response reach it.
+        await route.fulfill({ response }).catch(() => {});
+        delivered();
       },
     );
     await page.goto(`/#capture/${writing}`);
@@ -1631,6 +1642,7 @@ test("a late contextual result cannot resurface after the writer changes topic",
     const stale = await captured;
     expect(stale.noteVersion).toBe(1);
     expect(stale.suggestions[0].relatedTitle).toBe("Riverside call");
+    expect(obsoleteRevisionReads).toBe(2);
     await expect(recall).toHaveCount(0);
 
     await editor.fill(riversideSources.garden);
@@ -1647,11 +1659,13 @@ test("a late contextual result cannot resurface after the writer changes topic",
     await page.waitForTimeout(contextualPauseMs + 100);
     await expect(editor).toHaveValue(riversideSources.garden);
     await expect(editor).toBeFocused();
+    expect(obsoleteRevisionReads).toBe(2);
     await expect(recall).toHaveCount(0);
     const metrics = {
       project: info.project.name,
       synthetic: true,
       withdrawnBeforeDisplay: 1,
+      obsoleteRevisionReads,
       newTopicSilenceScenarios: 1,
       inappropriateInterruptions: 0,
       boundary:
@@ -1670,5 +1684,315 @@ test("a late contextual result cannot resurface after the writer changes topic",
         headers: contextualOrigin,
         timeout: 3000,
       });
+  }
+});
+
+async function holdContextualClock(page: Page) {
+  const clockStart = new Date("2026-06-01T12:00:00.000Z");
+  await page.clock.install({ time: clockStart });
+  await page.clock.pauseAt(new Date(clockStart.getTime() + 1000));
+}
+
+async function saveWithContextualClock(
+  page: Page,
+  editor: Locator,
+  captureId: string,
+  next: string,
+  deadline: string,
+) {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/captures/${captureId}/revisions`) &&
+      response.request().method() === "POST" &&
+      response.ok(),
+  );
+  await writeContextualDeadline(editor, page, next, deadline);
+  const lastInput = await page.evaluate(() => performance.now());
+  await page.clock.runFor(750);
+  const { revision } = await (await saved).json();
+  await expect(
+    page
+      .getByRole("region", { name: "Note editor" })
+      .getByRole("status")
+      .filter({ hasText: /^Saved$/ }),
+  ).toBeVisible();
+  return { lastInput, version: revision.version as number };
+}
+
+test("an unchanged saved pause shows contextual recall after 5, 15, and 30 seconds of worker delay", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  const captures: string[] = [];
+  const editor = page
+    .getByRole("region", { name: "Note editor" })
+    .getByRole("textbox", { name: "Note text" });
+  const recall = page.getByRole("region", { name: "Contextual recall" });
+  const delayMeasurements = [];
+  const offset =
+    riversideSources.revisedUpdate.indexOf("September") + "September".length;
+  try {
+    const related = await seedContextualNote(
+      page,
+      riversideSources.call,
+      "2026-03-03T12:00:00.000Z",
+    );
+    captures.push(related);
+    await waitForContextualJob(page, related);
+    await holdContextualClock(page);
+    for (const publicationDelayMs of [5000, 15000, 30000]) {
+      const capture = await seedContextualNote(
+        page,
+        riversideSources.update,
+        "2026-03-18T12:00:00.000Z",
+      );
+      captures.push(capture);
+      await waitForContextualJob(page, capture);
+      await page.goto(`/#capture/${capture}`);
+      const { lastInput, version } = await saveWithContextualClock(
+        page,
+        editor,
+        capture,
+        riversideSources.revisedUpdate,
+        "September",
+      );
+      const acknowledgedAt = await page.evaluate(() => performance.now());
+      const publicationAt = acknowledgedAt + publicationDelayMs;
+      // Freeze a real, current, validated fixture result. Only simulated worker
+      // availability is intercepted; the saved revision and passages are real.
+      await waitForContextualJob(page, capture);
+      const url = `/api/captures/${capture}/contextual-recall?version=${version}&offset=${offset}`;
+      const response = await page.request.get(url);
+      expect(response.ok()).toBe(true);
+      const evidence = (await response.json()) as ContextualRecall;
+      expect(evidence.state).toBe("ready");
+      expect(evidence.suggestions[0].relatedTitle).toBe("Riverside call");
+      const reads: number[] = [];
+      const pattern = `**${url}`;
+      await page.route(pattern, async (route) => {
+        const at = await page.evaluate(() => performance.now());
+        reads.push(at);
+        const result: ContextualRecall =
+          at >= publicationAt
+            ? evidence
+            : {
+                noteVersion: version,
+                state: "pending",
+                contextKey: null,
+                suggestions: [],
+              };
+        await route.fulfill({ json: result });
+      });
+      await page.clock.runFor(contextualPauseMs - 751);
+      expect(reads).toHaveLength(0);
+      await expect(recall).toHaveCount(0);
+      const firstRead = page.waitForResponse((item) =>
+        new URL(item.url()).pathname.endsWith(`/${capture}/contextual-recall`),
+      );
+      await page.clock.runFor(1);
+      expect(((await (await firstRead).json()) as ContextualRecall).state).toBe(
+        "pending",
+      );
+      expect(reads[0] - lastInput).toBe(contextualPauseMs);
+      const suggestion = recall.getByRole("heading", {
+        name: "Riverside call",
+        exact: true,
+      });
+      const observationWindowMs = publicationDelayMs + 16000;
+      for (
+        let elapsed = 0;
+        elapsed < observationWindowMs && !(await suggestion.isVisible());
+        elapsed += 250
+      ) {
+        await page.clock.runFor(250);
+      }
+      await expect(suggestion).toBeVisible();
+      const observedAt = await page.evaluate(() => performance.now());
+      expect(reads.length).toBeGreaterThan(1);
+      expect(reads.length).toBeLessThanOrEqual(14);
+      expect(
+        reads.every((at, index) => !index || at - reads[index - 1] >= 900),
+      ).toBe(true);
+      expect(reads.at(-1)).toBeGreaterThanOrEqual(publicationAt);
+      const completedReadCount = reads.length;
+      await page.clock.fastForward(120000);
+      expect(reads).toHaveLength(completedReadCount);
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveValue(riversideSources.revisedUpdate);
+      expect(
+        await editor.evaluate((node: HTMLTextAreaElement) => [
+          node.selectionStart,
+          node.selectionEnd,
+        ]),
+      ).toEqual([offset, offset]);
+      delayMeasurements.push({
+        publicationDelayMs,
+        saveAcknowledgmentAfterInputMs: acknowledgedAt - lastInput,
+        eligibleReadAfterInputMs: reads[0] - lastInput,
+        publicationToVisibleMs: observedAt - publicationAt,
+        inputToVisibleMs: observedAt - lastInput,
+        pollCount: completedReadCount,
+        readsAfterInputMs: reads.map((at) => at - lastInput),
+        usefulOpportunities: 1,
+        missedOpportunities: 0,
+        prematurePresentations: 0,
+      });
+      await page.unroute(pattern);
+      const removed = await page.request.delete(`/api/captures/${capture}`, {
+        headers: contextualOrigin,
+      });
+      expect(removed.ok()).toBe(true);
+      captures.splice(captures.indexOf(capture), 1);
+    }
+    const metrics = {
+      project: info.project.name,
+      synthetic: true,
+      clock:
+        "Controlled browser time; the fixture waits for real evidence but simulates its availability.",
+      boundary:
+        "First request after the saved writing pause measures pause readiness. Publication-to-visible is from simulated publication to the first observed visible suggestion, sampled in 250 ms browser clock steps.",
+      delayMeasurements,
+    };
+    const metricsPath = info.outputPath("contextual-delayed-publication.json");
+    await writeFile(metricsPath, JSON.stringify(metrics, null, 2) + "\n");
+    await info.attach("contextual-delayed-publication", {
+      path: metricsPath,
+      contentType: "application/json",
+    });
+  } finally {
+    for (const id of captures) {
+      const removed = await page.request.delete(`/api/captures/${id}`, {
+        headers: contextualOrigin,
+        timeout: 3000,
+      });
+      expect(removed.ok(), `Cleanup failed for synthetic capture ${id}`).toBe(
+        true,
+      );
+    }
+  }
+});
+
+test("pending contextual recall stops on terminal silence or source deletion", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const captures: string[] = [];
+  const editor = page
+    .getByRole("region", { name: "Note editor" })
+    .getByRole("textbox", { name: "Note text" });
+  const recall = page.getByRole("region", { name: "Contextual recall" });
+  try {
+    const related = await seedContextualNote(
+      page,
+      riversideSources.call,
+      "2026-03-03T12:00:00.000Z",
+    );
+    captures.push(related);
+    const writing = await seedContextualNote(
+      page,
+      riversideSources.update,
+      "2026-03-18T12:00:00.000Z",
+    );
+    captures.push(writing);
+    await Promise.all(captures.map((id) => waitForContextualJob(page, id)));
+    const reads = new Map<number, number[]>();
+    const path = `/api/captures/${writing}/contextual-recall`;
+    await page.route(`**${path}?**`, async (route) => {
+      const noteVersion = Number(
+        new URL(route.request().url()).searchParams.get("version"),
+      );
+      const previous = reads.get(noteVersion) ?? [];
+      previous.push(await page.evaluate(() => performance.now()));
+      reads.set(noteVersion, previous);
+      const result: ContextualRecall =
+        noteVersion === 1 && previous.length > 1
+          ? { noteVersion, state: "silent", contextKey: null, suggestions: [] }
+          : {
+              noteVersion,
+              state: "pending",
+              contextKey: null,
+              suggestions: [],
+              retryAfterMs: 2500,
+            };
+      await route.fulfill({ json: result });
+    });
+    const nextRead = () =>
+      page.waitForResponse(
+        (response) => new URL(response.url()).pathname === path,
+      );
+    await holdContextualClock(page);
+    await page.goto(`/#capture/${writing}`);
+    const firstScope = await saveWithContextualClock(
+      page,
+      editor,
+      writing,
+      riversideSources.revisedUpdate,
+      "September",
+    );
+    const initial = nextRead();
+    await page.clock.runFor(750);
+    expect(((await (await initial).json()) as ContextualRecall).state).toBe(
+      "pending",
+    );
+    await page.clock.runFor(2499);
+    expect(reads.get(firstScope.version)).toHaveLength(1);
+    const terminal = nextRead();
+    await page.clock.runFor(1);
+    expect(((await (await terminal).json()) as ContextualRecall).state).toBe(
+      "silent",
+    );
+    await page.clock.fastForward(120000);
+    expect(reads.get(firstScope.version)).toHaveLength(2);
+    await expect(recall).toHaveCount(0);
+
+    const nextScope = await saveWithContextualClock(
+      page,
+      editor,
+      writing,
+      riversideSources.update,
+      "August",
+    );
+    const pending = nextRead();
+    await page.clock.runFor(750);
+    expect(((await (await pending).json()) as ContextualRecall).state).toBe(
+      "pending",
+    );
+    const removed = await page.request.delete(`/api/captures/${related}`, {
+      headers: contextualOrigin,
+    });
+    expect(removed.ok()).toBe(true);
+    captures.splice(captures.indexOf(related), 1);
+    const receipt = await removed.json();
+    // Deliver the existing cross-tab deletion receipt without blurring the editor.
+    await page.evaluate(
+      (detail) =>
+        new Promise<void>((resolve) => {
+          const lifecycle = new BroadcastChannel(
+            "monolith:lifecycle:intelligence-fixture",
+          );
+          window.addEventListener("monolith:note-deleted", () => resolve(), {
+            once: true,
+          });
+          lifecycle.postMessage(detail);
+          lifecycle.close();
+        }),
+      receipt,
+    );
+    await page.clock.fastForward(120000);
+    expect(reads.get(firstScope.version)).toHaveLength(2);
+    expect(reads.get(nextScope.version)).toHaveLength(1);
+    await expect(recall).toHaveCount(0);
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue(riversideSources.update);
+  } finally {
+    for (const id of captures) {
+      const removed = await page.request.delete(`/api/captures/${id}`, {
+        headers: contextualOrigin,
+        timeout: 3000,
+      });
+      expect(removed.ok(), `Cleanup failed for synthetic capture ${id}`).toBe(
+        true,
+      );
+    }
   }
 });

@@ -61,6 +61,12 @@ no model. Opening the paired passages keeps the editor mounted, and dismissal
 remains local to the writing context. Durable review decisions continue through
 the 002C relationship API.
 
+While the worker is pending, an unchanged and focused editor rechecks the
+same saved revision with adaptive backoff. A server hint for deferred work sets
+the earliest retry. Each context gets at most 14 reads in a 105-second window
+starting at the first read. Completion, terminal failure, focus loss, and
+source or editor invalidation end the lifecycle.
+
 Security: verified identity and owner predicates at runtime boundaries, strict
 requests, private responses, composite owner foreign keys, source/hash validation,
 state/cost bounds, privacy-safe errors, and cascade deletion for all derived data.

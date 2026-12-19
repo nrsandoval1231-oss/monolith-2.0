@@ -84,7 +84,7 @@ export function readContextualRecall(
   });
   return api<ContextualRecall>(
     `/api/captures/${encodeURIComponent(captureId)}/contextual-recall?${query}`,
-    { signal },
+    { signal, retryRead: false },
   );
 }
 
@@ -104,12 +104,13 @@ function announceSessionEnded() {
  * An expired Access session answers with a cross-origin redirect, which the page's connect-src policy blocks,
  * so the original request looks like a network failure. A same-origin probe that is not followed distinguishes it.
  */
-async function sessionHasEnded(): Promise<boolean> {
+async function sessionHasEnded(signal?: AbortSignal | null): Promise<boolean> {
   try {
+    const timeout = AbortSignal.timeout(5000);
     const probe = await fetch("/api/session", {
       redirect: "manual",
       credentials: "same-origin",
-      signal: AbortSignal.timeout(5000),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     return (
       probe.type === "opaqueredirect" ||
@@ -124,29 +125,32 @@ const isTimeout = (e: unknown) =>
   e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
 export async function api<T>(
   path: string,
-  init?: RequestInit,
+  init?: RequestInit & { retryRead?: boolean },
   timeoutMs = 15000,
 ): Promise<T> {
-  const idempotent = !init?.method || init.method === "GET";
-  // Reads are safe to repeat: one retry hides a transient hiccup. Writes and recall are not retried.
-  const attempts = idempotent ? 2 : 1;
+  const { retryRead = true, ...request } = init ?? {};
+  const idempotent = !request.method || request.method === "GET";
+  // Reads can retry once. Contextual polling owns its request budget.
+  const attempts = idempotent && retryRead ? 2 : 1;
   let response: Response | undefined;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    init?.signal?.throwIfAborted();
+    request.signal?.throwIfAborted();
     try {
       const timeout = AbortSignal.timeout(timeoutMs);
       response = await fetch(path, {
-        ...init,
+        ...request,
         credentials: "same-origin",
-        signal: init?.signal
-          ? AbortSignal.any([init.signal, timeout])
+        signal: request.signal
+          ? AbortSignal.any([request.signal, timeout])
           : timeout,
-        headers: { "Content-Type": "application/json", ...init?.headers },
+        headers: { "Content-Type": "application/json", ...request.headers },
       });
     } catch (e) {
-      init?.signal?.throwIfAborted();
+      request.signal?.throwIfAborted();
       if (attempt < attempts) continue;
-      if (await sessionHasEnded()) {
+      const expired = await sessionHasEnded(request.signal);
+      request.signal?.throwIfAborted();
+      if (expired) {
         announceSessionEnded();
         throw new ApiError(SESSION_ENDED, 401);
       }

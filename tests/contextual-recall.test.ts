@@ -318,3 +318,140 @@ test("at most three distinct source excerpts remain when several notes share the
   expect(new Set(excerpts).size).toBe(3);
   expect(excerpts).toContain(duplicate);
 });
+
+test.each([5, 15, 30])(
+  "a current job delayed by %i seconds stays pending and can later publish",
+  async (seconds) => {
+    const related = await create(riversideSources.call, "2026-03-03");
+    expect(await drain()).toBe(1);
+    const writing = await create(riversideSources.update, "2026-03-18");
+    const caret = offsetAt(writing.originalText, "August");
+    await pool.query(
+      `UPDATE processing_jobs SET available_at=now()+make_interval(secs=>$3::int)
+       WHERE owner_id=$1 AND capture_id=$2`,
+      [owner, writing.id, seconds],
+    );
+
+    const pending = await context(writing.id, caret);
+    expect(pending).toMatchObject({ state: "pending", suggestions: [] });
+    const hint = pending.retryAfterMs;
+    expect(hint).toEqual(expect.any(Number));
+    expect(hint).toBeGreaterThan(seconds * 1000 - 2000);
+    expect(hint).toBeLessThanOrEqual(seconds * 1000);
+    expect(await drain()).toBe(0);
+
+    await pool.query(
+      "UPDATE processing_jobs SET available_at=now() WHERE owner_id=$1 AND capture_id=$2",
+      [owner, writing.id],
+    );
+    expect(await drain()).toBe(1);
+    const ready = await context(writing.id, caret);
+    expect(ready).toMatchObject({
+      state: "ready",
+      suggestions: [{ relationship: { to: { captureId: related.id } } }],
+    });
+    expect(ready).not.toHaveProperty("retryAfterMs");
+  },
+);
+
+test("delayed retries are pending only for the current compatible nonterminal job", async () => {
+  const writing = await create(riversideSources.update, "2026-03-18");
+  const caret = offsetAt(writing.originalText, "August");
+  const assign = (fields: string) =>
+    pool.query(
+      `UPDATE processing_jobs SET ${fields} WHERE owner_id=$1 AND capture_id=$2 AND source_revision=0`,
+      [owner, writing.id],
+    );
+  await assign(
+    "status='failed', attempts=1, available_at=now()+interval '30 seconds'",
+  );
+  expect(await context(writing.id, caret)).toMatchObject({
+    state: "pending",
+    retryAfterMs: expect.any(Number),
+    suggestions: [],
+  });
+  await assign("attempts=3, finished_at=now()");
+  const terminal = await context(writing.id, caret);
+  expect(terminal).toMatchObject({ state: "silent", suggestions: [] });
+  expect(terminal).not.toHaveProperty("retryAfterMs");
+
+  await assign("attempts=1, finished_at=NULL");
+  await read(
+    await request(enabled, `${path(writing.id)}/corrections`, "POST", {
+      text: "The updated utility service estimate is tentative.",
+      expectedVersion: 0,
+      idempotencyKey: crypto.randomUUID(),
+    }),
+    201,
+  );
+  await pool.query(
+    `UPDATE processing_jobs SET status='failed', attempts=3, finished_at=now()
+     WHERE owner_id=$1 AND capture_id=$2 AND source_revision=1`,
+    [owner, writing.id],
+  );
+  expect(await context(writing.id, caret)).toMatchObject({
+    state: "silent",
+    suggestions: [],
+  });
+  await pool.query(
+    `UPDATE processing_jobs SET status='pending', attempts=0, finished_at=NULL,
+         available_at=now()+interval '30 seconds', processor_version='incompatible-fixture'
+     WHERE owner_id=$1 AND capture_id=$2 AND source_revision=1`,
+    [owner, writing.id],
+  );
+  expect(await context(writing.id, caret)).toMatchObject({
+    state: "silent",
+    suggestions: [],
+  });
+
+  await read(await request(enabled, path(writing.id), "DELETE"));
+  expect(
+    (await enabled.request(contextualPath(writing.id, caret))).status,
+  ).toBe(404);
+});
+
+test("reprocessing a rejected pair while queued and after deletion does not resurface it", async () => {
+  const related = await create(riversideSources.call, "2026-03-03");
+  const writing = await create(riversideSources.update, "2026-03-18");
+  const caret = offsetAt(writing.originalText, "August");
+  expect(await drain()).toBe(2);
+  const initial = await context(writing.id, caret);
+  const [{ relationship }] = initial.suggestions;
+  await read(
+    await request(
+      enabled,
+      `${path(writing.id)}/relationships/${relationship.id}`,
+      "PATCH",
+      {
+        decision: "reject",
+        noteVersion: 0,
+        version: relationship.version,
+        basis: relationship.basis,
+        operationId: crypto.randomUUID(),
+      },
+    ),
+  );
+  const next = await jobs.enqueue(owner, writing.id, crypto.randomUUID());
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now()+interval '30 seconds' WHERE owner_id=$1 AND id=$2",
+    [owner, next?.id],
+  );
+  expect(await context(writing.id, caret)).toMatchObject({
+    state: "pending",
+    suggestions: [],
+  });
+  await pool.query(
+    "UPDATE processing_jobs SET available_at=now() WHERE owner_id=$1 AND id=$2",
+    [owner, next?.id],
+  );
+  expect(await drain()).toBe(1);
+  expect(await context(writing.id, caret)).toMatchObject({
+    state: "silent",
+    suggestions: [],
+  });
+  await read(await request(enabled, path(related.id), "DELETE"));
+  expect(await context(writing.id, caret)).toMatchObject({
+    state: "silent",
+    suggestions: [],
+  });
+});

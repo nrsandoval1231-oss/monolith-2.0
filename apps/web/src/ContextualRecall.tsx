@@ -6,6 +6,7 @@ import type {
   NoteRevision,
 } from "@monolith/contracts";
 import { api, ApiError, readContextualRecall, reviewRelationship } from "./api";
+import { scheduleContextualRecall } from "./contextual-recall-poll";
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string> }).env;
 const configuredPause = Number(env?.VITE_CONTEXTUAL_RECALL_PAUSE_MS);
@@ -15,8 +16,6 @@ const pauseMs =
   configuredPause <= 10000
     ? configuredPause
     : 1500;
-const pendingRetryMs = 400;
-const pendingRetries = 10;
 
 export type WritingEdit = {
   sequence: number;
@@ -219,8 +218,6 @@ export function ContextualRecall({
       return;
     const controller = new AbortController();
     readController.current = controller;
-    let timer: number;
-    let attempts = 0;
     const current = () =>
       !controller.signal.aborted &&
       scope === latestScope.current &&
@@ -228,54 +225,31 @@ export function ContextualRecall({
       document.visibilityState === "visible" &&
       editor.current === document.activeElement;
 
-    async function evaluate(id: string, offset: number, key: string) {
-      if (!current()) return;
-      try {
-        const response = await readContextualRecall(
-          id,
-          noteVersion,
-          offset,
-          controller.signal,
-        );
+    scheduleContextualRecall({
+      controller,
+      initialDelayMs: Math.max(0, pauseMs - (performance.now() - edit.at)),
+      noteVersion,
+      isCurrent: current,
+      read: (signal) =>
+        readContextualRecall(captureId, noteVersion, edit.offset, signal),
+      onSettled: (response) => {
+        if (readController.current === controller)
+          readController.current = null;
         if (!current()) return;
-        if (response.noteVersion !== noteVersion) {
-          settled.current = key;
-          return;
-        }
-        if (response.state === "pending" && attempts++ < pendingRetries) {
-          timer = window.setTimeout(
-            () => void evaluate(id, offset, key),
-            pendingRetryMs,
-          );
-          return;
-        }
-        settled.current = key;
+        settled.current = scope;
         if (
-          response.state === "ready" &&
+          response?.state === "ready" &&
           response.contextKey &&
           response.suggestions.length
         )
           setResult({
-            scope: key,
+            scope,
             contextKey: response.contextKey,
             suggestions: response.suggestions,
           });
-      } catch {
-        if (current()) settled.current = key;
-      } finally {
-        if (settled.current === key && readController.current === controller)
-          readController.current = null;
-      }
-    }
-    timer = window.setTimeout(
-      () => void evaluate(captureId, edit.offset, scope),
-      Math.max(0, pauseMs - (performance.now() - edit.at)),
-    );
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-      if (readController.current === controller) readController.current = null;
-    };
+      },
+    });
+    return () => controller.abort();
   }, [captureId, edit, editor, editSequence, focused, noteVersion, scope]);
 
   useEffect(() => {

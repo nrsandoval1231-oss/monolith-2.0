@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
 
 const localTests = new Set([
+  "contextual-recall-poll",
   "note-relationship-evidence",
   "github-client",
   "graph-layout",
@@ -107,8 +108,8 @@ const areas = [
   },
   {
     paths:
-      /^(apps\/web\/src\/(ContextualRecall|contextual-recall|useContextualRecall|Notebook|api)\.|apps\/api\/src\/(app|contextual-recall)\.|packages\/contracts\/src\/contextual-recall\.|packages\/db\/src\/(contextual-recall|note-relationships)\.)/,
-    tests: ["contextual-recall"],
+      /^(apps\/web\/src\/(ContextualRecall|contextual-recall(?:-poll)?|useContextualRecall|Notebook|api)\.|apps\/api\/src\/(app|contextual-recall)\.|packages\/contracts\/src\/(contextual-recall|note-relationships)\.|packages\/db\/src\/(contextual-recall|note-relationships)\.)/,
+    tests: ["contextual-recall", "contextual-recall-poll"],
     browsers: ["contextual-recall", "intelligence", ...draftChecks],
   },
   {
