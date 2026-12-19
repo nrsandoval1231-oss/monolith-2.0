@@ -1,8 +1,10 @@
-# Monolith 2.0 — canonical UI
+# Monolith — canonical UI
 
-Authority: the user's Master UI Experience Implementation specification and three individually approved images supplied in the implementation conversation on 2026-11-08. Tagline: **YOUR WORLD. CONNECTED.**
+**Current direction · December 18, 2026.** Follow [PRD §4](PRD.md#4-product-experience) and [D020](DECISIONS.md). Use **Monolith** without a version number and one warm ivory visual treatment across Home, Remember and 3D Explore. See, Speak and Write are the primary capture modes. Keep **Your world. Connected.** as the tagline.
 
-## Reference register
+The November 8 references below record the prior dark design and its implementation. Retain the interaction, accessibility, evidence and performance requirements. The old palette, versioned lockup, capture labels and screenshot comparisons are historical wherever they conflict with the current direction. Evaluate future visual changes against the owner-approved warm ivory design.
+
+## November reference register
 
 - A — Home: locked desktop/mobile composition with metallic M, personal greeting, central capture field, Speak / Write / Capture / Add File, minimal recent text memories, silver ribbons; mobile voice emphasis.
 - B — Remember: locked node-free editorial question, elegant input, contextual prompts and conversations, restrained ribbons. Empty state does not permanently reserve a source panel; the reference's response panel applies when real evidence is present.
@@ -11,7 +13,7 @@ Authority: the user's Master UI Experience Implementation specification and thre
 
 The original three approved JPEG references are now retained, individually identified and hashed in [the reference register](design-reference/README.md), supplied by the owner in commit `fd29595a28697351837254a08365945712302ed4`. The earlier reference-binary gate is closed. The owner subsequently supplied a 951 × 356 brand-sheet PNG screenshot in commit `a86a82f6892c42c8ffbeef1fc9e18981d8105499`, registered with its hash in the same reference register. It confirms the metallic M variations, lockups, palette and Sora/Inter typography. The owner then supplied 12 standalone vector logos in commit `69535599214d17b9cad9d9f083e272eec2ab4df0`. Exact supplied metallic M, Monolith 2.0 horizontal lockup and primary icon are now integrated; originals, transparent PNG renders and hashes are retained in the reference register. The standalone-brand-file gate is closed. Full composition/surface fidelity and product approval remain separate; no artwork was reconstructed from screenshots.
 
-## Tokens and component rules
+## November tokens and component rules
 
 Obsidian #050607, Charcoal #121418, Graphite #1F2328, Slate #3A4048, Steel #8A8F98, Silver #E5E7EB. Restrained violet, teal, blue and amber distinguish Explore kinds. Sora headings and identity, Inter body/controls, self-hosted font packages. Editorial headline proportions use Sora without introducing a third typeface.
 
