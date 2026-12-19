@@ -29,3 +29,7 @@ The owner selected [04 Sage & Clay](BRAND.md) for all surfaces. This replaces al
 ## D022 — Local memory engine development (December 18, 2026)
 
 Owner approved [PRD §§8–11](PRD.md) and the [roadmap](ROADMAP.md). Keep one evidence-backed memory engine within the existing architecture. Preserve D020, D021 and the active Sprint 002B scope. Continue local development and synthetic evaluation with GitHub review. Hold hosted activation for a separate decision under D016–D019. Research comparisons confer no vendor, spending or data access approval.
+
+## D023 — Bring the approved interface into Sprint 002E (December 19, 2026)
+
+The owner moved the UI work into the next sprint. After 002D merges, implement [04 Sage & Clay](BRAND.md) across all three screens alongside Markdown export. [002E acceptance](ROADMAP.md#sprint-002e) supersedes earlier scheduling references in sprint handoffs. Preserve D021, D022 and local-only development. Keep large-archive optimization in 004 and new media ingestion in 006.

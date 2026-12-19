@@ -1,6 +1,6 @@
 # Monolith delivery roadmap
 
-[PRD §§8–11](PRD.md) owns requirements and targets. [SPRINT](SPRINT.md) owns active work. This plan leaves 002B unchanged. [Research options](MEMORY_RESEARCH.md) require comparative evidence before adoption.
+[PRD §§8–11](PRD.md) owns requirements and targets. [SPRINT](SPRINT.md) owns active work. [D023](DECISIONS.md) moves interface delivery to 002E without changing active 002D work. [Research options](MEMORY_RESEARCH.md) require comparative evidence before adoption.
 
 ## Delivery sequence
 
@@ -10,14 +10,25 @@
 | 002B | Revision-scoped titles, tags and collections. Demonstrate consent, owner overrides, concurrent edits and stale-result exclusion on Riverside. No new harness or research obligations. |
 | 002C | Resolve entities conservatively. Link two Riverside notes, keep the unrelated Jo separate, prove both passages, rejection, undo and invalidation. |
 | 002D | Dismissible contextual recall. Replay pauses, topic changes, weak evidence and stale responses. Preserve cursor and focus. |
-| 002E | Portable Markdown and existing JSON. Open relative links after moving the export. Verify readable filenames and stable references. |
+| [002E](#sprint-002e) | Ship the D021 interface across Home, Remember and Explore, plus portable Markdown. Preserve JSON. |
 | 003A | Freeze synthetic fixtures, labels and direct passage, keyword and current hybrid baselines before tuning. Record misses by stage. |
 | 003B | Compare independent retrieval channels, rank fusion, bounded graph expansion and optional reranking. Retain measured improvements. |
 | 003C | Test original, current and as-of questions, contradictions, tentative dates and invalidated claims. |
 | 003D | Answer vague questions and follow-ups with exact citations. Verify PRD §6 including missing evidence and honest abstention. |
-| 004 | D021 Home, Remember and unified Universe. Demonstrate five-year navigation, preview, reading panel, return, equivalent list, reduced motion and performance. Obtain artwork and visual review. |
+| 004 | Scale the existing Universe. Validate five-year workloads, incremental layouts, progressive rendering and frame times. Repeat navigation, list and reduced-motion checks at scale. |
 | 005 · gated | After separate authorization, verify hosted alpha, provider terms, owner controls, physical phone, screen reader, backup and populated restore. Follow [pilot readiness](MONOLITH_PRIVATE_PILOT_READINESS.md) and obtain explicit approval before 100 private captures. |
 | 006 · gated | Evaluate voice, photo and file capture individually with consent, provenance, retention, export, deletion and cost criteria. |
+
+## Sprint 002E
+
+Start from synced main after PR #63 merges. Refresh STATE and SPRINT at kickoff. Follow the [UI guide](MONOLITH_UI_CANONICAL.md) and [brand specification](BRAND.md). Keep UI and export changes separately reviewable.
+
+- **Shared interface.** Apply the standing-book identity, lowercase wordmark, Chalk canvas, Ink text, Sage and Clay accents, Playfair Display headings and Inter controls consistently. Replace legacy styling across navigation, note details, recovery, settings and empty/error states. Track missing artwork explicitly. Reserve final visual sign-off for comparison with approved originals.
+- **Home.** Open ready to type. Keep save status quiet, Recents compact and All notes reachable. Place up to three grounded suggestions below the editor only when eligible. Preserve caret, scroll, dismissal, Undo and delayed processing behavior. No decorative graph, mandatory filing, or inactive media buttons.
+- **Remember.** Lead with a single input, dated excerpts and direct access to cited revisions. Verify keyword search with processing disabled. Returning from a passage restores query, results and position.
+- **Explore.** Use one warm ivory 3D Universe with overhead-to-oblique rotation, zoom, search and recenter. Show matte Sage and Stone nodes, thin edges, progressive labels and Clay selection. Dim unrelated nodes. Omit time slider and mode switches. Use the current bounded data and honest counts. Preview by pointer, focus or tap. Open a reading panel alongside the graph on desktop and an accessible sheet on mobile. Follow a connected note and return to the prior selection and camera. Preserve the equivalent list and reduced motion.
+- **Portability.** Export readable Markdown filenames, stable references and relative links. Verify collisions, moved folders, deleted notes and rejected links. Retain structured JSON and owner isolation.
+- **Acceptance.** Replay Riverside from writing through contextual recall, search, passage inspection, graph traversal and return. Verify keyboard navigation, narrow layouts and intact drafts. Update legacy visual assertions to D021 while preserving functional coverage. Retain desktop and mobile screenshots including quiet Home, active recall, Remember results and Explore selection with the reader open. Record full local verification, applicable browser and restore checks and outstanding physical device, screen reader and owner review.
 
 ## Evaluation protocol
 
