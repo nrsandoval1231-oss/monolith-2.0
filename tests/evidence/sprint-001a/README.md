@@ -13,6 +13,19 @@ Remediation continues PR #57 from `c5c760d`, stacked on PR #56. Database and bro
 
 The baseline desktop run had 5 failures and 1 pass. The passing case confirmed deletion against a real database tombstone. All four new processing checks failed on the baseline. The browser suite also checks that automatic retries stop after the configured attempts and a manual retry uses the same payload.
 
+## Verification
+
+| Command | Result |
+| --- | --- |
+| `npm ci` | Completed |
+| `npm run verify` | 367 tests in 52 files, TypeScript and local builds passed |
+| `npm run test:browser` | 78 passed, including all 16 reliability checks across desktop and mobile |
+| `npm run test:browser:canonical` | 4 passed |
+| `npm run test:browser:intelligence` | 10 passed |
+| `npm run test:browser:pilot` | 4 passed |
+| `npm run test:browser:csp` | 1 passed with the WebGL renderer |
+| `npm run test:restore-drill` | 34 of 34 checks passed |
+
 ## Limits
 
 The browser suites use desktop Chromium and Pixel 7 emulation. Physical devices, screen readers and browsers without Web Locks still need separate coverage. Storage denial leaves the latest unacknowledged text in the open editor and preserves the warning about closing the page. Independent review of the updated head remains open.
