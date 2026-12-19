@@ -5,19 +5,6 @@ import {
   type MarkdownSnapshot,
 } from "@monolith/db/export";
 
-function slug(originalTitle: string) {
-  // Use the immutable first line and a full UUID so case-folded, normalized
-  // and shortened names cannot collide on another filesystem.
-  const words = originalTitle
-    .normalize("NFC")
-    .toLowerCase()
-    .match(/[\p{L}\p{N}\p{M}]+/gu);
-  return (
-    (words && [...words.join("-")].slice(0, 42).join("").replace(/-+$/, "")) ||
-    "note"
-  );
-}
-
 function label(text: string) {
   return text
     .replace(/[\p{Cc}\p{Cf}]/gu, " ")
@@ -48,18 +35,26 @@ export function createMarkdownArchive({
   }
 
   const entries = new Map(
-    notes.map((note) => [
-      note.id,
-      {
-        filename: `${slug(note.original_title)}-${note.id}.md`,
-        title:
-          label(
-            note.title ??
-              [...note.text.trim().split(/\r?\n/, 1)[0]].slice(0, 120).join(""),
-          ) || "Untitled note",
-        links: [] as string[],
-      },
-    ]),
+    notes.map((note) => {
+      const capturedAt = note.captured_at.toISOString();
+      const date = capturedAt.slice(0, 10);
+      return [
+        note.id,
+        {
+          filename: `${date}-${note.id}.md`,
+          title:
+            label(
+              note.title ??
+                [...note.text.trim().split(/\r?\n/, 1)[0]]
+                  .slice(0, 120)
+                  .join(""),
+            ) || "Untitled note",
+          date,
+          capturedAt,
+          links: [] as string[],
+        },
+      ] as const;
+    }),
   );
   for (const { from, to, status } of connections) {
     const left = entries.get(from);
@@ -80,11 +75,10 @@ export function createMarkdownArchive({
   ];
   for (const note of notes) {
     const entry = entries.get(note.id)!;
-    const captured = note.captured_at.toISOString();
     index.push(
-      `- [${entry.title}](./notes/${encodeURIComponent(entry.filename)}) · ${captured.slice(0, 10)}\n`,
+      `- [${entry.title}](./notes/${encodeURIComponent(entry.filename)}) · ${entry.date}\n`,
     );
-    const metadata = `Captured ${captured}  \nSaved ${note.saved_at.toISOString()}  \nRevision ${note.note_version}  \nNote ID \`${note.id}\`\n\n`;
+    const metadata = `Captured ${entry.capturedAt}  \nSaved ${note.saved_at.toISOString()}  \nRevision ${note.note_version}  \nNote ID \`${note.id}\`\n\n`;
     addFile(
       `notes/${entry.filename}`,
       `# ${entry.title}\n\n${metadata}${literalNote(note.text)}` +

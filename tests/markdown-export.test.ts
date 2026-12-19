@@ -31,6 +31,7 @@ const owner = "markdown-riverside";
 const foreignOwner = "markdown-foreign";
 const snapshotOwner = "markdown-snapshot";
 const incompleteOwner = "markdown-incomplete";
+const redactionOwner = "markdown-original-text";
 const model = fixtureModel();
 const notes = new CaptureRepository(pool, { processingVersion: model.version });
 const markdown = "/api/export/markdown";
@@ -80,7 +81,7 @@ function pathOf(archive: Record<string, string>, id: string) {
 beforeAll(() => migrate(pool));
 afterAll(async () => {
   await pool.query("DELETE FROM users WHERE id=ANY($1::text[])", [
-    [owner, foreignOwner, snapshotOwner, incompleteOwner],
+    [owner, foreignOwner, snapshotOwner, incompleteOwner, redactionOwner],
   ]);
   await pool.end();
 });
@@ -88,7 +89,7 @@ afterAll(async () => {
 test("ZIP paths remain distinct on a case-insensitive filesystem and links resolve after a move", async () => {
   const id = "c7f71870-67cc-45b6-a998-cd88db3e9510";
   const other = "ce3c2171-5fa9-43cc-a4a3-ad7826c012ac";
-  const date = new Date("2026-03-03T12:00:00.000Z");
+  const date = new Date("2026-03-02T19:30:00-05:00");
   const literal =
     '  preserve indents\r\n~~~~~\n<img src="https://example.invalid/not-requested">\n  trailing\t\n';
   const shared = {
@@ -102,14 +103,12 @@ test("ZIP paths remain distinct on a case-insensitive filesystem and links resol
       {
         ...shared,
         id,
-        original_title: "../ÉTÉ: NUL?",
         title: "Current [name] & notes",
       },
       {
         ...shared,
         id: other,
-        original_title: "e\u0301te\u0301: nul!",
-        title: "Sibling",
+        title: "current [NAME] & notes",
       },
     ],
     connections: [{ from: id, to: other, status: "accepted" as const }],
@@ -124,11 +123,10 @@ test("ZIP paths remain distinct on a case-insensitive filesystem and links resol
   expect(
     new Set(names.map((name) => name.normalize("NFD").toUpperCase())).size,
   ).toBe(2);
-  expect(
-    names.every((name) =>
-      /^Monolith\/notes\/été-nul-[a-f0-9-]+\.md$/.test(name),
-    ),
-  ).toBe(true);
+  expect(names).toEqual([
+    `Monolith/notes/2026-03-03-${id}.md`,
+    `Monolith/notes/2026-03-03-${other}.md`,
+  ]);
   expect(strFromU8(files[names[0]])).toContain(
     `~~~~~~text\n${literal}\n~~~~~~\n`,
   );
@@ -195,6 +193,59 @@ test("a missing current revision fails the export instead of hiding a saved note
   const response = await isolated.request(markdown);
   expect(response.status).toBe(503);
   expect(response.headers.has("Content-Disposition")).toBe(false);
+});
+
+test("a superseded original never leaks into current Markdown paths, index, links or prose", async () => {
+  const original = "supersededcapturemarker\nOriginal fixture text.";
+  const { capture: revised } = await create(
+    redactionOwner,
+    original,
+    "2026-03-18",
+  );
+  const { capture: related } = await create(
+    redactionOwner,
+    riversideSources.call,
+    "2026-03-18",
+  );
+  const ownApp = createApp(notes, { ...config, DEV_USER_ID: redactionOwner });
+  const initial = await downloadArchive(ownApp);
+  const revisedPath = pathOf(initial, revised.id);
+  const relatedPath = pathOf(initial, related.id);
+  expect(initial[revisedPath]).toContain(original);
+
+  await notes.revise(redactionOwner, revised.id, {
+    text: riversideSources.revisedUpdate,
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  const checkNoOriginal = (archive: Record<string, string>) => {
+    expect(pathOf(archive, revised.id)).toBe(revisedPath);
+    expect(pathOf(archive, related.id)).toBe(relatedPath);
+    expect(archive[revisedPath]).toContain(riversideSources.revisedUpdate);
+    for (const [path, content] of Object.entries(archive)) {
+      expect(path).not.toContain("supersededcapturemarker");
+      expect(content).not.toContain("supersededcapturemarker");
+    }
+  };
+  checkNoOriginal(await downloadArchive(ownApp));
+
+  await new ProcessingRepository(pool, model).runBatch(redactionOwner);
+  const archive = await downloadArchive(ownApp);
+  checkNoOriginal(archive);
+  const filename = revisedPath.split("/").at(-1)!;
+  expect(revisedPath).toBe(`Monolith/notes/2026-03-18-${revised.id}.md`);
+  expect(archive["Monolith/README.md"]).toContain(`./notes/${filename}`);
+  expect(archive[relatedPath]).toContain(`./${filename}`);
+  const structured = await (await ownApp.request("/api/export")).json();
+  expect(structured.captures).toContainEqual(
+    expect.objectContaining({ id: revised.id, original_text: original }),
+  );
+  expect(structured.noteRevisions).toContainEqual(
+    expect.objectContaining({
+      capture_id: revised.id,
+      text: riversideSources.revisedUpdate,
+    }),
+  );
 });
 
 test("Markdown projects current Riverside text and evidence, suppresses rejection and deletion, and preserves JSON history", async () => {

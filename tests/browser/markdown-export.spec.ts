@@ -7,12 +7,13 @@ test("download a portable Markdown folder and keep structured export available",
 }) => {
   await page.goto("/");
   const origin = new URL(page.url()).origin;
-  const text =
-    "Riverside portability\n\n  Original punctuation, extra spaces, and naïve café.\n";
+  const original = "supersededbrowsercapture\nOriginal fixture text.";
+  const current =
+    "Riverside portability\n\n  Current punctuation, extra spaces, and naïve café.\n";
   const created = await page.request.post("/api/captures", {
     headers: { Origin: origin },
     data: {
-      originalText: text,
+      originalText: original,
       capturedAt: "2026-03-18T12:00:00.000Z",
       idempotencyKey: crypto.randomUUID(),
     },
@@ -21,15 +22,31 @@ test("download a portable Markdown folder and keep structured export available",
   const { capture } = await created.json();
 
   try {
+    const revision = await page.request.post(
+      `/api/captures/${capture.id}/revisions`,
+      {
+        headers: { Origin: origin },
+        data: {
+          text: current,
+          expectedVersion: 0,
+          operationId: crypto.randomUUID(),
+        },
+      },
+    );
+    expect(revision.ok()).toBe(true);
     await page.getByRole("button", { name: "All notes", exact: true }).click();
     const downloaded = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export Markdown" }).click();
     const archive = await downloaded;
     expect(archive.suggestedFilename()).toBe("monolith-notes.zip");
     const files = unzipSync(await readFile((await archive.path())!));
-    const name = `riverside-portability-${capture.id}.md`;
+    const name = `2026-03-18-${capture.id}.md`;
     expect(strFromU8(files["Monolith/README.md"])).toContain(`./notes/${name}`);
-    expect(strFromU8(files[`Monolith/notes/${name}`])).toContain(text);
+    expect(strFromU8(files[`Monolith/notes/${name}`])).toContain(current);
+    for (const [path, body] of Object.entries(files)) {
+      expect(path).not.toContain("supersededbrowsercapture");
+      expect(strFromU8(body)).not.toContain("supersededbrowsercapture");
+    }
 
     const structured = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export my memories" }).click();
@@ -41,7 +58,10 @@ test("download a portable Markdown folder and keep structured export available",
       schemaVersion: "monolith.memory-export.v1",
       complete: true,
       captures: expect.arrayContaining([
-        expect.objectContaining({ id: capture.id, original_text: text }),
+        expect.objectContaining({ id: capture.id, original_text: original }),
+      ]),
+      noteRevisions: expect.arrayContaining([
+        expect.objectContaining({ capture_id: capture.id, text: current }),
       ]),
     });
   } finally {

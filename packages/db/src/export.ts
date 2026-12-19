@@ -13,7 +13,6 @@ export const markdownExportMaxBytes = 8 * 1024 * 1024;
 
 interface MarkdownNote {
   id: string;
-  original_title: string;
   title: string | null;
   captured_at: Date;
   saved_at: Date;
@@ -33,7 +32,6 @@ export interface MarkdownSnapshot {
 }
 
 const markdownNotesSql = `SELECT c.id,c.note_version,c.captured_at,
-    left(split_part(c.original_text,E'\\n',1),120) AS original_title,
     coalesce(o.title,g.title) AS title,
     coalesce(r.created_at,c.created_at) AS saved_at,
     CASE WHEN c.note_version=0 THEN c.original_text ELSE r.text END AS text

@@ -338,9 +338,9 @@ open `Monolith/README.md` in a Markdown reader. The `notes` folder holds one fil
 per current saved web text note. The index and confirmed or suggested grounded
 relationships use relative paths, so moving the unpacked folder keeps links
 working. Dates are in UTC. Each file has the note's stable ID, capture time, save
-time and current revision number. Its readable filename uses the original first
-line and the full stable ID; later edits and title overrides leave that path
-stable. The heading and link labels use the current effective title.
+time and current revision number. Its filename uses the UTC capture date and the
+full stable ID in the form `YYYY-MM-DD-<note-id>.md`. Edits and title overrides
+leave that path stable. The heading and link labels use the current effective title.
 
 Owner-authored text is stored verbatim inside a literal text block with a fence
 chosen to preserve any markup in the note. Use the structured JSON export for
