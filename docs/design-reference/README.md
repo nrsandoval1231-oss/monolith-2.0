@@ -1,4 +1,6 @@
-# Approved design references
+# Historical design references
+
+> Superseded by [04 Sage & Clay](../BRAND.md). All approvals below describe earlier versions. Retain these files only for provenance and regression history.
 
 The owner supplied these original JPEG files on `feat/canonical-monolith-ui` in commit `fd29595a28697351837254a08365945712302ed4`. Each was visually inspected and matches the individually approved reference. Filenames and original bytes are preserved.
 

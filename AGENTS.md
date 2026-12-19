@@ -8,6 +8,8 @@ Monolith is a private personal intelligence system for capturing experiences and
 
 [Product requirements](docs/PRD.md), [architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md).
 
+Use [04 Sage & Clay](docs/BRAND.md) as the sole visual identity across every surface. It supersedes conflicting sprint briefs, old screenshots and legacy assets.
+
 ## Product rules
 
 - Preserve owner isolation and keep original captures distinct from model interpretations.
