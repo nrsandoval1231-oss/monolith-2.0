@@ -37,20 +37,18 @@ omits the VPS address and every credential.
 
 Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md`.
 
-1. **Stage the harness release on the VPS.** PR #52 moves the harness owner scope to
-   `live-evaluation-20261218`: the harness throws `state_missing_for_existing_owner_data` when its owner has
-   prior rows and no state file, and the first run's state file is gone (not on the VPS root file system or
-   in its containers, 2026-12-18). The retired scope `live-evaluation-20261217` keeps its user row, 20
-   tombstones and about USD 0.29 of usage rows; do not reuse it. Each new scope starts the harness's USD 20
-   cap at zero, which is why the scope is a reviewed constant. Stage the merge SHA under
-   `/opt/monolith/releases/<SHA>` and build. Building re-points the `:local` image tags: the running
-   processor keeps its old image until its next restart. Gate: the release files match the SHA; record the
-   new image ids; state whether the processor was restarted on them (if so, its `memory_worker_started`
-   version is unchanged). The change is test-only; redeploying the API Worker and Pages for it is optional
-   and is the owner's call.
+1. **Stage the harness release on the VPS: done 2026-12-18** at `f9f100d`
+   (`tests/evidence/deploy/vps-release-f9f100d-staged-2026-12-18.md`). Release files match the commit and
+   both images are built. The processor was **not** restarted: the running containers keep the `82cce82`
+   images (also kept under the `:82cce82` tags), while the `:local` tags now point at the `f9f100d` build, so
+   a `docker compose up` from either release folder would start the new images. PR #52 moved the harness
+   owner scope to `live-evaluation-20261218`; the retired scope `live-evaluation-20261217` keeps its user
+   row, 20 tombstones and about USD 0.29 of usage rows and must not be reused. Each new scope starts the
+   harness's USD 20 cap at zero, which is why the scope is a reviewed constant.
 2. **Re-run the `medium` live evaluation harness** (about USD 0.30 at the configured prices; reported tokens
    times configured prices, not an invoice), in the release image under the processor role, as in the
-   go-live receipt. Mount a persistent host directory (owned by the `monolith` user, mode 700) at the
+   go-live receipt. The image does not contain `tests/`, so mount the release's `tests/` read-only into
+   the container. Mount a persistent host directory (owned by the `monolith` user, mode 700) at the
    container's `.tmp`, remove any earlier report file first, and keep the state file afterwards: the last
    run's state was lost with its throwaway container. Before the run, close the gates the `82cce82`
    deployment left unrecorded: the served manifest matches the build, and `GET /api/intelligence/status`
@@ -90,8 +88,9 @@ Commands and gates live in `infra/vps/README.md` and `infra/cloudflare/README.md
 **Rollback.** Processor: `docker compose stop` (data stays queued). Model spend: revoke the OpenAI key.
 App: `wrangler rollback` on the API Worker and roll Pages back to the previous deployment. Targets: the
 `9469354` deployments (API `fe4d47c3-…`, Pages `695e4dd9-…`; the go-live receipt's "Deployed" ids). VPS:
-rebuild and start compose from `/opt/monolith/releases/9469354…` (the `:local` image tags are overwritten
-by each build). All model calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has its own
+the `82cce82` images are kept under the `:82cce82` tags; for `9469354`, rebuild from
+`/opt/monolith/releases/9469354…` (the `:local` image tags are overwritten by each build). All model
+calls: remove `MEMORY_MODE` from the API Worker **and** stop the VPS processor (it has its own
 `MEMORY_MODE` and keeps calling the provider otherwise). Database: Neon instant restore within the
 6-hour window, else a dump restore (never over live). **Either way deletions made after the restore
 point come back:** export the deletion record before restoring, keep the app and processor stopped,
