@@ -12,6 +12,7 @@ import { clearDraft, loadDraft } from "./draft";
 import { NoteOrganizationPanel } from "./Organization";
 import { NoteRelationships } from "./NoteRelationships";
 import { ContextualRecall, type WritingEdit } from "./ContextualRecall";
+import "./notebook.css";
 
 type Operation = { create: CreateCapture } | { edit: NoteEdit };
 type Draft = {
@@ -637,83 +638,85 @@ export function Notebook({
 
   return (
     <section className="notebook" aria-label="Note editor">
-      <label
-        className="sr-only"
-        htmlFor={capture ? "existing-note" : "new-note"}
-      >
-        Note text
-      </label>
-      <textarea
-        id={capture ? "existing-note" : "new-note"}
-        ref={input}
-        autoFocus={
-          !location.hash &&
-          !capture &&
-          !window.matchMedia("(pointer: coarse)").matches
-        }
-        placeholder="Start writing…"
-        value={draft.text}
-        maxLength={10000}
-        onFocus={() => setEditorFocused(true)}
-        onBlur={() => {
-          blurredEdit.current = editSequence.current;
-          setEditorFocused(false);
-        }}
-        onSelect={({ currentTarget: editor }) => {
-          if (
-            writingEdit?.text === editor.value &&
-            (editor.selectionStart !== editor.selectionEnd ||
-              caretOffset(editor) !== writingEdit.offset)
-          )
+      <div className="notebook-surface">
+        <label
+          className="sr-only"
+          htmlFor={capture ? "existing-note" : "new-note"}
+        >
+          Note text
+        </label>
+        <textarea
+          id={capture ? "existing-note" : "new-note"}
+          ref={input}
+          autoFocus={
+            !location.hash &&
+            !capture &&
+            !window.matchMedia("(pointer: coarse)").matches
+          }
+          placeholder="Start writing…"
+          value={draft.text}
+          maxLength={10000}
+          onFocus={() => setEditorFocused(true)}
+          onBlur={() => {
+            blurredEdit.current = editSequence.current;
+            setEditorFocused(false);
+          }}
+          onSelect={({ currentTarget: editor }) => {
+            if (
+              writingEdit?.text === editor.value &&
+              (editor.selectionStart !== editor.selectionEnd ||
+                caretOffset(editor) !== writingEdit.offset)
+            )
+              cancelRecallEdit();
+          }}
+          onCompositionStart={() => {
+            composition.current = active.current.text;
             cancelRecallEdit();
-        }}
-        onCompositionStart={() => {
-          composition.current = active.current.text;
-          cancelRecallEdit();
-        }}
-        onCompositionEnd={({ currentTarget: editor }) => {
-          const previous = composition.current;
-          composition.current = null;
-          if (previous !== null) markWriting(editor, previous);
-          if (editor.value !== active.current.text) write(editor.value);
-        }}
-        onChange={({ currentTarget: editor }) => {
-          if (
-            composition.current === null &&
-            editor.value !== active.current.text
-          )
-            markWriting(editor, active.current.text);
-          write(editor.value);
-        }}
-      />
-      <div className="notebook-actions">
-        <span className="small-note" role="status">
-          {status || (draft.noteId ? "Saved" : "")}
-        </span>
-        {!capture && (
-          <button
-            className="text-button"
-            onClick={() => {
-              if (!checkpointNow()) return;
-              switchTo(fresh());
-              input.current?.focus();
-            }}
-          >
-            New note
-          </button>
-        )}
-        {status.startsWith("Save needs retry") && (
-          <button
-            className="text-button"
-            onClick={() => {
-              window.clearTimeout(timer.current);
-              retries.current = 0;
-              void save();
-            }}
-          >
-            Retry save
-          </button>
-        )}
+          }}
+          onCompositionEnd={({ currentTarget: editor }) => {
+            const previous = composition.current;
+            composition.current = null;
+            if (previous !== null) markWriting(editor, previous);
+            if (editor.value !== active.current.text) write(editor.value);
+          }}
+          onChange={({ currentTarget: editor }) => {
+            if (
+              composition.current === null &&
+              editor.value !== active.current.text
+            )
+              markWriting(editor, active.current.text);
+            write(editor.value);
+          }}
+        />
+        <div className="notebook-actions">
+          <span className="small-note" role="status">
+            {status || (draft.noteId ? "Saved" : "")}
+          </span>
+          {!capture && (draft.text || draft.noteId || draft.pending) && (
+            <button
+              className="text-button"
+              onClick={() => {
+                if (!checkpointNow()) return;
+                switchTo(fresh());
+                input.current?.focus();
+              }}
+            >
+              New note <span aria-hidden="true">+</span>
+            </button>
+          )}
+          {status.startsWith("Save needs retry") && (
+            <button
+              className="text-button"
+              onClick={() => {
+                window.clearTimeout(timer.current);
+                retries.current = 0;
+                void save();
+              }}
+            >
+              Retry save
+            </button>
+          )}
+        </div>
       </div>
       {!storageOk && (
         <p className="error" role="alert">

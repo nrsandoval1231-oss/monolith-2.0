@@ -50,6 +50,9 @@ test("Riverside notes autosave, reopen, retain history and remain searchable wit
   await editor(reopened).fill(latest);
   await response;
   await expect(saveStatus(reopened)).toHaveText("Saved");
+  await expect(
+    reopened.getByRole("dialog").getByRole("region", { name: "Note editor" }),
+  ).toHaveCount(1);
   await reopened.getByText("Note history", { exact: true }).click();
   await reopened.getByText(/^First version/).click();
   await expect(reopened.getByTestId("original-text")).toHaveText(march18);
@@ -60,7 +63,7 @@ test("Riverside notes autosave, reopen, retain history and remain searchable wit
   await reopened
     .getByRole("button", { name: "Search text", exact: true })
     .click();
-  const library = reopened.getByRole("dialog");
+  const library = reopened.getByRole("region", { name: "Search results" });
   await expect(
     library
       .getByRole("button", { name: /Riverside/ })
@@ -69,12 +72,100 @@ test("Riverside notes autosave, reopen, retain history and remain searchable wit
   await expect(library.getByText(latest)).toBeVisible();
   await expect(library.getByText(march18)).toHaveCount(0);
   await expect(library.getByText(april2)).toHaveCount(0);
+  await library
+    .getByRole("button", { name: new RegExp(`^Riverside update${suffix}`) })
+    .click();
+  await expect(editor(reopened)).toHaveValue(latest);
+  await close(reopened).click();
+  await expect(reopened.getByLabel("Your memory question")).toHaveValue(
+    "Riverside",
+  );
+  await expect(library.getByText(latest)).toBeVisible();
   await reopened.request.delete(`/api/captures/${captures[1].id}`, {
     headers: { Origin: origin },
   });
-  await library.getByLabel("Search notes").fill("September");
-  await library.getByRole("button", { name: "Search", exact: true }).click();
+  await reopened.getByLabel("Your memory question").fill("September");
+  await reopened
+    .getByRole("button", { name: "Search text", exact: true })
+    .click();
   await expect(library.getByText(latest)).toHaveCount(0);
+});
+
+test("Remember keeps the newest inline keyword request and clears results", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Remember", exact: true }).click();
+  const question = page.getByLabel("Your memory question");
+  const search = page.getByRole("button", { name: "Search text", exact: true });
+  const results = page.getByRole("region", { name: "Search results" });
+  let releaseOld!: () => void;
+  const deliverOld = new Promise<void>((resolve) => {
+    releaseOld = resolve;
+  });
+  let finishOld!: () => void;
+  const oldSettled = new Promise<void>((resolve) => {
+    finishOld = resolve;
+  });
+  await page.route("**/api/captures?**", async (route) => {
+    const searchTerm = new URL(route.request().url()).searchParams.get("q");
+    if (searchTerm !== "Delayed fixture" && searchTerm !== "Newest fixture")
+      return route.continue();
+    try {
+      if (searchTerm === "Delayed fixture") await deliverOld;
+      await route.fulfill({
+        json: {
+          captures: [
+            {
+              id: crypto.randomUUID(),
+              capturedAt: "2026-03-18T12:00:00.000Z",
+              originalText:
+                `${searchTerm}. ` +
+                "The note excerpt stays useful when it is longer than its heading. ".repeat(
+                  12,
+                ),
+            },
+          ],
+          retrieval: "basic-keyword",
+          nextCursor: null,
+        },
+      });
+    } catch (error) {
+      if (searchTerm !== "Delayed fixture") throw error;
+      // The superseding request may abort the original navigation before delivery.
+    } finally {
+      if (searchTerm === "Delayed fixture") finishOld();
+    }
+  });
+  try {
+    await question.fill("Delayed fixture");
+    const delayed = page.waitForRequest(
+      (request) =>
+        new URL(request.url()).searchParams.get("q") === "Delayed fixture",
+    );
+    await search.click();
+    await delayed;
+    await question.fill("Newest fixture");
+    await search.click();
+    const title = results.getByRole("heading", { name: /^Newest fixture/ });
+    await expect(title).toBeVisible();
+    expect((await title.textContent())?.length).toBeLessThanOrEqual(89);
+    await expect(results.locator("li p")).toContainText(
+      "The note excerpt stays useful",
+    );
+    releaseOld();
+    await oldSettled;
+    await expect(results.getByText(/Delayed fixture/)).toHaveCount(0);
+    await expect(title).toBeVisible();
+    await page
+      .getByRole("button", { name: "Clear search", exact: true })
+      .click();
+    await expect(question).toBeFocused();
+    await expect(question).toHaveValue("");
+    await expect(results).toHaveCount(0);
+  } finally {
+    releaseOld();
+  }
 });
 
 test("ambiguous first save and a newer draft survive reload with the same operation", async ({

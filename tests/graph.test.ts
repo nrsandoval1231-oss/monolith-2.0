@@ -255,3 +255,45 @@ test("explicit evidence lists preserve disconnected sources and enforce owner an
       .status,
   ).toBe(400);
 });
+
+test("the dense grounded graph loads within the projection deadline before analysis", async () => {
+  const client = await pool.connect();
+  try {
+    await client.query(`BEGIN;
+      CREATE TEMP TABLE dense_graph_sources ON COMMIT DROP AS
+      SELECT n, gen_random_uuid() AS capture_id, gen_random_uuid() AS job_id,
+        gen_random_uuid() AS memory_id, 'Riverside utility check ' || n AS quote
+      FROM generate_series(1,108) n;
+      INSERT INTO users(id) VALUES ('alice');
+      INSERT INTO captures(id,owner_id,type,original_text,captured_at,idempotency_key,state)
+      SELECT capture_id,'alice','text',quote,'2026-11-01'::timestamptz + make_interval(days => n),capture_id,'ready'
+      FROM dense_graph_sources;
+      INSERT INTO processing_jobs(id,owner_id,capture_id,processor_version,status,finished_at)
+      SELECT job_id,'alice',capture_id,'dense-graph-fixture','completed',now() FROM dense_graph_sources;
+      INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,
+        model,prompt_version,version,confidence,review_state,memory_type,job_id,is_current)
+      SELECT memory_id,'alice',capture_id,'claim',quote,'quotation',0,length(quote),encode(sha256(convert_to(quote,'UTF8')),'hex'),
+        'fixture','v1',1,.9,'unreviewed','project',job_id,true FROM dense_graph_sources;
+      INSERT INTO note_organization(owner_id,capture_id,note_version,source_revision,job_id,title,tags,collections)
+      SELECT 'alice',capture_id,0,0,job_id,quote,'{}','[{"kind":"project","label":"Riverside","id":"project:riverside"}]'
+      FROM dense_graph_sources;
+      INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis)
+      SELECT gen_random_uuid(),'alice',least(a.capture_id,b.capture_id),greatest(a.capture_id,b.capture_id),a.memory_id,b.memory_id,
+        'shared_project','Both passages describe Riverside utility work.',.9,repeat('a',64)
+      FROM dense_graph_sources a JOIN dense_graph_sources b ON b.n=a.n+1 OR (a.n<=63 AND b.n=a.n+2);
+      COMMIT;`);
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const result = (await graph.projection("alice"))!;
+  expect(result.nodes).toHaveLength(108);
+  expect(result.edges).toHaveLength(170);
+  expect(result.edges.every((edge) => edge.type === "shared_project")).toBe(
+    true,
+  );
+  expect(result.bounds.truncated).toBe(false);
+}, 10000);

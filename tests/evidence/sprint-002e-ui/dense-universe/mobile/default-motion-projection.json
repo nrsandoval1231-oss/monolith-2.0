@@ -1,0 +1,43 @@
+{
+  "fixture": "Synthetic immutable source text and exact source-hashed memories. Production publisher establishes and persists every relationship.",
+  "viewport": {
+    "width": 412,
+    "height": 839
+  },
+  "input": "emulated touch",
+  "reducedMotion": false,
+  "projectedNotes": 108,
+  "memoryKinds": 9,
+  "projectedEdges": 170,
+  "persistenceMatch": true,
+  "edgesWithExactPassagesAtBothEndpoints": 170,
+  "connectedComponentSizes": [
+    108
+  ],
+  "truncated": false,
+  "poses": {
+    "01-overhead": "-0.1356,33.7681,1.4220",
+    "02-rotated": "-19.1122,17.8860,21.2683",
+    "03-riverside-cluster": "9.3395,10.0879,6.0196",
+    "04-reader": "4.3873,4.7005,4.3685",
+    "05-connected-notes": "4.3873,4.7005,4.3685"
+  },
+  "labels": {
+    "01-overhead": {
+      "visibleLabels": 9,
+      "problems": []
+    },
+    "02-rotated": {
+      "visibleLabels": 7,
+      "problems": []
+    },
+    "03-riverside-cluster": {
+      "visibleLabels": 1,
+      "problems": []
+    },
+    "04-reader": {
+      "visibleLabels": 1,
+      "problems": []
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # Monolith engineering state
 
-- **Base** `affab548b69f7e8b787bc964348f7fea45017e3d` on main. Sprint 002C grounded relationships and paginated rejection history are merged.
-- **Active branch** `codex/sprint-002d-contextual-recall`. [PR #63](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/63) adds bounded retries for delayed worker publication. Stale contexts and rejected or deleted links stay excluded.
-- **Last verified implementation** `102fd1d73b9b67ea75439585af4007c57d434c7b`. Full verification passed 417 tests, 125 browser checks and 40 restore checks. [Pending recall verification](../tests/evidence/sprint-002d/pending-lifecycle.md)
-- **Open checks** Independent re-review, physical devices, screen readers, human-judged D022 relevance and hosted operation.
-- **Next** Wait for confirmed integration of PR #63. Sprint 002E remains deferred. [Roadmap](ROADMAP.md)
+- **Base** `ab399e2ae5bd9e2fa7e2e26060fea6529ccb7ef2` on main. PRs #63, #64 and #65 are merged.
+- **Active** `codex/sprint-002e-canonical-ui` in [PR #67](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/67). Markdown portability and export privacy are open separately in [PR #66](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/66).
+- **Last verified implementation** `55e6446dd7b9a2220aa75d4493d4673db35ae767` passed full verification on a disposable PostgreSQL database. The combined tree passed full verification and desktop/mobile browser export checks. [Command receipt](../tests/evidence/sprint-002e-ui/remediation.md) · [Dense Universe captures](../tests/evidence/sprint-002e-ui/dense-universe/README.md)
+- **Open checks** Independent UI re-review, owner visual sign-off, production artwork, physical devices, screen readers and hosted behavior. The [Markdown re-review](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/66#issuecomment-7868296990) reported no major issues at `b0f9afbd756f56c4c76db7d236d9ca901fdb7e4e`.
+- **Next** Review the Markdown privacy regression and Explore stale-reader and dense layout evidence. [Roadmap](ROADMAP.md)

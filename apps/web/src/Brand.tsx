@@ -1,9 +1,9 @@
-/** The owner-supplied metallic mark with the current product name. */
+/** Provisional vector reconstructed from the approved option 04 reference. */
 export function Brand() {
   return (
     <span className="notebook-brand">
-      <img src="/brand/monolith-mark.svg" alt="" width="32" height="30" />
-      <span>Monolith</span>
+      <img src="/brand/standing-book.svg" alt="" width="25" height="34" />
+      <span>monolith</span>
     </span>
   );
 }

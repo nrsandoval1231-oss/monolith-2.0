@@ -8,13 +8,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { GraphResponse } from "@monolith/contracts";
+import type { Capture, GraphResponse } from "@monolith/contracts";
+import { api, ApiError } from "./api";
+import type { CameraPose } from "./ExploreScene";
 import "./explore.css";
 import { LinkArrow } from "./LinkArrow";
-import { Atmosphere } from "./Atmosphere";
 import {
   mergeProjection,
   boundedFocusIds,
+  connectedSources,
+  passageLabel,
   projectionMatches,
 } from "./graph-layout";
 const Scene = lazy(() => import("./ExploreScene"));
@@ -30,6 +33,42 @@ class SceneBoundary extends Component<
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
+type ViewLocation = {
+  cluster: string | null;
+  selected: string | null;
+  camera: CameraPose | null;
+};
+const date = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+function shownDate(value: string) {
+  return date.format(new Date(value));
+}
+function noteTitle(capture: Capture) {
+  return (
+    capture.title ||
+    (capture.currentText ?? capture.originalText)
+      .trim()
+      .split("\n")[0]
+      .slice(0, 120) ||
+    "Untitled note"
+  );
+}
+function SearchIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </svg>
+  );
+}
 export default function ExplorePage({
   revision,
   focusIds,
@@ -38,7 +77,10 @@ export default function ExplorePage({
 }: {
   revision: number;
   focusIds: string[];
-  onOpen: (captureId: string) => void;
+  onOpen: (
+    captureId: string,
+    citation?: { version: number; start: number; end: number },
+  ) => void;
   onAsk: (question: string) => void;
 }) {
   const [graph, setGraph] = useState<GraphResponse | null>(null),
@@ -47,6 +89,17 @@ export default function ExplorePage({
     [expansionError, setExpansionError] = useState(""),
     [cluster, setCluster] = useState<string | null>(null),
     [selected, setSelected] = useState<string | null>(null),
+    [preview, setPreview] = useState<string | null>(null),
+    [trail, setTrail] = useState<ViewLocation[]>([]),
+    [restoredCamera, setRestoredCamera] = useState<CameraPose | null>(null),
+    [sourceRead, setSourceRead] = useState<{
+      id: string;
+      selection: string;
+      revision: number;
+      source?: Capture;
+      error?: string;
+    } | null>(null),
+    [sourceRetry, setSourceRetry] = useState(0),
     [query, setQuery] = useState(""),
     [list, setList] = useState(false),
     [error, setError] = useState(""),
@@ -61,6 +114,9 @@ export default function ExplorePage({
     );
   const overviewRevision = useRef<number | null>(null);
   const renderedRevision = useRef<number | null>(null);
+  const cameraPose = useRef<CameraPose | null>(null);
+  const readerHeading = useRef<HTMLHeadingElement>(null);
+  const search = useRef<HTMLInputElement>(null);
   const focusKey = localFocusIds.join(",");
   useEffect(() => {
     setLocalFocusIds(boundedFocusIds(focusIds));
@@ -77,6 +133,11 @@ export default function ExplorePage({
     setCluster(null);
     setSelected(null);
     setQuery("");
+    setPreview(null);
+    setTrail([]);
+    setRestoredCamera(null);
+    setSourceRead(null);
+    cameraPose.current = null;
   }, [revision]);
   useEffect(() => {
     const controller = new AbortController();
@@ -92,6 +153,9 @@ export default function ExplorePage({
     }
     setOverview(null);
     setSelected(null);
+    setPreview(null);
+    setTrail([]);
+    setRestoredCamera(null);
     setError("");
     const params = new URLSearchParams();
     if (localFocusIds.length > 1) params.set("ids", focusKey);
@@ -196,16 +260,151 @@ export default function ExplorePage({
       controller.abort();
     };
   }, [overview, cluster, revision]);
-  const nodes = graph?.nodes ?? [],
-    captures = graph?.captures ?? [];
+  const activeGraph = renderedRevision.current === revision ? graph : null;
+  const nodes = activeGraph?.nodes ?? [];
+  const captures = activeGraph?.captures ?? [];
   const matches = useMemo(
     () => projectionMatches({ nodes, captures }, query),
     [nodes, captures, query],
   );
-  const node = nodes.find((n) => n.id === selected),
-    capture = captures.find((c) => c.id === selected);
+  const node = nodes.find((entry) => entry.id === selected);
+  const capture = captures.find((entry) => entry.id === selected);
   const sourceId = node?.evidence.captureId ?? capture?.id;
-  const ask = () => {
+  // The graph omits noteVersion for first-revision evidence.
+  const selectedVersion = node?.evidence.noteVersion ?? 0;
+  const loadedSource =
+    sourceRead?.id === sourceId &&
+    sourceRead?.selection === selected &&
+    sourceRead?.revision === revision
+      ? sourceRead
+      : null;
+  const source = capture ?? loadedSource?.source;
+  const readerTitle = source ? noteTitle(source) : "Note";
+  const previous = trail.at(-1);
+  const related =
+    source && sourceId && activeGraph
+      ? connectedSources(activeGraph, sourceId)
+      : [];
+  const activeCluster = activeGraph?.clusters.find(
+    (item) => item.id === cluster,
+  );
+  const previewNode = nodes.find((item) => item.id === preview);
+  const previewCapture = captures.find((item) => item.id === preview);
+  const previewTitle = previewCapture
+    ? noteTitle(previewCapture)
+    : previewNode?.evidence.subject;
+  const previewDate =
+    previewCapture?.capturedAt ?? previewNode?.evidence.capturedAt;
+  const previewExcerpt =
+    previewNode?.evidence.quote ??
+    previewCapture?.currentText ??
+    previewCapture?.originalText;
+
+  useEffect(() => {
+    if (selected) readerHeading.current?.focus({ preventScroll: true });
+  }, [selected]);
+
+  useEffect(() => {
+    if (!selected || !sourceId || capture) return;
+    const controller = new AbortController();
+    const scope = { id: sourceId, selection: selected, revision };
+    function refreshProjection() {
+      if (controller.signal.aborted) return;
+      renderedRevision.current = null;
+      overviewRevision.current = null;
+      cameraPose.current = null;
+      setGraph(null);
+      setOverview(null);
+      setSourceRead(null);
+      setSelected(null);
+      setCluster(null);
+      setFocusNotice("The source changed. Showing your current notes.");
+      setRetry((value) => value + 1);
+    }
+    setSourceRead(scope);
+    void api<{ capture: Capture }>(
+      `/api/captures/${encodeURIComponent(sourceId)}`,
+      { signal: controller.signal },
+    )
+      .then(({ capture: current }) => {
+        if (controller.signal.aborted) return;
+        if (selectedVersion !== (current.noteVersion ?? 0)) {
+          refreshProjection();
+          return;
+        }
+        setSourceRead({ ...scope, source: current });
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        if (
+          cause instanceof ApiError &&
+          [401, 403, 404, 410].includes(cause.status)
+        ) {
+          refreshProjection();
+          return;
+        }
+        setSourceRead({
+          ...scope,
+          error: "The full note could not be loaded.",
+        });
+      });
+    return () => controller.abort();
+  }, [selected, sourceId, capture, revision, selectedVersion, sourceRetry]);
+
+  function rememberLocation() {
+    const location = { cluster, selected, camera: cameraPose.current };
+    setTrail((items) => [...items.slice(-19), location]);
+    setRestoredCamera(null);
+    setPreview(null);
+  }
+  function back() {
+    if (!previous) return;
+    setSourceRead(null);
+    setTrail((items) => items.slice(0, -1));
+    setCluster(previous.cluster);
+    setSelected(previous.selected);
+    setRestoredCamera(previous.camera);
+    setPreview(null);
+    if (!previous.selected) search.current?.focus({ preventScroll: true });
+  }
+  function openReader(id: string) {
+    if (id === selected) return;
+    setSourceRead(null);
+    rememberLocation();
+    if (list) cameraPose.current = null;
+    setSelected(id);
+  }
+  function closeReader() {
+    const firstReader = trail.findIndex((item) => !item.selected);
+    const initial = trail[firstReader];
+    setTrail((items) => (initial ? items.slice(0, firstReader) : []));
+    setSelected(null);
+    if (initial) setCluster(initial.cluster);
+    setRestoredCamera(initial?.camera ?? null);
+    setPreview(null);
+    search.current?.focus({ preventScroll: true });
+  }
+  function selectCluster(id: string) {
+    if (id === cluster) {
+      back();
+      return;
+    }
+    rememberLocation();
+    if (list) cameraPose.current = null;
+    setSelected(null);
+    setCluster(id);
+  }
+  function recenterView() {
+    setTrail([]);
+    setSelected(null);
+    setPreview(null);
+    setCluster(null);
+    setLocalFocusIds([]);
+    setRestoredCamera(null);
+    cameraPose.current = null;
+    setRecenter((value) => value + 1);
+  }
+  function ask() {
     const question =
       query.trim() ||
       (node
@@ -216,295 +415,431 @@ export default function ExplorePage({
         ? `${question}\nRelevant memory: ${node.evidence.subject}. Source excerpt: ${node.evidence.quote.slice(0, 500)}`
         : question,
     );
-  };
-  const selectCluster = (id: string) => {
-    setCluster((c) => (c === id ? null : id));
-  };
-  const related =
-    graph?.edges.filter(
-      (e) => e.fromMemoryId === selected || e.toMemoryId === selected,
-    ) ?? [];
+  }
+
   const listView = (
-    <div
-      className="explore-access-list"
-      aria-label="Memories in this projection"
-    >
-      {nodes
-        .filter((n) => !query || matches.has(n.id))
-        .map((n) => (
+    <div className="explore-list">
+      <nav aria-label="Memory clusters">
+        {activeGraph?.clusters.map((item) => (
           <button
-            key={n.id}
-            aria-pressed={selected === n.id}
-            onClick={() => setSelected(n.id)}
+            key={item.id}
+            type="button"
+            className={cluster === item.id ? "active" : ""}
+            aria-pressed={cluster === item.id}
+            onClick={() => selectCluster(item.id)}
           >
-            <span>{n.evidence.subject || n.evidence.kind}</span>
-            <p>{n.evidence.text}</p>
+            {item.label}
           </button>
         ))}
-      {captures
-        .filter((c) => !query || matches.has(c.id))
-        .map((c) => (
-          <button
-            key={c.id}
-            aria-pressed={selected === c.id}
-            onClick={() => setSelected(c.id)}
-          >
-            {(c.currentText ?? c.originalText).slice(0, 160)}
-          </button>
-        ))}
+      </nav>
+      <div
+        className="explore-access-list"
+        aria-label="Memories in this projection"
+      >
+        {nodes
+          .filter((entry) => !query || matches.has(entry.id))
+          .map((entry) => (
+            <button
+              type="button"
+              key={entry.id}
+              aria-pressed={selected === entry.id}
+              onClick={() => openReader(entry.id)}
+            >
+              <span>{entry.evidence.subject || entry.evidence.kind}</span>
+              <p>{entry.evidence.quote}</p>
+            </button>
+          ))}
+        {captures
+          .filter((entry) => !query || matches.has(entry.id))
+          .map((entry) => (
+            <button
+              type="button"
+              key={entry.id}
+              aria-pressed={selected === entry.id}
+              onClick={() => openReader(entry.id)}
+            >
+              {(entry.currentText ?? entry.originalText).slice(0, 160)}
+            </button>
+          ))}
+      </div>
     </div>
   );
+
   return (
     <section
-      className="explore-page"
+      className={"explore-page" + (sourceId ? " explore-reading" : "")}
       aria-label="Explore your memories"
       aria-busy={loading}
     >
-      <div className="explore-sky" aria-hidden="true">
-        <Atmosphere />
-      </div>
-      <header className="explore-intro">
-        <span className="explore-eyebrow">EXPLORE</span>
-        <h1>The Living Mind</h1>
-        <p>
-          Your memories, ideas, decisions, projects, and experiences — all
-          connected.
-        </p>
-        <div className="explore-search">
-          <label className="explore-sr" htmlFor="explore-search">
-            Search this projection
-          </label>
-          <input
-            id="explore-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a thought…"
-          />
-          <span aria-hidden="true">⌕</span>
-        </div>
-        {loading && graph && <small role="status">Updating your view…</small>}
-        {query && graph && (
-          <small>{matches.size} matches in this projection</small>
-        )}
-      </header>
-      <div className="explore-universe">
-        {error ? (
-          <div className="explore-state" role="alert">
-            <p>{error}</p>
-            <button onClick={() => setRetry((r) => r + 1)}>Try again</button>
+      <div className="explore-stage">
+        <header className="explore-intro">
+          {(previous || activeCluster) && (
+            <div className="explore-trail">
+              {previous && (
+                <button
+                  type="button"
+                  onClick={back}
+                  aria-label="Back to previous view"
+                >
+                  ←
+                </button>
+              )}
+              <span>
+                Universe{activeCluster ? ` / ${activeCluster.label}` : ""}
+              </span>
+            </div>
+          )}
+          <div className="explore-search">
+            <label className="explore-sr" htmlFor="explore-search">
+              Search this projection
+            </label>
+            <SearchIcon />
+            <input
+              id="explore-search"
+              ref={search}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Find a note…"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear projection search"
+                onClick={() => {
+                  setQuery("");
+                  search.current?.focus();
+                }}
+              >
+                ×
+              </button>
+            )}
           </div>
-        ) : !graph ? (
-          <div className="explore-state" role="status">
-            Gathering your world…
-          </div>
-        ) : !nodes.length && !captures.length ? (
-          <div className="explore-state">
-            <span className="explore-empty-orb" />
-            <h2>A world begins with a thought.</h2>
-            <p>
-              Save a memory to see it here. Connections appear when supported by
-              evidence.
-            </p>
-          </div>
-        ) : list ? (
-          listView
-        ) : (
-          <SceneBoundary
-            fallback={
-              <div className="explore-fallback">
-                <p>
-                  The 3D view is unavailable. Your memories are available below.
-                </p>
-                {listView}
-              </div>
-            }
-          >
-            <Suspense
+          {loading && activeGraph && (
+            <small role="status">Updating your view…</small>
+          )}
+          {focusNotice && <small role="status">{focusNotice}</small>}
+          {expanding && <small role="status">Expanding this cluster…</small>}
+          {expansionError && <small role="status">{expansionError}</small>}
+          {activeGraph && (
+            <small className="explore-projection">
+              {query ? (
+                `${matches.size} ${matches.size === 1 ? "match" : "matches"} in this projection`
+              ) : (
+                <>
+                  {
+                    new Set([
+                      ...nodes.map((entry) => entry.evidence.captureId),
+                      ...captures.map((entry) => entry.id),
+                    ]).size
+                  }{" "}
+                  notes in this projection
+                </>
+              )}
+              {activeGraph.bounds.truncated && " · Bounded view"}
+            </small>
+          )}
+        </header>
+        <button
+          type="button"
+          className="explore-list-toggle"
+          aria-pressed={list}
+          onClick={() => setList((value) => !value)}
+        >
+          {list ? "3D view" : "List view"}
+        </button>
+        <div className="explore-universe">
+          {error ? (
+            <div className="explore-state" role="alert">
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={() => setRetry((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </div>
+          ) : !activeGraph ? (
+            <div className="explore-state" role="status">
+              Loading your notes…
+            </div>
+          ) : !nodes.length && !captures.length ? (
+            <div className="explore-state">
+              <h2>No notes to explore yet</h2>
+              <p>
+                Saved notes appear here. Connections appear when supported by
+                evidence.
+              </p>
+            </div>
+          ) : list ? (
+            listView
+          ) : (
+            <SceneBoundary
               fallback={
-                <div className="explore-state">Opening your constellation…</div>
+                <div className="explore-fallback">
+                  <p role="status">
+                    The 3D view is unavailable. Browse your notes below.
+                  </p>
+                  {listView}
+                </div>
               }
             >
-              <Scene
-                graph={graph}
-                cluster={cluster}
-                selected={selected}
-                matches={matches}
-                searchActive={!!query}
-                recenter={recenter}
-                zoom={zoom}
-                handoffIds={localFocusIds}
-                onContextLoss={() => setList(true)}
-                onSelect={(id) => setSelected(id || null)}
-                onCluster={selectCluster}
-                reducedMotion={reduced}
-              />
-            </Suspense>
-          </SceneBoundary>
-        )}
-      </div>
-      <aside className="explore-context" aria-live="polite">
-        {focusNotice && <p role="status">{focusNotice}</p>}
-        <div className="explore-panel-heading">
-          <span>{node || capture ? "IN FOCUS" : "YOUR WORLD"}</span>
-          {selected && (
-            <button onClick={() => setSelected(null)} aria-label="Close memory">
-              ×
-            </button>
+              <Suspense
+                fallback={
+                  <div className="explore-state" role="status">
+                    Opening the Universe…
+                  </div>
+                }
+              >
+                <Scene
+                  graph={activeGraph}
+                  cluster={cluster}
+                  selected={selected}
+                  preview={preview}
+                  matches={matches}
+                  searchActive={!!query.trim()}
+                  recenter={recenter}
+                  zoom={zoom}
+                  handoffIds={localFocusIds}
+                  cameraPose={cameraPose}
+                  restore={restoredCamera}
+                  onContextLoss={() => setList(true)}
+                  onPreview={setPreview}
+                  onOpen={openReader}
+                  onCluster={selectCluster}
+                  reducedMotion={reduced}
+                />
+              </Suspense>
+            </SceneBoundary>
           )}
         </div>
-        {node ? (
-          <>
-            <span className="explore-kind">
-              {node.evidence.kind} · {node.evidence.reviewState}
-            </span>
-            <h2>{node.evidence.subject}</h2>
-            <p>{node.evidence.text}</p>
-            <span className="explore-eyebrow">
-              {node.evidence.sourceKind === "correction"
-                ? "USER CORRECTION"
-                : node.evidence.noteVersion
-                  ? `NOTE REVISION ${node.evidence.noteVersion}`
-                  : "ORIGINAL SOURCE"}
-            </span>
-            <blockquote>“{node.evidence.quote}”</blockquote>
-            <time>
-              {new Date(node.evidence.capturedAt).toLocaleDateString(
-                undefined,
-                { year: "numeric", month: "short", day: "numeric" },
-              )}
-            </time>
-            <p className="explore-source-note">
-              {node.evidence.attribution === "uncertain"
-                ? "Attribution uncertain. "
-                : ""}
-              Interpretation linked to your source.
-            </p>
-          </>
-        ) : capture ? (
-          <>
-            <h2>Captured thought</h2>
-            <blockquote>
-              {capture.currentText ?? capture.originalText}
-            </blockquote>
-            <time>{new Date(capture.capturedAt).toLocaleDateString()}</time>
-            <p>Original capture · {capture.state}</p>
-          </>
-        ) : (
-          <>
-            <h2>Your World</h2>
-            <p className="explore-scope">In this projection</p>
-            <div className="explore-stat-rows">
-              <div>
-                <span>{nodes.length ? "Memories" : "Captures"}</span>
-                <strong>{nodes.length || captures.length}</strong>
-              </div>
-              <div>
-                <span>Projects</span>
-                <strong>
-                  {nodes.filter((n) => n.clusterId === "project").length}
-                </strong>
-              </div>
-              <div>
-                <span>People</span>
-                <strong>
-                  {nodes.filter((n) => n.clusterId === "person").length}
-                </strong>
-              </div>
-              <div>
-                <span>Connections</span>
-                <strong>{graph?.edges.length ?? 0}</strong>
-              </div>
-            </div>
-            <span className="explore-discover">Discover</span>
-            {expanding && <small role="status">Expanding this cluster…</small>}
-            {expansionError && <small role="status">{expansionError}</small>}
-            <nav aria-label="Memory clusters">
-              {graph?.clusters.map((c) => (
-                <button
-                  className={cluster === c.id ? "active" : ""}
-                  key={c.id}
-                  onClick={() => selectCluster(c.id)}
-                >
-                  <i />
-                  {c.label}
-                  <span>{c.memoryIds.length || c.captureCount}</span>
-                </button>
-              ))}
-            </nav>
-            {graph?.mode === "disabled" && (
-              <small>
-                Memory processing is off. Available source captures remain
-                accessible.
-              </small>
+        {preview && previewTitle && !list && (
+          <section className="explore-preview" aria-label="Note preview">
+            <button
+              type="button"
+              className="explore-icon-button explore-preview-close"
+              onClick={() => setPreview(null)}
+              aria-label="Close preview"
+            >
+              ×
+            </button>
+            <h2>{previewTitle}</h2>
+            {previewDate && (
+              <time dateTime={previewDate}>{shownDate(previewDate)}</time>
             )}
-            {graph && <small>Showing a recent view of your world.</small>}
-          </>
+            <p>{previewExcerpt?.slice(0, 170)}</p>
+            <button
+              type="button"
+              className="explore-text-button"
+              onClick={() => openReader(preview)}
+            >
+              Open note <LinkArrow />
+            </button>
+          </section>
         )}
-        {related.length > 0 && (
-          <div className="explore-related">
-            <span className="explore-eyebrow">PERSISTED CONNECTIONS</span>
-            {related.map((e) => (
-              <details key={e.id}>
-                <summary>
-                  {e.type.replaceAll("_", " ")} · {e.status}
-                </summary>
-                <p>{e.rationale}</p>
-                {e.evidence.map((v, i) => (
-                  <blockquote key={i}>
-                    {v.quote}
-                    <button
-                      className="explore-source"
-                      onClick={() => onOpen(v.captureId)}
-                    >
-                      Open evidence <LinkArrow />
-                    </button>
-                  </blockquote>
-                ))}
-              </details>
-            ))}
-          </div>
-        )}
-        {sourceId && (
-          <button className="explore-source" onClick={() => onOpen(sourceId)}>
-            Open source memory <LinkArrow />
-          </button>
-        )}
-        <button className="explore-ask" onClick={ask}>
-          Ask Monolith{" "}
-          <span>
-            <LinkArrow />
-          </span>
-        </button>
-      </aside>
-      <footer className="explore-tools">
-        <span>
-          {list
-            ? "A readable view of your world"
-            : "Drag to orbit · Scroll to discover"}
-        </span>
-        <div>
-          <button aria-label="Zoom in" onClick={() => setZoom((z) => z + 1)}>
-            +
-          </button>
-          <button aria-label="Zoom out" onClick={() => setZoom((z) => z - 1)}>
-            −
-          </button>
+        <div className="explore-tools" aria-label="Universe controls">
+          {!list && (
+            <>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoom((value) => value + 1)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => setZoom((value) => value - 1)}
+              >
+                −
+              </button>
+            </>
+          )}
           <button
-            onClick={() => {
-              setSelected(null);
-              setCluster(null);
-              setLocalFocusIds([]);
-              setRecenter((r) => r + 1);
-            }}
+            type="button"
             aria-label="Recenter constellation"
+            onClick={recenterView}
           >
-            ◎ <span>Recenter</span>
-          </button>
-          <button aria-pressed={list} onClick={() => setList((l) => !l)}>
-            {list ? "◈ 3D view" : "☷ List view"}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="6" />
+              <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+            </svg>
           </button>
         </div>
-      </footer>
+      </div>
+      {sourceId && (
+        <aside
+          className="explore-context"
+          aria-label="Reading panel"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              closeReader();
+            }
+          }}
+        >
+          <div className="explore-reader-actions">
+            <button
+              type="button"
+              className="explore-text-button"
+              aria-label="Open source memory"
+              onClick={() => onOpen(sourceId)}
+            >
+              Open source memory <LinkArrow />
+            </button>
+            <button
+              type="button"
+              className="explore-icon-button"
+              aria-label="Close memory"
+              onClick={closeReader}
+            >
+              ×
+            </button>
+          </div>
+          <h2 ref={readerHeading} tabIndex={-1}>
+            {readerTitle}
+          </h2>
+          <time dateTime={source?.capturedAt ?? node?.evidence.capturedAt}>
+            {shownDate(source?.capturedAt ?? node!.evidence.capturedAt)}
+          </time>
+          {capture ? (
+            <blockquote className="explore-original-text">
+              {capture.currentText ?? capture.originalText}
+            </blockquote>
+          ) : (
+            <>
+              {source && (
+                <div className="explore-original-text">
+                  {source.currentText ?? source.originalText}
+                </div>
+              )}
+              {!source && !loadedSource?.error && (
+                <p role="status">Loading note…</p>
+              )}
+              {loadedSource?.error && (
+                <p role="status">
+                  {loadedSource.error}{" "}
+                  <button
+                    type="button"
+                    className="explore-text-button"
+                    onClick={() => setSourceRetry((value) => value + 1)}
+                  >
+                    Try again
+                  </button>
+                </p>
+              )}
+              {source && node && (
+                <details className="explore-evidence" open>
+                  <summary>
+                    {node.evidence.sourceKind === "correction"
+                      ? "Owner correction"
+                      : node.evidence.noteVersion
+                        ? `Revision ${node.evidence.noteVersion} passage`
+                        : "Original passage"}
+                  </summary>
+                  <blockquote>{node.evidence.quote}</blockquote>
+                  <p>
+                    {node.evidence.kind} · {node.evidence.reviewState}
+                    {node.evidence.attribution === "uncertain"
+                      ? " · Attribution uncertain"
+                      : ""}
+                  </p>
+                  <p>{node.evidence.text}</p>
+                </details>
+              )}
+            </>
+          )}
+          {related.length > 0 && (
+            <section className="explore-related" aria-label="Connected notes">
+              <h3>Connected notes</h3>
+              <ul>
+                {related.map(({ node: linked, edges }) => (
+                  <li key={linked.evidence.captureId}>
+                    <button
+                      type="button"
+                      className="explore-connected"
+                      onClick={() => openReader(linked.id)}
+                    >
+                      <span>
+                        {linked.evidence.subject === node?.evidence.subject ||
+                        related.some(
+                          ({ node: other }) =>
+                            other.id !== linked.id &&
+                            other.evidence.subject === linked.evidence.subject,
+                        )
+                          ? passageLabel(
+                              linked.evidence.subject,
+                              linked.evidence.quote,
+                            )
+                          : linked.evidence.subject || linked.evidence.kind}
+                      </span>
+                      <time dateTime={linked.evidence.capturedAt}>
+                        {shownDate(linked.evidence.capturedAt)}
+                      </time>
+                      <LinkArrow />
+                    </button>
+                    <details className="explore-evidence">
+                      <summary>
+                        {edges.length === 1
+                          ? edges[0]!.status
+                          : `${edges.length} connections`}
+                      </summary>
+                      {edges.map((edge) => (
+                        <div key={edge.id}>
+                          <p>
+                            {edge.type.replaceAll("_", " ")} · {edge.status} ·{" "}
+                            {Math.round(edge.confidence * 100)}% confidence
+                          </p>
+                          <p>{edge.rationale}</p>
+                          {edge.evidence.map((passage, index) => (
+                            <blockquote key={index}>
+                              {passage.quote}
+                              <button
+                                type="button"
+                                className="explore-text-button"
+                                onClick={() =>
+                                  onOpen(
+                                    passage.captureId,
+                                    passage.noteVersion === undefined ||
+                                      passage.spanStart === undefined ||
+                                      passage.spanEnd === undefined
+                                      ? undefined
+                                      : {
+                                          version: passage.noteVersion,
+                                          start: passage.spanStart,
+                                          end: passage.spanEnd,
+                                        },
+                                  )
+                                }
+                              >
+                                Open evidence <LinkArrow />
+                              </button>
+                            </blockquote>
+                          ))}
+                        </div>
+                      ))}
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <button
+            type="button"
+            className="explore-text-button explore-ask-action"
+            disabled={!source}
+            onClick={ask}
+          >
+            Ask Monolith <LinkArrow />
+          </button>
+        </aside>
+      )}
     </section>
   );
 }

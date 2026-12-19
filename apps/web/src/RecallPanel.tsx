@@ -1,5 +1,51 @@
 import { GithubCitation } from "./GithubCitation";
 import type { RecallResponse } from "@monolith/contracts";
+
+type OpenSource = (
+  id: string,
+  passage?: { version: number; start: number; end: number },
+) => void;
+
+function citedAnswer({ answer, evidence }: RecallResponse, onOpen: OpenSource) {
+  const parts = [];
+  let start = 0;
+  for (const marker of answer.matchAll(/\[(\d+)\](?=\n|$)/g)) {
+    const source = evidence[Number(marker[1]) - 1];
+    // The retrieval service appends citations after exact quoted passages.
+    // A bracketed number written inside a note is kept as ordinary text.
+    if (
+      !source ||
+      !answer.slice(0, marker.index).endsWith(`“${source.quote}” `)
+    )
+      continue;
+    parts.push(answer.slice(start, marker.index));
+    parts.push(
+      <button
+        type="button"
+        className="recall-citation"
+        key={marker.index}
+        aria-label={`Open cited passage ${marker[1]}`}
+        onClick={() =>
+          onOpen(
+            source.captureId,
+            source.sourceKind === "capture"
+              ? {
+                  version: source.noteVersion ?? 0,
+                  start: source.spanStart,
+                  end: source.spanEnd,
+                }
+              : undefined,
+          )
+        }
+      >
+        {marker[0]}
+      </button>,
+    );
+    start = marker.index + marker[0].length;
+  }
+  return [...parts, answer.slice(start)];
+}
+
 /** Render cited recall and uncertainty without upgrading model interpretations to confirmed personal facts. */
 export function RecallPanel({
   result,
@@ -7,7 +53,7 @@ export function RecallPanel({
   showEvidence = true,
 }: {
   result: RecallResponse;
-  onOpen: (id: string) => void;
+  onOpen: OpenSource;
   showEvidence?: boolean;
 }) {
   return (
@@ -24,7 +70,7 @@ export function RecallPanel({
         </p>
       )}
       <div className="recall-answer" data-testid="recall-answer">
-        {result.answer}
+        {showEvidence ? result.answer : citedAnswer(result, onOpen)}
       </div>
       {result.uncertainties.length > 0 && (
         <div className="uncertainty-note">

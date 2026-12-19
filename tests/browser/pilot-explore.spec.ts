@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import type { GraphResponse } from "@monolith/contracts";
+import type { CaptureIntelligence, GraphResponse } from "@monolith/contracts";
+import { riversideSources } from "@monolith/memory/fixtures";
 
 async function destination(page: Page, name: string) {
   const desktop = page.getByRole("navigation", {
@@ -11,6 +12,160 @@ async function destination(page: Page, name: string) {
     ? desktop
     : page.getByRole("navigation", { name: "Mobile navigation", exact: true });
   await nav.getByRole("button", { name, exact: true }).click();
+}
+
+for (const previouslyOpened of [false, true]) {
+  test(`a revision-zero Explore reader drops stale evidence after an edit on another device (${previouslyOpened ? "reopen" : "first open"})`, async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(60000);
+    const origin = "http://localhost:5273";
+    // A separate browser context does not receive the Explore tab's BroadcastChannel.
+    const device = await browser.newContext({ baseURL: origin });
+    const ids: string[] = [];
+    let releaseSource!: () => void;
+    const holdSource = new Promise<void>((resolve) => {
+      releaseSource = resolve;
+    });
+    try {
+      for (const [originalText, capturedAt] of [
+        [riversideSources.call, "2026-03-03T12:00:00.000Z"],
+        [riversideSources.update, "2026-03-18T12:00:00.000Z"],
+      ]) {
+        const response = await device.request.post("/api/captures", {
+          headers: { Origin: origin },
+          data: {
+            originalText,
+            capturedAt,
+            idempotencyKey: crypto.randomUUID(),
+          },
+        });
+        expect(response.status()).toBe(201);
+        ids.push((await response.json()).capture.id);
+      }
+      const [callId, editedId] = ids;
+      for (const id of ids) {
+        await expect
+          .poll(
+            async () => {
+              const response = await device.request.get(
+                `/api/captures/${id}/intelligence`,
+              );
+              expect(response.ok()).toBe(true);
+              return ((await response.json()) as CaptureIntelligence).jobs[0]
+                ?.status;
+            },
+            { timeout: 20000 },
+          )
+          .toBe("completed");
+      }
+
+      await page.goto("/");
+      const loaded = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/graph" && response.ok(),
+      );
+      await destination(page, "Explore");
+      const before = (await (await loaded).json()) as GraphResponse;
+      const original = before.nodes.find(
+        ({ evidence }) =>
+          evidence.captureId === editedId && evidence.quote.includes("August"),
+      );
+      expect(original?.evidence.noteVersion).toBeUndefined();
+      expect(original).toBeDefined();
+      const priorEdge = before.edges.find(
+        (edge) =>
+          edge.evidence.some((passage) => passage.captureId === editedId) &&
+          edge.evidence.some((passage) => passage.captureId === callId),
+      );
+      expect(priorEdge).toBeDefined();
+      await page
+        .getByRole("button", { name: "List view", exact: true })
+        .click();
+      const oldEntry = page
+        .locator(".explore-access-list button")
+        .filter({ hasText: original!.evidence.quote });
+      await expect(oldEntry).toHaveCount(1);
+      const panel = page.getByRole("complementary", { name: "Reading panel" });
+      if (previouslyOpened) {
+        await oldEntry.click();
+        await expect(
+          panel.locator(".explore-evidence > blockquote"),
+        ).toHaveText(original!.evidence.quote);
+        await expect(
+          panel.getByRole("region", { name: "Connected notes" }),
+        ).toBeVisible();
+        await panel.getByRole("button", { name: "Close memory" }).click();
+        await expect(panel).toHaveCount(0);
+      }
+
+      const edit = await device.request.post(
+        `/api/captures/${editedId}/revisions`,
+        {
+          headers: { Origin: origin },
+          data: {
+            text: riversideSources.garden,
+            expectedVersion: 0,
+            operationId: crypto.randomUUID(),
+          },
+        },
+      );
+      expect(edit.ok()).toBe(true);
+      expect((await edit.json()).revision.version).toBe(1);
+      await page.route(`**/api/captures/${editedId}`, async (route) => {
+        await holdSource;
+        await route.continue();
+      });
+      const opened = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/captures/${editedId}` &&
+          response.ok(),
+      );
+      const refreshedResponse = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/graph" && response.ok(),
+      );
+      await oldEntry.click();
+      await expect(panel.getByRole("status")).toHaveText("Loading note…");
+      await expect(
+        panel.getByText(original!.evidence.quote, { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        panel.getByRole("region", { name: "Connected notes" }),
+      ).toHaveCount(0);
+      await expect(
+        panel.getByRole("button", { name: "Ask Monolith" }),
+      ).toBeDisabled();
+      releaseSource();
+      const { capture } = await (await opened).json();
+      expect(capture.noteVersion).toBe(1);
+      expect(capture.currentText).toBe(riversideSources.garden);
+      await expect(
+        page.getByText("The source changed. Showing your current notes."),
+      ).toBeVisible();
+      await expect(panel).toHaveCount(0);
+      await expect(
+        page.getByRole("region", { name: "Connected notes" }),
+      ).toHaveCount(0);
+      await expect(oldEntry).toHaveCount(0);
+      const refreshed = (await (
+        await refreshedResponse
+      ).json()) as GraphResponse;
+      expect(refreshed.nodes.some(({ id }) => id === original!.id)).toBe(false);
+      expect(refreshed.edges.some(({ id }) => id === priorEdge!.id)).toBe(
+        false,
+      );
+    } finally {
+      releaseSource();
+      for (const id of ids) {
+        await device.request.delete(`/api/captures/${id}`, {
+          headers: { Origin: origin },
+        });
+      }
+      await device.close();
+    }
+  });
 }
 
 test("fixture handoff recovers after authenticated source deletion and remount", async ({
@@ -285,6 +440,23 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     await page.route("**/api/graph*", (route) =>
       route.fulfill({ json: graph }),
     );
+    await page.route("**/api/captures/renderer-capture-*", (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      const evidence = graph.nodes.find(
+        (node) => node.evidence.captureId === id,
+      )?.evidence;
+      return route.fulfill({
+        json: {
+          capture: {
+            id,
+            title: evidence?.subject,
+            currentText: evidence?.quote,
+            originalText: evidence?.quote,
+            capturedAt: evidence?.capturedAt,
+          },
+        },
+      });
+    });
     await page.goto("/");
     const started = performance.now();
     await destination(page, "Explore");
@@ -338,14 +510,41 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     ).toContainText(graph.nodes[0].evidence.quote);
     await page.getByRole("button", { name: /3D view/ }).click();
     await expect(canvas).toBeVisible();
-    await expect(page.locator(".explore-node-label")).toContainText(
-      "Renderer subject 0",
+    await expect(
+      page
+        .locator(".explore-node-label")
+        .filter({ hasText: "Renderer subject 0" }),
+    ).toBeVisible();
+    await expect(canvas).toHaveAttribute("data-camera-position", /./);
+    const initialCamera = await canvas.getAttribute("data-camera-position");
+    const initialTarget = await canvas.getAttribute("data-camera-target");
+    const reader = page.getByRole("complementary", { name: "Reading panel" });
+    await reader
+      .getByRole("region", { name: "Connected notes" })
+      .getByRole("button", { name: /^Renderer subject 1 / })
+      .click();
+    await expect(
+      reader.getByRole("heading", { name: "Renderer subject 1", exact: true }),
+    ).toBeVisible();
+    await expect(canvas).not.toHaveAttribute(
+      "data-camera-position",
+      initialCamera!,
     );
+    await page.getByRole("button", { name: "Back to previous view" }).click();
+    await expect(
+      reader.getByRole("heading", { name: "Renderer subject 0", exact: true }),
+    ).toBeVisible();
+    await expect(canvas).toHaveAttribute(
+      "data-camera-position",
+      initialCamera!,
+    );
+    await expect(canvas).toHaveAttribute("data-camera-target", initialTarget!);
+    measurements.connectedNoteCameraRestored = true;
     await page
       .getByRole("button", { name: "Close memory", exact: true })
       .click();
     const cluster = page
-      .locator(".explore-context nav button")
+      .locator(".explore-cluster")
       .filter({ hasText: "Renderer project" });
     await cluster.click();
     await expect(cluster).toHaveClass(/active/);
@@ -373,7 +572,7 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
       .getByLabel("Search this projection", { exact: true })
       .fill("Renderer subject 119");
     await expect(page.locator(".explore-intro")).toContainText(
-      "1 matches in this projection",
+      "1 match in this projection",
     );
     const afterSearch = await canvas.screenshot();
     expect(beforeSearch.equals(afterSearch)).toBe(false);

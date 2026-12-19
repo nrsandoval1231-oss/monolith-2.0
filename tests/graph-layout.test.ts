@@ -1,6 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { nodePosition, visibleEdges } from "../apps/web/src/graph-layout";
-import type { MemoryConnection } from "@monolith/contracts";
+import {
+  boundedFocusIds,
+  connectedSources,
+  mergeProjection,
+  nodePosition,
+  projectionMatches,
+  visibleEdges,
+} from "../apps/web/src/graph-layout";
+import type {
+  GraphNode,
+  GraphResponse,
+  MemoryConnection,
+} from "@monolith/contracts";
 describe("bounded graph projection layout", () => {
   it("keeps identity stable through additions and filters", () => {
     const before = nodePosition("memory-a", "project");
@@ -27,8 +38,6 @@ describe("bounded graph projection layout", () => {
   });
 });
 
-import { mergeProjection } from "../apps/web/src/graph-layout";
-import type { GraphResponse, GraphNode } from "@monolith/contracts";
 it("bounds progressive expansion and retains background without inventing edges", () => {
   const node = (id: string, clusterId: "project" | "person") =>
     ({ id, clusterId, evidence: { captureId: id } }) as GraphNode;
@@ -62,10 +71,40 @@ it("bounds progressive expansion and retains background without inventing edges"
   expect(mergeProjection(overview, expansion, "project")).toEqual(merged);
 });
 
-import {
-  boundedFocusIds,
-  projectionMatches,
-} from "../apps/web/src/graph-layout";
+it("groups visible, eligible connections by source note from either endpoint", () => {
+  const node = (id: string, captureId: string) =>
+    ({ id, clusterId: "project", evidence: { captureId } }) as GraphNode;
+  const edge = (id: string, from: string, to: string, status = "accepted") =>
+    ({ id, fromMemoryId: from, toMemoryId: to, status }) as MemoryConnection;
+  const graph: GraphResponse = {
+    mode: "fixture",
+    nodes: [
+      node("a1", "a"),
+      node("a2", "a"),
+      node("b1", "b"),
+      node("b2", "b"),
+      node("c1", "c"),
+    ],
+    edges: [
+      edge("first", "a1", "b1"),
+      edge("second", "b2", "a2", "suggested"),
+      edge("same-note", "a1", "a2"),
+      edge("rejected", "a2", "c1", "rejected"),
+      edge("absent", "a2", "missing"),
+    ],
+    bounds: { nodeLimit: 120, edgeLimit: 200, truncated: false },
+    clusters: [],
+    captures: [],
+  };
+  const toB = connectedSources(graph, "a");
+  expect(toB.map((entry) => entry.node.evidence.captureId)).toEqual(["b"]);
+  expect(toB[0]?.edges.map((item) => item.id)).toEqual(["first", "second"]);
+  expect(
+    connectedSources(graph, "b").map((entry) => entry.node.evidence.captureId),
+  ).toEqual(["a"]);
+  expect(connectedSources(graph, "c")).toEqual([]);
+});
+
 it("retains distinct recalled identities within the API handoff limit", () => {
   const ids = Array.from({ length: 30 }, (_, i) => "id" + i);
   expect(boundedFocusIds(["id0", ...ids])).toEqual(ids.slice(0, 20));

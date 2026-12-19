@@ -1,5 +1,5 @@
 # UI
 
-Shared obsidian/graphite color, spacing surface and typography tokens. Components
-live in the web app until genuine reuse warrants extraction. No external fonts,
-component framework, analytics or decorative AI visualization is loaded.
+Shared 04 Sage & Clay color and typography tokens. The web app hosts Playfair
+Display and Inter on the same origin. Components live in the app until they
+have a second consumer.

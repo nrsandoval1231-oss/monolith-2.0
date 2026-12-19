@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { GraphResponse } from "@monolith/contracts";
 
 const original = "Synthetic pilot home source.";
 const capture = {
@@ -290,7 +291,8 @@ test("initial session failure keeps Home recovery available and retry restores n
         captures: [],
         edges: [],
         clusters: [],
-      },
+        bounds: { nodeLimit: 120, edgeLimit: 200, truncated: false },
+      } satisfies GraphResponse,
     });
   });
   await page.goto("/");
@@ -334,15 +336,15 @@ test("initial session failure keeps Home recovery available and retry restores n
   });
   await active.getByRole("button", { name: "Remember", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: /What would you like to remember/ }),
+    page.getByRole("heading", { name: "Remember", exact: true }),
   ).toBeVisible();
   await active.getByRole("button", { name: "Explore", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "The Living Mind", exact: true }),
+    page.getByRole("region", { name: "Explore your memories", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
-      name: "A world begins with a thought.",
+      name: "No notes to explore yet",
       exact: true,
     }),
   ).toBeVisible();

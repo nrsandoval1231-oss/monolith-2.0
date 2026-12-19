@@ -1,0 +1,13 @@
+{
+  "viewport": {
+    "width": 1536,
+    "height": 1024
+  },
+  "scaleFactor": 1,
+  "input": "mouse",
+  "memoryNodes": 13,
+  "captureNodes": 0,
+  "persistedEdges": 8,
+  "riversideStatus": "suggested",
+  "projectionTruncated": false
+}
