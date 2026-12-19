@@ -1,0 +1,332 @@
+#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const require = createRequire(import.meta.url);
+
+const localTests = new Set([
+  "github-client",
+  "graph-layout",
+  "model-config",
+  "processing-validation",
+  "release",
+  "request-log",
+  "verify-fast",
+  "web-api",
+]);
+const browserConfigs = {
+  "canonical-performance": "playwright.canonical.config.ts",
+  "canonical-ui": "playwright.canonical.config.ts",
+  csp: "playwright.csp.config.ts",
+  intelligence: "playwright.intelligence.config.ts",
+  "pilot-explore": "playwright.pilot.config.ts",
+};
+const draftChecks = ["capture", "notebook-reliability", "notebook-cross-tab"];
+const areas = [
+  {
+    paths:
+      /^(apps\/web\/src\/(main|Notebook|draft|api)\.|packages\/contracts\/)/,
+    tests: ["web-api"],
+    browsers: [...draftChecks, "lifecycle", "route-state"],
+  },
+  {
+    paths:
+      /^(apps\/web\/src\/(Explore|graph-layout|explore\.)|packages\/contracts\/)/,
+    tests: ["graph-layout"],
+    browsers: ["explore-loading", "explore-originals"],
+  },
+  {
+    paths:
+      /^apps\/web\/(src\/(Remember|.*Panel|MemoryControls|remember\.)|vite\.config\.)/,
+    tests: ["web-api"],
+    browsers: ["lifecycle", "intelligence"],
+  },
+  {
+    paths:
+      /^(apps\/web\/(public\/|index\.html$|src\/(Brand\.|style\.css$))|packages\/ui\/|docs\/(BRAND|MONOLITH_UI_CANONICAL)\.md$)/,
+    browsers: ["brand"],
+  },
+  {
+    paths: /^(apps\/api\/|packages\/(contracts|config)\/)/,
+    tests: [
+      "request-log",
+      "release",
+      "api",
+      "lifecycle-api",
+      "intelligence-api",
+    ],
+    browsers: ["capture", "lifecycle"],
+  },
+  {
+    paths:
+      /^packages\/db\/(src\/(captures|lifecycle|export)\.|migrate.ts$|migrations\/)/,
+    tests: ["capture", "lifecycle", "notebook", "export"],
+    browsers: [...draftChecks, "lifecycle"],
+  },
+  {
+    paths:
+      /^(apps\/worker\/|packages\/db\/(src\/(jobs|processing|reconcile|model)\.|migrate.ts$|migrations\/)|packages\/memory\/)/,
+    tests: [
+      "model-config",
+      "processing-validation",
+      "processing",
+      "notebook",
+      "correction-version",
+    ],
+  },
+  {
+    paths: /^packages\/db\/src\/(recall|deadline|graph)\./,
+    tests: ["recall-context", "recall-temporal", "read-deadline", "graph"],
+  },
+  {
+    paths:
+      /^(apps\/api\/src\/github|packages\/db\/src\/github|packages\/memory\/src\/github)/,
+    tests: ["github-client", "github-api", "github-storage"],
+    browsers: ["github-sources"],
+  },
+  {
+    paths: /^infra\/(backup|vps)\//,
+    tests: ["backup", "vps-backup"],
+  },
+  {
+    paths: /^(package(-lock)?\.json|tsconfig.*\.json|vitest\.config\.ts)$/,
+    tests: [...localTests],
+  },
+  {
+    paths: /^(scripts\/verify-fast|tests\/verify-fast\.test\.ts)$/,
+    tests: ["verify-fast"],
+  },
+  {
+    paths: /^playwright\.config\.ts$/,
+    browsers: draftChecks,
+  },
+  ...Object.entries(browserConfigs).map(([name, config]) => ({
+    paths: { test: (path) => path === config },
+    browsers: [name],
+  })),
+];
+
+function git(...args) {
+  const result = spawnSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Error(
+      result.stderr.trim() || result.stdout.trim() || "Git command failed.",
+    );
+  return result.stdout;
+}
+
+function changes(base) {
+  const ref = git(
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    `${base}^{commit}`,
+  ).trim();
+  const start = git("merge-base", "HEAD", ref).trim();
+  const diff = (...args) =>
+    git("diff", "--no-renames", "--name-only", "-z", ...args, "--");
+  const paths = new Set([
+    ...diff(start, "HEAD").split("\0"),
+    ...diff("--cached").split("\0"),
+    ...diff().split("\0"),
+    ...git("ls-files", "--others", "--exclude-standard", "-z", "--").split(
+      "\0",
+    ),
+  ]);
+  paths.delete("");
+  return { start, paths: [...paths].sort() };
+}
+
+function select(paths) {
+  const tests = new Set();
+  const browsers = new Set();
+  for (const path of paths) {
+    for (const area of areas) {
+      if (!area.paths.test(path)) continue;
+      for (const name of area.tests ?? []) tests.add(name);
+      for (const name of area.browsers ?? []) browsers.add(name);
+    }
+    const test = /^tests\/([\w-]+)\.test\.ts$/.exec(path);
+    if (test) tests.add(test[1]);
+    const browser = /^tests\/browser\/([\w-]+)\.spec\.ts$/.exec(path);
+    if (browser) browsers.add(browser[1]);
+  }
+  const present = (path) => existsSync(join(root, path));
+  const unit = [...tests]
+    .sort()
+    .filter((name) => present(`tests/${name}.test.ts`));
+  const integration = unit.filter((name) => !localTests.has(name));
+  const grouped = new Map();
+  for (const name of [...browsers].sort()) {
+    if (!present(`tests/browser/${name}.spec.ts`)) continue;
+    const config = Object.hasOwn(browserConfigs, name)
+      ? browserConfigs[name]
+      : "playwright.config.ts";
+    if (!grouped.has(config)) grouped.set(config, []);
+    grouped.get(config).push(name);
+  }
+  return {
+    unit: unit.filter((name) => localTests.has(name)),
+    integration,
+    browser: grouped,
+  };
+}
+
+function disposableUrl(name) {
+  let url;
+  try {
+    url = new URL(process.env[name]);
+  } catch {
+    // Omit URLs from diagnostics because they may contain credentials.
+  }
+  if (
+    !url ||
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    !/^\/[\w-]+_test$/.test(url.pathname) ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error(
+      `${name} must identify an explicit disposable loopback PostgreSQL database ending in _test, without URL options.`,
+    );
+  }
+}
+
+function run(entry, args, env = process.env) {
+  const result = spawnSync(process.execPath, [entry, ...args], {
+    cwd: root,
+    env,
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
+}
+
+function main() {
+  const { values } = parseArgs({
+    options: {
+      base: { type: "string", default: "origin/main" },
+      plan: { type: "boolean" },
+      db: { type: "boolean" },
+      browser: { type: "boolean" },
+      help: { type: "boolean" },
+    },
+  });
+  if (values.help) {
+    console.log(
+      "Usage: npm run verify:fast -- [--base <ref>] [--plan] [--db] [--browser]",
+    );
+    console.log(
+      "Default base: local origin/main. Includes commits since the merge base, staged, unstaged and untracked changes.",
+    );
+    console.log(
+      "--plan prints selection. --db and --browser require separate disposable loopback databases.",
+    );
+    return;
+  }
+  const { start, paths } = changes(values.base);
+  const { unit, integration, browser } = select(paths);
+  const typecheck = paths.some((path) =>
+    /\.[cm]?[jt]sx?$|(?:^|\/)(?:package(-lock)?|tsconfig[^/]*)\.json$/.test(
+      path,
+    ),
+  );
+  console.log(
+    `verify:fast · base ${JSON.stringify(values.base)} (${start.slice(0, 12)}) · ${paths.length} changed paths`,
+  );
+  if (paths.length) console.log("Check tracked diff whitespace.");
+  if (typecheck) console.log("TypeScript: npm run typecheck");
+  if (unit.length) console.log(`Unit: ${unit.join(", ")}`);
+  if (integration.length)
+    console.log(
+      `Database${values.db ? "" : " (skipped, add --db)"}: ${integration.join(", ")}`,
+    );
+  for (const [config, names] of browser)
+    console.log(
+      `Browser${values.browser ? "" : " (skipped, add --browser)"} · ${config}: ${names.join(", ")}`,
+    );
+  if (!paths.length) console.log("No changes selected.");
+  else if (!typecheck && !unit.length && !integration.length && !browser.size)
+    console.log("No automated tests mapped to these paths.");
+  console.log(
+    "Focused coverage only. Run npm run verify and applicable browser and restore suites for delivery.",
+  );
+  if (values.plan) return;
+
+  if (values.db && integration.length) disposableUrl("TEST_DATABASE_URL");
+  if (values.browser && browser.size) disposableUrl("DATABASE_URL");
+  if (paths.length) {
+    git("diff", "--check", start, "--");
+    git("diff", "--cached", "--check", "--");
+  }
+  if (typecheck) run(require.resolve("typescript/bin/tsc"), ["--noEmit"]);
+  const localEnv = {
+    ...process.env,
+    MEMORY_MODE: "disabled",
+    GITHUB_MODE: "disabled",
+    GITHUB_IMPORT_APPROVED: "false",
+    WRANGLER_SEND_METRICS: "false",
+  };
+  const testArgs = [...unit, ...(values.db ? integration : [])].map(
+    (name) => `tests/${name}.test.ts`,
+  );
+  if (testArgs.length) {
+    const vitest = join(
+      dirname(require.resolve("vitest/package.json")),
+      "vitest.mjs",
+    );
+    run(vitest, ["run", ...testArgs], {
+      ...localEnv,
+      ...(values.db && integration.length
+        ? { DATABASE_URL: process.env.TEST_DATABASE_URL }
+        : {}),
+    });
+  }
+  if (values.browser && browser.size) {
+    // Override .env, and have Playwright start its own processes. Its fixture
+    // configs can override the disabled model only with the synthetic fixture.
+    const env = {
+      ...localEnv,
+      CI: "1",
+      AUTH_MODE: "development",
+      NODE_ENV: "development",
+      DEV_USER_ID: "local-developer",
+      PROCESSOR_OWNER_ID: "intelligence-fixture",
+      APP_ORIGIN: "http://localhost:5173",
+      API_PORT: "8787",
+      WEB_PORT: "5173",
+    };
+    const cli = require.resolve("@playwright/test/cli");
+    for (const [config, names] of browser)
+      run(
+        cli,
+        [
+          "test",
+          "--config",
+          config,
+          ...names.map((name) => String.raw`(?:^|[/\\])${name}\.spec\.ts$`),
+        ],
+        env,
+      );
+  }
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(`verify:fast: ${error.message}`);
+  process.exitCode = 1;
+}

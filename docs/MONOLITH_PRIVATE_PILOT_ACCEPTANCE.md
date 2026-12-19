@@ -1,5 +1,7 @@
 # PR #5 acceptance and merge-continuation ledger
 
+> Historical PR #5 ledger. Visual approvals below apply to that runtime. [04 Sage & Clay](BRAND.md) and the [canonical UI guide](MONOLITH_UI_CANONICAL.md) govern current visual acceptance.
+
 ## Authority and boundaries
 
 The owner's latest instruction, “keep going until you can merge,” authorizes completing the remaining repairs and an engineering merge of PR #5 once checks and independent review pass. Earlier no-merge instructions applied to earlier delivery phases and are superseded for this PR only. Deployment, production processing, provisioning and real-use pilot admission remain unauthorized and separately gated.

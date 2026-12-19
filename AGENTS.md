@@ -1,28 +1,25 @@
-# Monolith 2.0
+# Monolith engineering
 
-## What this is
+## Start here
 
-Monolith is a private personal intelligence system for capturing experiences and recalling grounded connections over time. It helps people think with their own memory and is not a generic chatbot, agent dashboard or project manager.
+1. Read this file, [STATE](docs/STATE.md) and [SPRINT](docs/SPRINT.md). Check the worktree, branch and verified base. Resume existing work from the next executable task and preserve unrelated edits.
+2. Consult [PRD v0.4](docs/PRD.md), [decisions](docs/DECISIONS.md) and [architecture](docs/ARCHITECTURE.md) for the affected area. Read the relevant code and tests before editing. Use narrow searches and keep earlier evidence attached to the commit it verified.
+3. Apply [04 Sage & Clay](docs/BRAND.md) as the sole identity under D021. Use the [canonical UI guide](docs/MONOLITH_UI_CANONICAL.md) for behavior and visual acceptance. Historical references document past runtimes. Keep missing approved artwork explicit.
 
-## Read first
+## Product and architecture
 
-[Product requirements](docs/PRD.md), [architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md).
+- Monolith is a private, single-owner notebook. Open ready to write. Keep save, draft recovery, revisions and keyword retrieval independent of AI. Preserve Sprint 001B's immutable retry operations, independent cross-tab drafts, conflict resolution and deletion.
+- Keep React/Vite in `apps/web`, Hono in `apps/api`, and owner-scoped processing in `apps/worker`. Extend shared contracts, PostgreSQL/pgvector and the existing leased jobs, retrieval and evidence paths in `packages/`. Keep dependencies and infrastructure lean.
+- Preserve owner isolation and distinguish owner text and correction history from generated interpretations. Ground recall and relationships in attributable passages and eligible revisions. Preserve owner overrides, rejection, undo and deletion across retries and reprocessing. A shared name alone cannot establish identity.
+- Coalesce background work at natural pauses after saving. Require explicit consent for processing and keep provider calls out of the keystroke path. Preserve contextual evidence and the accessible Explore list. Defer unsupported ingestion.
 
-Use [04 Sage & Clay](docs/BRAND.md) as the sole visual identity across every surface. It supersedes conflicting sprint briefs, old screenshots and legacy assets.
+## Execution and verification
 
-## Product rules
+- One coordinator owns integration and the final verification record. For independent work, use subagents when supported and assign files or surfaces before they edit. Coordinate shared contracts and integrate in dependency order.
+- Run `npm ci` when setting up the checkout or after dependency changes. Use `npm run verify:fast` and exact affected tests while editing. Diagnose failing commands before retrying. Keep assertions and acceptance gates intact.
+- Before handing off a PR, run `npm run verify`, applicable browser suites and restore verification. Use disposable local test databases and synthetic fixtures. Check the actual results and record any skipped checks or known limits. D006 requires an independent review receipt before merge.
+- Keep credentials, private notes and production resources outside test runs and committed evidence. Obtain separate approval for deployment, production operations, private data, live provider calls or spending. Review and merging belong to the designated reviewer.
 
-- Preserve owner isolation and keep original captures distinct from model interpretations.
-- Ground recall and connections in attributable captures. Keep correction and deletion under the owner’s control.
+## Continuity
 
-## Verify
-
-- Run locally with `npm run dev`. Verify with `npm ci && npm run verify`.
-
-## Safety
-
-- Production deploys need the owner's go-ahead.
-- Tests never touch production or retained data.
-- No secrets, credentials or customer data in Git or logs.
-- Paid providers stay within their configured spend caps.
-- No destructive data actions or history rewrites without the owner's go-ahead.
+Replace stale entries in STATE when the branch, blocker or next task changes. Record the verified SHA, executed commands, outcomes and outstanding manual checks. Keep SPRINT scoped to the current objectives and acceptance, with the PRD as the product authority. Link receipts and PRs in the handoff and keep progress reports concise.
