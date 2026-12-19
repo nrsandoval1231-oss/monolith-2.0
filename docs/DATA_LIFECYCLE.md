@@ -73,15 +73,22 @@ for transient failures. Only the matching operation can advance the acknowledgme
 A later keystroke remains recoverable if the response arrives late. The browser
 does not rely on a request sent during unload.
 
-Recovery offers each unsaved draft individually. Browser locks, where available,
-reserve a draft while it is open so another tab can keep a separate draft without
-replacing it. A prior-format capture draft is migrated on entry. If recovery storage
+Recovery offers each unsaved draft individually. A browser with Web Locks can
+take over a slot that another editor has released. When exclusive ownership is
+unavailable or a stored entry has no ownership marker, recovery leaves the
+original entry available and opens a separate local slot. The copy keeps the
+original capture submission key and any frozen create or edit request. Concurrent
+copies can therefore replay one creation and resolve divergent edits through
+version checks. If copies diverge before either has frozen a creation request,
+the first successful create owns the shared key and the other draft shows a
+conflict. The existing separate-note action intentionally starts a new submission.
+A prior-format capture draft is migrated to a new slot on entry. If recovery storage
 fails, the editor warns immediately and offers the text for copying. Recovery
 checks the active editor again after the server read and leaves newer typing in
 place if it cannot be protected. A competing server version can be reviewed and
 resolved only from the draft and request that opened that version.
 
-Deletion clears matching browser entries for the note ID and pending creation key.
+Deletion clears matching browser entries for the note ID and shared submission key, including recovery copies.
 The same-origin lifecycle channel sends only identifiers and lifecycle metadata
 and refreshes open search and evidence views. When opening a recovery draft, the
 client checks the server if reachable. A confirmed submission tombstone or a

@@ -12,6 +12,8 @@ import { clearDraft, loadDraft } from "./draft";
 type Operation = { create: CreateCapture } | { edit: NoteEdit };
 type Draft = {
   slot: string;
+  submissionKey?: string;
+  requiresCopy?: boolean;
   text: string;
   saved: string;
   capturedAt: string;
@@ -36,6 +38,11 @@ const confirmedDeletion = (error: unknown) =>
   error instanceof ApiError &&
   error.status === 410 &&
   error.code === "capture_deleted";
+
+const submissionKeyOf = (draft: Draft) =>
+  draft.pending && "create" in draft.pending
+    ? draft.pending.create.idempotencyKey
+    : (draft.submissionKey ?? draft.slot);
 
 const dirty = (draft: Draft) => !!draft.pending || draft.text !== draft.saved;
 const title = (text: string) =>
@@ -127,8 +134,17 @@ export function Notebook({
   function persist(next: Draft) {
     try {
       const key = prefix(owner) + next.slot;
-      if (dirty(next)) localStorage.setItem(key, JSON.stringify(next));
-      else localStorage.removeItem(key);
+      if (dirty(next)) {
+        // A slot written without exclusive ownership can only be recovered by
+        // copying it, including from a tab where Web Locks are available.
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...next,
+            requiresCopy: !releases.current.has(next.slot),
+          }),
+        );
+      } else localStorage.removeItem(key);
       return true;
     } catch {
       return false;
@@ -167,7 +183,7 @@ export function Notebook({
             create: {
               originalText: current.text,
               capturedAt: current.capturedAt,
-              idempotencyKey: current.slot,
+              idempotencyKey: submissionKeyOf(current),
             },
           });
     const isActive = () =>
@@ -232,12 +248,15 @@ export function Notebook({
         if (confirmedDeletion(error))
           deleteNotebookDrafts(owner, {
             captureId: current.noteId ?? "",
-            submissionKey: current.slot,
+            submissionKey: submissionKeyOf(current),
           });
         return;
       }
       if (confirmedDeletion(error)) {
-        apply({ ...current, text: current.saved, pending: undefined });
+        deleteNotebookDrafts(owner, {
+          captureId: current.noteId ?? "",
+          submissionKey: submissionKeyOf(current),
+        });
         switchTo(fresh());
         setStatus("This note was deleted. Its local draft was cleared.");
         if (current.noteId) callbacks.current.onDeletedDraft(current.noteId);
@@ -311,23 +330,31 @@ export function Notebook({
       active.current.slot === originSlot;
     let release: (() => void) | null = null;
     try {
-      release = await claim(prefix(owner) + slot);
-      if (!isCurrent()) return;
-      if (!release && navigator.locks) {
-        setStatus("This draft is open in another tab.");
+      const candidate = recoverable(owner).find((item) => item.slot === slot);
+      if (!candidate) {
+        scan();
         return;
+      }
+      // Older drafts carry no ownership marker. Treat those as copies too.
+      if (navigator.locks && candidate.requiresCopy === false) {
+        release = await claim(prefix(owner) + slot);
+        if (!isCurrent()) return;
+        if (!release) {
+          setStatus("This draft is open in another tab.");
+          return;
+        }
       }
       const found = recoverable(owner).find((item) => item.slot === slot);
       if (!found) {
         scan();
         return;
       }
+      const submissionKey = submissionKeyOf(found);
       // A missing route or an unavailable server does not establish deletion.
       try {
         if (found.noteId) await api(`/api/captures/${found.noteId}`);
         else if (
-          found.pending &&
-          (await api<{ deleted: boolean }>(`/api/submissions/${slot}`))
+          (await api<{ deleted: boolean }>(`/api/submissions/${submissionKey}`))
             .deleted === true
         )
           throw new ApiError("Note deleted", 410, "capture_deleted");
@@ -335,7 +362,7 @@ export function Notebook({
         if (confirmedDeletion(error)) {
           deleteNotebookDrafts(owner, {
             captureId: found.noteId ?? "",
-            submissionKey: slot,
+            submissionKey,
           });
           if (isCurrent()) {
             scan();
@@ -354,11 +381,20 @@ export function Notebook({
       // The first checkpoint predates the read. Protect the text that is
       // actually in the editor now before replacing it.
       if (!checkpointNow()) return;
-      if (release) {
+      if (release && available.requiresCopy === false) {
         releases.current.set(slot, release);
         release = null;
+        switchTo(available);
+      } else {
+        // Keep the original recovery entry. Without its lock, another editor
+        // may still own newer work there. The new slot only changes local
+        // ownership: creation keys and frozen writes stay the same.
+        switchTo({
+          ...available,
+          slot: crypto.randomUUID(),
+          submissionKey: submissionKeyOf(available),
+        });
       }
-      switchTo(available);
       setStatus(
         available.conflict
           ? "This draft needs conflict review."
@@ -390,11 +426,15 @@ export function Notebook({
     if (
       legacy?.originalText &&
       !capture &&
-      !recoverable(owner).some((item) => item.slot === legacy.idempotencyKey)
+      !recoverable(owner).some(
+        (item) =>
+          submissionKeyOf(item) === legacy.idempotencyKey &&
+          item.text === legacy.originalText,
+      )
     ) {
       const migrated = {
         ...fresh(),
-        slot: legacy.idempotencyKey,
+        submissionKey: legacy.idempotencyKey,
         text: legacy.originalText,
         capturedAt: legacy.capturedAt,
         pending: legacy.pending
@@ -425,7 +465,7 @@ export function Notebook({
       const current = active.current;
       if (
         current.noteId === data.captureId ||
-        current.slot === data.submissionKey
+        submissionKeyOf(current) === data.submissionKey
       ) {
         switchTo(fresh());
         setStatus("This note was deleted.");
@@ -682,7 +722,7 @@ export function deleteNotebookDrafts(
   for (const item of recoverable(owner)) {
     if (
       item.noteId !== receipt.captureId &&
-      item.slot !== receipt.submissionKey
+      submissionKeyOf(item) !== receipt.submissionKey
     )
       continue;
     try {
