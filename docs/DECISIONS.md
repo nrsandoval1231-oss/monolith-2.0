@@ -25,3 +25,7 @@
 ## D021 — Monolith identity (December 18, 2026)
 
 The owner selected [04 Sage & Clay](BRAND.md) for all surfaces. This replaces all earlier visual identity decisions, including the metallic M, legacy type and graph colors. Preserve D020 product behavior, evidence requirements and release gates.
+
+## D022 — Local memory engine development (December 18, 2026)
+
+Owner approved [PRD §§8–11](PRD.md) and the [roadmap](ROADMAP.md). Keep one evidence-backed memory engine within the existing architecture. Preserve D020, D021 and the active Sprint 002B scope. Continue local development and synthetic evaluation with GitHub review. Hold hosted activation for a separate decision under D016–D019. Research comparisons confer no vendor, spending or data access approval.
