@@ -1,5 +1,7 @@
 # Sprint 002E · Canonical UI visual evidence
 
+The independent-review follow-up includes the [Explore remediation receipt](remediation.md) and [dense desktop and mobile Universe captures](dense-universe/README.md).
+
 The comparison uses the [approved gallery precedence](../../../docs/design-reference/04/README.md). All eight references were opened and inspected before implementation. Screenshots come from Chromium at 1536 × 1024 and Pixel 7 emulation. The visual replay creates notes through the app, uses the deterministic fixture worker, and checks persisted relationship endpoints before it opens the Universe. It exercises actual WebGL with a software renderer, mouse orbit on desktop, and emulated touch on mobile.
 
 ## Reference comparisons
