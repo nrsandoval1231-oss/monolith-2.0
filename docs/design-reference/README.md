@@ -1,4 +1,8 @@
-# Historical design references
+# Design references
+
+**Current** · [Monolith 04 canonical reference gallery](04/README.md)
+
+## Historical design references
 
 > Superseded by [04 Sage & Clay](../BRAND.md). All approvals below describe earlier versions. Retain these files only for provenance and regression history.
 

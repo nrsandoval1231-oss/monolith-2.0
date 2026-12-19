@@ -1,0 +1,82 @@
+[
+  {
+    "file": "01-brand-kit.png",
+    "original": "Monolith visual identity and UI brand kit.png",
+    "bytes": 1425457,
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "a6e93686678233ef8eac665b328447fec3d3f4292553c8ca7bdd4363ed4be0e5"
+  },
+  {
+    "file": "02-logo-studies.png",
+    "original": "Four refined monolith identity studies.png",
+    "bytes": 1439955,
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "476fdbd2a06098758b0e4cadef66eb926d53a7e4a30daf9482518f08779e46b9"
+  },
+  {
+    "file": "03-three-screens.png",
+    "original": "Monolith notes: home, remember, explore.png",
+    "bytes": 1092515,
+    "dimensions": [
+      1024,
+      1536
+    ],
+    "sha256": "983dd3a56fb53eabfdd44f43267f451e7997414e4a6eff35df641463e01dc7dc"
+  },
+  {
+    "file": "04-home.png",
+    "original": "Monolith minimal writing workspace.png",
+    "bytes": 742218,
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "883ca340ab2ae2ba56253982681826b0c605682a1b870ab9abb9fb89b36f0fca"
+  },
+  {
+    "file": "05-remember.png",
+    "original": "Remember: Riverside service notes.png",
+    "bytes": 933443,
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "9cc8fafa4199913be19c90d9aae6ff3c436a8cbedd26d00641fd5593676fa9c0"
+  },
+  {
+    "file": "06-explore.png",
+    "original": "Monolith's Calm Knowledge Graph.png",
+    "bytes": 1290701,
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "df25dc141bad41a69f9e82203306d8726ded11ff3ad813f7b1e9b591c13559f2"
+  },
+  {
+    "file": "07-five-years.png",
+    "original": "Five Years of Notes, Visualized.png",
+    "bytes": 2209657,
+    "dimensions": [
+      1586,
+      992
+    ],
+    "sha256": "23cf831a44412d031d05bbc75dc1fae3ad41d235514b3072da31f86a696ae0f2"
+  },
+  {
+    "file": "08-riverside.png",
+    "original": "Riverside cluster and utility timeline.png",
+    "bytes": 1845709,
+    "dimensions": [
+      1122,
+      1402
+    ],
+    "sha256": "244dc6449c685747d05a12b37c0ea8b7e4d5b40877eaa15b9074618010f95553"
+  }
+]

@@ -31,4 +31,4 @@ Playfair Display 48/32 px for editorial headings. Inter 16 px for notes and cont
 - Remember leads with one search field and readable, dated source excerpts.
 - Explore presents a single rotatable Universe. Check overhead, tilted and selected states with the same graph. Keep labels legible as density increases. Preserve keyboard access, reduced motion and the equivalent list.
 
-Compare screenshots with the approved 04 board before declaring visual fidelity. The source artwork is still needed for exact logo reproduction.
+Compare screenshots with the [approved 04 board and seven companion references](design-reference/04/README.md) before declaring visual fidelity. The source artwork is still needed for exact logo reproduction.

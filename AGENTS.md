@@ -4,7 +4,7 @@
 
 1. Read this file, [STATE](docs/STATE.md) and [SPRINT](docs/SPRINT.md). Check the worktree, branch and verified base. Resume existing work from the next executable task and preserve unrelated edits.
 2. Consult [PRD v0.4](docs/PRD.md), [decisions](docs/DECISIONS.md) and [architecture](docs/ARCHITECTURE.md) for the affected area. Read the relevant code and tests before editing. Use narrow searches and keep earlier evidence attached to the commit it verified.
-3. Apply [04 Sage & Clay](docs/BRAND.md) as the sole identity under D021. Use the [canonical UI guide](docs/MONOLITH_UI_CANONICAL.md) for behavior and visual acceptance. Historical references document past runtimes. Keep missing approved artwork explicit.
+3. Apply [04 Sage & Clay](docs/BRAND.md) as the sole identity under D021. Use the [canonical UI guide](docs/MONOLITH_UI_CANONICAL.md) for behavior and visual acceptance. Inspect the [eight canonical PNGs](docs/design-reference/04/README.md) before UI work. Only logo option 04 is approved. Distinguish reference images from production vectors.
 
 ## Product and architecture
 
