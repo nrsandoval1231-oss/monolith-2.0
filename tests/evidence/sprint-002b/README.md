@@ -35,3 +35,7 @@ Riverside organization panel screenshots from the final focused run. [Desktop](r
 ## Outstanding checks
 
 Independent review is pending. Live-provider organization quality and latency, physical-device and screen-reader review, and comparison with the approved Sage & Clay board remain unverified. The approved source artwork remains absent. The later relationship, contextual recall and Markdown export phases retain their own acceptance gates.
+
+## Independent review remediation
+
+See the [processor grants receipt](processor-grants.md) for the restricted-role regression, worker permission audit and re-review verification.
