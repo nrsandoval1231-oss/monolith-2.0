@@ -1,166 +1,167 @@
 # Monolith — Canonical Product Requirements
 
-**Version 0.3 · December 18, 2026 · Owner-approved product vision**
+**Version 0.4 · December 18, 2026 · Owner-approved product direction**
 
 **Your world. Connected.**
 
 ## 1. Vision
 
-**Everything that makes you, you.**
+**Write it once. Find it again, even when you barely remember it.**
 
-Monolith is a private personal intelligence system. It turns the thoughts, experiences, conversations, ideas and decisions you choose to keep into a living, interconnected memory you control.
+Monolith is a private note-taking app that organizes itself. Open it, start typing and put it away. Your words are saved. Monolith gives the note a useful title, files it under the people and subjects it concerns, and connects it to relevant earlier notes. Later, a few remembered words or an ordinary question bring you back to the right passage.
 
-**Remembered. Connected. Understood.**
+Three promises guide the product.
 
-> Monolith doesn't think for you. It helps you think with everything you've learned.
+- **Capture effortlessly.** Writing is enough. No filing step, mandatory title or manual trigger for organization.
+- **Organize automatically.** One note can belong to several useful collections. You can change any suggestion.
+- **Recall easily.** Find a note by its words, its context or a vague clue. Open the source in one step.
 
-The defining experience is rediscovering something you already knew at the moment it becomes useful again. A thought you save today may explain a decision next month or change how you approach a different problem years from now. You should be able to follow that connection back to the exact moment it came from.
+The long-term ambition is a personal memory that helps you think with everything you have learned. Earn that trust through reliable everyday notes first.
 
-Orloom builds your ideas. Foxglove understands your software. GridLens understands your market. **Monolith understands you.** Each product stands alone.
-
-This document defines the intended experience. See the [builder handoff](HANDOFF_LOCAL_BUILDER.md) for the running release and [pilot readiness](MONOLITH_PRIVATE_PILOT_READINESS.md) for outstanding checks. Approval of this vision grants no deployment, data access, pilot start or provider spend.
+This PRD describes the target. See the [handoff](HANDOFF_LOCAL_BUILDER.md) and [pilot readiness record](MONOLITH_PRIVATE_PILOT_READINESS.md) for verified behavior and remaining gates. Approval of the product direction grants no permission to deploy, start the pilot, import private data or spend money.
 
 ## 2. Problem
 
-A photograph preserves a sketch. A message records a decision. A voice memo explains why it mattered. Months later, the person who made the decision may remember only the outcome. Searching by filename or project assumes they already know where to look.
+During a call, the useful detail might be a person's name, a number, a change of date or a half-formed question. Filing the note interrupts the conversation. Six months later the owner may remember only “that job where the utility was late.” A folder hierarchy and an exact title are poor prerequisites for finding it.
 
-Monolith must preserve the context that tends to disappear first. Who said it? What did I believe at the time? What changed my mind? Where else have I encountered this problem?
+The product succeeds when the owner can jot down an untidy fragment, walk away and recover the right detail later without first building a filing system.
 
 ## 3. Target users and wedge
 
-Start with one consenting creator, builder or entrepreneur moving between work, family, learning and personal projects. A half-formed thought deserves the same ease of capture as an important decision. The owner should never need to predict how a memory will become useful.
+Start with one consenting owner moving between calls, site visits, ideas and ordinary life. A three-word reminder and a page of meeting notes deserve the same simple entry point.
 
-**Before adding a feature, ask** whether it will make a moment easier to keep, a past thought easier to recover, a meaningful connection easier to understand, or the owner's control stronger. If none applies, defer it.
+| What to carry forward | How it should feel in Monolith |
+| --- | --- |
+| Recall · editable notes, automatic collections and source-backed questions | Reopen the note, keep writing, or browse by person, project, topic or date. |
+| Recall 2.0 · one quick input, useful titles, restrained tags and portable Markdown | Paste rough text once. Keep the words exactly as written and take them with you. |
+| Monolith · durable storage, grounded recall, reviewed connections and 3D Explore | Find the note, see why another one is related and inspect both sources. |
+
+Keep the current Monolith repository and [architecture](ARCHITECTURE.md). Use the earlier projects as design references only. Do not merge their branches, migrate their vaults, require an external editor or add a parallel memory store.
 
 ## 4. Product experience
 
-The three destinations are **Home, Remember and Explore**. Capture is the purpose of Home. Use **Monolith** as the visible name throughout. Keep a calm, warm ivory palette across all three experiences, including the 3D scene. Preserve generous space, legible type and accessible contrast. No dashboard cards, decorative metrics, permanent sidebar or mandatory taxonomy.
+Use **Monolith** as the visible name and a consistent warm ivory design. Retain Home, Remember and Explore. The everyday actions are writing, reopening and finding notes. Details belong in the [UI guide](MONOLITH_UI_CANONICAL.md).
 
-### Capture · Keep the moment
+### Home · Open and write
 
-Open directly into a quiet space to capture or ask. **See** keeps a photograph, sketch or screenshot. **Speak** keeps a voice note or a conversation the owner has permission to record. **Write** keeps text. The complete experience gives all three equal standing on mobile. No title, folder, tag, project or form is required.
+Put an editable text area in the first viewport on phone and desktop. A tap on the phone or typing on desktop should be enough to begin. Keep setup and AI settings out of the writing path. Show a compact list of recently edited notes and an obvious way to start another one or reach the full library.
 
-Let the owner save in one deliberate action. Confirm durable storage promptly and show interpretation progress separately. Preserve the draft through interruptions. Make it clear which capabilities are available, what will leave the device and how to inspect the original.
+Protect unsaved text immediately on the device where storage is available. Autosave after a brief pause and checkpoint on an explicit transition such as Done or New note. Do not depend on a final network request when the app closes. Acknowledge server persistence only for the exact revision saved. Show pending local work and offer recovery if the app closes before confirmation.
 
-### Remember · Recover the context
+Reopen a note in place. Continue writing without creating duplicate notes. Keep the first saved version, earlier revisions and owner corrections available in history. A deliberate new note remains separate even if its words match an existing note.
 
-Ask one natural question across memories. Answer plainly, with dates and sources where they matter. Let the owner follow up, inspect the exact passage or original, see the sequence of events and correct a mistaken reading. Distinguish a proposal from a decision, a quote from an inference and a change of mind from a contradiction.
+### Organization · No filing required
 
-A useful answer can be “Your notes contain two estimates. Neither records a final decision.” Show both sources. When the reason is missing, say so.
+Save first. Make the current text searchable immediately after the server acknowledges it. A first-line title and date give every note a useful place in Recents while interpretation is pending or disabled.
 
-### Explore · Discover a connection
+With processing enabled and authorized, organize in the background. Suggest a concise title, a few useful tags and relevant connections. Group by people, projects, topics and dates. A note can appear in multiple views without copies. Let the owner rename, dismiss, correct or undo suggestions without a mandatory review queue. Preserve explicit owner choices after edits and reprocessing.
 
-Move through an interactive 3D constellation of people, places, projects, ideas, experiences and decisions. Start from a memory, question or search result. Select a connection to see **why these belong together**, the evidence on both sides and what remains uncertain. Move back to the original without losing your place.
+### Remember · Find the passage
 
-Show only supported connections. Position and color help navigation. They never establish a relationship. Keep suggestions distinguishable from accepted links and offer confirm, reject and undo. Sparse accounts stay sparse. A readable list must support the same essential inspection and review tasks with keyboard, reduced motion and no WebGL.
+One field accepts a name, phrase, date or question. Show matching notes with dates and snippets. For a question, add a concise answer with citations when the evidence supports one. A tap opens the relevant passage and its revision. Follow-up questions may use explicit conversation context.
+
+A phrase match should still work when AI is unavailable. Distinguish unavailable, pending and deliberately disabled processing. If semantic recall fails, label any fallback and preserve the question. Explain conflicting evidence or say which detail the notes do not establish.
+
+### Explore · Follow a connection
+
+Show related notes in the editor first. Each suggestion explains the connection and opens both passages. Keep the existing 3D constellation and an equivalent accessible list for deeper exploration. A person can do all everyday work without opening the graph. Spatial proximity never establishes a fact.
 
 ## 5. MVP scope (P0)
 
-The full MVP includes the following requirements. The current private alpha is a smaller, single-owner text experience under [D012 and D016](DECISIONS.md). An unavailable capability is unfinished work even when its control is visible.
+The first usable release is a private single-owner **text notebook**. These requirements describe the intended release. D012 and D016 still govern the alpha.
 
-1. Private authenticated single-owner access by default. No public sharing.
-2. Direct text capture and secure retention of original image and audio uploads. Gate transcription and image interpretation separately. A stored file alone does not establish understanding.
-3. A durable ledger with immutable original content, optional title, capture and save times, provenance, processing state and an idempotency key.
-4. Asynchronous extraction of candidate entities, ideas, decisions and claims. Distinguish quotes, inference and uncertainty. Show waiting, scheduled retry, operator intervention and terminal failure accurately.
-5. Semantic and keyword retrieval with permission filtering, date awareness and source links. Tell the owner when a retrieval mode is unavailable or changes.
-6. Grounded answers to personal questions, including follow-ups. Cite supporting captures, preserve uncertainty and decline unsupported claims.
-7. Evidence-backed relationships with explanations, confidence and reversible human review. A directional relationship must retain its meaning across reprocessing.
-8. Review and edit interpretations, mark errors, merge duplicates deliberately, delete a capture and its derivatives, and export personal data. Keep originals distinct during review and merge.
-9. Clear privacy controls, secure uploads, encryption in transit and at rest, least privilege, content-free operational logs and documented deletion and retention behavior.
-10. Responsive, accessible capture, recall, source inspection and exploration on mobile and desktop.
+1. Authenticated owner-only access, private by default.
+2. Type or paste text, autosave, recover interrupted work, start a new note and reopen an existing one without setup or a model call.
+3. Stable note identity, immutable original, versioned edits, capture and save timestamps, provenance, operation IDs and conflict-safe retries.
+4. Automatic titles, tags and collections after consent, with accurate processing status, bounded retries and owner overrides. Distinguish waiting, scheduled retry, required intervention and terminal failure. Keep uncertain names, dates and technical values faithful to the source.
+5. Recent notes, browsable collections and fast keyword search over current text. Add semantic retrieval when available. Respect time, permission and deletion boundaries.
+6. Natural-language questions with grounded answers, source passages, date context and appropriate uncertainty.
+7. Evidence-backed relationships with confidence, explanation, confirm, reject and undo. Changes of ID or processing order cannot reverse a directional link.
+8. Edit notes, review and correct interpretations separately, delete notes and derivatives, and export readable Markdown alongside the existing machine-readable export. No silent merging of duplicates.
+9. Clear privacy controls, consent for external processing, least privilege, encryption in transit and at rest, content-free operational logs, documented retention and tested recovery.
+10. Accessible mobile and desktop writing, browsing, recall and source inspection, including keyboard, screen reader and non-3D paths.
+
+See, Speak, attachments and explicit duplicate merging remain follow-on capabilities. The text release can be complete without them. Existing functionality and evidence must remain intact. Before releasing media capture, verify secure uploads and recovery of the original separately from transcription or image interpretation. Any later duplicate merge must preserve both sources and their provenance.
 
 ## 6. User journeys
 
-### The experience to prove first
+### The acceptance story · “What happened with that delayed utility job?”
 
-Use this fictional example as a repeatable product test. No real personal content is required.
+Use fictional data. Save each line as an untitled note without selecting a folder, project or tag.
 
-| Moment | What the owner saves or asks | What Monolith should do |
-| --- | --- | --- |
-| March 3 | “We chose Saturday for the repair café because the volunteer mechanics work weekdays.” | Save the original and distinguish the choice from the reason. |
-| March 18 | “We moved the repair café to Thursday evening. The workshop is closed on weekends.” | Retain both dates and the new constraint. Keep the earlier rationale available. |
-| June 2 | “Planning a neighborhood bike clinic. The mechanics are only free on weekends.” | Preserve this independently without asking the owner to file it under the café. |
-| June 3 | “Why did we abandon Saturday for the repair café?” | Explain the venue constraint, cite March 18 and use March 3 to show why Saturday was attractive. |
-| Follow-up | “Did we ever confirm the bike clinic venue?” | Say the saved material does not establish a venue. Do not transfer the café's restriction to the clinic. |
-| Explore | Open the bike clinic and inspect related experiences. | Suggest the earlier scheduling tradeoff using the relevant originals. Explain the shared volunteer constraint and make clear that the clinic venue is unknown. Let the owner reject the suggestion. |
+| When | What the owner types |
+| --- | --- |
+| March 3 | “Riverside call with Jo. Utility service slipped. May need 5–10 MW of temporary power by June. No commitment.” |
+| March 18 | “Riverside update. Jo says utility service is now expected in August. Temporary power is still an option.” |
+| April 2 | “Jo at the neighborhood garden wants five volunteers for Saturday.” |
 
-The discovery is that checking both volunteer availability and venue hours may matter again. The owner decides whether that lesson applies. The graph must never imply these events shared a location or the same volunteers.
+1. Close and reopen the app. Find all three notes in Recents. Reopen the March 18 note and change August to September. Verify one updated note, its unchanged first version and its earlier date in history.
+2. Search for “Riverside” with processing unavailable. Find both project notes with the latest text. Restore processing and verify the automatic project collection and suggested connection. A shared first name alone cannot establish identity or bring the garden note into the project.
+3. Ask “What happened with that delayed utility job?” Recover both relevant notes. The answer should distinguish the expected September service date from the tentative 5–10 MW need. Each citation opens the supporting passage. The superseded August estimate can appear only as history.
+4. Ask “How much did we commit to?” The notes establish no commitment. Never turn a proposed range into an order.
+5. Reject the relationship and verify that it disappears from active suggestions in the note, Remember and Explore. Both notes should still be searchable on their own. Undo it. Delete the March 18 note. Repeat the question. Neither September nor August may survive as an active sourced answer.
 
-### Control over time
+### Everyday control
 
-- **Correct.** Change an interpretation, inspect the previous version and ask again. The owner can still open the unchanged original.
-- **Forget.** Delete a source. Remove active derivatives, embeddings, search results and links. Track object cleanup and explain backup retention accurately. A stale retry must not restore the source.
-- **Take it with you.** Export originals, metadata, corrections, relationships and interpretations with stable source references in a documented machine-readable format.
+- **Keep going.** Type during an in-flight save, interrupt connectivity and reopen. Recover the newer text without duplicating the note or losing a different tab's draft.
+- **Take it with you.** Export notes with readable filenames, dates, stable references and working relative links. Open the Markdown without Monolith. The structured export retains history and provenance.
+- **Forget.** Remove active text, revisions and derived records according to the lifecycle policy. Retain only documented operational records. Explain remaining backup retention accurately.
 
 ## 7. Core data contracts
 
-| Record | Required information |
+| Record | Required meaning |
 | --- | --- |
-| User, capture and artifact | Owner, capture ID, type, original reference or text, capture and save times, source, idempotency key, state and linked artifacts |
-| Memory and entity | Capture ID, kind, text, provenance span, confidence, version, review state and attributable entities |
-| Memory relation | Endpoints, direction where meaningful, type, rationale, evidence references, confidence and review state |
-| Embedding, processing job and audit event | Model, version and vector, job status, attempts and error code, audit actor, action, target and timestamp |
+| Owner and note | Owner-scoped stable ID, immutable original capture and time, current owner-authored revision, optional owner title and timestamps |
+| Draft and write | Recoverable device draft, note or pending creation ID, base revision, ordered local edits, retry key for one immutable operation and last acknowledged version |
+| Revision | Append-only owner-authored text, parent or expected version and save time. Restoring an older version creates a new revision of the same active note. |
+| Interpretation and correction | Derived title, tags, entity candidates, claims, source revision, exact evidence span and model version. Keep owner feedback distinct from changes to the note itself. |
+| Connection | Both endpoint revisions and supporting passages, rationale, direction if meaningful, confidence and review state |
+| Processing and lifecycle | Versioned embeddings, job generation and status, attempts, retry eligibility, content-free audit events, tombstones, export references and any later artifact metadata |
 
-Enforce owner isolation on every personal record, including in single-owner use. Keep original captures, model interpretations, owner corrections and review history distinct. See [architecture](ARCHITECTURE.md) and [data lifecycle](DATA_LIFECYCLE.md).
+These are logical requirements. Extend existing contracts where possible. An existing capture opens as one note with its original intact. Preserve existing interpretation corrections and their history. Never reinterpret them silently as owner edits to the original. The [current lifecycle documentation](DATA_LIFECYCLE.md) describes today's implementation. Update it with the implementing changes.
 
 ## 8. Intelligence contract
 
-Capture → normalize → extract → link → index → retrieve → synthesize.
-
-Every generated claim about the owner's life must be traceable to retained evidence. Preserve attribution, time, uncertainty, conflicting accounts and later corrections. Use deterministic ingestion, versioned prompts and models, bounded retries and explicit cost controls. Never fabricate a memory or present a model inference as a personal fact.
-
-| Capability | Question it answers | Evidence required |
-| --- | --- | --- |
-| Capture | What did I save? | Exact original with provenance |
-| Recall | What did I know, and when? | Relevant sources in their time context |
-| Connection | Where have I seen this before? | A defensible link the owner can inspect and reverse |
-| Understanding | How has my thinking changed? | Multiple dated sources, counterexamples and a clearly labeled interpretation |
-| Discovery | What might I be overlooking? | Useful cross-context suggestions with an explanation and owner feedback |
-
-Prioritize the first three. Explore can surface unexpected links when the owner asks. Broader pattern interpretation and proactive resurfacing require measured precision, owner consent and controls to dismiss or disable them. No autonomous action on external services.
+- **Write independently of AI.** Protect the local draft, persist the note and make its latest text findable before model work. Coalesce rapid edits. Never call the provider per keystroke. Only process eligible revisions under explicit consent and existing budgets.
+- **Keep edits authoritative.** A newer revision immediately makes stale claims, snippets, embeddings and links ineligible for current answers. A late job cannot republish stale or deleted text. History stays inspectable until deletion.
+- **Organize conservatively.** Separate quoted evidence, uncertain interpretations and owner decisions. Never infer an identity from a name alone. A title or summary cannot replace the original. Each connection must explain why it matters.
+- **Retrieve honestly.** Distinguish no matches, an unavailable service, an unanswered question and evidence supporting uncertainty. Keep reported quantities, units, qualifiers and attribution intact. Do not silently change how a question is submitted.
+- **Remain portable.** Preserve existing export and deletion guarantees. Use deterministic writes and stable links. Respect explicit edits and overrides when retrying or rebuilding derived data.
 
 ## 9. Success criteria / acceptance
 
-**The central test** — Can the owner recover a forgotten reason or discover a useful connection, understand why it was shown, and verify it in the original?
+**Can I jot something down now and find the right passage months later without remembering what I called it?**
 
-- Persist a capture across sessions. Retrying an ambiguous save creates exactly one capture.
-- Exercise Section 6 through the product. Require both relevant sources for the change of plan. Test a distractor and a missing fact. Missing evidence must be reported honestly and recorded as a retrieval miss when the required sources exist.
-- A capture's review view must show only links involving that capture. Regenerating identifiers cannot reverse a conclusion. Reject and undo a connection, then verify the effect in Remember and Explore.
-- Correct an interpretation and verify subsequent retrieval. Verify deletion across originals, derivatives, vectors, graph, export and stale retries. Rehearse restoration with both surviving and later-deleted synthetic data under the published retention policy.
-- Test owner isolation and mobile keyboard and screen-reader operation. Verify the essential Explore journey without 3D rendering.
-- Score execution, source coverage, citation validity and human usefulness separately. Account for every question once. Distinguish supported uncertainty from a failure to retrieve evidence.
-- For the complete MVP, recover a voice or image original and distinguish its derived interpretation. Test duplicate merging without losing provenance.
+- On desktop and phone, start typing from Home without a title, settings visit, AI connection or filing choice. Verify draft recovery after reload and loss of network. If device storage fails, show the risk immediately and offer a way to preserve the text before leaving.
+- Prove that retries create one note, equal text in two deliberate new notes creates two, and an older response or another tab cannot erase a newer draft. Surface competing edits for resolution. No blank notes or silent overwrites. A deleted note must never reappear when an offline draft reconnects.
+- Demonstrate the Section 6 story through the application. Test text-only retrieval independently of AI. Score a missing required source as a miss even if the system honestly abstains. Also test when evidence really is insufficient.
+- Demonstrate that a note appears in multiple collections without duplication, an owner-edited title survives reprocessing and an unrelated name stays separate. Confirm that only links involving the selected note appear in its review controls.
+- Correct an interpretation and verify that recall changes while the owner text stays intact. Verify revision-specific citations. Check deletion across drafts, revisions, derivatives, vectors, graph, exports and stale retries. Rehearse a populated restore that preserves a surviving note and excludes a later-deleted one. Preserve owner isolation.
+- Check keyboard and screen-reader operation, narrow screens, reduced motion and the list alternative to Explore. Preserve interaction and source context on return from a result.
+- Separate execution, source coverage, human accuracy and connection usefulness in evaluation results. Account for every question exactly once.
 
-**100-capture owner pilot.** Begin only after the applicable [readiness checks](MONOLITH_PRIVATE_PILOT_READINESS.md) and explicit owner sign-off. Use genuine moments across time. Keep private notes and scored answers outside the repository.
-
-Each week, ask questions with known answers, include at least one change of mind and inspect suggested connections across contexts. Record a concrete example of a useful rediscovery or why a suggestion failed. Measure grounded answer accuracy, citation validity, retrieval recall, appropriate abstention, connection usefulness, capture friction, save-to-ready latency, response time, cost and trust. Separate synthetic results from real use. Set numeric launch thresholds after the baseline with the owner.
+**100-capture owner pilot.** Start only after the applicable [readiness checks](MONOLITH_PRIVATE_PILOT_READINESS.md) and owner sign-off. Use real notes over time. Keep the pilot material private. Measure time to start writing, save reliability, time until searchable, re-finding success from vague clues, manual filing effort, correction burden, grounded answer accuracy, citation validity, connection usefulness, latency, cost and trust. Include unseen questions and changes of mind. Each week, record a specific useful rediscovery or a reason a connection failed. Set numerical launch thresholds after the owner baseline. Synthetic tests do not certify daily use.
 
 ## 10. Non-goals
 
-No CRM, task manager, project control room, generic chatbot, social graph harvesting, autonomous outreach, financial or health profiling by default, general web research engine, multi-agent orchestration, cross-product write access or public marketplace. No hidden ingestion from connected apps.
+No compulsory taxonomy, mandatory review queue, graph-first navigation or external editor dependency. Defer broad connectors, proactive resurfacing, personal profiling, autonomous agents, a team workspace, CRM, task management and cross-product actions. Keep existing optional ingestion off until specifically approved. Avoid a new database, sync platform or retrieval engine without a demonstrated need.
 
 ## 11. Roadmap
 
-| Phase | Outcome and sequencing |
-| --- | --- |
-| 0 · Foundation | Contracts, local development, durable schema, authentication, privacy and accessible design foundations. |
-| 1 · Trustworthy text experience | Prove Capture → Remember → Explore with real application paths and synthetic data. Fix relationship correctness, processing feedback and recall reliability. Preserve correction, deletion and export. |
-| 2 · Everyday use | Certify the deployed owner experience. Begin the approved 100-capture text pilot when ready. Apply the warm ivory experience consistently. Extend to Speak and See with verified private storage, interpretation, deletion and restore behavior. Measure richer connections. |
-| 3 · Connected memory | Introduce individually authorized read-only sources and evaluate owner-controlled resurfacing once the evidence supports it. |
-| Later | Explore longer-term understanding, discovery and portable memory APIs. User-approved actions or multi-user SaaS need separate decisions and mature privacy and retention controls. |
+| Order | Deliverable | Exit evidence |
+| --- | --- | --- |
+| 001 · Write and find | Open-to-type Home, durable autosave, revision history, Recents and keyword search. Preserve the existing capture, review, recall, export and deletion paths. | The owner can write, close, reopen, revise and find the latest note with AI disabled. Prove recovery, concurrency and stale-data exclusion. |
+| 002 · Organize | Background titles, tags, automatic collections, editable suggestions, linked notes and readable Markdown export. | The Riverside notes organize themselves. Owner overrides survive reprocessing. Both related passages open and exported links resolve. |
+| 003 · Remember | Strengthen vague-question retrieval, uncertainty, source inspection and follow-ups. Complete the shared warm ivory experience including optional 3D Explore. | Section 6 passes end to end. Include unrelated notes, changed dates, a rejected link and a missing answer. |
+| 004 · Certify and learn | Verify the deployed release, owner controls, model terms, backup and restore, and physical iPhone experience. Run the approved 100-note pilot. | Record actual results and decide what saves the owner the most work. |
+| Later · Expand selectively | Speak, See, file import, duplicate merging, individually approved sources and eventually broader personal understanding. | Add one capability at a time with evidence, retention controls and demonstrated user value. |
 
-The text pilot can begin before media is ready. Its results cannot certify media or the complete MVP. Existing connector code grants no permission to ingest real repositories.
+Fix defects on the path being changed. Avoid a separate infrastructure rewrite. Preserve existing work throughout. [D020](DECISIONS.md) records the scope decision.
 
 ## 12. Risks and mitigations
 
-False memories require inspectable evidence and honest uncertainty. Unrelated links require review and negative tests. Incorrect merges require reversibility. Sensitive originals require explicit source consent, least privilege and tested deletion. Vendor lock-in calls for exportable records and replaceable adapters. Bound cost and latency through queued work, embedding reuse and spend limits. Keep one canonical PRD and deliver small, testable improvements.
+The most damaging failures are lost writing, hidden changes to the owner's words, misleading retrieval and unwanted disclosure. Prioritize local recovery, revision checks, accurate save states, owner consent and verifiable sources. Test across interrupted sessions and concurrent tabs. Preserve spend caps and distinguish temporary quota exhaustion from a lasting stop.
 
 ## 13. Open decisions
 
-Use the [decision record](DECISIONS.md) for chosen infrastructure and the [handoff](HANDOFF_LOCAL_BUILDER.md) for operational evidence. Keep these choices explicit before expanding scope.
-
-- Which media retention and deletion terms, transcription and image providers, and costs will the owner accept?
-- Which latency and quality thresholds are justified by the owner pilot?
-- What evidence and feedback should permit proactive discovery, and how will the owner control it?
-
-Implementation stays within the existing architecture unless a new decision records a concrete need. Preserve the distinction between product ambition, implemented behavior and demonstrated results.
+Validate how long device drafts should remain recoverable, which automatic groupings save time, and what latency and quality targets the owner will accept. Before media or proactive features, decide storage, provider terms, retention, permission and cost. Keep the [decision record](DECISIONS.md) authoritative for architectural and operating choices.
