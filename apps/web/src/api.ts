@@ -123,11 +123,11 @@ async function sessionHasEnded(signal?: AbortSignal | null): Promise<boolean> {
 }
 const isTimeout = (e: unknown) =>
   e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
-export async function api<T>(
+async function requestApi(
   path: string,
   init?: RequestInit & { retryRead?: boolean },
   timeoutMs = 15000,
-): Promise<T> {
+): Promise<Response> {
   const { retryRead = true, ...request } = init ?? {};
   const idempotent = !request.method || request.method === "GET";
   // Reads can retry once. Contextual polling owns its request budget.
@@ -157,7 +157,7 @@ export async function api<T>(
       throw new ApiError(
         isTimeout(e) && idempotent
           ? "This is taking too long. Please try again."
-          : path === "/api/export"
+          : path === "/api/export" || path === "/api/export/markdown"
             ? "Could not prepare your export. No file was created; please retry."
             : init?.method === "DELETE"
               ? "Could not confirm deletion. Please retry."
@@ -184,6 +184,10 @@ export async function api<T>(
     sessionEndedAnnounced = false;
     window.dispatchEvent(new Event("monolith:session-restored"));
   }
+  return response;
+}
+
+async function jsonResponse<T>(response: Response): Promise<T> {
   let result;
   try {
     result = await response.json();
@@ -201,4 +205,40 @@ export async function api<T>(
       typeof result?.error?.code === "string" ? result.error.code : undefined,
     );
   return result as T;
+}
+
+export async function api<T>(
+  path: string,
+  init?: RequestInit & { retryRead?: boolean },
+  timeoutMs = 15000,
+): Promise<T> {
+  return jsonResponse<T>(await requestApi(path, init, timeoutMs));
+}
+
+export async function readMarkdownArchive(): Promise<Blob> {
+  const response = await requestApi("/api/export/markdown", undefined, 30000);
+  if (!response.ok) await jsonResponse(response);
+
+  const size = Number(response.headers.get("Content-Length"));
+  const archive = await response.blob();
+  // The server writes an uncommented ZIP. Check that the end record points to
+  // the complete directory before the caller creates a local download.
+  const endRecordBytes = 22;
+  const directoryEnd = new DataView(
+    await archive.slice(-endRecordBytes).arrayBuffer(),
+  );
+  if (
+    archive.type !== "application/zip" ||
+    size !== archive.size ||
+    size <= endRecordBytes ||
+    directoryEnd.getUint32(0, true) !== 0x06054b50 ||
+    directoryEnd.getUint16(10, true) === 0 ||
+    directoryEnd.getUint16(20, true) !== 0 ||
+    directoryEnd.getUint32(12, true) + directoryEnd.getUint32(16, true) !==
+      size - endRecordBytes
+  )
+    throw new Error(
+      "Export was incomplete. No file was created. Please retry.",
+    );
+  return archive;
 }

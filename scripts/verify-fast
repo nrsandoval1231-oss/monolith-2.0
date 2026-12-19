@@ -73,6 +73,12 @@ const areas = [
   },
   {
     paths:
+      /^(apps\/api\/src\/markdown-export\.|apps\/web\/src\/(ExportDownloads|api)\.|packages\/db\/src\/(export|note-relationships)\.)/,
+    tests: ["markdown-export"],
+    browsers: ["markdown-export", "lifecycle"],
+  },
+  {
+    paths:
       /^(apps\/worker\/|packages\/db\/(src\/(jobs|processing|reconcile|model)\.|migrate.ts$|migrations\/)|packages\/memory\/)/,
     tests: [
       "model-config",

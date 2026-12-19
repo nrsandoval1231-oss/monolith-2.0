@@ -14,7 +14,8 @@
     "zod": "^4.1.0",
     "@monolith/config": "*",
     "@monolith/contracts": "*",
-    "@monolith/db": "*"
+    "@monolith/db": "*",
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "wrangler": "^4.45.0"
