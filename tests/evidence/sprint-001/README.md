@@ -8,6 +8,8 @@ The implementation is stacked on PR #56 at `ad790d5a3f1f80599890024547577b534f58
 | TypeScript, database/API tests and local builds | `npm run verify` · 363 tests passed |
 | Desktop and mobile browser journeys | `npm run test:browser` · 62 passed |
 | 3D Explore, reduced motion, accessible list and loss of WebGL context | `npm run test:browser:canonical` · 4 passed |
+| Source recall, interpretation correction and review carry-forward | `npm run test:browser:intelligence` · 10 passed |
+| Focused Explore handoff, deletion and bounded renderer | `npm run test:browser:pilot` · 4 passed |
 | Built-app security headers and browser journey | `npm run test:browser:csp` · 1 passed with the WebGL scene |
 | Populated backup and restore | `npm run test:restore-drill` · 34 checks passed |
 
