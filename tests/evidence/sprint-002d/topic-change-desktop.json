@@ -1,0 +1,8 @@
+{
+  "project": "desktop",
+  "synthetic": true,
+  "withdrawnBeforeDisplay": 1,
+  "newTopicSilenceScenarios": 1,
+  "inappropriateInterruptions": 0,
+  "boundary": "The original opportunity is withdrawn by a new edit before display; the completed garden edit is a labeled silence case."
+}

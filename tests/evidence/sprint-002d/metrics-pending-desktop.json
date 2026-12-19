@@ -1,0 +1,65 @@
+{
+  "project": "desktop",
+  "synthetic": true,
+  "clock": "Controlled browser time; the fixture waits for real evidence but simulates its availability.",
+  "boundary": "First request after the saved writing pause measures pause readiness. Publication-to-visible is from simulated publication to the first observed visible suggestion, sampled in 250 ms browser clock steps.",
+  "delayMeasurements": [
+    {
+      "publicationDelayMs": 5000,
+      "saveAcknowledgmentAfterInputMs": 750,
+      "eligibleReadAfterInputMs": 1500,
+      "publicationToVisibleMs": 2000,
+      "inputToVisibleMs": 7750,
+      "pollCount": 4,
+      "readsAfterInputMs": [
+        1500,
+        2500,
+        4500,
+        7500
+      ],
+      "usefulOpportunities": 1,
+      "missedOpportunities": 0,
+      "prematurePresentations": 0
+    },
+    {
+      "publicationDelayMs": 15000,
+      "saveAcknowledgmentAfterInputMs": 750,
+      "eligibleReadAfterInputMs": 1500,
+      "publicationToVisibleMs": 2500,
+      "inputToVisibleMs": 18250,
+      "pollCount": 6,
+      "readsAfterInputMs": [
+        1500,
+        2500,
+        4750,
+        7750,
+        11750,
+        18000
+      ],
+      "usefulOpportunities": 1,
+      "missedOpportunities": 0,
+      "prematurePresentations": 0
+    },
+    {
+      "publicationDelayMs": 30000,
+      "saveAcknowledgmentAfterInputMs": 750,
+      "eligibleReadAfterInputMs": 1500,
+      "publicationToVisibleMs": 3250,
+      "inputToVisibleMs": 34000,
+      "pollCount": 8,
+      "readsAfterInputMs": [
+        1500,
+        2500,
+        4750,
+        8000,
+        12000,
+        18250,
+        25500,
+        33750
+      ],
+      "usefulOpportunities": 1,
+      "missedOpportunities": 0,
+      "prematurePresentations": 0
+    }
+  ]
+}

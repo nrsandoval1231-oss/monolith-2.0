@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
 
 const localTests = new Set([
+  "contextual-recall-poll",
   "note-relationship-evidence",
   "github-client",
   "graph-layout",
@@ -104,6 +105,12 @@ const areas = [
       /^(apps\/web\/src\/(NoteRelationships|Notebook|SourceMemoryPanel|main)\.|apps\/api\/src\/app\.|packages\/contracts\/src\/note-relationships\.|packages\/(db|memory)\/src\/(note-relationships|memory-connections)\.|packages\/db\/migrations\/013_)/,
     tests: ["note-relationship-evidence", "note-relationships", "note-relationship-projections"],
     browsers: ["intelligence", ...draftChecks],
+  },
+  {
+    paths:
+      /^(apps\/web\/src\/(ContextualRecall|contextual-recall(?:-poll)?|useContextualRecall|Notebook|api)\.|apps\/api\/src\/(app|contextual-recall)\.|packages\/contracts\/src\/(contextual-recall|note-relationships)\.|packages\/db\/src\/(contextual-recall|note-relationships)\.)/,
+    tests: ["contextual-recall", "contextual-recall-poll"],
+    browsers: ["contextual-recall", "intelligence", ...draftChecks],
   },
   {
     paths: /^infra\/cloudflare\/(processing-grants\.sql|apply-processing-grants\.mjs|enable-processing\.ts)$/,

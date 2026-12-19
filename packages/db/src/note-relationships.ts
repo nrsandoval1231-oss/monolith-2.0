@@ -1,5 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import type {
+  ContextualRecall,
+  ContextualSuggestion,
   MemoryEvidence,
   NoteCollection,
   NoteRelationship,
@@ -68,6 +70,128 @@ function passage(value: MemoryEvidence) {
   };
 }
 
+async function readEvidence(
+  client: PoolClient,
+  owner: string,
+  rows: readonly LinkRow[],
+): Promise<NoteRelationship[]> {
+  if (!rows.length) return [];
+  const passages = await client.query(
+    `SELECT ${sourceFields} FROM memories m ${sourceJoin}
+       WHERE m.owner_id=$1 AND m.id=ANY($2::uuid[])`,
+    [owner, rows.flatMap((row) => [row.from_memory_id, row.to_memory_id])],
+  );
+  const byId = new Map<string, ReturnType<typeof passage>>();
+  for (const row of passages.rows) {
+    const match = await evidence(row);
+    if (match) byId.set(match.id, passage(match));
+  }
+  const relationships: NoteRelationship[] = [];
+  for (const row of rows) {
+    const from = byId.get(row.from_memory_id);
+    const to = byId.get(row.to_memory_id);
+    if (!from || !to) continue;
+    relationships.push({
+      id: row.id,
+      type: row.type,
+      confidence: row.confidence,
+      rationale: row.rationale,
+      basis: row.basis,
+      status: row.status,
+      version: row.version,
+      canUndo: row.status === "rejected" || row.can_undo,
+      from,
+      to,
+    });
+  }
+  return relationships;
+}
+
+const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
+const connectiveWords = new Set([
+  "and",
+  "are",
+  "for",
+  "from",
+  "has",
+  "have",
+  "into",
+  "its",
+  "now",
+  "our",
+  "says",
+  "that",
+  "the",
+  "then",
+  "this",
+  "was",
+  "were",
+  "will",
+  "with",
+]);
+const normalizedPassage = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+const meaningfulWords = (text: string) =>
+  new Set(
+    normalizedPassage(text)
+      .split(" ")
+      .filter(
+        (word) =>
+          word.length >= 3 && /\p{L}/u.test(word) && !connectiveWords.has(word),
+      ),
+  ).size;
+
+/** The request supplies only an offset. Bound the context to one saved sentence. */
+function writingSegment(text: string, points: string[], offset: number) {
+  if (!offset || offset > points.length) return null;
+  const position = points.slice(0, offset).join("").length;
+  const lineStart = text.lastIndexOf("\n", position - 1) + 1;
+  const newline = text.indexOf("\n", position);
+  const lineEnd = newline < 0 ? text.length : newline;
+  const sentence = [...sentences.segment(text.slice(lineStart, lineEnd))].find(
+    ({ index, segment }) =>
+      index < position - lineStart &&
+      index + segment.length >= position - lineStart,
+  );
+  if (!sentence || meaningfulWords(sentence.segment) < 3) return null;
+  const start = Array.from(text.slice(0, lineStart + sentence.index)).length;
+  return {
+    start,
+    end: start + Array.from(sentence.segment).length,
+    signature: normalizedPassage(sentence.segment),
+  };
+}
+
+function diverseSuggestions(
+  candidates: ContextualSuggestion[],
+  captureId: string,
+) {
+  const selected: ContextualSuggestion[] = [];
+  const deferred: ContextualSuggestion[] = [];
+  const seenNotes = new Set<string>();
+  const seenExcerpts = new Set<string>();
+  const seenTitles = new Set<string>();
+  for (const candidate of candidates) {
+    const { from, to } = candidate.relationship;
+    const related = from.captureId === captureId ? to : from;
+    const excerpt = normalizedPassage(related.quote);
+    const title = normalizedPassage(candidate.relatedTitle);
+    if (seenNotes.has(related.captureId) || seenExcerpts.has(excerpt)) continue;
+    seenNotes.add(related.captureId);
+    seenExcerpts.add(excerpt);
+    if (seenTitles.has(title)) deferred.push(candidate);
+    else {
+      selected.push(candidate);
+      seenTitles.add(title);
+    }
+  }
+  return [...selected, ...deferred].slice(0, 3);
+}
+
 export class NoteRelationshipRepository {
   constructor(
     private readonly pool: Pool,
@@ -90,6 +214,124 @@ export class NoteRelationshipRepository {
     cursor: string | null = null,
   ): Promise<RejectedNoteRelationshipPage | null> {
     return this.readPage(owner, captureId, "rejected", cursor);
+  }
+
+  contextualRecall(
+    owner: string,
+    captureId: string,
+    version: number,
+    offset: number,
+    processorVersions: readonly string[],
+  ): Promise<ContextualRecall | null> {
+    return withReadDeadline(
+      this.pool,
+      async (client) => {
+        const {
+          rows: [capture],
+        } = await client.query<{
+          note_version: number;
+          source_text: string | null;
+          pending: boolean | null;
+          retry_after_ms: number | null;
+        }>(
+          `SELECT c.note_version,coalesce(n.text,c.original_text) AS source_text,
+              job.processor_version=ANY($3::text[]) AND job.finished_at IS NULL
+                AND (job.status='running' OR (job.status IN ('pending','failed') AND job.attempts<3)) AS pending,
+              CASE WHEN job.available_at>now() THEN
+                ceil(1000*extract(epoch FROM (least(job.available_at,now()+interval '2147483647 milliseconds')-now())))::int
+              END AS retry_after_ms
+           FROM captures c LEFT JOIN note_revisions n
+             ON (n.owner_id,n.capture_id,n.version)=(c.owner_id,c.id,c.note_version)
+           LEFT JOIN LATERAL (
+             SELECT status,finished_at,processor_version,available_at,attempts FROM processing_jobs j
+             WHERE j.owner_id=c.owner_id AND j.capture_id=c.id AND j.note_version=c.note_version
+               AND j.source_revision=coalesce((SELECT max(r.version) FROM corrections r
+                 WHERE (r.owner_id,r.capture_id)=(c.owner_id,c.id)),0)
+             ORDER BY generation DESC LIMIT 1
+           ) job ON true
+           WHERE c.owner_id=$1 AND c.id=$2 AND c.source='web' AND c.type='text'`,
+          [owner, captureId, processorVersions],
+        );
+        if (!capture) return null;
+        const silent: ContextualRecall = {
+          noteVersion: capture.note_version,
+          state: "silent",
+          contextKey: null,
+          suggestions: [],
+        };
+        if (
+          !processorVersions.length ||
+          version !== capture.note_version ||
+          !capture.source_text
+        )
+          return silent;
+        const points = Array.from(capture.source_text);
+        const segment = writingSegment(capture.source_text, points, offset);
+        if (!segment) return silent;
+        const contextKey = await sourceHash(
+          JSON.stringify([captureId, segment.signature]),
+        );
+        const { rows } = await client.query<
+          LinkRow & { related_title: string }
+        >(
+          `SELECT edge.*,coalesce(choice.title,org.title,
+              nullif(left(btrim(split_part(coalesce(revision.text,other.original_text), E'\\n',1)),100),''),
+              'Untitled note') AS related_title
+           FROM current_note_relationships edge
+           JOIN memories anchor ON anchor.owner_id=edge.owner_id AND anchor.id=
+             CASE WHEN edge.from_capture_id=$2 THEN edge.from_memory_id ELSE edge.to_memory_id END
+           JOIN captures other ON other.owner_id=edge.owner_id AND other.id=
+             CASE WHEN edge.from_capture_id=$2 THEN edge.to_capture_id ELSE edge.from_capture_id END
+           LEFT JOIN note_revisions revision
+             ON (revision.owner_id,revision.capture_id,revision.version)=(other.owner_id,other.id,other.note_version)
+           LEFT JOIN current_note_organization org ON (org.owner_id,org.capture_id)=(other.owner_id,other.id)
+           LEFT JOIN note_organization_overrides choice ON (choice.owner_id,choice.capture_id)=(other.owner_id,other.id)
+           WHERE edge.owner_id=$1 AND $2 IN (edge.capture_low_id,edge.capture_high_id)
+             AND edge.status<>'rejected' AND edge.confidence>=0.74
+             AND anchor.span_end>$3 AND anchor.span_start<$4
+             AND anchor.span_start<=$5 AND anchor.span_end>=$5-6
+           ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,other.captured_at DESC,edge.id LIMIT 30`,
+          [owner, captureId, segment.start, segment.end, offset],
+        );
+        const titles = new Map(rows.map((row) => [row.id, row.related_title]));
+        const links = await readEvidence(client, owner, rows);
+        const qualified = links.filter((link) => {
+          const here = link.from.captureId === captureId ? link.from : link.to;
+          const overlap = points
+            .slice(
+              Math.max(here.spanStart, segment.start),
+              Math.min(here.spanEnd, segment.end),
+            )
+            .join("");
+          const beyondAnchor = points.slice(here.spanEnd, offset).join("");
+          return (
+            meaningfulWords(overlap) >= 3 && !/[\p{L}\p{N}]/u.test(beyondAnchor)
+          );
+        });
+        const suggestions = diverseSuggestions(
+          qualified.map((relationship) => ({
+            relationship,
+            relatedTitle: titles.get(relationship.id) ?? "Untitled note",
+          })),
+          captureId,
+        );
+        const state = suggestions.length
+          ? "ready"
+          : capture.pending
+            ? "pending"
+            : "silent";
+        return {
+          noteVersion: version,
+          state,
+          contextKey,
+          suggestions,
+          ...(state === "pending" && capture.retry_after_ms !== null
+            ? { retryAfterMs: capture.retry_after_ms }
+            : {}),
+        };
+      },
+      this.deadline,
+    );
   }
 
   private readPage(
@@ -129,37 +371,7 @@ export class NoteRelationshipRepository {
             relationships: [],
             nextCursor,
           };
-        const passages = await client.query(
-          `SELECT ${sourceFields} FROM memories m ${sourceJoin}
-         WHERE m.owner_id=$1 AND m.id=ANY($2::uuid[])`,
-          [
-            owner,
-            page.flatMap((row) => [row.from_memory_id, row.to_memory_id]),
-          ],
-        );
-        const byId = new Map<string, ReturnType<typeof passage>>();
-        for (const row of passages.rows) {
-          const match = await evidence(row);
-          if (match) byId.set(match.id, passage(match));
-        }
-        const relationships: NoteRelationship[] = [];
-        for (const row of page) {
-          const from = byId.get(row.from_memory_id);
-          const to = byId.get(row.to_memory_id);
-          if (!from || !to) continue;
-          relationships.push({
-            id: row.id,
-            type: row.type,
-            confidence: row.confidence,
-            rationale: row.rationale,
-            basis: row.basis,
-            status: row.status,
-            version: row.version,
-            canUndo: row.status === "rejected" || row.can_undo,
-            from,
-            to,
-          });
-        }
+        const relationships = await readEvidence(client, owner, page);
         return { noteVersion: capture.note_version, relationships, nextCursor };
       },
       this.deadline,

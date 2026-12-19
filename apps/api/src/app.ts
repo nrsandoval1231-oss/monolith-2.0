@@ -42,6 +42,18 @@ import {
   NoteRelationshipRepository,
 } from "@monolith/db/note-relationships";
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
+const contextualRecallQuery = z.strictObject({
+  version: z
+    .string()
+    .regex(/^\d{1,10}$/)
+    .transform(Number)
+    .pipe(z.int().max(2147483646)),
+  offset: z
+    .string()
+    .regex(/^\d{1,5}$/)
+    .transform(Number)
+    .pipe(z.int().max(10000)),
+});
 export function createApp(
   repository: CaptureRepository,
   config: Config,
@@ -308,6 +320,23 @@ export function createApp(
     const id = z.uuid().safeParse(c.req.param("id"));
     const result =
       id.success && (await noteRelationships.get(c.get("user").id, id.data));
+    return result
+      ? c.json(result)
+      : c.json(error("not_found", "Note not found."), 404);
+  });
+  app.get("/api/captures/:id/contextual-recall", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    if (!id.success) return c.json(error("not_found", "Note not found."), 404);
+    const context = contextualRecallQuery.safeParse(c.req.query());
+    if (!context.success)
+      return c.json(error("invalid_input", "Invalid writing context."), 400);
+    const result = await noteRelationships.contextualRecall(
+      c.get("user").id,
+      id.data,
+      context.data.version,
+      context.data.offset,
+      model ? organizationVersions : [],
+    );
     return result
       ? c.json(result)
       : c.json(error("not_found", "Note not found."), 404);
