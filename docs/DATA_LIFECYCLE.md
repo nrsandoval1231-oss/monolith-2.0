@@ -76,15 +76,19 @@ does not rely on a request sent during unload.
 Recovery offers each unsaved draft individually. Browser locks, where available,
 reserve a draft while it is open so another tab can keep a separate draft without
 replacing it. A prior-format capture draft is migrated on entry. If recovery storage
-fails, the editor warns immediately and offers the text for copying. A competing
-server version is shown next to the local work before the owner chooses which text
-to keep.
+fails, the editor warns immediately and offers the text for copying. Recovery
+checks the active editor again after the server read and leaves newer typing in
+place if it cannot be protected. A competing server version can be reviewed and
+resolved only from the draft and request that opened that version.
 
 Deletion clears matching browser entries for the note ID and pending creation key.
 The same-origin lifecycle channel sends only identifiers and lifecycle metadata
 and refreshes open search and evidence views. When opening a recovery draft, the
-client checks the server if reachable. A stale write for a deleted capture returns
-410 and cannot recreate the note. A separate new note requires a deliberate new identity.
+client checks the server if reachable. A confirmed submission tombstone or a
+`410 capture_deleted` response clears its matching draft. Generic missing-resource
+or gateway responses leave the exact write and newer text available for retry.
+A stale write for a deleted capture cannot recreate the note. A separate new
+note requires a deliberate new identity.
 
 Browser cleanup is best effort: blocked storage, suspended/offline tabs, other
 profiles/devices, copied text, screenshots, browser history or OS caches cannot

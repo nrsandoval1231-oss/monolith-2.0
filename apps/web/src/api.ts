@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code?: string,
   ) {
     super(message);
   }
@@ -100,9 +101,10 @@ export async function api<T>(
   }
   if (!response.ok)
     throw new ApiError(
-      result.error?.message ??
+      result?.error?.message ??
         "Something went wrong. Your text is still here; please retry.",
       response.status,
+      typeof result?.error?.code === "string" ? result.error.code : undefined,
     );
   return result as T;
 }

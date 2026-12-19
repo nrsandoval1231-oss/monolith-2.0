@@ -14,6 +14,13 @@ import {
 } from "@monolith/memory";
 import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
+// Evaluate under the capture lock. Only a later generation of this exact
+// note and correction can supersede the state update.
+const currentGeneration = `note_version=$5
+  AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2)
+  AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2
+    AND note_version=$5 AND source_revision=$3 AND generation>$4)`;
+
 /** Expose processing state without internal request keys or lease credentials. */
 const status = (r: any): ProcessingStatus => ({
   id: r.id,
@@ -131,7 +138,7 @@ export class ProcessingRepository {
         for (const job of expired.rows) {
           if (job.attempts < 3) continue;
           await c.query(
-            "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND note_version=$5 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4)",
+            `UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND ${currentGeneration}`,
             [
               owner,
               source.id,
@@ -171,7 +178,7 @@ export class ProcessingRepository {
         [owner, row.capture_id],
       );
       await c.query(
-        "UPDATE captures SET state='processing' WHERE owner_id=$1 AND id=$2 AND note_version=$5 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND source_revision=$3 AND generation>$4)",
+        `UPDATE captures SET state='processing' WHERE owner_id=$1 AND id=$2 AND ${currentGeneration}`,
         [
           owner,
           row.capture_id,
@@ -494,36 +501,37 @@ export class ProcessingRepository {
       // the attempt, and wait for the next quota period. The boundary is the exact
       // expression the quota check uses (model.ts: date_trunc('day', now())).
       const deferred = code === "model_quota_exceeded";
-      const failed = await this.pool.query(
-        "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,attempts=CASE WHEN $6 THEN GREATEST(attempts-1,0) ELSE attempts END,available_at=CASE WHEN $6 THEN date_trunc('day',now())+interval '1 day' ELSE now()+interval '5 seconds' END,finished_at=CASE WHEN NOT $6 AND (attempts>=3 OR $5) THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
-        [owner, job.id, job.lease_token, code, terminal, deferred],
-      );
-      // A replaced lease cannot mutate capture state after another runner publishes.
-      if (!failed.rowCount) return;
-      if (deferred) {
-        // Still waiting, not failed: same currency/supersession guards as below.
-        await this.pool.query(
-          "UPDATE captures SET state='queued' WHERE owner_id=$1 AND id=$2 AND note_version=$5 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
-          [
-            owner,
-            job.capture_id,
-            job.source_revision,
-            job.generation,
-            job.note_version,
-          ],
+      const c = await this.pool.connect();
+      try {
+        await c.query("BEGIN");
+        await c.query(
+          "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+          [owner, job.capture_id],
         );
-        return;
+        const failed = await c.query(
+          "UPDATE processing_jobs SET status='failed',error_code=$4,lease_token=NULL,lease_expires_at=NULL,attempts=CASE WHEN $6 THEN GREATEST(attempts-1,0) ELSE attempts END,available_at=CASE WHEN $6 THEN date_trunc('day',now())+interval '1 day' ELSE now()+interval '5 seconds' END,finished_at=CASE WHEN NOT $6 AND (attempts>=3 OR $5) THEN now() ELSE NULL END WHERE owner_id=$1 AND id=$2 AND lease_token=$3",
+          [owner, job.id, job.lease_token, code, terminal, deferred],
+        );
+        // A replaced lease cannot mutate capture state after another runner publishes.
+        if (failed.rowCount)
+          await c.query(
+            `UPDATE captures SET state=$6 WHERE owner_id=$1 AND id=$2 AND ${currentGeneration}`,
+            [
+              owner,
+              job.capture_id,
+              job.source_revision,
+              job.generation,
+              job.note_version,
+              deferred ? "queued" : "failed",
+            ],
+          );
+        await c.query("COMMIT");
+      } catch (error) {
+        await c.query("ROLLBACK");
+        throw error;
+      } finally {
+        c.release();
       }
-      await this.pool.query(
-        "UPDATE captures SET state='failed' WHERE owner_id=$1 AND id=$2 AND note_version=$5 AND $3=(SELECT coalesce(max(version),0) FROM corrections WHERE owner_id=$1 AND capture_id=$2) AND NOT EXISTS(SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND (status IN ('running','pending') OR (source_revision=$3 AND generation>$4)))",
-        [
-          owner,
-          job.capture_id,
-          job.source_revision,
-          job.generation,
-          job.note_version,
-        ],
-      );
     }
   }
   /** Bound adapter latency even for custom adapters; always release the local timeout handle. */
