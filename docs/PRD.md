@@ -1,6 +1,6 @@
 # Monolith — Canonical Product Requirements
 
-**Version 0.4 · December 18, 2026 · Owner-approved product direction**
+**Version 0.4 · Memory engine amendment D022 · December 18, 2026 · Owner-approved product direction**
 
 **Your world. Connected.**
 
@@ -128,6 +128,29 @@ These are logical requirements. Extend existing contracts where possible. An exi
 - **Retrieve honestly.** Distinguish no matches, an unavailable service, an unanswered question and evidence supporting uncertainty. Keep reported quantities, units, qualifiers and attribution intact. Do not silently change how a question is submitted.
 - **Remain portable.** Preserve existing export and deletion guarantees. Use deterministic writes and stable links. Respect explicit edits and overrides when retrying or rebuilding derived data.
 
+### 8.1 One memory engine across Home, Remember and Explore
+
+Target architecture under [D022](DECISIONS.md). See [implemented architecture](ARCHITECTURE.md) for current limits. Capture should be effortless, organization automatic, recall trustworthy and discovery useful. Monolith must earn the right to interrupt.
+
+1. **Capture.** Preserve §7 records. Commit owner text and make it keyword-searchable independently of inference. Rebuild derived data from retained sources and owner decisions. Never reconstruct the owner's words from summaries.
+2. **Understand.** After consent and a saved revision, coalesce work through existing PostgreSQL leases. Extract attributable passages for people, organizations, projects, places, dates, equipment, quantities, units, decisions, constraints, commitments, preferences, lessons and unresolved questions. Preserve speaker, uncertainty and negation. “Could supply four” cannot become “ordered four.” Leave missing years unresolved.
+3. **Organize.** Maintain one stable note across collections. Separate explicit statements, machine interpretations, cross-note hypotheses and owner decisions. Keep original language searchable alongside derived fields. Preserve corrections and overrides on rebuild.
+4. **Connect.** Generate candidates for shared entity, shared project, semantic resemblance, temporal follow-up, dependency, supersession and analogy. Record type, direction, both revision-specific spans, rationale, confidence, review history and invalidation. A shared name or high similarity can nominate a pair but cannot prove identity or causation. Present analogies as hypotheses. Require evidence for every hop. Preserve rejection and undo.
+5. **Retrieve and rank.** Route exact, semantic, entity, temporal and bounded graph searches by intent within PostgreSQL/pgvector. Always retain a direct path to eligible owner passages. Compare the existing weighted scorer with reciprocal rank fusion and optional reranking. Test 100 candidates, 20 passages and five results as starting limits. Deduplicate by note while retaining evidence. Check owner, applicable consent, revision, deletion and feedback before use and again before display.
+6. **Present and learn.** Remember answers explicit questions with attributable passages or explains uncertainty. Explore distinguishes suggestions from accepted connections. Home applies the strictest threshold. Explicit edits, confirmations, rejections and manual links take priority. Dismissal suppresses the current context. Silence is neutral. Defer behavioral personalization until approved and evaluated.
+
+### 8.2 Time and correction
+
+Distinguish when a statement was recorded, when the event happened and the interval during which it applied. Preserve who said it and whether it was tentative, confirmed, contradicted or superseded. Recency alone cannot establish truth. For three synthetic notes recording January 1 planned, January 11 proposed, then January 11 confirmed, “original deadline” returns January 1 and “current deadline” returns confirmed January 11. Before confirmation identify the proposal as tentative. Cite each source. Earlier revisions remain available through deliberate history access only. Invalidate dependent passages, patterns and links on edit or deletion. Late workers cannot restore them.
+
+### 8.3 Contextual recall
+
+Evaluate the saved passage at a natural writing break. Test a 1.5-second pause as a hypothesis. Skip trivial changes, coalesce repeats and discard responses after a context change. No per-keystroke provider calls. Offer one to three diverse notes below the editor with date, reason and links to both passages. Keep caret, scroll and focus stable. Allow dismissal, rejection and undo. Stay silent on weak matches, resolved questions and repeats. No out-of-session nudges.
+
+### 8.4 Universe
+
+Use one continuously rotatable scene with progressive detail from clusters to notes and passages. Preserve spatial familiarity with incremental layouts. Bound neighborhood loading and GPU work, test instancing and progressive labels. Preview a connection, open its note beside the graph, follow another connection and return to the previous camera position. Provide equivalent keyboard/list navigation. Never infer a relationship from proximity. Label bounded projections honestly.
+
 ## 9. Success criteria / acceptance
 
 **Can I jot something down now and find the right passage months later without remembering what I called it?**
@@ -142,21 +165,30 @@ These are logical requirements. Extend existing contracts where possible. An exi
 
 **100-capture owner pilot.** Start only after the applicable [readiness checks](MONOLITH_PRIVATE_PILOT_READINESS.md) and owner sign-off. Use real notes over time. Keep the pilot material private. Measure time to start writing, save reliability, time until searchable, re-finding success from vague clues, manual filing effort, correction burden, grounded answer accuracy, citation validity, connection usefulness, latency, cost and trust. Include unseen questions and changes of mind. Each week, record a specific useful rediscovery or a reason a connection failed. Set numerical launch thresholds after the owner baseline. Synthetic tests do not certify daily use.
 
+### 9.1 Memory evaluation contract
+
+The [evaluation protocol](ROADMAP.md#evaluation-protocol) defines denominators and datasets. These initial engineering targets are unmeasured. Keep existing regression gates and establish launch thresholds after the private owner baseline.
+
+| Measure | Target |
+| --- | --- |
+| Exact identifier / vague clue hit rate in first five notes | ≥99% / ≥90% |
+| Human-judged connection precision | ≥90% |
+| Human-judged usefulness of displayed suggestions | ≥85%, always report opportunity coverage |
+| Valid citations | 100%, score answer correctness separately |
+| Deleted evidence resurfacing, cross-owner disclosure, stale claims presented as current | Zero observed cases each. Any occurrence blocks promotion. |
+| Keyword / hybrid retrieval p95 | <150 ms / <500 ms before optional remote inference |
+| Contextual display p95 | <2 s from eligible pause to paint |
+| Desktop Universe | 60 FPS navigation target on declared reference hardware |
+
 ## 10. Non-goals
 
-No compulsory taxonomy, mandatory review queue, graph-first navigation or external editor dependency. Defer broad connectors, proactive resurfacing, personal profiling, autonomous agents, a team workspace, CRM, task management and cross-product actions. Keep existing optional ingestion off until specifically approved. Avoid a new database, sync platform or retrieval engine without a demonstrated need.
+No compulsory taxonomy, mandatory review queue, graph-first navigation or external editor dependency. Defer broad connectors, unsolicited resurfacing outside active writing, personal profiling, autonomous agents, a team workspace, CRM, task management and cross-product actions. Keep existing optional ingestion off until specifically approved. Avoid a new database, sync platform or retrieval engine without a demonstrated need.
 
 ## 11. Roadmap
 
-| Order | Deliverable | Exit evidence |
-| --- | --- | --- |
-| 001 · Write and find | Open-to-type Home, durable autosave, revision history, Recents and keyword search. Preserve the existing capture, review, recall, export and deletion paths. | The owner can write, close, reopen, revise and find the latest note with AI disabled. Prove recovery, concurrency and stale-data exclusion. |
-| 002 · Organize | Background titles, tags, automatic collections, editable suggestions, linked notes and readable Markdown export. | The Riverside notes organize themselves. Owner overrides survive reprocessing. Both related passages open and exported links resolve. |
-| 003 · Remember | Strengthen vague-question retrieval, uncertainty, source inspection and follow-ups. Complete the shared warm ivory experience including optional 3D Explore. | Section 6 passes end to end. Include unrelated notes, changed dates, a rejected link and a missing answer. |
-| 004 · Certify and learn | Verify the deployed release, owner controls, model terms, backup and restore, and physical iPhone experience. Run the approved 100-note pilot. | Record actual results and decide what saves the owner the most work. |
-| Later · Expand selectively | Speak, See, file import, duplicate merging, individually approved sources and eventually broader personal understanding. | Add one capability at a time with evidence, retention controls and demonstrated user value. |
+See the [delivery roadmap and evaluation protocol](ROADMAP.md). Preserve 001 reliability and the current [002B scope](SPRINT.md). Finish organization, relationships, contextual recall and portability in 002. Evaluate and improve retrieval in 003, complete the D021 interface and scalable Universe in 004, then seek separate approval for hosted alpha and the 100-capture pilot in 005. Stage media individually in 006.
 
-Fix defects on the path being changed. Avoid a separate infrastructure rewrite. Preserve existing work throughout. [D020](DECISIONS.md) records the scope decision.
+Keep development and evaluation local with synthetic fixtures for now. Continue GitHub review and integration. D016–D019 remain future hosting constraints. Neither this roadmap nor a passing benchmark authorizes deployment, private data, live providers, spending or pilot activation.
 
 ## 12. Risks and mitigations
 
