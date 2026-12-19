@@ -1,4 +1,6 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient, QueryResultRow } from "pg";
+import { withReadDeadline } from "./deadline";
+import { readEvidence, type LinkRow } from "./note-relationships";
 export class ExportLimitError extends Error {
   name = "ExportLimitError";
 }
@@ -6,6 +8,57 @@ interface Limits {
   maxBytes?: number;
   maxRows?: number;
   batchSize?: number;
+}
+export const markdownExportMaxBytes = 8 * 1024 * 1024;
+
+interface MarkdownNote {
+  id: string;
+  title: string | null;
+  captured_at: Date;
+  saved_at: Date;
+  note_version: number;
+  text: string;
+}
+
+interface MarkdownConnection {
+  from: string;
+  to: string;
+  status: "suggested" | "accepted";
+}
+
+export interface MarkdownSnapshot {
+  notes: MarkdownNote[];
+  connections: MarkdownConnection[];
+}
+
+const markdownNotesSql = `SELECT c.id,c.note_version,c.captured_at,
+    coalesce(o.title,g.title) AS title,
+    coalesce(r.created_at,c.created_at) AS saved_at,
+    CASE WHEN c.note_version=0 THEN c.original_text ELSE r.text END AS text
+  FROM captures c
+  LEFT JOIN note_revisions r ON (r.owner_id,r.capture_id,r.version)=(c.owner_id,c.id,c.note_version)
+  LEFT JOIN current_note_organization g ON (g.owner_id,g.capture_id)=(c.owner_id,c.id)
+  LEFT JOIN note_organization_overrides o ON (o.owner_id,o.capture_id)=(c.owner_id,c.id)
+  WHERE c.owner_id=$1 AND c.type='text' AND c.source='web'
+  ORDER BY c.captured_at DESC,c.id`;
+
+async function* exportBatches<Row extends QueryResultRow>(
+  client: PoolClient,
+  owner: string,
+  sql: string,
+  batch: number,
+) {
+  await client.query("DECLARE monolith_export NO SCROLL CURSOR FOR " + sql, [
+    owner,
+  ]);
+  while (true) {
+    const { rows } = await client.query<Row>(
+      `FETCH FORWARD ${batch} FROM monolith_export`,
+    );
+    if (!rows.length) break;
+    yield rows;
+  }
+  await client.query("CLOSE monolith_export");
 }
 const sections = [
   [
@@ -104,6 +157,61 @@ const sections = [
 ] as const;
 export class ExportRepository {
   constructor(private readonly pool: Pool) {}
+
+  /** Select only portable current notes and validate grounded links in the same owner snapshot. */
+  async markdownSnapshot(owner: string): Promise<MarkdownSnapshot> {
+    return withReadDeadline(
+      this.pool,
+      async (client) => {
+        await client.query("SET LOCAL lock_timeout='2s'");
+        const notes: MarkdownSnapshot["notes"] = [];
+        const connections: MarkdownSnapshot["connections"] = [];
+        let textBytes = 0;
+        for await (const batch of exportBatches<
+          Omit<MarkdownNote, "text"> & { text: string | null }
+        >(client, owner, markdownNotesSql, 100)) {
+          for (const { text, ...note } of batch) {
+            if (text === null) throw new Error("Missing current note revision");
+            textBytes += Buffer.byteLength(text, "utf8");
+            if (textBytes > markdownExportMaxBytes || notes.length >= 10000)
+              throw new ExportLimitError();
+            notes.push({ ...note, text });
+          }
+        }
+        const noteIds = new Set(notes.map(({ id }) => id));
+        let edgeRows = 0;
+        for await (const batch of exportBatches<LinkRow>(
+          client,
+          owner,
+          "SELECT * FROM current_note_relationships WHERE owner_id=$1 AND status<>'rejected' ORDER BY id",
+          100,
+        )) {
+          edgeRows += batch.length;
+          if (edgeRows > 20000) throw new ExportLimitError();
+          const eligible = batch.filter(
+            (edge) =>
+              noteIds.has(edge.from_capture_id) &&
+              noteIds.has(edge.to_capture_id),
+          );
+          for (const { from, to, status } of await readEvidence(
+            client,
+            owner,
+            eligible,
+          )) {
+            if (status !== "rejected")
+              connections.push({
+                from: from.captureId,
+                to: to.captureId,
+                status,
+              });
+          }
+        }
+        return { notes, connections };
+      },
+      { totalMs: 20000, statementMs: 5000 },
+    );
+  }
+
   /** Build a complete owner snapshot under fixed byte, row, and time bounds; vectors remain regenerable metadata only. */
   async snapshot(owner: string, limits: Limits = {}): Promise<string> {
     const maxBytes = limits.maxBytes ?? 8 * 1024 * 1024,
@@ -147,21 +255,13 @@ export class ExportRepository {
       for (const [name, sql] of sections) {
         append("," + JSON.stringify(name) + ":[");
         let first = true;
-        await c.query("DECLARE monolith_export NO SCROLL CURSOR FOR " + sql, [
-          owner,
-        ]);
-        while (true) {
-          const result = await c.query(
-            `FETCH FORWARD ${batch} FROM monolith_export`,
-          );
-          if (!result.rowCount) break;
-          for (const row of result.rows) {
+        for await (const records of exportBatches(c, owner, sql, batch)) {
+          for (const row of records) {
             if (++rows > maxRows) throw new ExportLimitError();
             append((first ? "" : ",") + JSON.stringify(row.data));
             first = false;
           }
         }
-        await c.query("CLOSE monolith_export");
         append("]");
       }
       append(',"complete":true}');

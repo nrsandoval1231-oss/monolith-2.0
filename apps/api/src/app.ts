@@ -25,6 +25,7 @@ import {
   CorrectionConflictError,
 } from "@monolith/db/lifecycle";
 import { ExportRepository, ExportLimitError } from "@monolith/db/export";
+import { createMarkdownArchive } from "./markdown-export";
 import { SourceReadTimeoutError } from "@monolith/db/deadline";
 import { graphRoutes } from "./graph-routes";
 import { GraphRepository } from "@monolith/db/graph";
@@ -107,7 +108,8 @@ export function createApp(
       );
     if (
       (!["GET", "HEAD"].includes(c.req.method) ||
-        c.req.path === "/api/export") &&
+        c.req.path === "/api/export" ||
+        c.req.path === "/api/export/markdown") &&
       !(await allowWrite(user.id))
     ) {
       c.header("Retry-After", "60");
@@ -164,6 +166,18 @@ export function createApp(
       'attachment; filename="monolith-memories-v1.json"',
     );
     return c.body(output);
+  });
+  app.get("/api/export/markdown", async (c) => {
+    const archive = createMarkdownArchive(
+      await exporter.markdownSnapshot(c.get("user").id),
+    );
+    c.header("Content-Type", "application/zip");
+    c.header(
+      "Content-Disposition",
+      'attachment; filename="monolith-notes.zip"',
+    );
+    c.header("Content-Length", String(archive.byteLength));
+    return c.body(archive);
   });
   app.delete("/api/captures/:id", async (c) => {
     if (!z.uuid().safeParse(c.req.param("id")).success)

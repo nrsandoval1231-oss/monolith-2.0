@@ -12,7 +12,6 @@ import type {
   CaptureList,
   Session,
   DeletionReceipt,
-  MemoryExportDocument,
   IntelligenceStatus,
   ModelMode,
   QueueHealth,
@@ -22,6 +21,7 @@ import type {
 const SourcesPanel = lazy(() =>
   import("./SourcesPanel").then((m) => ({ default: m.SourcesPanel })),
 );
+import { ExportDownloads, useExportStatus } from "./ExportDownloads";
 import { GithubCitation } from "./GithubCitation";
 import { RememberPage } from "./RememberPage";
 const ExplorePage = lazy(() => import("./ExplorePage"));
@@ -212,8 +212,7 @@ function App() {
   });
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const [lifecycleDirty, setLifecycleDirty] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState("");
+  const exportStatus = useExportStatus();
   const onLifecycleState = useCallback((busy: boolean, dirty: boolean) => {
     navigation.current.busy = busy;
     navigation.current.dirty = dirty;
@@ -569,40 +568,6 @@ function App() {
     setView(null);
     setPage(next);
   }
-  async function exportMemories() {
-    setExporting(true);
-    setExportError("");
-    try {
-      const exported = await api<MemoryExportDocument>(
-        "/api/export",
-        undefined,
-        30000,
-      );
-      if (
-        exported.schemaVersion !== "monolith.memory-export.v1" ||
-        exported.complete !== true
-      )
-        throw new Error(
-          "Export was incomplete. No file was created; please retry.",
-        );
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(exported, null, 2)], {
-          type: "application/json",
-        }),
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "monolith-memories-v1.json";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      setExportError((e as Error).message);
-    } finally {
-      setExporting(false);
-    }
-  }
   function openCapture(
     id: string,
     citation?: { version: number; start: number; end: number },
@@ -921,18 +886,7 @@ function App() {
                 onChange={(filter) => void loadList(search, false, filter)}
                 revision={recentRevision}
               />
-              <button
-                className="text-button"
-                disabled={exporting}
-                onClick={() => void exportMemories()}
-              >
-                {exporting ? "Preparing export…" : "Export my memories"}
-              </button>
-              {exportError && (
-                <p className="error" role="alert">
-                  {exportError}
-                </p>
-              )}
+              <ExportDownloads {...exportStatus} />
               <button
                 className="text-button"
                 onClick={() => setView("sources")}

@@ -331,6 +331,31 @@ exports are intentionally not claimed. Do not deploy for a dataset exceeding
 these supported limits without an agreed export path. Neither the export nor its
 contents are sent to an AI provider, analytics service or third-party telemetry.
 
+## Portable Markdown export
+
+In All notes, **Export Markdown** downloads `monolith-notes.zip`. Unpack it and
+open `Monolith/README.md` in a Markdown reader. The `notes` folder holds one file
+per current saved web text note. The index and confirmed or suggested grounded
+relationships use relative paths, so moving the unpacked folder keeps links
+working. Dates are in UTC. Each file has the note's stable ID, capture time, save
+time and current revision number. Its filename uses the UTC capture date and the
+full stable ID in the form `YYYY-MM-DD-<note-id>.md`. Edits and title overrides
+leave that path stable. The heading and link labels use the current effective title.
+
+Owner-authored text is stored verbatim inside a literal text block with a fence
+chosen to preserve any markup in the note. Use the structured JSON export for
+earlier revisions, corrections, review history, integration metadata and audit
+records. The Markdown archive includes no active links to rejected, deleted or
+outdated evidence. Links and note contents are read in one owner-scoped snapshot.
+
+`GET /api/export/markdown` is authenticated, rate-limited and `no-store`. The
+archive and its uncompressed documents are both limited to 8 MiB. The snapshot
+can include up to 10,000 notes and inspect up to 20,000 relationship rows, with
+batched reads and the existing 20-second overall read budget. The API only
+returns an attachment after assembling a complete archive. A transport error or
+incomplete API response prevents the browser from starting the download.
+Downloaded copies stay under the owner's control.
+
 ## Remaining production blockers
 
 Live Access/Hyperdrive/edge/model verification; correct least-privilege grants for

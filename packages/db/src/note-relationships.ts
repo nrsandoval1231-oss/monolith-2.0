@@ -19,7 +19,7 @@ import { evidence, sourceFields, sourceJoin, notRejectedSql } from "./recall";
 
 export class NoteRelationshipConflictError extends Error {}
 
-type LinkRow = {
+export type LinkRow = {
   id: string;
   from_memory_id: string;
   to_memory_id: string;
@@ -70,7 +70,7 @@ function passage(value: MemoryEvidence) {
   };
 }
 
-async function readEvidence(
+export async function readEvidence(
   client: PoolClient,
   owner: string,
   rows: readonly LinkRow[],
