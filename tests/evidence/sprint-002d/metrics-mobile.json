@@ -1,0 +1,19 @@
+{
+  "project": "mobile",
+  "synthetic": true,
+  "pauseMs": 1500,
+  "eligibleOpportunities": 1,
+  "usefulPresentations": 1,
+  "missedOpportunities": 0,
+  "inappropriateInterruptions": 0,
+  "silenceScenarios": [
+    "idle home",
+    "uninterrupted typing",
+    "dismissed current context",
+    "rejected link",
+    "deleted source"
+  ],
+  "inputToVisibleMs": 1542,
+  "eligiblePauseToVisibleMs": 42,
+  "boundary": "Last textarea input to the first visible Riverside suggestion detected by a DOM observer; eligible-pause time subtracts the 1500 ms pause. Explicit Undo outcomes are excluded from timing and opportunity counts."
+}
