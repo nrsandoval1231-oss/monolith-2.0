@@ -2,6 +2,8 @@
 
 Implementation `bfc997aaaba5cbc3edfeb3b51768664796809e06` on `ab399e2ae5bd9e2fa7e2e26060fea6529ccb7ef2`. The Markdown branch and canonical UI branch are independently based on main.
 
+The [filename remediation verification](filename-remediation.md) records the current date-and-ID naming contract and the superseded-text regression. This receipt describes the initial implementation.
+
 **Export Markdown** in All notes downloads a ZIP with a `Monolith` folder, a Markdown index and one file per current saved text note. The filename uses a readable part of the immutable first line and a full note ID. A current title override changes the heading and link text while preserving the path. Current owner-authored text is stored verbatim in a literal block. The structured JSON export carries exact originals, revision and correction history, and lifecycle and review metadata. [Data lifecycle](../../../docs/DATA_LIFECYCLE.md#portable-markdown-export)
 
 ## Replay
