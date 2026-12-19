@@ -1,7 +1,7 @@
 # Monolith engineering state
 
-- **Current main** `312a53319dfdd5b6d68d30b4ee910ebcc677c0a6`. PR #61 establishes D022 and the local memory roadmap. Sprint 001B capture reliability and the Sprint 002A harness are merged.
-- **Active branch** `codex/sprint-002b-organization` for [PR #60](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/60). The processor role can read saved note revisions, current organization and source provenance after the deployment grant fix.
-- **Last verified implementation** `e07aee862ab08819a9b501e5cdc7419d95748af1`. Full verification passed 384 tests, 109 browser checks and 37 restore checks. [Processor grant evidence](../tests/evidence/sprint-002b/processor-grants.md)
-- **Open checks** Independent re-review and merge of #60. Hosted roles and providers remain outside local verification. Sage & Clay source artwork and device and screen-reader checks remain outstanding.
-- **Next** Once #60 is confirmed merged, sync latest main, read AGENTS, STATE, SPRINT, PRD, ROADMAP, MEMORY_RESEARCH and D022, then begin Sprint 002C on a dedicated branch.
+- **Base** `fc3f0f29c7e669c42745b55b88ed32bde951f503` on main. Sprint 001B capture reliability, Sprint 002B organization and D022 are merged.
+- **Active branch** `codex/sprint-002c-relationships`. The editor, Remember and Explore use the current grounded note links. Stable pairs carry owner review decisions. Revisions, corrections and deletion fence current evidence.
+- **Last verified implementation** `8cc8d85f773b070755d3791286e4f3a361b9b924`. Full verification passed 396 tests. All 113 browser checks and 40 restore checks passed. [Sprint 002C receipt](../tests/evidence/sprint-002c/README.md)
+- **Open checks** Independent review, physical devices, actual screen readers, live-provider quality and human-judged D022 relevance. Hosted activation is separately gated.
+- **Next** After 002C merges, sync main and start 002D from the existing relationship projection. Evaluate saved writing pauses, silent cases, dismissal and stale-response protection. [Roadmap](ROADMAP.md)
