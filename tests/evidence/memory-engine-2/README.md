@@ -1,5 +1,11 @@
 # Memory Engine 2.0 verification
 
+The [corrected acceptance run](corrected-baseline/README.md) supersedes the
+historical comparison below. The two comparisons used different fixtures and
+denominators. Use the corrected receipts when reviewing Sprint 003.
+
+## Historical comparison · superseded
+
 The comparison uses the unchanged 14-note synthetic corpus and 25 questions
 from 003A. An additional capture exercises failed extraction. The profiling
 runner fixes application-generated IDs and capture times for repeatable

@@ -6,7 +6,7 @@
 
 ## Sprint 003 verification
 
-- The [paired synthetic benchmark](../tests/evidence/memory-engine-2/README.md) records source coverage, citation checks, abstention, latency and open quality targets. Full Linux verification on the tested runtime passed 456/456 and the encrypted restore and deletion drill passed 40/40.
+- The [corrected synthetic benchmark](../tests/evidence/memory-engine-2/corrected-baseline/README.md) supersedes the initial receipt. It records source coverage, exact citations, each remaining miss and unexpected result, and unsupported answer components.
 - The [controlled reprocessing runbook](MEMORY_REPROCESSING.md) covers a read-only inventory, separately approved runs, pre-publication cancellation and isolated recovery. No reprocessing, deployment or provider calls ran against the live installation.
 
 ## Previous deployment verification
