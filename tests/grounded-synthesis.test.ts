@@ -65,7 +65,18 @@ describe("grounded recall synthesis", () => {
     const evidence = [source("a", "The current executor is Orloom.")];
     evidence[0]!.reviewState = "accepted";
     const result = synthesizeGroundedAnswer("Who executes Orloom?", evidence);
-    expect(result.answer).toContain("Owner-confirmed evidence");
+    expect(result.answer).toContain("Owner-reviewed interpretation");
     expect(result.answer).toContain("“The current executor is Orloom.” [1]");
+  });
+});
+
+describe("temporal synthesis", () => {
+  it("labels a superseded accepted passage as superseded", () => {
+    const old = source("old", "Aster and Lyra use database Alpha.", ["Aster", "Lyra"]);
+    old.temporalState = "superseded";
+    old.reviewState = "accepted";
+    const result = synthesizeGroundedAnswer("What database do Aster and Lyra use?", [old]);
+    expect(result.answer).toContain("superseded source");
+    expect(result.answer).not.toContain("current, owner-attributed");
   });
 });
