@@ -157,6 +157,13 @@ export interface DirectRecallPassage {
 export interface RecallResponse {
   mode: ModelMode;
   answer: string;
+  /** Extractive answer segments. Citation indexes are one-based positions in `evidence`. */
+  parts?: Array<{
+    text: string;
+    citations: number[];
+    supported: boolean;
+    kind: "evidence" | "unknown";
+  }>;
   evidence: MemoryEvidence[];
   directPassages?: DirectRecallPassage[];
   relationships: MemoryConnection[];

@@ -40,6 +40,19 @@ describe("follow-up context is a separate low-weight signal", () => {
     expect(nothing.evidence).toEqual([]);
     expect(nothing.missingEvidence).toBe(true);
   });
+  it("returns structured cited parts through the recall repository", async () => {
+    const { owner } = await seedRetrieval(pool);
+    const result = await new RecallRepository(pool, null).recall(
+      owner,
+      "Which database should Cedar use?",
+    );
+    expect(result.parts?.length).toBeGreaterThan(0);
+    for (const part of result.parts ?? []) {
+      for (const citation of part.citations)
+        expect(result.evidence[citation - 1]).toBeDefined();
+    }
+    expect(result.answer).toContain(result.parts![0]!.text);
+  });
   it("does not admit the prior topic through the combined embedding when the question has its own terms", async () => {
     const { owner, model } = await seedRetrieval(pool);
     const repo = new RecallRepository(pool, model);

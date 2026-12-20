@@ -15,6 +15,7 @@ import type {
   MemoryReview,
   ReviewInput,
 } from "@monolith/contracts";
+import { synthesizeGroundedAnswer } from "./grounded-synthesis";
 
 export class MemoryReviewConflictError extends Error {
   name = "MemoryReviewConflictError";
@@ -1303,10 +1304,32 @@ export class RecallRepository {
       if (personalEvidenceMissing)
         answer +=
           "\nThese sources cannot establish that as your own personal information.";
+      const synthesized = synthesizeGroundedAnswer(q, selected);
+      const synthesisBlocked =
+        rationaleMissing ||
+        confirmationMissing ||
+        personalEvidenceMissing ||
+        verificationMissing;
+      const parts = synthesisBlocked
+        ? [{
+            text: answer,
+            citations: selected.map((_, index) => index + 1),
+            supported: false,
+            kind: "unknown" as const,
+          }]
+        : synthesized.facets.map((part) => ({
+            text: part.text,
+            citations: part.citations,
+            supported: part.supported,
+            kind: part.supported ? "evidence" as const : "unknown" as const,
+          }));
+      if (synthesized.partial && !synthesisBlocked)
+        uncertainties.push("Some parts of the question have no supporting passage in the retrieved notes.");
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
-        answer,
+        answer: parts.map((part) => part.text).join("\n"),
+        parts,
         evidence: selected,
         directPassages,
         relationships,
