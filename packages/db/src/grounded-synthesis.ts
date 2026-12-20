@@ -125,6 +125,12 @@ function synthesizeSingleGroundedAnswer(
       if (
         edge.grounded !== true ||
         edge.status === "rejected" ||
+        (/\b(?:overlap|intersect)\b/i.test(question) &&
+          ![
+            "complementary_responsibilities",
+            "shared_project",
+            "shared_entity",
+          ].includes(edge.type)) ||
         lines.length >= 8
       )
         continue;
@@ -291,6 +297,18 @@ function synthesizeSingleGroundedAnswer(
   };
 }
 
+const newRequest =
+  /\?+|;|,?\s+\b(?:and|but)\s+(?=(?:what|which|who|when|where|why|how|does|do|did|is|are|can|could)\b)/iu;
+
+/** Split explicit requests without splitting lists of named entities or a
+ * comparison connected by "versus". */
+export function splitGroundedRequests(question: string) {
+  return question
+    .split(newRequest)
+    .map((request) => request.trim())
+    .filter(Boolean);
+}
+
 /**
  * Resolve independently asked questions independently. In particular, a
  * relationship answer must not hide a factual clause in a mixed request.
@@ -300,22 +318,7 @@ export function synthesizeGroundedAnswer(
   evidence: MemoryEvidence[],
   relationships: MemoryConnection[] = [],
 ) {
-  const questions = question
-    .split(/\?+/u)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const requests = questions.flatMap((part) => {
-    if (
-      !/\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(
-        part,
-      )
-    )
-      return [part];
-    return part
-      .split(/\bbut\b/i)
-      .map((clause) => clause.trim())
-      .filter(Boolean);
-  });
+  const requests = splitGroundedRequests(question);
   const results = requests.map((request) =>
     synthesizeSingleGroundedAnswer(request, evidence, relationships),
   );
