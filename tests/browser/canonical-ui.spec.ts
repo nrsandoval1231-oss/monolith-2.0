@@ -340,3 +340,49 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     );
   }
 });
+
+test("Remember opens a direct passage when fixture extraction has no matching interpretation", async ({
+  page,
+}) => {
+  const originalText =
+    "# Freight\n\nThe QZ7-AX19 manifold requires a manual inspection.";
+  const origin = "http://localhost:5273";
+  await page.goto("/");
+  const response = await page.request.post("/api/captures", {
+    headers: { Origin: origin },
+    data: {
+      originalText,
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    },
+  });
+  expect(response.status()).toBe(201);
+  const id = (await response.json()).capture.id;
+  try {
+    await destination(page, "Remember");
+    await page.getByLabel("Your memory question").fill("What is QZ7-AX19?");
+    await page
+      .locator(".remember-question-form")
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+    const direct = page
+      .getByRole("region", { name: "Matching note passages" })
+      .getByRole("button", { name: /manual inspection/ });
+    if (!(await direct.isVisible())) {
+      const panel = page.locator(".remember-context-panel summary").first();
+      if (await panel.isVisible()) await panel.click();
+    }
+    await expect(direct).toBeVisible();
+    await direct.click();
+    await expect(page.getByRole("dialog").locator("mark")).toContainText(
+      "The QZ7-AX19 manifold requires a manual inspection.",
+    );
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByLabel("Your memory question")).toHaveValue(
+      "What is QZ7-AX19?",
+    );
+  } finally {
+    await page.request.delete(`/api/captures/${id}`, {
+      headers: { Origin: origin },
+    });
+  }
+});
