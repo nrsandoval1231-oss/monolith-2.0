@@ -250,6 +250,7 @@ export function RememberPage({
     );
   }
 
+  const directPassages = result?.directPassages ?? [];
   const contextualContent = result && (
     <>
       <div className="remember-tabs" role="tablist" aria-label="Recall context">
@@ -282,7 +283,9 @@ export function RememberPage({
             onClick={() => setTab(name)}
           >
             {name}
-            {name === "Sources" ? ` (${result.evidence.length})` : ""}
+            {name === "Sources"
+              ? ` (${result.evidence.length + directPassages.length})`
+              : ""}
           </button>
         ))}
       </div>
@@ -341,9 +344,34 @@ export function RememberPage({
                 </span>
               </button>
             ))
-          ) : (
+          ) : directPassages.length === 0 ? (
             <p>No attributable sources were retrieved.</p>
-          ))}
+          ) : null)}
+        {tab === "Sources" && directPassages.length > 0 && (
+          <section aria-label="Matching note passages">
+            {directPassages.map((item) => (
+              <button
+                type="button"
+                className="remember-source"
+                key={item.captureId}
+                onClick={() => onOpen(item.captureId, passageLocation(item))}
+              >
+                <span className="remember-eyebrow">
+                  Matching passage ·{" "}
+                  {item.noteVersion ? "Note revision" : "Original capture"}
+                  {" · "}
+                  <time dateTime={item.capturedAt}>
+                    {date.format(new Date(item.capturedAt))}
+                  </time>
+                </span>
+                <span className="remember-quotation">{item.quote}</span>
+                <span className="remember-source-arrow" aria-hidden="true">
+                  →
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
         {tab === "Timeline" &&
           (result.evidence.length ? (
             [...result.evidence]
