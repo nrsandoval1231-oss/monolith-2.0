@@ -142,7 +142,7 @@ describe("follow-up context is a separate low-weight signal", () => {
       "Cedar is the documentation project.",
       "Atlas is the restoration project.",
       "Atlas budget is $400. Cedar has no approved budget.",
-      "Cedar documents build steps. Atlas budget is $900.",
+      "Cedar documents build steps, while Atlas budget is $900.",
     ]) {
       await captures.create(owner, {
         originalText,
