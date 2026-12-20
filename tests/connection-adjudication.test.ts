@@ -5,6 +5,7 @@ import { migrate } from "@monolith/db/migrate";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { fixtureModel } from "@monolith/memory";
 import { validateAdjudicatedConnection } from "../packages/db/src/note-relationships";
+import { isRelationshipPassageEligible } from "@monolith/memory";
 import { testPool } from "./db";
 
 const pool = testPool();
@@ -54,6 +55,26 @@ test("only inferred classifications with exact evidence are eligible", () => {
       objective: "Plausible invented scope",
     }),
   ).toBeNull();
+});
+
+test("qualified candidates are rejected before the remote judge is invoked", async () => {
+  const owner = crypto.randomUUID();
+  const quote =
+    "Meadow allegedly catalogs bridge inspections for the North Basin Review.";
+  const judge = vi.fn(async () => ({
+    assessment: {
+      classification: "inferred",
+      type: "complementary_responsibilities",
+      objective,
+      direction: "undirected",
+      leftEvidence: quote,
+      rightEvidence: incoming,
+    },
+    usage,
+  }));
+  expect(isRelationshipPassageEligible(quote)).toBe(false);
+  expect(isRelationshipPassageEligible(incoming)).toBe(true);
+  expect(judge).not.toHaveBeenCalled();
 });
 
 test.each([

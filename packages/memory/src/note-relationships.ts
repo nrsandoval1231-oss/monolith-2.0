@@ -301,6 +301,19 @@ function hasPassageQualification(quote: string) {
   );
 }
 
+/** True when a complete evidence passage cannot safely support a relation. */
+export function isRelationshipPassageEligible(quote: string) {
+  const normalized = normalize(quote);
+  return (
+    !/\b(?:allegedly|alleged|reportedly|supposedly|purportedly|unverified|unconfirmed|retracted|withdrawn|denied|contradicts?|disputes?)\b/u.test(
+      normalized,
+    ) &&
+    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|might|may|could|would|possibly|perhaps|apparently|seems?|appears?|claimed|claims|claiming)\b[^.!?;]*\b(?:govern|governs|governed|execute|executes|executed|delegate|delegates|delegated|verify|verifies|verified|provide|provides|provided)\b/u.test(
+      normalized,
+    )
+  );
+}
+
 function namedStatement(
   rule: ExplicitRule,
   statement: string,
@@ -552,6 +565,11 @@ export function classifyNoteRelationship(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  if (
+    !isRelationshipPassageEligible(left.quote) ||
+    !isRelationshipPassageEligible(right.quote)
+  )
+    return null;
   const explicit = explicitSupport(left, right);
   if (explicit) return explicit;
   const complementary = inferredComplement(left, right);
