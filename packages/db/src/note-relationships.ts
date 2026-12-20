@@ -33,6 +33,8 @@ export type LinkRow = {
   legacy_rejected: boolean;
   basis: string;
   type: NoteRelationshipType;
+  direction: "undirected" | "from_to";
+  provenance: "explicit" | "inferred";
   rationale: string;
   confidence: number;
 };
@@ -97,6 +99,8 @@ export async function readEvidence(
       confidence: row.confidence,
       rationale: row.rationale,
       basis: row.basis,
+      direction: row.direction,
+      provenance: row.provenance,
       status: row.status,
       version: row.version,
       canUndo: row.status === "rejected" || row.can_undo,
@@ -590,8 +594,8 @@ export async function publishNoteRelationships(
     const [from, to] =
       match.direction === "right_to_left" ? [high, low] : [low, high];
     await client.query(
-      `INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis,legacy_rejected)
-       VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,EXISTS(
+      `INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis,direction,provenance,legacy_rejected)
+       VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,EXISTS(
          SELECT 1 FROM memory_relationships r
          JOIN memories a ON (a.owner_id,a.id)=(r.owner_id,r.from_memory_id)
          JOIN memories b ON (b.owner_id,b.id)=(r.owner_id,r.to_memory_id)
@@ -600,6 +604,7 @@ export async function publishNoteRelationships(
        ON CONFLICT(owner_id,capture_low_id,capture_high_id) DO UPDATE SET
        from_memory_id=EXCLUDED.from_memory_id,to_memory_id=EXCLUDED.to_memory_id,type=EXCLUDED.type,
        rationale=EXCLUDED.rationale,confidence=EXCLUDED.confidence,basis=EXCLUDED.basis,
+       direction=EXCLUDED.direction,provenance=EXCLUDED.provenance,
        legacy_rejected=note_relationships.legacy_rejected OR EXCLUDED.legacy_rejected`,
       [
         owner,
@@ -611,6 +616,8 @@ export async function publishNoteRelationships(
         match.rationale,
         match.confidence,
         basis,
+        match.direction === "undirected" ? "undirected" : "from_to",
+        match.provenance,
       ],
     );
   }

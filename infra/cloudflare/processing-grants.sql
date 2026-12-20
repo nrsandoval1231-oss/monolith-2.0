@@ -77,7 +77,8 @@ BEGIN
     'captures.state','memory_relationships.status','note_organization.note_version','note_organization.source_revision',
     'note_organization.job_id','note_organization.title','note_organization.tags','note_organization.collections','note_organization.related_job_id',
     'note_relationships.from_memory_id','note_relationships.to_memory_id','note_relationships.type','note_relationships.rationale',
-    'note_relationships.confidence','note_relationships.basis','note_relationships.legacy_rejected'] LOOP
+    'note_relationships.confidence','note_relationships.basis','note_relationships.legacy_rejected',
+    'note_relationships.direction','note_relationships.provenance'] LOOP
     IF NOT has_column_privilege(r, split_part(c,'.',1), split_part(c,'.',2), 'UPDATE') THEN
       bad := bad || ('missing UPDATE on ' || c);
     END IF;

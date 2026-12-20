@@ -9,6 +9,8 @@ export interface MemoryConnectionRow {
   confidence: number;
   status: MemoryConnection["status"];
   grounded: boolean;
+  direction?: "undirected" | "from_to";
+  provenance?: "explicit" | "inferred";
 }
 
 /** Only render a connection with two already validated source passages. */
@@ -27,6 +29,8 @@ export function toMemoryConnection(
     rationale: row.rationale,
     confidence: Number(row.confidence),
     status: row.status,
+    direction: row.direction ?? "undirected",
+    provenance: row.provenance ?? "inferred",
     ...(row.grounded ? { grounded: true } : {}),
     evidence: [from, to].map((memory) => ({
       memoryId: memory.id,

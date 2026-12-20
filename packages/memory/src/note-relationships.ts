@@ -12,6 +12,7 @@ export interface RelationshipSupport {
   rationale: string;
   confidence: number;
   direction: "undirected" | "left_to_right" | "right_to_left";
+  provenance: "explicit" | "inferred";
 }
 
 const wordCharacter = "[\\p{L}\\p{M}\\p{N}\\p{Pc}]";
@@ -137,11 +138,188 @@ function hasSharedContact(
   return false;
 }
 
+type ExplicitRule = {
+  type: NoteRelationshipType;
+  statements: string[];
+  rationale: string;
+  symmetric?: boolean;
+};
+
+const explicitRules: readonly ExplicitRule[] = [
+  {
+    type: "independent_verification",
+    statements: [
+      "{from} (?:independently )?(?:verifies|validates|reviews|checks) (?:the )?(?:(?:engineering )?(?:work|changes|results|implementation) (?:of|from|by|delivered by) {to}|{to}['’]s (?:work|changes|results|implementation))",
+      "{to}['’]s (?:work|changes|results|implementation) (?:is|was) independently (?:verified|validated|reviewed|checked) by {from}",
+    ],
+    rationale:
+      "The passages describe one project independently verifying the other project's work.",
+  },
+  {
+    type: "delegation",
+    statements: [
+      "{from} delegat(?:es|ed) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) to {to}",
+      "{to} (?:takes on|executes|receives|carries out) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) delegated by {from}",
+    ],
+    rationale:
+      "The passages describe who delegates the work and who executes it.",
+  },
+  {
+    type: "dependency",
+    statements: [
+      "{from} (?:depends on|requires|is blocked by) {to}",
+      "{to} (?:is a prerequisite for|must finish before) {from}",
+    ],
+    rationale: "The passages state that one project depends on the other.",
+  },
+  {
+    type: "supersession",
+    statements: [
+      "{from} (?:supersedes|replaces) {to}",
+      "{to} (?:is|was) (?:superseded|replaced) by {from}",
+    ],
+    rationale:
+      "The passages describe a replacement of a prior record or process.",
+  },
+  {
+    type: "contradiction",
+    statements: [
+      "{from}['’]s (?:result|report|statement|finding) (?:contradicts|conflicts with) {to}['’]s (?:result|report|statement|finding)",
+    ],
+    rationale: "The passages identify conflicting statements.",
+    symmetric: true,
+  },
+  {
+    type: "supporting_evidence",
+    statements: [
+      "{from} (?:preserves|records|provides) (?:engineering )?evidence (?:for|from) {to}",
+      "{from}['’]s (?:records|results|findings) (?:support|corroborate) {to}['’]s (?:records|results|findings)",
+    ],
+    rationale:
+      "The passages identify one project as a source of evidence for the other.",
+  },
+  {
+    type: "complementary_responsibilities",
+    statements: [
+      "{from} and {to} have complementary responsibilities",
+      "{from}['’]s responsibilities complement {to}['’]s",
+    ],
+    rationale:
+      "The passages explicitly describe complementary responsibilities.",
+    symmetric: true,
+  },
+  {
+    type: "conceptual_similarity",
+    statements: [
+      "{from} and {to} use a similar approach",
+      "{from} takes an approach similar to {to}",
+    ],
+    rationale:
+      "The passages explicitly compare the approaches and do not establish a dependency.",
+    symmetric: true,
+  },
+];
+
+function affirmativeClauses(quote: string) {
+  return (quote.match(/[^\n.!?;]+(?:[.!?;]|$)/gu) ?? [])
+    .map(normalize)
+    .filter(
+      (clause) =>
+        !clause.endsWith("?") &&
+        !/\b(?:not|never|no|cannot|can't|possible|proposed|planned|might|may|would|if|whether)\b/u.test(
+          clause,
+        ),
+    )
+    .map((clause) => clause.replace(/[.!;]$/u, ""));
+}
+
+function namedStatement(
+  rule: ExplicitRule,
+  statement: string,
+  from: string,
+  to: string,
+) {
+  const expression = rule.statements
+    .map((pattern) =>
+      pattern
+        .replaceAll("{from}", () => literalPattern(from))
+        .replaceAll("{to}", () => literalPattern(to)),
+    )
+    .join("|");
+  // Bind both subjects to the complete clause, excluding names that merely
+  // appear elsewhere in the quotation or in an unrelated trailing fragment.
+  return new RegExp(`^(?:[-*] )?(?:${expression})$`, "u").test(
+    normalize(statement),
+  );
+}
+
+function explicitSupport(
+  left: NoteRelationshipEvidence,
+  right: NoteRelationshipEvidence,
+): RelationshipSupport | null {
+  const leftNames = groundedLabels(left, "project");
+  const rightNames = groundedLabels(right, "project");
+  const shared = [...leftNames.keys()]
+    .filter((name) => name.length <= 160 && rightNames.has(name))
+    .slice(0, 8);
+  const a = affirmativeClauses(left.quote);
+  const b = affirmativeClauses(right.quote);
+  const independent = (text: string) =>
+    /\bindependently\b/u.test(normalize(text));
+  for (const rule of explicitRules) {
+    for (const from of shared) {
+      for (const to of shared) {
+        if (from === to) continue;
+        const matches = (clause: string) =>
+          namedStatement(rule, clause, from, to) ||
+          (rule.symmetric === true && namedStatement(rule, clause, to, from));
+        const supportingA = a.find(matches);
+        const supportingB = b.find(matches);
+        if (!supportingA || !supportingB) continue;
+        if (
+          rule.type === "independent_verification" &&
+          !independent(supportingA) &&
+          !independent(supportingB)
+        )
+          continue;
+        if (rule.symmetric)
+          return {
+            type: rule.type,
+            rationale: rule.rationale,
+            confidence: 0.88,
+            direction: "undirected",
+            provenance: "explicit",
+          };
+        const starts = (clause: string) =>
+          normalize(clause)
+            .replace(/^[-*] /u, "")
+            .startsWith(from + " ");
+        const forwardA = starts(supportingA);
+        const forwardB = starts(supportingB);
+        // With two mirror declarations the note that describes the actor comes
+        // first. If both passages describe the same actor, direction remains
+        // ambiguous at note level and cannot be projected onto the pair.
+        if (forwardA === forwardB) continue;
+        return {
+          type: rule.type,
+          rationale: rule.rationale,
+          confidence: 0.88,
+          direction: forwardA ? "left_to_right" : "right_to_left",
+          provenance: "explicit",
+        };
+      }
+    }
+  }
+  return null;
+}
+
 /** Classify an already validated pair of exact owner-text passages. Similarity is only a shortlist signal. */
 export function classifyNoteRelationship(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  const explicit = explicitSupport(left, right);
+  if (explicit) return explicit;
   const context = commonProjectContext(left, right);
   if (context) {
     const leftTime = Date.parse(left.capturedAt);
@@ -155,6 +333,7 @@ export function classifyNoteRelationship(
           "The later passage records a follow-up on the same project topic.",
         confidence: 0.8,
         direction: later === left ? "left_to_right" : "right_to_left",
+        provenance: "inferred",
       };
     return {
       type: "shared_project",
@@ -162,6 +341,7 @@ export function classifyNoteRelationship(
         "Both passages name the same project and discuss the same topic.",
       confidence: 0.75,
       direction: "undirected",
+      provenance: "inferred",
     };
   }
   if (hasSharedContact(left, right))
@@ -171,6 +351,7 @@ export function classifyNoteRelationship(
         "Both passages attach the same email address to the same name.",
       confidence: 0.8,
       direction: "undirected",
+      provenance: "explicit",
     };
   return null;
 }

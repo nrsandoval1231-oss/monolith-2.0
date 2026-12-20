@@ -1,7 +1,17 @@
 import { z } from "zod";
 
 export type NoteRelationshipType =
-  "shared_project" | "shared_entity" | "temporal_follow_up";
+  | "shared_project"
+  | "shared_entity"
+  | "temporal_follow_up"
+  | "dependency"
+  | "delegation"
+  | "independent_verification"
+  | "complementary_responsibilities"
+  | "supporting_evidence"
+  | "contradiction"
+  | "supersession"
+  | "conceptual_similarity";
 export type NoteRelationshipStatus = "suggested" | "accepted" | "rejected";
 
 export interface NoteRelationshipPassage {
@@ -26,6 +36,8 @@ export interface NoteRelationship extends NoteRelationshipReview {
   rationale: string;
   confidence: number;
   basis: string;
+  direction?: "undirected" | "from_to";
+  provenance?: "explicit" | "inferred";
   from: NoteRelationshipPassage;
   to: NoteRelationshipPassage;
 }

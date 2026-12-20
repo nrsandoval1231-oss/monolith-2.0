@@ -158,3 +158,131 @@ test("binds person candidates to a matching name and explicitly attached email",
       classifyNoteRelationship(first, evidence(decoy, [person], later)),
     ).toBeNull();
 });
+
+test("classifies explicitly stated engineering responsibilities with direction and provenance", () => {
+  const portfolio = evidence(
+    "Obelisk records owner decisions and governs the portfolio. Obelisk delegates authorized engineering missions to Orloom.",
+    [
+      { kind: "project", label: "Obelisk" },
+      { kind: "project", label: "Orloom" },
+    ],
+  );
+  const delivery = evidence(
+    "Orloom executes authorized engineering missions delegated by Obelisk.",
+    [
+      { kind: "project", label: "Orloom" },
+      { kind: "project", label: "Obelisk" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(portfolio, delivery)).toMatchObject({
+    type: "delegation",
+    direction: "left_to_right",
+    provenance: "explicit",
+  });
+
+  const engineer = evidence(
+    "Orloom executes the work. Orloom’s work is independently verified by Foxglove.",
+    [
+      { kind: "project", label: "Orloom" },
+      { kind: "project", label: "Foxglove" },
+    ],
+  );
+  const verifier = evidence(
+    "Foxglove independently verifies engineering changes delivered by Orloom.",
+    [
+      { kind: "project", label: "Foxglove" },
+      { kind: "project", label: "Orloom" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(engineer, verifier)).toMatchObject({
+    type: "independent_verification",
+    direction: "right_to_left",
+    provenance: "explicit",
+  });
+});
+
+test("shared names and semantic overlap alone do not establish a responsibility link", () => {
+  const first = evidence("Obelisk and Orloom discuss engineering plans.", [
+    { kind: "project", label: "Obelisk" },
+    { kind: "project", label: "Orloom" },
+    { kind: "topic", label: "engineering plans" },
+  ]);
+  const second = evidence("Orloom and Obelisk mention engineering plans.", [
+    { kind: "project", label: "Obelisk" },
+    { kind: "project", label: "Orloom" },
+    { kind: "topic", label: "engineering plans" },
+  ]);
+  expect(classifyNoteRelationship(first, second)).toMatchObject({
+    type: "shared_project",
+    provenance: "inferred",
+  });
+  expect(
+    classifyNoteRelationship(
+      evidence("Aster governs the portfolio and records owner decisions.", [
+        { kind: "project", label: "Aster" },
+      ]),
+      evidence(
+        "Beryl executes authorized engineering missions.",
+        [{ kind: "project", label: "Beryl" }],
+        later,
+      ),
+    ),
+  ).toBeNull();
+});
+
+test("does not connect separate same-project claims by shared topic and broad verbs", () => {
+  const work = evidence("Alpha independently verifies Beta's bridge work.", [
+    { kind: "project", label: "Alpha" },
+    { kind: "project", label: "Beta" },
+  ]);
+  const review = evidence(
+    "Alpha reviews Gamma's bridge work.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Gamma" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(work, review)).toBeNull();
+  expect(
+    classifyNoteRelationship(
+      evidence("Foxglove does not independently verify Orloom's work.", [
+        { kind: "project", label: "Foxglove" },
+        { kind: "project", label: "Orloom" },
+      ]),
+      evidence(
+        "Orloom's work is not independently verified by Foxglove.",
+        [
+          { kind: "project", label: "Foxglove" },
+          { kind: "project", label: "Orloom" },
+        ],
+        later,
+      ),
+    ),
+  ).toBeNull();
+});
+
+test("keeps cross-referenced responsibilities in their own clauses", () => {
+  const left = evidence(
+    "Alpha independently verifies Gamma bridge work. Beta attends Delta meetings.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+      { kind: "project", label: "Gamma" },
+      { kind: "project", label: "Delta" },
+    ],
+  );
+  const right = evidence(
+    "Beta reviews the work of Delta. Alpha attends Gamma meetings.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+      { kind: "project", label: "Gamma" },
+      { kind: "project", label: "Delta" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(left, right)).toBeNull();
+});

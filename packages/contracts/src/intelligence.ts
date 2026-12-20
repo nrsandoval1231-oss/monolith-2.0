@@ -135,6 +135,8 @@ export interface MemoryConnection {
   confidence: number;
   status: "suggested" | "accepted" | "rejected";
   grounded?: true;
+  direction?: "undirected" | "from_to";
+  provenance?: "explicit" | "inferred";
   evidence: Array<{
     memoryId: string;
     captureId: string;
