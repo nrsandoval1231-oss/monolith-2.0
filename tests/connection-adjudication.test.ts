@@ -56,7 +56,10 @@ test("only inferred classifications with exact evidence are eligible", () => {
   ).toBeNull();
 });
 
-test("a worker submits one candidate pair and publishes an inferred suggestion with exact current evidence", async () => {
+test.each([
+  ["publishes an inferred suggestion with exact current evidence", false],
+  ["does not adjudicate after cancellation during embedding", true],
+])("the worker %s", async (_description, cancelWhileEmbedding) => {
   const owner = crypto.randomUUID();
   const fixture = fixtureModel();
   const judge: NonNullable<OwnerModel["adjudicateConnection"]> = vi.fn(
@@ -77,6 +80,18 @@ test("a worker submits one candidate pair and publishes an inferred suggestion w
     mode: "remote",
     adjudicateConnection: judge,
     async embed(_owner, quotes) {
+      if (cancelWhileEmbedding && quotes.includes(incoming)) {
+        expect(
+          (
+            await pool.query(
+              `UPDATE processing_jobs SET status='failed', error_code='operator_cancelled',
+             lease_token=NULL, lease_expires_at=NULL, finished_at=now()
+             WHERE owner_id=$1 AND status='running'`,
+              [owner],
+            )
+          ).rowCount,
+        ).toBe(1);
+      }
       return {
         vectors: quotes.map(() =>
           Array.from({ length: fixture.dimensions }, (_, i) =>
@@ -122,7 +137,7 @@ test("a worker submits one candidate pair and publishes an inferred suggestion w
       });
       expect(await processing.runBatch(owner, 1)).toBe(1);
     }
-    expect(judge).toHaveBeenCalledTimes(1);
+    expect(judge).toHaveBeenCalledTimes(cancelWhileEmbedding ? 0 : 1);
     const { rows } = await pool.query(
       `SELECT r.type,r.provenance,r.status,a.text AS left_text,b.text AS right_text
        FROM current_note_relationships r
@@ -130,6 +145,10 @@ test("a worker submits one candidate pair and publishes an inferred suggestion w
        JOIN memories b ON (r.owner_id,r.to_memory_id)=(b.owner_id,b.id) WHERE r.owner_id=$1`,
       [owner],
     );
+    if (cancelWhileEmbedding) {
+      expect(rows).toHaveLength(0);
+      return;
+    }
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       type: "complementary_responsibilities",

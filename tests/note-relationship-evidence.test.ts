@@ -303,6 +303,31 @@ test("infers grounded complementary responsibilities and rejects decoys or contr
   ).toBeNull();
 });
 
+test.each([
+  [
+    "Aster governs the North Basin bridge repairs.",
+    "Beryl executes the South Basin bridge repairs.",
+  ],
+  [
+    "Aster governs North Basin inspections. Aster does not govern North Basin inspections.",
+    "Beryl executes North Basin inspections.",
+  ],
+  [
+    "Aster records that Cobalt executes North Basin inspections.",
+    "Beryl independently verifies North Basin inspections.",
+  ],
+])(
+  "does not infer a role or objective from ambiguous evidence: %s",
+  (left, right) => {
+    expect(
+      classifyNoteRelationship(
+        evidence(left, [{ kind: "project", label: "Aster" }]),
+        evidence(right, [{ kind: "project", label: "Beryl" }], later),
+      ),
+    ).toBeNull();
+  },
+);
+
 test("shared names and semantic overlap alone do not establish a responsibility link", () => {
   const first = evidence("Obelisk and Orloom discuss engineering plans.", [
     { kind: "project", label: "Obelisk" },
