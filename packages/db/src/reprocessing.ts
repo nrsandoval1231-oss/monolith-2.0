@@ -176,7 +176,7 @@ export class MemoryReprocessingRepository {
         [owner, runId],
       );
       const items = await client.query(
-        `SELECT i.capture_id,i.note_version,i.source_revision FROM memory_reprocessing_items i
+        `SELECT i.capture_id,i.note_version,i.source_revision,c.state AS prior_state FROM memory_reprocessing_items i
          JOIN captures c ON (c.owner_id,c.id)=(i.owner_id,i.capture_id)
          WHERE i.owner_id=$1 AND i.run_id=$2 AND i.state='pending'
          ORDER BY c.id LIMIT $3 FOR UPDATE OF c`,
@@ -226,8 +226,8 @@ export class MemoryReprocessingRepository {
           [owner, job.id, target.version],
         );
         await client.query(
-          "UPDATE memory_reprocessing_items SET state='running',job_id=$4,updated_at=now() WHERE owner_id=$1 AND run_id=$2 AND capture_id=$3",
-          [owner, runId, item.capture_id, job.id],
+          "UPDATE memory_reprocessing_items SET state='running',job_id=$4,prior_state=$5,updated_at=now() WHERE owner_id=$1 AND run_id=$2 AND capture_id=$3",
+          [owner, runId, item.capture_id, job.id, item.prior_state],
         );
         queued++;
       }

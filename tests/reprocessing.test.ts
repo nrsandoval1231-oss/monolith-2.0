@@ -148,6 +148,24 @@ describe("controlled memory reprocessing with PostgreSQL", () => {
     );
   }, 15_000);
 
+  it("restores the state at queue time when a pre-existing worker finished after planning", async () => {
+    const owner = newOwner();
+    const note = await create(owner);
+    const previous = new ProcessingRepository(pool, fixture);
+    await previous.enqueue(owner, note);
+    const run = await reprocess.prepare(owner, target, true);
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      queued: 0,
+      pending: 1,
+    });
+    expect(await previous.runBatch(owner, 1)).toBe(1);
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      queued: 1,
+    });
+    await reprocess.rollback(owner, run);
+    expect(await captures.get(owner, note)).toMatchObject({ state: "ready" });
+  });
+
   it("reuses matching embeddings and preserves the published result for isolated recovery", async () => {
     const owner = newOwner();
     const note = await create(owner);
