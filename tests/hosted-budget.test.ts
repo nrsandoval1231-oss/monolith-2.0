@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { readFile } from "node:fs/promises";
-import { readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { Pool } from "pg";
 import { configuration } from "@monolith/memory";
-import { testPool } from "./db";
+import { testDatabaseUrl, testPool } from "./db";
 import { migrate } from "../packages/db/src/migrate";
 import {
   createOwnerModel,
@@ -172,7 +171,7 @@ test.each(["monthly", "lifetime"] as const)(
     );
     await databaseAdmin.query(`CREATE DATABASE ${databaseName}`);
     databaseAdmin.release();
-    const databaseUrl = new URL(process.env.TEST_DATABASE_URL!);
+    const databaseUrl = new URL(testDatabaseUrl);
     databaseUrl.pathname = `/${databaseName}`;
     const legacyPool = new Pool({ connectionString: databaseUrl.toString() });
     const migrations = await readdir("packages/db/migrations");
