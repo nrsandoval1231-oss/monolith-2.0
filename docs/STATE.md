@@ -4,6 +4,11 @@
 - **Active sprint:** [003 Memory Engine 2.0](SPRINT.md). Model configuration, reproduction, retrieval, connections, synthesis, surfaces and existing-note reprocessing are independently reviewable. Verification uses synthetic notes and disposable infrastructure.
 - **Personal deployment:** [Windows operation](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md) remain the operator references. A live model change or notebook reprocessing requires separate owner authorization.
 
+## Sprint 003 verification
+
+- The [paired synthetic benchmark](../tests/evidence/memory-engine-2/README.md) records source coverage, citation checks, abstention, latency and open quality targets. Full Linux verification on the tested runtime passed 456/456 and the encrypted restore and deletion drill passed 40/40.
+- The [controlled reprocessing runbook](MEMORY_REPROCESSING.md) covers a read-only inventory, separately approved runs, pre-publication cancellation and isolated recovery. No reprocessing, deployment or provider calls ran against the live installation.
+
 ## Previous deployment verification
 
 - **Data boundary:** the live personal installation and its databases, credentials, Tailscale routes, scheduled tasks, backups, and settings are outside this worktree and remain untouched. Repository examples contain no live personal notes, database contents, recovery identity, secret values, or private device identifiers.
