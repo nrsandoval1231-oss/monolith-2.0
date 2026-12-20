@@ -574,6 +574,7 @@ export async function adjudicateCandidatePair(
   }[],
   vectors: number[][],
   collections: readonly { kind: string; label: string }[],
+  canAdjudicate: () => Promise<boolean>,
 ): Promise<AdjudicatedLink | undefined> {
   if (model.mode !== "remote" || !model.adjudicateConnection) return;
   const allowed =
@@ -667,6 +668,7 @@ export async function adjudicateCandidatePair(
         left: fresh.quote,
         right: partner.quote,
       };
+      if (!(await canAdjudicate())) return;
       const { assessment } = await model.adjudicateConnection(owner, input);
       const match = validateAdjudicatedConnection(input, assessment);
       return match

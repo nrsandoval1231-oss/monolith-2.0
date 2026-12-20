@@ -7,7 +7,8 @@ const project = "monolith-corrected-baseline-" + randomBytes(6).toString("hex");
 const password = randomBytes(24).toString("base64url");
 const database = "monolith_corrected_baseline";
 const fixturePath = new URL("./fixture.json", import.meta.url);
-const resultPath = process.argv[2] ? new URL(process.argv[2], import.meta.url) : new URL("./before.json", import.meta.url);
+const resultPath = new URL(process.argv[2] || "./run-result.json", import.meta.url);
+const originalUuid = globalThis.crypto.randomUUID;
 const proc = spawn("docker.exe", ["run", "--rm", "--name", project, "-e", `POSTGRES_PASSWORD=${password}`, "-e", "POSTGRES_USER=monolith", "-e", `POSTGRES_DB=${database}`, "-p", "127.0.0.1::5432", "pgvector/pgvector:pg17"], { stdio: "ignore", windowsHide: true });
 const portScript = String.raw`$rows = docker.exe port ${project} 5432/tcp; if ($rows -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Disposable database listener did not bind loopback' }; [Console]::WriteLine($Matches[1])`;
 let pool;
@@ -22,6 +23,11 @@ try {
   let ready = false;
   for (let i = 0; i < 80; i++) { try { await pool.query("select 1"); ready = true; break; } catch { await new Promise(r => setTimeout(r, 250)); } }
   if (!ready) throw new Error("Disposable PostgreSQL failed health check");
+  // Repositories sort tied results by generated record IDs. Stable IDs and
+  // serial ingestion are confined to this standalone disposable fixture.
+  let sequence = 0;
+  globalThis.crypto.randomUUID = () =>
+    `00000000-0000-4000-8000-${(++sequence).toString(16).padStart(12, "0")}`;
   const { migrate } = await import("../../../../packages/db/src/migrate.ts");
   const { CaptureRepository } = await import("../../../../packages/db/src/captures.ts");
   const { ProcessingRepository } = await import("../../../../packages/db/src/processing.ts");
@@ -70,7 +76,7 @@ try {
     },
   };
   await pool.query("select 1");
-  await Promise.all(Object.entries(universes).map(async ([universe, docs]) => {
+  for (const [universe, docs] of Object.entries(universes)) {
     const repo = new CaptureRepository(pool, { processingVersion: model.version });
     const captures = [];
     for (const d of docs) {
@@ -83,7 +89,7 @@ try {
     for (let i = 0; i < 12; i++) { if (!(await processor.runBatch(owners[universe], 3))) break; }
     const current = await pool.query("select count(*)::int n from memories where owner_id=$1 and is_current", [owners[universe]]);
     if (current.rows[0].n !== docs.length) throw new Error(`${universe}: expected ${docs.length} current memories, got ${current.rows[0].n}`);
-  }));
+  }
   const reports = [];
   for (const query of fixture.queries) {
     const universe = query.universe ?? (query.name.startsWith("renamed") ? "renamed" : "original");
@@ -99,7 +105,7 @@ try {
       return Boolean(source && intended && sliced === e.quote && e.quote === intended.body);
     });
     const unexpected = got.filter(x => !expected.includes(x));
-    reports.push({ name: query.name, universe, question: query.question, expected, got, expectedFound: expected.filter(x => got.includes(x)).length, expectedDenominator: expected.length, unexpected, hit: expected.length ? expected.every(x => got.includes(x)) && unexpected.length === 0 : response.evidence.length === 0, evidenceCount: response.evidence.length, validCitations: citationChecks.filter(Boolean).length, citationDenominator: response.evidence.length, citationsValid: citationChecks.every(Boolean) });
+    reports.push({ name: query.name, universe, question: query.question, expected, got, expectedFound: expected.filter(x => got.includes(x)).length, expectedDenominator: expected.length, unexpected, hit: expected.length ? expected.every(x => got.includes(x)) && unexpected.length === 0 : response.evidence.length === 0, evidenceCount: response.evidence.length, validCitations: citationChecks.filter(Boolean).length, citationDenominator: response.evidence.length, citationsValid: citationChecks.every(Boolean), reportedMissingEvidence: response.missingEvidence, answerParts: response.parts ?? null });
   }
   const failureOwner = `baseline-failure-${randomUUID()}`;
   const failedRepo = new CaptureRepository(pool, { processingVersion: failedModel.version });
@@ -122,10 +128,11 @@ try {
     }
   }
   const result = { schemaVersion: 2, fixture: "tests/evidence/memory-engine-2/corrected-baseline/fixture.json", revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), finishedAt: new Date().toISOString(), counts: { universes: counts, documents: counts.reduce((n, x) => n + x.currentMemories, 0) + 1, failedExtraction: err.rows, failedOriginalPersisted: Number((await pool.query("select count(*)::int n from captures where owner_id=$1 and original_text ilike '%directly searchable%'", [failureOwner])).rows[0].n), failureRecallEvidence: failedRecall.evidence.length, isolatedOwners: Object.keys(owners).length, persistedQuotationChecks }, summary: { queries: reports.length, queryCasesPassing: reports.filter(r => r.hit).length, expectedFactsFound: reports.reduce((n, r) => n + r.expectedFound, 0), expectedFactDenominator: reports.reduce((n, r) => n + r.expectedDenominator, 0), validCitations: reports.reduce((n, r) => n + r.validCitations, 0), citationDenominator: reports.reduce((n, r) => n + r.citationDenominator, 0), invalidCitationCases: reports.filter(r => !r.citationsValid).map(r => r.name) }, results: reports };
-  await writeFile(resultPath, JSON.stringify(result, null, 2) + "\n");
+  await writeFile(resultPath, JSON.stringify(result, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify(result, null, 2));
   await pool.query("delete from users where id=any($1::text[])", [[...Object.values(owners), failureOwner]]);
 } finally {
+  globalThis.crypto.randomUUID = originalUuid;
   if (pool) { try { await pool.end(); } catch {} }
   try { execFileSync("docker.exe", ["rm", "--force", "--volumes", project], { stdio: "ignore" }); } catch {}
 }
