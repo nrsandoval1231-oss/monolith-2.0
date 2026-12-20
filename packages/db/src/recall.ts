@@ -1329,12 +1329,23 @@ export class RecallRepository {
       const parts = synthesized?.facets.map((part) => ({
         ...part,
         kind: part.supported ? ("evidence" as const) : ("unknown" as const),
-      }));
+      })) ?? [
+        {
+          text: answer,
+          citations: selected.flatMap((item, index) =>
+            answer.includes(`“${item.quote}” [${index + 1}]`)
+              ? [index + 1]
+              : [],
+          ),
+          supported: selected.length > 0,
+          kind: selected.length ? ("evidence" as const) : ("unknown" as const),
+        },
+      ];
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
         answer: synthesized?.answer ?? answer,
-        ...(parts ? { parts } : {}),
+        parts,
         evidence: selected,
         directPassages,
         relationships,
