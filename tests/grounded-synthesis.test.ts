@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { synthesizeGroundedAnswer } from "../packages/db/src/grounded-synthesis";
+import type { MemoryEvidence } from "@monolith/contracts";
+
+function source(id: string, quote: string, entities: string[] = []): MemoryEvidence {
+  return {
+    id, captureId: `capture-${id}`, sourceKind: "capture", correctionId: null,
+    quote, spanStart: 0, spanEnd: quote.length, sourceSha256: "synthetic",
+    text: quote, kind: "project", confidence: 1, attribution: "owner",
+    hasRationale: false, reviewVersion: 0, reviewOrigin: null,
+    reviewState: "unreviewed", temporalState: "current", model: "fixture",
+    processingVersion: "fixture", extractedAt: "2026-01-01T00:00:00.000Z",
+    capturedAt: "2026-01-01T00:00:00.000Z", entities, subject: "",
+    predicate: "", value: "", score: 1,
+    relevance: { semantic: 0, keyword: 1, entity: 0, recency: 0 },
+  };
+}
+
+describe("grounded recall synthesis", () => {
+  it("maps compound question facets to exact cited passages and returns useful partial answers", () => {
+    const evidence = [
+      source("a", "Obelisk records owner decisions and governs the portfolio.", ["Obelisk"]),
+      source("b", "Orloom executes authorized engineering missions.", ["Orloom"]),
+    ];
+    const result = synthesizeGroundedAnswer(
+      "What does Obelisk do, but who independently verifies engineering work?",
+      evidence,
+    );
+    expect(result.facets).toHaveLength(2);
+    expect(result.facets[0]).toMatchObject({ citations: [1], supported: true });
+    expect(result.facets[1]).toMatchObject({ citations: [], supported: false });
+    expect(result.answer).toContain("[1]");
+    expect(result.answer).toContain("do not establish");
+    expect(result.partial).toBe(true);
+  });
+
+  it("does not invent a relationship or infer identity from a shared name", () => {
+    const result = synthesizeGroundedAnswer(
+      "How are Orloom and Orion related?",
+      [source("a", "Orloom runs the Orion system."), source("b", "Orion is a constellation.")],
+    );
+    expect(result.partial).toBe(false);
+    expect(result.answer).toContain("[1]");
+    expect(result.answer).not.toMatch(/therefore|connected|collaborat/i);
+  });
+
+  it("labels owner-reviewed evidence without changing the cited passage", () => {
+    const evidence = [source("a", "The current executor is Orloom.")];
+    evidence[0]!.reviewState = "accepted";
+    const result = synthesizeGroundedAnswer("Who executes Orloom?", evidence);
+    expect(result.answer).toContain("Owner-confirmed evidence");
+    expect(result.answer).toContain("“The current executor is Orloom.” [1]");
+  });
+});
