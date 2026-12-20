@@ -20,6 +20,7 @@ const env = {
   MODEL_DAILY_COST_MICROUSD: "100000",
   MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "500000",
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "1000000",
   MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
 };
@@ -426,7 +427,12 @@ test("a reply cut off by the output cap is recorded at its actual billed usage, 
     new Response(
       JSON.stringify({
         choices: [{ finish_reason: "length", message: { content: "" } }],
-        usage: { prompt_tokens: 300, completion_tokens: 8192, prompt_tokens_details: { cached_tokens: 120 }, completion_tokens_details: { reasoning_tokens: 4096 } },
+        usage: {
+          prompt_tokens: 300,
+          completion_tokens: 8192,
+          prompt_tokens_details: { cached_tokens: 120 },
+          completion_tokens_details: { reasoning_tokens: 4096 },
+        },
       }),
     ),
   );

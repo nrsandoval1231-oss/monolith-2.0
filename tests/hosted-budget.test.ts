@@ -20,6 +20,7 @@ const baseEnv = {
   MODEL_DAILY_COST_MICROUSD: "100000",
   MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "500000",
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "1000000",
   MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
 };
@@ -131,9 +132,9 @@ test("monthly admission preserves populated pre-upgrade ledger amounts", async (
     `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,
        input_tokens,output_tokens,embedding_tokens,cost_microusd,cached_input_tokens,reasoning_tokens,
        input_price_microusd_per_million,output_price_microusd_per_million,
-       embedding_price_microusd_per_million,cached_input_price_microusd_per_million)
-     VALUES(gen_random_uuid(),'dave','extract','completed',20000,900,100,50,0,500,0,0,0,0,0,0),
-           (gen_random_uuid(),'dave','extract','failed',20000,700,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)`
+       embedding_price_microusd_per_million,cached_input_price_microusd_per_million,cache_write_tokens,cache_write_price_microusd_per_million)
+     VALUES(gen_random_uuid(),'dave','extract','completed',20000,900,100,50,0,500,0,0,0,0,0,0,0,0),
+           (gen_random_uuid(),'dave','extract','failed',20000,700,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)`,
   );
   const fetchMock = vi
     .spyOn(globalThis, "fetch")
@@ -148,7 +149,54 @@ test("monthly admission preserves populated pre-upgrade ledger amounts", async (
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const status = await getMonthlyModelUsage(pool);
-    expect(BigInt(status.spentMicroUsd) + BigInt(status.reservedMicroUsd)).toBeGreaterThan(0n);
+    expect(
+      BigInt(status.spentMicroUsd) + BigInt(status.reservedMicroUsd),
+    ).toBeGreaterThan(0n);
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+test("cache writes are reserved, settled, snapshotted and surfaced in monthly budget reporting", async () => {
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: '{"candidates":[]}' } }],
+        usage: {
+          prompt_tokens: 3000,
+          completion_tokens: 100,
+          prompt_tokens_details: { cached_tokens: 0, cache_write_tokens: 2048 },
+        },
+      }),
+    ),
+  );
+  try {
+    const model = createOwnerModel(pool, {
+      ...baseEnv,
+      MODEL_INPUT_MICROUSD_PER_MILLION: "2000000",
+      MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "100000",
+      MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "2500000",
+      MODEL_OUTPUT_MICROUSD_PER_MILLION: "10000000",
+      MODEL_DAILY_COST_MICROUSD: "1000000",
+      MODEL_MONTHLY_COST_MICROUSD: "24000000",
+    })!;
+    await model.extract("alice", source);
+    const row = (
+      await pool.query("SELECT * FROM model_usage WHERE owner_id='alice'")
+    ).rows[0];
+    expect(row).toMatchObject({
+      input_tokens: 3000,
+      cached_input_tokens: 0,
+      cache_write_tokens: 2048,
+      cache_write_price_microusd_per_million: 2500000,
+      cost_microusd: "8024",
+    });
+    const status = await getMonthlyModelUsage(pool);
+    expect(status).toMatchObject({
+      cacheWriteTokens: "2048",
+      cacheWriteSpentMicroUsd: "5120",
+      spentMicroUsd: "8024",
+    });
   } finally {
     fetchMock.mockRestore();
   }
@@ -158,7 +206,7 @@ test("monthly admission fails closed on partially populated price snapshots", as
   await pool.query(
     `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,
        input_price_microusd_per_million)
-     VALUES(gen_random_uuid(),'dave','extract','reserved',20000,20000,1000000)`
+     VALUES(gen_random_uuid(),'dave','extract','reserved',20000,20000,1000000)`,
   );
   const fetchMock = vi
     .spyOn(globalThis, "fetch")
@@ -194,7 +242,9 @@ test("cumulative spend counts completed ledger rows across owners and dates", as
   );
   expect(ledger.rows[0]).toMatchObject({ count: 295, cost: "316587" });
   // Simulate rows written before rate and detailed usage columns existed.
-  await pool.query("UPDATE model_usage SET cached_input_tokens=NULL, reasoning_tokens=NULL, input_price_microusd_per_million=NULL, output_price_microusd_per_million=NULL, embedding_price_microusd_per_million=NULL, cached_input_price_microusd_per_million=NULL WHERE owner_id IN ('alice','bob')");
+  await pool.query(
+    "UPDATE model_usage SET cached_input_tokens=NULL, reasoning_tokens=NULL, input_price_microusd_per_million=NULL, output_price_microusd_per_million=NULL, embedding_price_microusd_per_million=NULL, cached_input_price_microusd_per_million=NULL WHERE owner_id IN ('alice','bob')",
+  );
 
   const fetchMock = vi
     .spyOn(globalThis, "fetch")
@@ -380,8 +430,8 @@ test.each([
          input_tokens,output_tokens,embedding_tokens,cost_microusd,created_at,
          cached_input_tokens,reasoning_tokens,input_price_microusd_per_million,
          output_price_microusd_per_million,embedding_price_microusd_per_million,
-         cached_input_price_microusd_per_million)
-       VALUES(gen_random_uuid(),'bob','extract','completed',$1,$2,$3,$4,$5,$6,now()-interval '40 days',0,0,1000000,1000000,1000000,500000)`,
+         cached_input_price_microusd_per_million,cache_write_tokens,cache_write_price_microusd_per_million,cache_write_accounted)
+       VALUES(gen_random_uuid(),'bob','extract','completed',$1,$2,$3,$4,$5,$6,now()-interval '40 days',0,0,1000000,1000000,1000000,500000,0,1000000,true)`,
       [
         reservedTokens,
         reservedCost,

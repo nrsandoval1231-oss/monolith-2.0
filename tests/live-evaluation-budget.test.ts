@@ -19,6 +19,8 @@ type FakeUsageRow = {
   reserved_cost: number;
   cost_microusd: number | null;
   input_tokens: number | null;
+  cached_input_tokens: number | null;
+  cache_write_tokens: number | null;
   output_tokens: number | null;
   embedding_tokens: number | null;
 };
@@ -39,7 +41,8 @@ function setup(totalMicroUsd = 20) {
     }
     if (!sql.includes("SUM(CASE WHEN status='completed'"))
       throw new Error("unexpected fake SQL");
-    const [owner, inputPrice, outputPrice, embeddingPrice] = values ?? [];
+    const [owner, inputPrice, cacheWritePrice, outputPrice, embeddingPrice] =
+      values ?? [];
     expect(owner).toBe("alice");
     const costsValid = usageRows.every(
       (row) =>
@@ -53,6 +56,12 @@ function setup(totalMicroUsd = 20) {
             Number.isSafeInteger(row.input_tokens) &&
             row.input_tokens !== null &&
             row.input_tokens >= 0 &&
+            Number.isSafeInteger(row.cached_input_tokens) &&
+            row.cached_input_tokens !== null &&
+            Number.isSafeInteger(row.cache_write_tokens) &&
+            row.cache_write_tokens !== null &&
+            row.cached_input_tokens + row.cache_write_tokens <=
+              row.input_tokens &&
             Number.isSafeInteger(row.output_tokens) &&
             row.output_tokens !== null &&
             row.output_tokens >= 0 &&
@@ -61,7 +70,11 @@ function setup(totalMicroUsd = 20) {
             row.embedding_tokens >= 0 &&
             row.cost_microusd ===
               Math.ceil(
-                (row.input_tokens * Number(inputPrice) +
+                ((row.input_tokens -
+                  row.cached_input_tokens -
+                  row.cache_write_tokens) *
+                  Number(inputPrice) +
+                  row.cache_write_tokens * Number(cacheWritePrice) +
                   row.output_tokens * Number(outputPrice) +
                   row.embedding_tokens * Number(embeddingPrice)) /
                   1_000_000,
@@ -101,6 +114,8 @@ function setup(totalMicroUsd = 20) {
         reserved_cost: 20,
         cost_microusd: null,
         input_tokens: null,
+        cached_input_tokens: null,
+        cache_write_tokens: null,
         output_tokens: null,
         embedding_tokens: null,
       };
@@ -108,12 +123,16 @@ function setup(totalMicroUsd = 20) {
       usage.status = "completed";
       usage.cost_microusd = 1;
       usage.input_tokens = 100;
+      usage.cached_input_tokens = 0;
+      usage.cache_write_tokens = 0;
       usage.output_tokens = 100;
       usage.embedding_tokens = 0;
       return {
         candidates: [],
         usage: {
           inputTokens: 100,
+          cachedInputTokens: 0,
+          cacheWriteTokens: 0,
           outputTokens: 100,
           embeddingTokens: 0,
           costMicrousd: 1,
@@ -127,6 +146,8 @@ function setup(totalMicroUsd = 20) {
         reserved_cost: 20,
         cost_microusd: null,
         input_tokens: null,
+        cached_input_tokens: null,
+        cache_write_tokens: null,
         output_tokens: null,
         embedding_tokens: null,
       };
@@ -134,12 +155,16 @@ function setup(totalMicroUsd = 20) {
       usage.status = "completed";
       usage.cost_microusd = 1;
       usage.input_tokens = 0;
+      usage.cached_input_tokens = 0;
+      usage.cache_write_tokens = 0;
       usage.output_tokens = 0;
       usage.embedding_tokens = 100;
       return {
         vectors: [],
         usage: {
           inputTokens: 0,
+          cachedInputTokens: 0,
+          cacheWriteTokens: 0,
           outputTokens: 0,
           embeddingTokens: 100,
           costMicrousd: 1,
@@ -152,6 +177,7 @@ function setup(totalMicroUsd = 20) {
     owner: "alice",
     totalMicroUsd,
     inputPrice: 1_000,
+    cacheWritePrice: 1000,
     outputPrice: 500,
     embeddingPrice: 250,
   });
@@ -182,6 +208,8 @@ test("credits completed actual cost without deleting the reservation ledger", as
       reserved_cost: 20,
       cost_microusd: 1,
       input_tokens: 100,
+      cached_input_tokens: 0,
+      cache_write_tokens: 0,
       output_tokens: 100,
       embedding_tokens: 0,
     },
@@ -190,6 +218,8 @@ test("credits completed actual cost without deleting the reservation ledger", as
       reserved_cost: 20,
       cost_microusd: 1,
       input_tokens: 0,
+      cached_input_tokens: 0,
+      cache_write_tokens: 0,
       output_tokens: 0,
       embedding_tokens: 100,
     },
@@ -212,7 +242,7 @@ test("checks all-date spend and token-derived cost under a distinct session lock
   );
   expect(lock?.values).toEqual(["evaluation-budget:alice"]);
   expect(unlock?.values).toEqual(["evaluation-budget:alice"]);
-  expect(usage?.values).toEqual(["alice", 1_000, 500, 250]);
+  expect(usage?.values).toEqual(["alice", 1_000, 1_000, 500, 250]);
   expect(usage?.sql).toContain("THEN cost_microusd ELSE reserved_cost");
   expect(usage?.sql).toContain("cost_microusd<=reserved_cost");
   expect(usage?.sql).toContain(
@@ -233,6 +263,7 @@ test("exports the same validated all-date spend for runner reporting", async () 
   expect(
     await readEvaluationSpend({ query } as unknown as Pool, "alice", {
       inputPrice: 1_000,
+      cacheWritePrice: 1000,
       outputPrice: 500,
       embeddingPrice: 250,
     }),
@@ -305,6 +336,8 @@ test("retains an underlying failed reservation while the session lock is held", 
         reserved_cost: 20,
         cost_microusd: null,
         input_tokens: null,
+        cached_input_tokens: null,
+        cache_write_tokens: null,
         output_tokens: null,
         embedding_tokens: null,
       });
@@ -319,6 +352,7 @@ test("retains an underlying failed reservation while the session lock is held", 
     owner: "alice",
     totalMicroUsd: 20,
     inputPrice: 1_000,
+    cacheWritePrice: 1000,
     outputPrice: 500,
     embeddingPrice: 250,
   });
@@ -336,6 +370,8 @@ test("retains an underlying failed reservation while the session lock is held", 
       reserved_cost: 20,
       cost_microusd: null,
       input_tokens: null,
+      cached_input_tokens: null,
+      cache_write_tokens: null,
       output_tokens: null,
       embedding_tokens: null,
     },
@@ -368,6 +404,7 @@ test("fails closed for missing or malformed persisted reservation totals", async
       owner: "alice",
       totalMicroUsd: 20,
       inputPrice: 1_000,
+      cacheWritePrice: 1_000,
       outputPrice: 500,
       embeddingPrice: 250,
     });
@@ -398,6 +435,7 @@ test("fails closed when the persisted budget query fails", async () => {
     owner: "alice",
     totalMicroUsd: 20,
     inputPrice: 1_000,
+    cacheWritePrice: 1000,
     outputPrice: 500,
     embeddingPrice: 250,
   });
@@ -426,6 +464,7 @@ test("discards a connection when advisory lock acquisition is uncertain", async 
     owner: "alice",
     totalMicroUsd: 20,
     inputPrice: 1_000,
+    cacheWritePrice: 1000,
     outputPrice: 500,
     embeddingPrice: 250,
   });
@@ -454,6 +493,7 @@ test.each([
       owner: "alice",
       totalMicroUsd: cap,
       inputPrice: input,
+      cacheWritePrice: input,
       outputPrice: output,
       embeddingPrice: embedding,
     }),

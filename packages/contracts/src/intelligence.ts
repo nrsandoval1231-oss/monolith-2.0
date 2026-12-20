@@ -58,6 +58,7 @@ export interface ModelUsage {
   inputTokens: number;
   outputTokens: number;
   cachedInputTokens?: number;
+  cacheWriteTokens?: number;
   reasoningTokens?: number;
   embeddingTokens: number;
   costMicrousd: number | null;

@@ -25,7 +25,7 @@ GRANT UPDATE (is_current, review_state) ON memories TO :"app_role";
 GRANT UPDATE (status) ON memory_relationships TO :"app_role";
 GRANT UPDATE (processor_version, status, attempts, lease_token, lease_expires_at, available_at,
   error_code, finished_at) ON processing_jobs TO :"app_role";
-GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd, cached_input_tokens, reasoning_tokens)
+GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd, cached_input_tokens, reasoning_tokens, cache_write_tokens, cache_write_accounted)
   ON model_usage TO :"app_role";
 GRANT UPDATE (input_price_microusd_per_million, output_price_microusd_per_million, embedding_price_microusd_per_million, cached_input_price_microusd_per_million)
   ON model_usage TO :"app_role";

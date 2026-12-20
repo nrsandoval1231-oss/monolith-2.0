@@ -19,6 +19,7 @@ interface Env {
   MODEL_TOTAL_COST_MICROUSD?: string;
   MODEL_INPUT_MICROUSD_PER_MILLION?: string;
   MODEL_CACHED_INPUT_MICROUSD_PER_MILLION?: string;
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION?: string;
   MODEL_OUTPUT_MICROUSD_PER_MILLION?: string;
   MODEL_EMBEDDING_MICROUSD_PER_MILLION?: string;
   /** Optional full Git commit SHA supplied by the release pipeline. */

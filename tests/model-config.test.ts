@@ -16,6 +16,7 @@ const env = {
   MODEL_DAILY_COST_MICROUSD: "100000000",
   MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "500000",
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "1000000",
   MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
 };
@@ -139,6 +140,79 @@ test("monthly budget is optional for compatibility but cannot exceed USD 24", ()
     expect(() =>
       configuration({ ...env, MODEL_MONTHLY_COST_MICROUSD: value }),
     ).toThrow("MODEL_MONTHLY_COST_MICROUSD");
+});
+test("cache writes require an explicit rate and malformed usage breakdowns fail closed", async () => {
+  const missing: Record<string, string | undefined> = { ...env };
+  delete missing.MODEL_CACHE_WRITE_MICROUSD_PER_MILLION;
+  expect(() => configuration(missing)).toThrow(
+    "MODEL_CACHE_WRITE_MICROUSD_PER_MILLION",
+  );
+  expect(() =>
+    configuration({ ...env, MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "0" }),
+  ).toThrow("MODEL_CACHE_WRITE_MICROUSD_PER_MILLION");
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: '{"candidates":[]}' } }],
+        usage: {
+          prompt_tokens: 3000,
+          completion_tokens: 100,
+          prompt_tokens_details: { cached_tokens: 0, cache_write_tokens: 2048 },
+        },
+      }),
+    ),
+  );
+  const result = await createModel({
+    ...env,
+    MODEL_INPUT_MICROUSD_PER_MILLION: "2000000",
+    MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "100000",
+    MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "2500000",
+    MODEL_OUTPUT_MICROUSD_PER_MILLION: "10000000",
+  })!.extract("owner", source);
+  expect(result.usage).toMatchObject({
+    inputTokens: 3000,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 2048,
+    outputTokens: 100,
+    costMicrousd: 8024,
+  });
+  mock.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: '{"candidates":[]}' } }],
+        usage: {
+          prompt_tokens: 3000,
+          completion_tokens: 100,
+          prompt_tokens_details: {
+            cached_tokens: 1000,
+            cache_write_tokens: 2048,
+          },
+        },
+      }),
+    ),
+  );
+  await expect(
+    createModel({
+      ...env,
+      MODEL_INPUT_MICROUSD_PER_MILLION: "2000000",
+      MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "2500000",
+    })!.extract("owner", source),
+  ).rejects.toThrow("invalid_model_usage");
+  mock.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: '{"candidates":[]}' } }],
+        usage: {
+          prompt_tokens: 3000,
+          completion_tokens: 100,
+          prompt_tokens_details: { cached_tokens: null, cache_write_tokens: 0 },
+        },
+      }),
+    ),
+  );
+  await expect(createModel(env)!.extract("owner", source)).rejects.toThrow(
+    "invalid_model_usage",
+  );
 });
 
 test("missing cached-input rate conservatively uses the uncached-input rate", () => {
