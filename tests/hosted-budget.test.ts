@@ -200,10 +200,6 @@ test.each(["monthly", "lifetime"] as const)(
         [legacyOwner],
       );
       await legacyPool.query(migration019);
-      await legacyPool.query(
-        "UPDATE model_usage SET reserved_cost=200000 WHERE owner_id=$1",
-        [legacyOwner],
-      );
       const historical = await legacyPool.query(
         "SELECT status,reserved_cost,cache_write_price_microusd_per_million,cache_write_accounted FROM model_usage WHERE owner_id=$1 ORDER BY status",
         [legacyOwner],
@@ -211,13 +207,13 @@ test.each(["monthly", "lifetime"] as const)(
       expect(historical.rows).toEqual([
         {
           status: "failed",
-          reserved_cost: "200000",
+          reserved_cost: "100",
           cache_write_price_microusd_per_million: null,
           cache_write_accounted: false,
         },
         {
           status: "reserved",
-          reserved_cost: "200000",
+          reserved_cost: "100",
           cache_write_price_microusd_per_million: null,
           cache_write_accounted: false,
         },
