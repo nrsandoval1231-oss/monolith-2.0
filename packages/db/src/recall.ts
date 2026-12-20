@@ -15,7 +15,10 @@ import type {
   MemoryReview,
   ReviewInput,
 } from "@monolith/contracts";
-import { synthesizeGroundedAnswer } from "./grounded-synthesis";
+import {
+  splitGroundedRequests,
+  synthesizeGroundedAnswer,
+} from "./grounded-synthesis";
 
 export class MemoryReviewConflictError extends Error {
   name = "MemoryReviewConflictError";
@@ -376,6 +379,7 @@ export class RecallRepository {
     limit = 8,
     repositoryIds?: string[],
     context?: string,
+    separateRequests = true,
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
@@ -396,6 +400,179 @@ export class RecallRepository {
     // question is only a weak ranking signal, an embedding aid, and a fallback for content-free follow-ups.
     const q = question.trim();
     const priorQuestion = context?.trim() || "";
+    const requests = separateRequests ? splitGroundedRequests(q) : [q];
+    if (requests.length > 1) {
+      const evidence: MemoryEvidence[] = [];
+      const direct = new Map<
+        string,
+        NonNullable<RecallResponse["directPassages"]>[number]
+      >();
+      const links = new Map<string, MemoryConnection>();
+      const uncertainties = new Set<string>();
+      const parts: NonNullable<RecallResponse["parts"]> = [];
+      let missingEvidence = requests.length > 4;
+      for (const [index, request] of requests.slice(0, 4).entries()) {
+        const anaphoric =
+          /\b(?:it|they|their|them|those projects|these projects)\b/iu.test(
+            request,
+          );
+        const earlier =
+          index > 0 && anaphoric ? requests[index - 1] : undefined;
+        const labels = earlier
+          ? [
+              ...new Set(
+                evidence.flatMap((item) =>
+                  item.kind === "project" &&
+                  item.subject &&
+                  item.quote
+                    .toLowerCase()
+                    .includes(item.subject.toLowerCase()) &&
+                  earlier.toLowerCase().includes(item.subject.toLowerCase())
+                    ? [item.subject]
+                    : [],
+                ),
+              ),
+            ]
+          : [];
+        const scopedRequest =
+          labels.length === 1
+            ? request.replace(/\bit\b/iu, () => labels[0]!)
+            : labels.length > 1
+              ? `${request} (${labels.join(", ")})`
+              : request;
+        const prior = earlier?.slice(0, 350) ?? context;
+        const available = Math.max(
+          1,
+          limit -
+            evidence.length -
+            Math.max(0, Math.min(requests.length, 4) - index - 1),
+        );
+        const result = await this.recall(
+          owner,
+          scopedRequest,
+          available,
+          repositoryIds,
+          prior,
+          false,
+        );
+        const references = result.evidence.map((item) => {
+          const existing = evidence.findIndex(({ id }) => id === item.id);
+          return existing >= 0
+            ? existing + 1
+            : evidence.length < limit
+              ? evidence.push(item)
+              : 0;
+        });
+        for (const passage of result.directPassages ?? [])
+          direct.set(
+            `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}`,
+            passage,
+          );
+        for (const link of result.relationships) links.set(link.id, link);
+        for (const warning of result.uncertainties) uncertainties.add(warning);
+        const separate = result.parts?.length
+          ? result.parts
+          : [
+              {
+                text: result.answer,
+                citations: [],
+                supported: false,
+                kind: "unknown" as const,
+              },
+            ];
+        missingEvidence ||=
+          result.missingEvidence || separate.some((part) => !part.supported);
+        for (const [partIndex, part] of separate.entries()) {
+          if (part.citations.some((citation) => !references[citation - 1])) {
+            missingEvidence = true;
+            parts.push({
+              text: `${request}\nThe source limit left this request partially supported.`,
+              citations: [],
+              supported: false,
+              kind: "unknown",
+            });
+            continue;
+          }
+          const citations = part.citations.flatMap((citation) =>
+            references[citation - 1] ? [references[citation - 1]!] : [],
+          );
+          // Renumber only our own markers immediately following a validated
+          // source quotation. Bracketed numbers inside notes remain intact.
+          const text = part.text.replace(
+            /\[(\d+)\](?=\n|$)/gu,
+            (marker, number: string, offset: number) => {
+              const old = Number(number);
+              const quote = result.evidence[old - 1]?.quote;
+              return references[old - 1] &&
+                part.citations.includes(old) &&
+                quote &&
+                part.text.slice(0, offset).endsWith(`“${quote}” `)
+                ? `[${references[old - 1]}]`
+                : marker;
+            },
+          );
+          parts.push({
+            ...part,
+            text: partIndex === 0 ? `${request}\n${text}` : text,
+            citations,
+          });
+        }
+      }
+      if (requests.length > 4)
+        parts.push({
+          text: "Only the first four requests were evaluated. The remaining requests are unanswered.",
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        });
+      const validated = await this.pool.query<{ id: string }>(
+        `SELECT m.id FROM memories m ${sourceJoin} WHERE m.owner_id=$1
+          AND m.id=ANY($2::uuid[]) AND ${eligibleSql} AND ${notRejectedSql}
+          AND coalesce(j.note_version,0)=c.note_version`,
+        [owner, evidence.map((item) => item.id)],
+      );
+      // Independently retrieved facets may overlap across a concurrent edit.
+      // Discard the batch if any cited interpretation stopped being eligible.
+      if (validated.rows.length !== evidence.length)
+        return {
+          mode: this.model?.mode ?? "disabled",
+          evidence: [],
+          relationships: [],
+          uncertainties: ["A supporting note changed during retrieval."],
+          answer:
+            "A supporting note changed during retrieval. Ask again to use its current revision.",
+          missingEvidence: true,
+        };
+      const eligibleDirect = direct.size
+        ? (
+            await this.pool.query<{ id: string; note_version: number }>(
+              "SELECT id,note_version FROM captures WHERE owner_id=$1 AND id=ANY($2::uuid[])",
+              [owner, [...direct.values()].map((passage) => passage.captureId)],
+            )
+          ).rows
+        : [];
+      const activeDirect = new Set(
+        eligibleDirect.map((note) => `${note.id}:${note.note_version}`),
+      );
+      return {
+        mode: this.model?.mode ?? "disabled",
+        answer: parts.map(({ text }) => text).join("\n"),
+        evidence,
+        directPassages: [...direct.values()]
+          .filter((item) =>
+            activeDirect.has(`${item.captureId}:${item.noteVersion}`),
+          )
+          .slice(0, limit),
+        relationships: [...links.values()].filter(
+          (link) =>
+            evidence.some(({ id }) => id === link.fromMemoryId) &&
+            evidence.some(({ id }) => id === link.toMemoryId),
+        ),
+        uncertainties: [...uncertainties],
+        parts,
+        missingEvidence,
+      };
+    }
     const hasSources = await this.pool.query(
       `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
       [owner, repositoryIds ?? null],
@@ -1128,6 +1305,21 @@ export class RecallRepository {
         return preferenceParaphrase || focusedDecision;
       };
       let relevant = candidates.filter(sourceSupports);
+      if (purposeQuestion && !whoRole) {
+        const directDescriptions = relevant.filter(
+          (item) =>
+            item.kind === "project" &&
+            /\b(?:purpose|role|mission|function)\b/iu.test(item.predicate) &&
+            /\b(?:project|system|service|tool|platform|application)\b/iu.test(
+              item.quote,
+            ) &&
+            [...queryEntities].some(
+              (entity) =>
+                normalizeEntity(item.subject) === normalizeEntity(entity),
+            ),
+        );
+        if (directDescriptions.length) relevant = directDescriptions;
+      }
       if (!recallTerms(q).length && /^why\s*\??$/i.test(q))
         relevant = relevant.filter(
           (m) =>

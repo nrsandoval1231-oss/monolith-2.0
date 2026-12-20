@@ -1,0 +1,145 @@
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import type { OwnerModel } from "@monolith/contracts";
+import { CaptureRepository } from "@monolith/db";
+import { migrate } from "@monolith/db/migrate";
+import { ProcessingRepository } from "@monolith/db/processing";
+import { fixtureModel } from "@monolith/memory";
+import { validateAdjudicatedConnection } from "../packages/db/src/note-relationships";
+import { testPool } from "./db";
+
+const pool = testPool();
+const objective = "North Basin Review";
+const previous =
+  "Meadow catalogs damaged gauges for the North Basin Review and indexes photographs.";
+const incoming =
+  "Harbor logs inspection dates for the North Basin Review and files the survey observations.";
+const usage = {
+  inputTokens: 0,
+  outputTokens: 0,
+  embeddingTokens: 0,
+  costMicrousd: 0,
+};
+
+beforeAll(() => migrate(pool));
+afterAll(() => pool.end());
+
+test("only inferred classifications with exact evidence are eligible", () => {
+  const input = { objective, left: previous, right: incoming };
+  const assessment = {
+    classification: "inferred",
+    type: "complementary_responsibilities",
+    objective,
+    direction: "undirected",
+    leftEvidence: previous,
+    rightEvidence: incoming,
+  };
+  expect(validateAdjudicatedConnection(input, assessment)).toMatchObject({
+    provenance: "inferred",
+  });
+  expect(
+    validateAdjudicatedConnection(input, {
+      ...assessment,
+      classification: "speculative",
+    }),
+  ).toBeNull();
+  expect(
+    validateAdjudicatedConnection(input, {
+      ...assessment,
+      rightEvidence: previous,
+    }),
+  ).toBeNull();
+  expect(
+    validateAdjudicatedConnection(input, {
+      ...assessment,
+      objective: "Plausible invented scope",
+    }),
+  ).toBeNull();
+});
+
+test("a worker submits one candidate pair and publishes an inferred suggestion with exact current evidence", async () => {
+  const owner = crypto.randomUUID();
+  const fixture = fixtureModel();
+  const judge: NonNullable<OwnerModel["adjudicateConnection"]> = vi.fn(
+    async (_owner, input) => ({
+      assessment: {
+        classification: "inferred",
+        type: "complementary_responsibilities",
+        objective: input.objective,
+        direction: "undirected",
+        leftEvidence: input.left,
+        rightEvidence: input.right,
+      },
+      usage,
+    }),
+  );
+  const model: OwnerModel = {
+    ...fixture,
+    mode: "remote",
+    adjudicateConnection: judge,
+    async embed(_owner, quotes) {
+      return {
+        vectors: quotes.map(() =>
+          Array.from({ length: fixture.dimensions }, (_, i) =>
+            i === 0 ? 1 : 0,
+          ),
+        ),
+        usage,
+      };
+    },
+    async extract(_owner, source) {
+      return {
+        usage,
+        organization: { collections: [{ kind: "project", label: objective }] },
+        candidates: [
+          {
+            kind: "project",
+            source: "capture",
+            start: 0,
+            end: [...source.originalText].length,
+            subject: source.originalText.split(" ")[0]!,
+            predicate: "responsibility",
+            value: source.originalText,
+            entities: [],
+            temporal: "current",
+            attribution: "owner",
+            confidence: 0.9,
+            durable: true,
+          },
+        ],
+      };
+    },
+  };
+  const captures = new CaptureRepository(pool, {
+    processingVersion: model.version,
+  });
+  const processing = new ProcessingRepository(pool, model);
+  try {
+    for (const originalText of [previous, incoming]) {
+      await captures.create(owner, {
+        originalText,
+        capturedAt: "2026-09-01T12:00:00Z",
+        idempotencyKey: crypto.randomUUID(),
+      });
+      expect(await processing.runBatch(owner, 1)).toBe(1);
+    }
+    expect(judge).toHaveBeenCalledTimes(1);
+    const { rows } = await pool.query(
+      `SELECT r.type,r.provenance,r.status,a.text AS left_text,b.text AS right_text
+       FROM current_note_relationships r
+       JOIN memories a ON (r.owner_id,r.from_memory_id)=(a.owner_id,a.id)
+       JOIN memories b ON (r.owner_id,r.to_memory_id)=(b.owner_id,b.id) WHERE r.owner_id=$1`,
+      [owner],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      type: "complementary_responsibilities",
+      provenance: "inferred",
+      status: "suggested",
+    });
+    expect([rows[0].left_text, rows[0].right_text]).toEqual(
+      expect.arrayContaining([previous, incoming]),
+    );
+  } finally {
+    await pool.query("DELETE FROM users WHERE id=$1", [owner]);
+  }
+});

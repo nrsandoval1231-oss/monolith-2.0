@@ -17,6 +17,7 @@ import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
 import { publishOrganization } from "./organization";
 import {
+  adjudicateCandidatePair,
   backfillNoteRelationships,
   publishNoteRelationships,
 } from "./note-relationships";
@@ -348,6 +349,20 @@ export class ProcessingRepository {
       const vectors = candidates.map((candidate) =>
         vectorsByQuote.get(candidate.quote)!,
       );
+      const adjudicated =
+        organization && this.model.adjudicateConnection
+          ? await this.bounded(() =>
+              adjudicateCandidatePair(
+                this.pool,
+                this.model,
+                owner,
+                job.capture_id,
+                candidates,
+                vectors,
+                organization.collections,
+              ),
+            ).catch(() => undefined)
+          : undefined;
       const c = await this.pool.connect();
       try {
         await c.query("BEGIN");
@@ -555,7 +570,13 @@ export class ProcessingRepository {
             source.capturedAt,
             organization,
           );
-          await publishNoteRelationships(c, owner, job.capture_id, job.id);
+          await publishNoteRelationships(
+            c,
+            owner,
+            job.capture_id,
+            job.id,
+            adjudicated,
+          );
         }
         await reconcile(c, owner, job.capture_id);
         await c.query(

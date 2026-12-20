@@ -132,6 +132,79 @@ describe("temporal synthesis", () => {
   });
 });
 
+describe("independent request coverage", () => {
+  it("answers a supported question and marks an unsupported question after a question mark", () => {
+    const evidence = [source("cedar", "Cedar uses PostgreSQL.", ["Cedar"])];
+    const result = synthesizeGroundedAnswer(
+      "What database does Cedar use? What is the budget for Cedar?",
+      evidence,
+    );
+    expect(result.facets).toHaveLength(2);
+    expect(result.facets[0]).toMatchObject({ citations: [1], supported: true });
+    expect(result.facets[0]?.text).toContain("Cedar uses PostgreSQL.");
+    expect(result.facets[1]).toMatchObject({ citations: [], supported: false });
+    expect(result.partial).toBe(true);
+  });
+
+  it("does not let complete relationship evidence hide an unsupported factual clause", () => {
+    const a = source("obelisk", "Obelisk delegates work to Orloom.", [
+      "Obelisk",
+      "Orloom",
+    ]);
+    const b = source("orloom", "Orloom executes work delegated by Obelisk.", [
+      "Orloom",
+      "Obelisk",
+    ]);
+    const relationship: MemoryConnection = {
+      id: "delegation",
+      fromMemoryId: a.id,
+      toMemoryId: b.id,
+      grounded: true,
+      status: "accepted",
+      provenance: "explicit",
+      type: "delegation",
+      confidence: 1,
+      rationale: "Synthetic paired passages",
+      evidence: [a, b].map((item) => ({
+        memoryId: item.id,
+        captureId: item.captureId,
+        quote: item.quote,
+        spanStart: item.spanStart,
+        spanEnd: item.spanEnd,
+      })),
+    };
+    const result = synthesizeGroundedAnswer(
+      "How are Obelisk and Orloom related, but what is their budget?",
+      [a, b],
+      [relationship],
+    );
+    expect(
+      result.facets.some(
+        (part) => part.supported && part.text.includes("delegation"),
+      ),
+    ).toBe(true);
+    expect(result.facets.at(-1)).toMatchObject({
+      citations: [],
+      supported: false,
+    });
+    expect(result.partial).toBe(true);
+  });
+
+  it("keeps follow-up retrieval grounded in the new evidence and exact citation span", () => {
+    const prior = source("prior", "Cedar used SQLite in 2024.", ["Cedar"]);
+    prior.temporalState = "superseded";
+    const current = source("current", "Cedar now uses PostgreSQL.", ["Cedar"]);
+    const result = synthesizeGroundedAnswer("What does Cedar use now?", [
+      prior,
+      current,
+    ]);
+    expect(result.partial).toBe(false);
+    expect(result.facets[0]?.citations).toEqual([2]);
+    expect(result.answer).toContain("“Cedar now uses PostgreSQL.” [2]");
+    expect(result.answer).not.toContain("SQLite");
+  });
+});
+
 it("keeps a three-project question partial until a connected component supplies all three", () => {
   const notes = [
     source("a", "Obelisk delegates engineering missions to Orloom."),

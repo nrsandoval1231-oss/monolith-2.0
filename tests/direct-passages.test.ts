@@ -72,3 +72,18 @@ it("finds exact current Markdown without extraction and fences deletion and owne
     (await recall.recall(owner, "Where is Nimbus-92?")).directPassages,
   ).toEqual([]);
 });
+
+it("retains PostgreSQL English stemming matches in exact source text", async () => {
+  const note = await save(
+    owner,
+    "# Maintenance\n\n🛠️ The turbine needs maintenance before winter.",
+  );
+  const result = await recall.recall(owner, "Find turbines");
+  expect(result.directPassages).toHaveLength(1);
+  const passage = result.directPassages![0]!;
+  expect(passage.captureId).toBe(note.id);
+  expect(
+    [...note.originalText].slice(passage.spanStart, passage.spanEnd).join(""),
+  ).toBe(passage.quote);
+  expect(passage.quote).toContain("The turbine needs maintenance");
+});

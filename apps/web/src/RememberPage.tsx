@@ -673,7 +673,10 @@ export function RememberPage({
           {result && !pending && (
             <details
               className="remember-context-panel"
-              open={window.matchMedia("(min-width: 761px)").matches}
+              open={
+                window.matchMedia("(min-width: 761px)").matches ||
+                (result.evidence.length === 0 && directPassages.length > 0)
+              }
             >
               <summary>
                 Sources & context <span aria-hidden="true">⌄</span>
