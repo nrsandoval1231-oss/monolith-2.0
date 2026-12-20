@@ -164,8 +164,8 @@ describe("follow-up context is a separate low-weight signal", () => {
     ]) {
       const separate = await repo.recall(owner, request, 8, undefined, prior);
       const compound = await repo.recall(owner, `${prior} ${request}`);
-      expect(separate.missingEvidence).toBe(true);
-      expect(separate.evidence).toEqual([]);
+      expect(separate.missingEvidence, request).toBe(true);
+      expect(separate.evidence, request).toEqual([]);
       expect(separate.directPassages).toEqual([]);
       expect(compound.missingEvidence).toBe(true);
       expect(compound.evidence.map((item) => item.subject)).not.toContain(
@@ -190,6 +190,23 @@ describe("follow-up context is a separate low-weight signal", () => {
     );
     expect(unknown.answer).toContain("Please clarify");
     expect(unknown.evidence).toEqual([]);
+    const ownBudget = "Cedar budget is $125.";
+    await captures.create(owner, {
+      originalText: ownBudget,
+      capturedAt: "2026-03-02T00:00:00.000Z",
+      idempotencyKey: crypto.randomUUID(),
+    });
+    expect(await worker.runBatch(owner, 1)).toBe(1);
+    const supported = await repo.recall(
+      owner,
+      "What is their budget?",
+      8,
+      undefined,
+      prior,
+    );
+    expect(supported.missingEvidence).toBe(false);
+    expect(supported.evidence.map(({ quote }) => quote)).toEqual([ownBudget]);
+    expect(supported.parts?.[0]?.citations).toEqual([1]);
   });
   it("discards a compound answer if an owner changes a decision while a later facet embeds", async () => {
     const { owner, model } = await seedRetrieval(pool);

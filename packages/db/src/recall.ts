@@ -1070,6 +1070,7 @@ export class RecallRepository {
             );
           }),
       );
+      for (const project of projectScope ?? []) queryEntities.add(project.name);
       const normalizedEntities = [
         ...new Set([...queryEntities].map(normalizeEntity)),
       ].filter(Boolean);
@@ -1083,7 +1084,9 @@ export class RecallRepository {
       const entityTerms = new Set(
         [...queryEntities].flatMap((entity) => recallTerms(entity)),
       );
-      const focusTerms = activeWords.filter((word) => !entityTerms.has(word));
+      const focusTerms = activeWords.filter(
+        (word) => !entityTerms.has(word) && (!projectScope || word !== "s"),
+      );
       const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
         activeQuestion,
       );
@@ -1195,6 +1198,14 @@ export class RecallRepository {
           sourceTerms.has(recallStem(word)),
         );
       };
+      const scopedTopic = projectScope
+        ? focusTerms.filter(
+            (term) =>
+              !/^(?:about|can|could|has|have|had|assigned|please|do|did|does)$/u.test(
+                term,
+              ),
+          )
+        : [];
       const roleObjectTerms = recallTerms(intent.roleObject);
       const roleIdentities = (quote: string) =>
         intent.identitiesOf(quote, (clause) => {
@@ -1213,6 +1224,12 @@ export class RecallRepository {
           )
         )
           return false;
+        if (
+          scopedTopic.length > 0 &&
+          !relationQuestion &&
+          !scopedTopic.some((term) => termMatches(term, termsIn(m.quote)))
+        )
+          return false;
         if (intent.filter && !intent.filter(m.quote)) return false;
         if (intent.givenName && !roleIdentities(m.quote).length) return false;
         const source = `${m.quote} ${m.subject} ${m.predicate} ${m.value}`;
@@ -1225,7 +1242,8 @@ export class RecallRepository {
             sourceTerms.has(recallStem(word)),
           ),
         );
-        const hasEntity = matchedEntityLength(m) > 0;
+        const hasEntity =
+          projectScope !== undefined || matchedEntityLength(m) > 0;
         if (queryEntities.size > 0 && !hasEntity) return false;
         // A relevant role can be cited even when the note gives no consequence
         // of its failure. Keep that limitation explicit in the answer.
