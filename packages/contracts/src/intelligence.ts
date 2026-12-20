@@ -69,6 +69,22 @@ export interface EmbedResult {
   vectors: number[][];
   usage: ModelUsage;
 }
+export interface ConnectionAdjudicationInput {
+  objective: string;
+  left: string;
+  right: string;
+}
+export interface ConnectionAdjudication {
+  classification: "unsupported" | "speculative" | "inferred";
+  type:
+    | "complementary_responsibilities"
+    | "dependency"
+    | "independent_verification";
+  direction: "undirected" | "left_to_right" | "right_to_left";
+  objective: string;
+  leftEvidence: string;
+  rightEvidence: string;
+}
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -80,6 +96,13 @@ export interface OwnerModel {
   readonly compatibleVersions?: readonly string[];
   extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
   embed(owner: string, texts: string[]): Promise<EmbedResult>;
+  adjudicateConnection?(
+    owner: string,
+    input: ConnectionAdjudicationInput,
+  ): Promise<{
+    assessment: unknown;
+    usage: ModelUsage;
+  }>;
 }
 export interface MemoryEvidence {
   github?: GithubEvidence;
