@@ -1,4 +1,5 @@
 import { readDirectPassages } from "./direct-passages";
+import { recallEvidenceIntent } from "./recall-intent";
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
 import {
   type MemoryConnectionRow,
@@ -419,7 +420,11 @@ export class RecallRepository {
     // records about the same year fill otherwise unsupported questions.
     const lexicalQuestion = q.replace(/\b\d+\b/g, " ");
     const questionWords = lexicalQuestion.match(/[\p{L}\p{N}]+/gu) ?? [];
-    const contentWords = questionWords.filter((w) => !intentWord.test(w));
+    const intent = recallEvidenceIntent(q);
+    const contentWords = [
+      ...questionWords.filter((w) => !intentWord.test(w)),
+      ...intent.keywords,
+    ];
     const contextQuery = (
       priorQuestion.replace(/\b\d+\b/g, " ").match(/[\p{L}\p{N}]+/gu) ?? []
     )
@@ -820,7 +825,17 @@ export class RecallRepository {
           sourceTerms.has(recallStem(word)),
         );
       };
+      const roleObjectTerms = recallTerms(intent.roleObject);
+      const roleIdentities = (quote: string) =>
+        intent.identitiesOf(quote, (clause) => {
+          const clauseTerms = termsIn(clause);
+          return roleObjectTerms.every((term) =>
+            termMatches(term, clauseTerms),
+          );
+        });
       const sourceSupports = (m: MemoryEvidence) => {
+        if (intent.filter && !intent.filter(m.quote)) return false;
+        if (intent.givenName && !roleIdentities(m.quote).length) return false;
         const source = `${m.quote} ${m.subject} ${m.predicate} ${m.value}`;
         const sourceTerms = termsIn(source);
         const directTerms = focusTerms.filter((term) =>
@@ -833,6 +848,9 @@ export class RecallRepository {
         );
         const hasEntity = matchedEntityLength(m) > 0;
         if (queryEntities.size > 0 && !hasEntity) return false;
+        // A relevant role can be cited even when the note gives no consequence
+        // of its failure. Keep that limitation explicit in the answer.
+        if (intent.consequence) return hasEntity || queryEntities.size === 0;
         const localIdentityWords = new Set(
           `${m.subject} ${m.quote}`
             .normalize("NFKC")
@@ -1147,6 +1165,13 @@ export class RecallRepository {
       )
         relevant = relevant.filter((m) => m.kind === "decision");
       const seenCaptures = new Set<string>();
+      const identities = new Set(
+        relevant.flatMap((item) => roleIdentities(item.quote)),
+      );
+      const identityUnresolved = Boolean(
+        intent.givenName && identities.size !== 1,
+      );
+      if (identityUnresolved) relevant = [];
       const selected =
         facets.length > 1 || (relationQuestion && namedProjectCount > 2)
           ? [
@@ -1162,11 +1187,14 @@ export class RecallRepository {
           : relevant.slice(0, limit);
       const relationships = await this.connections(client, owner, selected);
       const citedCaptures = new Set(selected.map((memory) => memory.captureId));
-      const directPassages = repositoryIds
-        ? []
-        : (await readDirectPassages(client, owner, q, limit)).filter(
-            (passage) => !citedCaptures.has(passage.captureId),
-          );
+      const directPassages =
+        repositoryIds || intent.givenName
+          ? []
+          : (await readDirectPassages(client, owner, q, limit)).filter(
+              (passage) =>
+                !citedCaptures.has(passage.captureId) &&
+                (!intent.filter || intent.filter(passage.quote)),
+            );
       const uncertainties: string[] = semanticUnavailable
         ? [
             "Semantic matching was unavailable; results use keyword and entity matching only.",
@@ -1313,6 +1341,15 @@ export class RecallRepository {
       if (personalEvidenceMissing)
         answer +=
           "\nThese sources cannot establish that as your own personal information.";
+      const consequence = intent.consequence;
+      const consequenceMissing =
+        consequence !== undefined &&
+        !selected.some((item) => consequence(item.quote));
+      if (consequenceMissing)
+        answer +=
+          "\nThe available passages do not establish what would happen if verification failed.";
+      if (identityUnresolved)
+        answer = `I could not identify which ${intent.givenName} you mean for this role. Can you give a full name or another identifying detail?`;
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
@@ -1329,6 +1366,7 @@ export class RecallRepository {
           rationaleMissing ||
           confirmationMissing ||
           personalEvidenceMissing ||
+          consequenceMissing ||
           verificationMissing,
       };
     } catch (e) {
