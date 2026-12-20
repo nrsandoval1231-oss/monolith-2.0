@@ -360,6 +360,23 @@ export class ProcessingRepository {
                 candidates,
                 vectors,
                 organization.collections,
+                async () => {
+                  const active = await this.pool.query(
+                    `SELECT 1 FROM processing_jobs j
+                     JOIN captures c ON (c.owner_id,c.id)=(j.owner_id,j.capture_id)
+                     WHERE j.owner_id=$1 AND j.id=$2 AND j.lease_token=$3
+                       AND j.status='running' AND j.lease_expires_at>now()
+                       AND c.note_version=j.note_version
+                       AND j.source_revision=coalesce((SELECT max(r.version)
+                         FROM corrections r WHERE r.owner_id=j.owner_id AND r.capture_id=j.capture_id),0)
+                       AND NOT EXISTS(SELECT 1 FROM processing_jobs n
+                         WHERE (n.owner_id,n.capture_id,n.note_version,n.source_revision)
+                           =(j.owner_id,j.capture_id,j.note_version,j.source_revision)
+                           AND n.generation>j.generation)`,
+                    [owner, job.id, job.lease_token],
+                  );
+                  return Boolean(active.rowCount);
+                },
               ),
             ).catch(() => undefined)
           : undefined;

@@ -8,7 +8,7 @@ Run from repository root with Docker available:
 node --import tsx tests/evidence/memory-engine-2/corrected-baseline/run.mjs
 ```
 
-The default output is `before.json`. To collect the integrated after receipt from the same exact inputs and harness, run:
+The default output is a new `run-result.json`. The runner refuses to overwrite existing receipts. To collect the integrated after receipt from the same exact inputs and harness, run:
 
 ```powershell
 node --import tsx tests/evidence/memory-engine-2/corrected-baseline/run.mjs after.json

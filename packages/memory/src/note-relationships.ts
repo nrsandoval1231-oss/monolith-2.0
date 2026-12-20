@@ -448,30 +448,45 @@ const objectiveStopWords = new Set([
 
 function roleAndObjectives(evidence: NoteRelationshipEvidence) {
   const quote = normalize(evidence.quote);
+  // A separate correction can contradict an otherwise affirmative sentence
+  // within the same passage. Keep such cases out of automatic inference.
+  if (
+    /\b(?:not|never|cannot|can't|incorrect|mistaken|retracted|contradicts?|instead)\b/u.test(
+      quote,
+    )
+  )
+    return;
   const projects = [...groundedLabels(evidence, "project").keys()]
     .filter((project) => project.length <= 100)
     .sort((a, b) => b.length - a.length);
   const clauses = affirmativeClauses(quote);
   for (const clause of clauses) {
     const subject = projects.find((project) =>
-      new RegExp(
-        `^(?:[-*] )?${literalPattern(project)}(?:\\s|['’]s\\s)`,
-        "u",
-      ).test(clause),
+      new RegExp(`^(?:[-*] )?${literalPattern(project)} `, "u").test(clause),
     );
     if (!subject) continue;
-    const role = roleFamilies.find(({ pattern }) => pattern.test(clause));
-    if (!role) continue;
-    const withoutSubject = clause.replace(
-      new RegExp(literalPattern(subject), "gu"),
-      " ",
+    const predicate = clause.replace(
+      new RegExp(`^(?:[-*] )?${literalPattern(subject)} `, "u"),
+      "",
     );
-    const objectives = new Set(
-      (withoutSubject.match(/[\p{L}\p{N}]+/gu) ?? [])
-        .map((word) => word.replace(/ies$/u, "y").replace(/s$/u, ""))
-        .filter((word) => word.length >= 4 && !objectiveStopWords.has(word)),
-    );
-    return { subject, role: role.name, objectives, clause };
+    for (const { name: role, pattern } of roleFamilies) {
+      const verb = pattern.exec(predicate);
+      if (!verb || verb.index !== 0) continue;
+      const object = predicate
+        .slice(verb[0].length)
+        .trim()
+        .replace(/^(?:(?:the|a|an) )+/u, "")
+        .split(/\s+(?:and|through|by|with|while|using)\s+|,/u)[0]!;
+      if (/^(?:that|how|whether|who|what)\b/u.test(object)) continue;
+      const terms = object.match(/[\p{L}\p{N}]+/gu) ?? [];
+      if (
+        terms.filter(
+          (term) => term.length >= 4 && !objectiveStopWords.has(term),
+        ).length < 2
+      )
+        continue;
+      return { subject, role, objective: terms.join(" ") };
+    }
   }
 }
 
@@ -482,13 +497,9 @@ function inferredComplement(
   const a = roleAndObjectives(left);
   const b = roleAndObjectives(right);
   if (!a || !b || a.subject === b.subject || a.role === b.role) return null;
-  const sharedObjectives = [...a.objectives].filter((word) =>
-    b.objectives.has(word),
-  );
-  // Require a concrete shared objective; role words alone are too generic to
-  // justify a relationship. Negated, hypothetical and conflicting claims were
-  // removed by affirmativeClauses before this point.
-  if (sharedObjectives.length < 2) return null;
+  // Keep qualifiers and word order. Keyword overlap can shortlist candidates,
+  // but cannot establish that two notes describe the same objective.
+  if (a.objective !== b.objective) return null;
   const pair = new Set([a.role, b.role]);
   const complementary =
     (pair.has("governance") && pair.has("execution")) ||
@@ -498,7 +509,7 @@ function inferredComplement(
   if (!complementary) return null;
   return {
     type: "complementary_responsibilities",
-    rationale: `${a.subject} and ${b.subject} have distinct ${a.role} and ${b.role} responsibilities for the shared objective: ${sharedObjectives.slice(0, 3).join(", ")}.`,
+    rationale: `${a.subject} and ${b.subject} have distinct ${a.role} and ${b.role} responsibilities for the shared objective: ${a.objective}.`,
     confidence: 0.78,
     direction: "undirected",
     provenance: "inferred",
