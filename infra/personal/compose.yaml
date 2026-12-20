@@ -7,14 +7,17 @@ services:
       POSTGRES_USER: monolith_alpha_admin
       POSTGRES_PASSWORD_FILE: /run/secrets/admin-password
       POSTGRES_DB: monolith_alpha_personal
-      PGDATA: /var/lib/postgresql/data/pgdata
+      # The prior personal installation initialized PGDATA at the mount root.
+      # Keep that path when reusing its volume; a nested PGDATA silently creates
+      # an empty second cluster beside real data.
+      PGDATA: /var/lib/postgresql/data
     secrets:
       - source: admin-password
         target: admin-password
     ports:
       - "127.0.0.1:${PERSONAL_DB_PORT:-55433}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - personal_pg:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U monolith_alpha_admin -d monolith_alpha_personal"]
       interval: 5s
@@ -30,7 +33,9 @@ services:
         max-file: "5"
 
 volumes:
-  pgdata:
+  personal_pg:
+    external: true
+    name: ${PERSONAL_PG_VOLUME:?Initialize or migrate the personal database layout first}
 
 secrets:
   admin-password:

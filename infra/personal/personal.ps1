@@ -6,6 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+. (Join-Path $PSScriptRoot 'database-layout.ps1')
 $Data = if ($DataDirectory) { [IO.Path]::GetFullPath($DataDirectory) } elseif ($env:PERSONAL_DATA_DIR) { [IO.Path]::GetFullPath($env:PERSONAL_DATA_DIR) } else { Join-Path $env:LOCALAPPDATA 'MonolithPersonal' }
 if ($Data.Equals($Repo, [StringComparison]::OrdinalIgnoreCase) -or $Data.StartsWith("$Repo\", [StringComparison]::OrdinalIgnoreCase)) { throw 'Keep personal runtime settings outside the repository' }
 $ConfigPath = Join-Path $Data 'deployment.json'
@@ -33,12 +34,6 @@ $PausedPath = Join-Path $Data 'ai-paused'
 function Invoke-Checked([string]$Executable, [string[]]$Arguments) {
   & $Executable @Arguments
   if ($LASTEXITCODE -ne 0) { throw "$Executable failed with exit $LASTEXITCODE" }
-}
-
-function Set-PrivateDirectory {
-  New-Item -ItemType Directory -Path $Data -Force | Out-Null
-  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-  Invoke-Checked icacls.exe @($Data, '/inheritance:r', '/grant:r', "*${sid}:(OI)(CI)(F)", '*S-1-5-18:(OI)(CI)(F)') | Out-Null
 }
 
 function Save-Secret($Path, $Value) {
@@ -97,6 +92,12 @@ function Ensure-PersonalDatabase {
     }
     if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop was not ready after 60 seconds' }
   }
+  $layoutPath = Join-Path $Data 'database-layout.json'
+  if (!(Test-Path -LiteralPath $layoutPath -PathType Leaf)) { throw 'Personal database layout receipt is missing; initialize or migrate before starting' }
+  $layout = Get-Content -LiteralPath $layoutPath -Raw | ConvertFrom-Json
+  if ($env:PERSONAL_PG_VOLUME -and $env:PERSONAL_PG_VOLUME -cne $layout.volumeName) { throw 'Requested volume disagrees with the verified personal database layout' }
+  Assert-PersonalDatabaseLayout $Data $Storage $ProjectName $layout.volumeName
+  $env:PERSONAL_PG_VOLUME = $layout.volumeName
   $env:PERSONAL_STORAGE_DIR = $Storage
   $env:PERSONAL_DB_PORT = [string]$DatabasePort
   Invoke-Checked docker.exe @('compose','-f',(Join-Path $Repo 'infra/personal/compose.yaml'),'--project-name',$ProjectName,'--project-directory',$Repo,'up','-d','--wait','db')
@@ -117,26 +118,36 @@ function Use-BackupSettings($settings) {
 }
 
 function Verified-Archive([string]$Directory) {
-  $files = Get-ChildItem -LiteralPath $Directory -File
-  $dump = $files | Where-Object Name -Match '^monolith-\d{8}T\d{6}Z\.dump\.age$' | Sort-Object Name -Descending | Select-Object -First 1
-  $ledger = $files | Where-Object Name -Match '^monolith-\d{8}T\d{6}Z\.deletions\.json\.age$' | Sort-Object Name -Descending | Select-Object -First 1
-  if (!$dump -or !$ledger) { return $false }
-  try {
-    $now = [DateTime]::UtcNow
-    $format = "yyyyMMdd'T'HHmmss'Z'"
-    $culture = [Globalization.CultureInfo]::InvariantCulture
-    $styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
-    $dumpDate = [DateTime]::ParseExact($dump.Name.Substring(9,16), $format, $culture, $styles)
-    $ledgerDate = [DateTime]::ParseExact($ledger.Name.Substring(9,16), $format, $culture, $styles)
-    if ($dumpDate -lt $now.AddHours(-36) -or $ledgerDate -lt $dumpDate.AddSeconds(60) -or $ledgerDate -lt $now.AddHours(-2) -or $ledgerDate -gt $now) { return $false }
-  } catch { return $false }
-  foreach ($file in @($dump, $ledger)) {
-    $sidecar = "$($file.FullName).sha256"
-    if (!(Test-Path -LiteralPath $sidecar -PathType Leaf)) { return $false }
-    $expected = ((Get-Content -LiteralPath $sidecar -Raw).Trim() -split '\s+')[0]
-    if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ine $expected) { return $false }
+  # Publication is multi-file: a newer dump or ledger can briefly exist without
+  # its partner/checksum. Search all pairs so that a valid older pair survives
+  # that window, while still requiring a current, independently verifiable pair.
+  if (!(Test-Path -LiteralPath $Directory -PathType Container)) { return $false }
+  $files = @(Get-ChildItem -LiteralPath $Directory -File -ErrorAction SilentlyContinue)
+  $dumps = @($files | Where-Object Name -Match '^monolith-\d{8}T\d{6}Z\.dump\.age$' | Sort-Object Name -Descending)
+  $ledgers = @($files | Where-Object Name -Match '^monolith-\d{8}T\d{6}Z\.deletions\.json\.age$' | Sort-Object Name -Descending)
+  $now = [DateTime]::UtcNow
+  $format = "yyyyMMdd'T'HHmmss'Z'"
+  $culture = [Globalization.CultureInfo]::InvariantCulture
+  $styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
+  foreach ($dump in $dumps) {
+    try { $dumpDate = [DateTime]::ParseExact($dump.Name.Substring(9,16), $format, $culture, $styles) } catch { continue }
+    if ($dumpDate -lt $now.AddHours(-36) -or $dumpDate -gt $now) { continue }
+    foreach ($ledger in $ledgers) {
+      try { $ledgerDate = [DateTime]::ParseExact($ledger.Name.Substring(9,16), $format, $culture, $styles) } catch { continue }
+      if ($ledgerDate -lt $dumpDate.AddSeconds(60) -or $ledgerDate -lt $now.AddHours(-2) -or $ledgerDate -gt $now) { continue }
+      $valid = $true
+      foreach ($file in @($dump, $ledger)) {
+        $sidecar = "$($file.FullName).sha256"
+        if (!(Test-Path -LiteralPath $sidecar -PathType Leaf)) { $valid = $false; break }
+        try {
+          $expected = ((Get-Content -LiteralPath $sidecar -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
+          if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ine $expected) { $valid = $false; break }
+        } catch { $valid = $false; break }
+      }
+      if ($valid) { return $true }
+    }
   }
-  $true
+  return $false
 }
 
 function Stop-TrackedChildren {
@@ -207,14 +218,20 @@ function Run-Personal {
   $env:PERSONAL_OWNER_SECRET = Read-Secret (Join-Path $Data 'owner.secret')
   $env:PERSONAL_DATABASE_URL = Role-Url 'api'
   $env:NODE_ENV = 'production'
-  $env:MEMORY_MODE = 'disabled'
-  $env:PERSONAL_ADMISSION_ENABLED = 'false'
-  $approved = $null
-  if (Test-Path -LiteralPath $ReadyPath -PathType Leaf) { $approved = Get-Content -LiteralPath $ReadyPath -Raw | ConvertFrom-Json }
-  if ($approved -and ($approved.storageEncryptionVerified -eq $true -or $true.Equals($approved.ownerAcceptsUnencryptedDisk)) -and $approved.offDeviceKeyVerified -eq $true -and $approved.independentStorageVerified -eq $true -and (Verified-Archive $approved.backupDirectory)) {
-    $env:PERSONAL_ADMISSION_ENABLED = 'true'
+  function Read-AdmissionSettings {
+    if (!(Test-Path -LiteralPath $ReadyPath -PathType Leaf)) { return $null }
+    try { Get-Content -LiteralPath $ReadyPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
   }
-  if ($env:PERSONAL_ADMISSION_ENABLED -eq 'true' -and $approved.providerHardLimitVerified -eq $true -and $approved.providerSharingDisabled -eq $true -and !(Test-Path -LiteralPath $PausedPath) -and (Test-Path -LiteralPath $KeyPath -PathType Leaf)) {
+  function Get-AdmissionState($settings) {
+    $admitted = $settings -and ($true.Equals($settings.storageEncryptionVerified) -or $true.Equals($settings.ownerAcceptsUnencryptedDisk)) -and $true.Equals($settings.offDeviceKeyVerified) -and $true.Equals($settings.independentStorageVerified) -and $settings.backupDirectory -and (Verified-Archive $settings.backupDirectory)
+    $remote = $admitted -and $true.Equals($settings.providerHardLimitVerified) -and $true.Equals($settings.providerSharingDisabled) -and !(Test-Path -LiteralPath $PausedPath) -and (Test-Path -LiteralPath $KeyPath -PathType Leaf)
+    [pscustomobject]@{ Admitted = [bool]$admitted; Remote = [bool]$remote; Settings = $settings }
+  }
+  function Set-ProcessingEnvironment($state) {
+    $env:PERSONAL_ADMISSION_ENABLED = if ($state.Admitted) { 'true' } else { 'false' }
+    $env:MEMORY_MODE = if ($state.Remote) { 'remote' } else { 'disabled' }
+    foreach ($name in @('MODEL_API_KEY','MODEL_BASE_URL','EXTRACTION_MODEL','EMBEDDING_MODEL','EMBEDDING_DIMENSIONS','MODEL_REASONING_EFFORT','MODEL_MAX_OUTPUT_TOKENS','MODEL_TIMEOUT_MS','MODEL_DAILY_TOKENS','MODEL_DAILY_COST_MICROUSD','MODEL_MONTHLY_COST_MICROUSD','MODEL_TOTAL_COST_MICROUSD','MODEL_INPUT_MICROUSD_PER_MILLION','MODEL_OUTPUT_MICROUSD_PER_MILLION','MODEL_EMBEDDING_MICROUSD_PER_MILLION','PROCESSING_COMPATIBLE_VERSIONS','DATABASE_URL','PROCESSOR_OWNER_ID','PROCESSOR_IDLE_POLL_SECONDS')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    if (!$state.Remote) { return }
     $line = @(Get-Content -LiteralPath $KeyPath | Where-Object { $_ -match '^OPENAI_API_KEY=\S+$' })
     if ($line.Count -ne 1) { throw 'The secure OpenAI key file is incomplete' }
     $env:MODEL_API_KEY = $line[0].Substring('OPENAI_API_KEY='.Length).Trim('"').Trim("'")
@@ -234,61 +251,88 @@ function Run-Personal {
     $env:MODEL_EMBEDDING_MICROUSD_PER_MILLION = '20000'
     $env:PROCESSING_COMPATIBLE_VERSIONS = '[]'
     $env:GITHUB_IMPORT_APPROVED = 'false'
-    $env:MEMORY_MODE = 'remote'
   }
-  $paths = @{}
-  try {
-    $serverFile = Join-Path $Repo 'apps/api/src/personal-server.ts'
-    $serverLog = Join-Path $Data 'api.log'
-    $server = Start-Process -FilePath $Node -ArgumentList @('--import','tsx',"`"$serverFile`"") -WorkingDirectory $Repo -WindowStyle Hidden -PassThru -RedirectStandardOutput $serverLog -RedirectStandardError (Join-Path $Data 'api-error.log')
-    $paths[$serverFile] = $server.Id
-    $paths | ConvertTo-Json | Set-Content -LiteralPath $RuntimePath
-    if ($env:MEMORY_MODE -eq 'remote') {
-      $env:DATABASE_URL = Role-Url 'processor'
-      $env:PROCESSOR_OWNER_ID = $env:PERSONAL_OWNER_ID
-      $env:PROCESSOR_IDLE_POLL_SECONDS = '15'
-      $workerFile = Join-Path $Repo 'apps/worker/src/cli.ts'
-      $workerLog = Join-Path $Data 'worker.log'
-      $worker = Start-Process -FilePath $Node -ArgumentList @('--import','tsx',"`"$workerFile`"") -WorkingDirectory $Repo -WindowStyle Hidden -PassThru -RedirectStandardOutput $workerLog -RedirectStandardError (Join-Path $Data 'worker-error.log')
-      $paths[$workerFile] = $worker.Id
-    }
-    $paths | ConvertTo-Json | Set-Content -LiteralPath $RuntimePath
-    $started = $false
-    for ($retry = 0; $retry -lt 20; $retry++) {
-      if ($server.HasExited -or ($worker -and $worker.HasExited)) { throw 'A Monolith process exited during startup' }
-      $tcp = Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $BindPort -State Listen -ErrorAction SilentlyContinue
-      if ($tcp.OwningProcess -eq $server.Id) { $started = $true; break }
-      Start-Sleep -Milliseconds 400
-    }
-    if (!$started) { throw 'Monolith did not bind its loopback listener' }
-    if ($worker) {
-      $paired = $false
+  function Start-MonolithChildren {
+    $childPaths = @{}
+    $server = $null
+    $worker = $null
+    try {
+      $serverFile = Join-Path $Repo 'apps/api/src/personal-server.ts'
+      $serverLog = Join-Path $Data 'api.log'
+      $server = Start-Process -FilePath $Node -ArgumentList @('--import','tsx',"`"$serverFile`"") -WorkingDirectory $Repo -WindowStyle Hidden -PassThru -RedirectStandardOutput $serverLog -RedirectStandardError (Join-Path $Data 'api-error.log')
+      $childPaths[$serverFile] = $server.Id
+      $childPaths | ConvertTo-Json | Set-Content -LiteralPath $RuntimePath
+      if ($env:MEMORY_MODE -eq 'remote') {
+        $env:DATABASE_URL = Role-Url 'processor'
+        $env:PROCESSOR_OWNER_ID = $env:PERSONAL_OWNER_ID
+        $env:PROCESSOR_IDLE_POLL_SECONDS = '15'
+        $workerFile = Join-Path $Repo 'apps/worker/src/cli.ts'
+        $workerLog = Join-Path $Data 'worker.log'
+        $worker = Start-Process -FilePath $Node -ArgumentList @('--import','tsx',"`"$workerFile`"") -WorkingDirectory $Repo -WindowStyle Hidden -PassThru -RedirectStandardOutput $workerLog -RedirectStandardError (Join-Path $Data 'worker-error.log')
+        $childPaths[$workerFile] = $worker.Id
+      }
+      $childPaths | ConvertTo-Json | Set-Content -LiteralPath $RuntimePath
+      $started = $false
       for ($retry = 0; $retry -lt 20; $retry++) {
-        if ($worker.HasExited -or $server.HasExited) { throw 'A Monolith process exited before version verification' }
-        $apiRecord = Get-Content -LiteralPath $serverLog | Where-Object { $_ -like '*"personal_api_started"*' } | Select-Object -First 1
-        $workerRecord = Get-Content -LiteralPath $workerLog | Where-Object { $_ -like '*"memory_worker_started"*' } | Select-Object -First 1
-        if ($apiRecord -and $workerRecord) {
-          $apiState = $apiRecord | ConvertFrom-Json
-          $workerState = $workerRecord | ConvertFrom-Json
-          $paired = $apiState.mode -eq 'remote' -and $apiState.version -and $apiState.version -eq $workerState.version
-          break
-        }
+        if ($server.HasExited -or ($worker -and $worker.HasExited)) { throw 'A Monolith process exited during startup' }
+        $tcp = Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $BindPort -State Listen -ErrorAction SilentlyContinue
+        if ($tcp.OwningProcess -eq $server.Id) { $started = $true; break }
         Start-Sleep -Milliseconds 400
       }
-      if (!$paired) { throw 'Personal API and worker processing versions disagree' }
+      if (!$started) { throw 'Monolith did not bind its loopback listener' }
+      if ($worker) {
+        $paired = $false
+        for ($retry = 0; $retry -lt 20; $retry++) {
+          if ($worker.HasExited -or $server.HasExited) { throw 'A Monolith process exited before version verification' }
+          $apiRecord = Get-Content -LiteralPath $serverLog | Where-Object { $_ -like '*"personal_api_started"*' } | Select-Object -First 1
+          $workerRecord = Get-Content -LiteralPath $workerLog | Where-Object { $_ -like '*"memory_worker_started"*' } | Select-Object -First 1
+          if ($apiRecord -and $workerRecord) {
+            $apiState = $apiRecord | ConvertFrom-Json
+            $workerState = $workerRecord | ConvertFrom-Json
+            $paired = $apiState.mode -eq 'remote' -and $apiState.version -and $apiState.version -eq $workerState.version
+            break
+          }
+          Start-Sleep -Milliseconds 400
+        }
+        if (!$paired) { throw 'Personal API and worker processing versions disagree' }
+      }
+      return [pscustomobject]@{ Server = $server; Worker = $worker; Paths = $childPaths }
+    } catch {
+      Stop-MonolithChildren ([pscustomobject]@{ Server = $server; Worker = $worker; Paths = $childPaths })
+      throw
     }
+  }
+  function Stop-MonolithChildren($children) {
+    if (!$children) { return }
+    foreach ($process in @($children.Server, $children.Worker) | Where-Object { $_ }) {
+      if (!$process.HasExited) { Stop-Process -InputObject $process -ErrorAction Stop }
+      if (!$process.WaitForExit(10000)) { throw "Monolith child $($process.Id) did not stop within 10 seconds" }
+    }
+    Remove-Item -LiteralPath $RuntimePath -Force -ErrorAction SilentlyContinue
+  }
+  $children = $null
+  try {
+    $settings = Read-AdmissionSettings
+    $state = Get-AdmissionState $settings
+    Set-ProcessingEnvironment $state
+    $children = Start-MonolithChildren
     Route $tail.Host $true
-    $nextBackupCheck = [DateTime]::UtcNow.AddMinutes(20)
-    while (!$server.HasExited -and (!$worker -or !$worker.HasExited)) {
-      Start-Sleep -Seconds 3
-      if ($env:PERSONAL_ADMISSION_ENABLED -eq 'true' -and [DateTime]::UtcNow -ge $nextBackupCheck) {
-        if (!(Verified-Archive $approved.backupDirectory)) { throw 'Personal backup or deletion record expired; locking admission' }
-        $nextBackupCheck = [DateTime]::UtcNow.AddMinutes(20)
+    while ($true) {
+      if ($children.Server.HasExited -or ($children.Worker -and $children.Worker.HasExited)) { throw 'A Monolith process stopped' }
+      Start-Sleep -Seconds 15
+      $settings = Read-AdmissionSettings
+      $nextState = Get-AdmissionState $settings
+      if ($nextState.Admitted -ne $state.Admitted -or $nextState.Remote -ne $state.Remote) {
+        Stop-MonolithChildren $children
+        $children = $null
+        $state = $nextState
+        Set-ProcessingEnvironment $state
+        $children = Start-MonolithChildren
+        continue
       }
     }
-    throw 'A Monolith process stopped'
   } finally {
-    foreach ($id in $paths.Values) { Stop-Process -Id $id -ErrorAction SilentlyContinue }
+    Stop-MonolithChildren $children
     Remove-Item -LiteralPath $RuntimePath -Force -ErrorAction SilentlyContinue
     Route $tail.Host $false
   }
@@ -298,7 +342,6 @@ Push-Location $Repo
 try {
   switch ($Action) {
     'initialize' {
-      Set-PrivateDirectory
       $existing = if (Test-Path -LiteralPath $ConfigPath -PathType Leaf) { Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
       $config = [ordered]@{
         iphoneDnsName = if ($env:PERSONAL_IPHONE_DNS_NAME) { $env:PERSONAL_IPHONE_DNS_NAME.TrimEnd('.').ToLowerInvariant() } else { $existing.iphoneDnsName }
@@ -307,9 +350,9 @@ try {
         bindPort = $BindPort
         composeProject = $ProjectName
       }
-      $config | ConvertTo-Json | Set-Content -LiteralPath $ConfigPath -Encoding utf8
       $initScript = Join-Path $Repo 'infra/personal/initialize.ps1'
-      if (Test-Path -LiteralPath $initScript -PathType Leaf) { Invoke-Checked powershell.exe @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$initScript,'-Storage',$Storage,'-ProjectName',$ProjectName,'-StartDatabase') }
+      Invoke-Checked powershell.exe @('-NoProfile','-NonInteractive','-File',$initScript,'-DataDirectory',$Data,'-Storage',$Storage,'-ProjectName',$ProjectName,'-StartDatabase')
+      $config | ConvertTo-Json | Set-Content -LiteralPath $ConfigPath -Encoding utf8
       $ownerPath = Join-Path $Data 'owner.secret'
       if (!(Test-Path -LiteralPath $ownerPath)) { Save-Secret $ownerPath (New-Password) }
     }

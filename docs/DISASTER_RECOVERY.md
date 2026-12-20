@@ -19,7 +19,7 @@ powershell.exe -NoProfile -File infra/personal/personal.ps1 backup
 powershell.exe -NoProfile -File infra/personal/personal.ps1 deletions
 ```
 
-Verify both ciphertext hashes against their sidecars, confirm the newest deletion record is newer than the archive and within the configured freshness window, then verify both encrypted artifacts are present and readable from the independent destination. Keep deletion records protected and include the newest one in every recovery. The runtime fails closed for data admission when archive or deletion-record integrity/freshness checks fail. Preserve 30 days of encrypted artifacts; deleted content may remain in prior archives during that retention period, while the deletion ledger prevents its resurrection during restore.
+Verify both ciphertext hashes against their sidecars, confirm the newest deletion record is newer than the archive and within the configured freshness window, then verify both encrypted artifacts are present and readable from the independent destination. Keep deletion records protected and include the newest one in every recovery. The runtime checks recovery artifacts periodically, including while admission is closed. A prior fresh verified pair remains usable while newer artifacts are being published. If no valid pair remains, the supervisor closes admission and stops remote processing, then reopens admission automatically once a valid pair and the other required settings are present. Backup jobs share a PostgreSQL session lock. A competing job skips the active run, and PostgreSQL releases the lock if its owner crashes. Preserve 30 days of encrypted artifacts; deleted content may remain in prior archives during that retention period, while the deletion ledger prevents its resurrection during restore.
 
 ## Restore to an isolated database
 
@@ -34,10 +34,11 @@ Verify both ciphertext hashes against their sidecars, confirm the newest deletio
 4. Start a fresh Compose project and named volume in restore-target mode. The example uses an unused loopback port and a new protected storage directory. This mode creates the database and admin credentials without populating the schema or application roles. Keep the database name `monolith_alpha_personal` for the personal runtime.
 
    ```powershell
-   $restoreStorage = Join-Path $env:LOCALAPPDATA 'MonolithPersonalRecovery\storage'
+   $restoreData = Join-Path $env:LOCALAPPDATA 'MonolithPersonalRecovery'
+   $restoreStorage = Join-Path $restoreData 'storage'
    $restoreProject = 'monolith-alpha-recovery'
    $env:PERSONAL_DB_PORT = '55438'
-   powershell.exe -NoProfile -File infra/personal/initialize.ps1 -StartDatabase -RestoreTarget -Storage $restoreStorage -ProjectName $restoreProject
+   powershell.exe -NoProfile -File infra/personal/initialize.ps1 -StartDatabase -RestoreTarget -DataDirectory $restoreData -Storage $restoreStorage -ProjectName $restoreProject
    $adminPassword = (Get-Content -LiteralPath (Join-Path $restoreStorage 'admin-password.txt') -Raw).Trim()
    $env:RESTORE_TARGET_URL = 'postgresql://monolith_alpha_admin:{0}@127.0.0.1:{1}/monolith_alpha_personal' -f [Uri]::EscapeDataString($adminPassword), $env:PERSONAL_DB_PORT
    Remove-Variable adminPassword
@@ -53,7 +54,7 @@ Verify both ciphertext hashes against their sidecars, confirm the newest deletio
 5. Apply the repository migrations and restricted grants to the restored database after `SAFE TO USE`. Then clear the restore URL from the process environment.
 
    ```powershell
-   powershell.exe -NoProfile -File infra/personal/initialize.ps1 -ProvisionDatabase -Storage $restoreStorage -ProjectName $restoreProject
+   powershell.exe -NoProfile -File infra/personal/initialize.ps1 -ProvisionDatabase -DataDirectory $restoreData -Storage $restoreStorage -ProjectName $restoreProject
    Remove-Item Env:RESTORE_TARGET_URL
    ```
 

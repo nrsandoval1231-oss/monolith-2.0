@@ -85,9 +85,66 @@ powershell.exe -NoProfile -File infra/personal/personal.ps1 status
 
 The scheduled runtime starts after owner sign-in and restarts on failure; the database container has its own restart policy. A powered-off or signed-out desktop is not reachable from the iPhone. Verify backup tasks and newest archive/deletion record regularly. The lower-level scripts and Compose template are in `infra/personal/`.
 
-For an upgrade, first verify a recent encrypted archive and deletion ledger and record the reviewed commit that is running. Prepare the next reviewed checkout with `npm ci` and `npm run build --workspace=@monolith/web` before stopping the runtime. Stop it during the maintenance window, then run `personal.ps1 initialize` from the new checkout with the same protected data directory and Compose project. It applies additive migrations and grants. Re-register the tasks from the new checkout so they use its paths. Start and verify database health, API/worker version agreement, owner-only HTTPS, capture/search, and budget status before regular use. Keep the previous checkout for rollback.
+### Upgrade from the original Windows personal installation
 
-For rollback, stop the runtime, check out the previously recorded application commit, and restart against the same database only when the older code supports the schema already applied. Do not reverse migrations or overwrite the database. If schema compatibility is uncertain, restore the verified backup and newest deletion record into a new isolated database following [Disaster recovery](DISASTER_RECOVERY.md); keep the original database untouched until recovery is verified.
+Perform this upgrade during a maintenance window. Keep the previous checkout,
+its credentials and owner state, its scheduled-task definitions, and the existing
+database volume for rollback. Verify a recent encrypted backup and deletion
+ledger before proceeding. Prepare the reviewed new checkout with `npm ci` and
+`npm run build --workspace=@monolith/web`.
+
+1. Record the previous commit and the old task configuration locally. From the
+   old Compose configuration, identify its exact project, port, and named
+   volume. The original logical volume was `monolith_alpha_personal_pg`. Its
+   Docker name was project-qualified. Inspect the old database container's
+   mount metadata to confirm the actual name before proceeding.
+2. Suspend the old scheduled tasks and wait for any running backup or deletion
+   export to finish before switching launchers. The original and upgraded backup
+   scripts use different lock mechanisms. Stop the old runtime with its own
+   launcher, then stop the old Compose `db` service. Keep the named volume.
+3. In the reviewed checkout, set the local variables below to the actual
+   installation values. Use new protected directories outside both checkouts.
+   Run the migration as the same Windows owner. The previous owner password
+   and backup password are tied to that Windows account through DPAPI.
+
+   ```powershell
+   $env:PERSONAL_DATA_DIR = $newOwnerData
+   $env:PERSONAL_STORAGE_DIR = Join-Path $newOwnerData 'storage'
+   $env:PERSONAL_COMPOSE_PROJECT = $oldComposeProject
+   $env:PERSONAL_DB_PORT = $oldLoopbackPort
+   $env:PERSONAL_PG_VOLUME = $oldDockerVolumeName
+   $env:PERSONAL_IPHONE_DNS_NAME = $enrolledIphoneDnsName
+   powershell.exe -NoProfile -File infra/personal/migrate-legacy.ps1 -LegacyRepo $oldCheckout -LegacyStorage $oldDatabaseStorage -LegacyDataDirectory $oldOwnerData -DataDirectory $env:PERSONAL_DATA_DIR -Storage $env:PERSONAL_STORAGE_DIR -ProjectName $oldComposeProject -VolumeName $oldDockerVolumeName
+   powershell.exe -NoProfile -File infra/personal/personal.ps1 initialize
+   ```
+
+   Migration verifies the PostgreSQL cluster at the original mount root and
+   records the exact volume in the protected `database-layout.json`. The
+   initializer rejects a legacy volume without explicit adoption. The new
+   Compose file treats the selected volume as external, and both initialization
+   and scheduled startup reject a missing cluster. The migration copies the
+   original role credentials into the new protected directory, converts the
+   backup password from same-owner DPAPI for the current launcher, and carries
+   forward the protected owner secret, admission settings, AI pause marker,
+   and ignored provider key when present. Keep these copies out of Git.
+4. Review the copied admission settings and configure the exact Tailscale peer.
+   Re-register the tasks from the new checkout and start Monolith. Verify it
+   uses the existing database, and check owner-only HTTPS, existing notes and
+   revisions, backup/deletion jobs, API/worker version agreement when AI is
+   enabled, and budget status before regular use.
+
+For subsequent upgrades, use the same data and credential directories and the
+same Compose project. The layout receipt pins the database volume across
+scheduled starts. Do not remove or recreate the volume to resolve a startup
+error. Keep the last reviewed checkout and task definitions.
+
+To roll back, stop the upgraded runtime and suspend its tasks. Stop only its
+database service, then start the previous Compose definition with its original
+project, credentials, and unchanged volume. Restore the old task definitions
+and start the previous checkout with its original owner data. Roll back in place
+only when the previous application supports the current schema. If compatibility
+is uncertain, restore the verified backup and latest deletion record into an
+isolated recovery project following [Disaster recovery](DISASTER_RECOVERY.md).
 
 ## Reconstruction dependencies
 

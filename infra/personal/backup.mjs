@@ -3,7 +3,6 @@ import { spawn } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
 import {
   mkdir,
-  open,
   readdir,
   rename,
   rm,
@@ -13,8 +12,10 @@ import {
 import { dirname, basename, resolve, relative, isAbsolute } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { acquireBackupLock } from "./backup-lock.mjs";
 import { readTombstoneList } from "../vps/reconcile.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -92,37 +93,42 @@ function spawnPipe(command, args, env = process.env) {
   return { child, exited };
 }
 
-async function encrypt(input, finalPath, source) {
-  const part = `${finalPath}.part`;
+async function encrypt(input, finalPath, source, signal) {
+  const nonce = `${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const part = `${finalPath}.${nonce}.part`;
+  const checksumPart = `${finalPath}.${nonce}.sha256.part`;
   const { child, exited } = spawnPipe("age.exe", ["-r", recipient]);
   try {
     await Promise.all([
-      pipeline(input, child.stdin),
-      pipeline(child.stdout, createWriteStream(part, { flags: "wx" })),
+      pipeline(input, child.stdin, { signal }),
+      pipeline(child.stdout, createWriteStream(part, { flags: "wx" }), { signal }),
       exited,
       source?.exited,
     ]);
     const hash = createHash("sha256");
     for await (const chunk of createReadStream(part)) hash.update(chunk);
     await writeFile(
-      `${finalPath}.sha256.part`,
+      checksumPart,
       `${hash.digest("hex")}  ${basename(finalPath)}\n`,
       { flag: "wx" },
     );
-    await rename(`${finalPath}.sha256.part`, `${finalPath}.sha256`);
+    signal.throwIfAborted();
     await rename(part, finalPath);
+    // Publish checksum last so admission cannot observe a half-published pair.
+    signal.throwIfAborted();
+    await rename(checksumPart, `${finalPath}.sha256`);
   } catch (error) {
     child.kill();
     source?.child.kill();
     await Promise.all([
       rm(part, { force: true }),
-      rm(`${finalPath}.sha256.part`, { force: true }),
+      rm(checksumPart, { force: true }),
     ]);
     throw error;
   }
 }
 
-async function deletionRecord() {
+async function deletionRecord(signal) {
   const pool = new pg.Pool({
     connectionString,
     connectionTimeoutMillis: 5000,
@@ -133,6 +139,8 @@ async function deletionRecord() {
     await encrypt(
       Readable.from([JSON.stringify(list) + "\n"]),
       resolve(out, `monolith-${stamp()}.deletions.json.age`),
+      undefined,
+      signal,
     );
   } finally {
     await pool.end();
@@ -142,8 +150,11 @@ async function deletionRecord() {
 if (!["backup", "deletions"].includes(action))
   throw new Error("Run with backup or deletions");
 await mkdir(out, { recursive: true });
-const lockPath = resolve(out, ".monolith-personal-v1.lock");
-const lock = await open(lockPath, "wx");
+const lock = await acquireBackupLock(connectionString);
+if (!lock) {
+  console.log("Another backup operation is active; this run was skipped.");
+  process.exit(0);
+}
 try {
   if (action === "backup") {
     const filename = resolve(out, `monolith-${stamp()}.dump.age`);
@@ -152,14 +163,16 @@ try {
       ["--format=custom", "--no-owner", "--no-acl"],
       pgEnv,
     );
-    await encrypt(source.child.stdout, filename, source);
+    await encrypt(source.child.stdout, filename, source, lock.signal);
     // The shipped restore tool requires the deletion snapshot to be at least 60 seconds newer than the archive timestamp.
-    await new Promise((done) => setTimeout(done, 61000));
+    await delay(61000, undefined, { signal: lock.signal });
   }
-  await deletionRecord();
+  lock.signal.throwIfAborted();
+  await deletionRecord(lock.signal);
   if (action === "backup") {
     const oldest = Date.now() - 30 * 86400000;
     for (const name of await readdir(out)) {
+      lock.signal.throwIfAborted();
       if (
         !/^monolith-\d{8}T\d{6}Z\.(dump\.age|deletions\.json\.age)(\.sha256)?$/.test(
           name,
@@ -176,6 +189,5 @@ try {
       : "Encrypted deletion record written.",
   );
 } finally {
-  await lock.close();
-  await rm(lockPath, { force: true });
+  await lock.release();
 }
