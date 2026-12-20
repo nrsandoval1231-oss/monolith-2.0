@@ -1525,6 +1525,9 @@ export class RecallRepository {
       };
       let relevant = candidates.filter(sourceSupports);
       if (purposeQuestion && !whoRole) {
+        const requestedPurpose = activeQuestion.match(
+          /^what does\s+(.+?)\s+do[?.!]*$/iu,
+        )?.[1];
         const directDescriptions = relevant.filter(
           (item) =>
             item.kind === "project" &&
@@ -1532,10 +1535,12 @@ export class RecallRepository {
             /\b(?:project|system|service|tool|platform|application)\b/iu.test(
               item.quote,
             ) &&
-            [...queryEntities].some(
-              (entity) =>
-                normalizeEntity(item.subject) === normalizeEntity(entity),
-            ),
+            (requestedPurpose
+              ? scopeText(item.subject) === scopeText(requestedPurpose)
+              : [...queryEntities].some(
+                  (entity) =>
+                    normalizeEntity(item.subject) === normalizeEntity(entity),
+                )),
         );
         if (directDescriptions.length) relevant = directDescriptions;
       }
