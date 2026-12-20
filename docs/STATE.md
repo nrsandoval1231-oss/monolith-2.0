@@ -7,6 +7,7 @@
 ## Sprint 003 verification
 
 - The [corrected synthetic benchmark](../tests/evidence/memory-engine-2/corrected-baseline/README.md) supersedes the initial receipt. It records source coverage, exact citations, each remaining miss and unexpected result, and unsupported answer components.
+- Integrated runtime `2a9b030e06381974b343acc2ca19e4828725acd0` passed typecheck, all builds, 477/477 tests and 40/40 encrypted restore and deletion reconciliation checks. The corrected fixture retrieved 30/34 expected sources and produced 35/35 exact citations. Broad quality acceptance remains open.
 - The [controlled reprocessing runbook](MEMORY_REPROCESSING.md) covers a read-only inventory, separately approved runs, pre-publication cancellation and isolated recovery. No reprocessing, deployment or provider calls ran against the live installation.
 
 ## Previous deployment verification
