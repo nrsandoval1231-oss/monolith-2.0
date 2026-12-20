@@ -93,13 +93,22 @@ function overlap(terms: string[], evidence: MemoryEvidence): number {
 }
 
 /** Build an evidence-linked partial answer; never add factual text beyond source quotations. */
+export function asksAboutResponsibilityOverlap(question: string): boolean {
+  return (
+    /\boverlap\b/iu.test(question) ||
+    (/\bintersect\b/iu.test(question) &&
+      /\b(?:duties|responsibilities|roles)\b/iu.test(question))
+  );
+}
+
 function synthesizeSingleGroundedAnswer(
   question: string,
   evidence: MemoryEvidence[],
   relationships: MemoryConnection[] = [],
 ) {
   const relationQuestion =
-    /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(
+    asksAboutResponsibilityOverlap(question) ||
+    /\b(?:relate|related|relationship|connect|connected|connection|compare|comparison)\b/i.test(
       question,
     );
   if (relationQuestion) {
@@ -125,7 +134,7 @@ function synthesizeSingleGroundedAnswer(
       if (
         edge.grounded !== true ||
         edge.status === "rejected" ||
-        (/\b(?:overlap|intersect)\b/i.test(question) &&
+        (asksAboutResponsibilityOverlap(question) &&
           ![
             "complementary_responsibilities",
             "shared_project",
@@ -229,9 +238,11 @@ function synthesizeSingleGroundedAnswer(
           supported: true,
         });
       }
-      const text = connected.size
-        ? "The notes support some connections. They do not establish a connection covering every requested project."
-        : "The available passages do not establish how these sources relate. I cannot infer a relationship from names alone.";
+      const text = asksAboutResponsibilityOverlap(question)
+        ? "The available passages do not establish where the requested responsibilities overlap."
+        : connected.size
+          ? "The notes support some connections. They do not establish a connection covering every requested project."
+          : "The available passages do not establish how these sources relate. I cannot infer a relationship from names alone.";
       lines.push({ text, citations: [], supported: false });
     }
     return {
