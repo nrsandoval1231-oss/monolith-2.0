@@ -30,7 +30,7 @@ const clarification = "Please clarify which project or projects you mean.";
 type ProjectScope = {
   name: string;
   label: string;
-  anchoredVersions: Set<string>;
+  anchorEnds: Map<string, Set<number>>;
 };
 
 function scopeText(value: string): string {
@@ -47,7 +47,14 @@ function namesProject(text: string, label: string): boolean {
 }
 
 function evidenceRevision(item: MemoryEvidence): string {
-  return `${item.captureId}:${item.noteVersion ?? 0}`;
+  return `${item.captureId}:${item.noteVersion ?? 0}:${item.sourceKind}`;
+}
+
+function projectClauses(quote: string): string[] {
+  return quote
+    .split(/[.!?;,\n]+|\b(?:while|whereas|but|although|yet|and|or)\b/iu)
+    .map((clause) => clause.trim())
+    .filter(Boolean);
 }
 
 function needsAntecedent(question: string): boolean {
@@ -451,9 +458,19 @@ export class RecallRepository {
       const scope = matches.get(label) ?? {
         name: item.subject,
         label,
-        anchoredVersions: new Set<string>(),
+        anchorEnds: new Map<string, Set<number>>(),
       };
-      scope.anchoredVersions.add(evidenceRevision(item));
+      const finalClause = projectClauses(item.quote).at(-1);
+      if (
+        finalClause &&
+        scopeText(finalClause).startsWith(`${label} `) &&
+        item.entities.every((name) => scopeText(name) === label)
+      ) {
+        const revision = evidenceRevision(item);
+        const ends = scope.anchorEnds.get(revision) ?? new Set<number>();
+        ends.add(item.spanEnd);
+        scope.anchorEnds.set(revision, ends);
+      }
       matches.set(label, scope);
     }
     const labels = [...matches.keys()];
@@ -1225,28 +1242,27 @@ export class RecallRepository {
       const sourceSupports = (m: MemoryEvidence) => {
         if (
           projectScope &&
-          !projectScope.some(
-            ({ label, anchoredVersions }) =>
-              scopeText(m.subject) === label &&
-              m.quote
-                .split(
-                  /[.!?;,\n]+|\b(?:while|whereas|but|although|yet|and|or)\b/iu,
-                )
-                .some((clause) => {
-                  const inScope =
-                    namesProject(clause, label) ||
-                    (anchoredVersions.has(evidenceRevision(m)) &&
-                      needsAntecedent(clause));
-                  return (
-                    inScope &&
-                    (scopedTopic.length === 0 ||
-                      relationQuestion ||
-                      scopedTopic.some((term) =>
-                        termMatches(term, termsIn(clause)),
-                      ))
-                  );
-                }),
-          )
+          !projectScope.some(({ label, anchorEnds }) => {
+            if (scopeText(m.subject) !== label) return false;
+            const clauses = projectClauses(m.quote);
+            const previous = anchorEnds.get(evidenceRevision(m));
+            // A separate pronoun-only quote needs an immediately preceding,
+            // verified antecedent in the same revision. An intervening project
+            // can change the referent even within a single capture.
+            const adjacentReference =
+              clauses.length === 1 &&
+              needsAntecedent(clauses[0]!) &&
+              (previous?.has(m.spanStart) || previous?.has(m.spanStart - 1));
+            return clauses.some(
+              (clause) =>
+                (namesProject(clause, label) || adjacentReference) &&
+                (scopedTopic.length === 0 ||
+                  relationQuestion ||
+                  scopedTopic.some((term) =>
+                    termMatches(term, termsIn(clause)),
+                  )),
+            );
+          })
         )
           return false;
         if (intent.filter && !intent.filter(m.quote)) return false;

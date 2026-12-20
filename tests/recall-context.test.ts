@@ -143,6 +143,7 @@ describe("follow-up context is a separate low-weight signal", () => {
       "Atlas is the restoration project.",
       "Atlas budget is $400. Cedar has no approved budget.",
       "Cedar documents build steps, while Atlas budget is $900.",
+      "Cedar documents build steps. Atlas maintains a fund. Its budget is $950.",
     ]) {
       await captures.create(owner, {
         originalText,
@@ -152,6 +153,7 @@ describe("follow-up context is a separate low-weight signal", () => {
     }
     expect(await worker.runBatch(owner, 2)).toBe(2);
     expect(await worker.runBatch(owner, 2)).toBe(2);
+    expect(await worker.runBatch(owner, 1)).toBe(1);
     const repo = new RecallRepository(pool, null);
     const prior = "What does Cedar do?";
     for (const request of [
@@ -173,6 +175,7 @@ describe("follow-up context is a separate low-weight signal", () => {
       );
       expect(compound.answer).not.toContain("$400");
       expect(compound.answer).not.toContain("$900");
+      expect(compound.answer).not.toContain("$950");
     }
     const ambiguous = await repo.recall(
       owner,
