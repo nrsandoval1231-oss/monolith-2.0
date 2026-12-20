@@ -1328,7 +1328,7 @@ export class RecallRepository {
         );
       const compoundQuestion =
         (asksAboutConnections &&
-          (queryEntities.size > 2 ||
+          (namedProjectCount > 2 ||
             relationships.some((edge) => edge.grounded))) ||
         /\b(?:but|while|whereas|versus)\b/i.test(q) ||
         q.split("?").filter((part) => part.trim()).length > 1;
