@@ -4,6 +4,8 @@ import { explicitContact } from "./organization";
 export interface NoteRelationshipEvidence {
   quote: string;
   capturedAt: string;
+  kind?: string;
+  entities?: readonly string[];
   collections: ReadonlyArray<{ kind: string; label: string }>;
 }
 
@@ -253,12 +255,24 @@ function namedStatement(
   );
 }
 
+function explicitProjectNames(evidence: NoteRelationshipEvidence) {
+  const names = new Set(groundedLabels(evidence, "project").keys());
+  if (evidence.kind === "project" || evidence.kind === "relationship") {
+    const quote = normalize(evidence.quote);
+    for (const entity of evidence.entities ?? []) {
+      const name = normalize(entity);
+      if (name && containsTerm(quote, name)) names.add(name);
+    }
+  }
+  return names;
+}
+
 function explicitSupport(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
-  const leftNames = groundedLabels(left, "project");
-  const rightNames = groundedLabels(right, "project");
+  const leftNames = explicitProjectNames(left);
+  const rightNames = explicitProjectNames(right);
   const shared = [...leftNames.keys()]
     .filter((name) => name.length <= 160 && rightNames.has(name))
     .slice(0, 8);
