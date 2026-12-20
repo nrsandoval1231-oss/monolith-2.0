@@ -27,7 +27,11 @@ const reference =
 const collectiveReference =
   /\b(?:they|their|them|(?:these|those) (?:projects|teams|groups))\b/iu;
 const clarification = "Please clarify which project or projects you mean.";
-type ProjectScope = { name: string; label: string; captureIds: Set<string> };
+type ProjectScope = {
+  name: string;
+  label: string;
+  anchoredVersions: Set<string>;
+};
 
 function scopeText(value: string): string {
   return (
@@ -40,6 +44,10 @@ function scopeText(value: string): string {
 
 function namesProject(text: string, label: string): boolean {
   return Boolean(label && ` ${scopeText(text)} `.includes(` ${label} `));
+}
+
+function evidenceRevision(item: MemoryEvidence): string {
+  return `${item.captureId}:${item.noteVersion ?? 0}`;
 }
 
 function needsAntecedent(question: string): boolean {
@@ -443,9 +451,9 @@ export class RecallRepository {
       const scope = matches.get(label) ?? {
         name: item.subject,
         label,
-        captureIds: new Set<string>(),
+        anchoredVersions: new Set<string>(),
       };
-      scope.captureIds.add(item.captureId);
+      scope.anchoredVersions.add(evidenceRevision(item));
       matches.set(label, scope);
     }
     const labels = [...matches.keys()];
@@ -1218,16 +1226,23 @@ export class RecallRepository {
         if (
           projectScope &&
           !projectScope.some(
-            ({ label, captureIds }) =>
+            ({ label, anchoredVersions }) =>
               scopeText(m.subject) === label &&
-              (namesProject(m.quote, label) || captureIds.has(m.captureId)),
+              m.quote.split(/[.!?;\n]+/u).some((clause) => {
+                const inScope =
+                  namesProject(clause, label) ||
+                  (anchoredVersions.has(evidenceRevision(m)) &&
+                    needsAntecedent(clause));
+                return (
+                  inScope &&
+                  (scopedTopic.length === 0 ||
+                    relationQuestion ||
+                    scopedTopic.some((term) =>
+                      termMatches(term, termsIn(clause)),
+                    ))
+                );
+              }),
           )
-        )
-          return false;
-        if (
-          scopedTopic.length > 0 &&
-          !relationQuestion &&
-          !scopedTopic.some((term) => termMatches(term, termsIn(m.quote)))
         )
           return false;
         if (intent.filter && !intent.filter(m.quote)) return false;
