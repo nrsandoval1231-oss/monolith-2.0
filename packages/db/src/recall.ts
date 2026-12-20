@@ -1312,10 +1312,14 @@ export class RecallRepository {
         /\b(?:original|historical|as of|previous|superseded|changed|latest|current|when)\b/i.test(
           q,
         );
-      const compoundQuestion =
+      const asksAboutConnections =
         /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(
           q,
-        ) ||
+        );
+      const compoundQuestion =
+        (asksAboutConnections &&
+          (queryEntities.size > 2 ||
+            relationships.some((edge) => edge.grounded))) ||
         /\b(?:but|while|whereas|versus)\b/i.test(q) ||
         q.split("?").filter((part) => part.trim()).length > 1;
       const synthesized =
