@@ -68,4 +68,3 @@ Selective adjudication is opt-in through the trusted worker environment
 monthly budget. The synthetic worker regression uses an injected model. Live-model
 answer quality, human-judged connection precision, suggestion usefulness and
 archive-scale latency remain unverified.
-
