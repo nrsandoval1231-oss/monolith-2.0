@@ -1,0 +1,108 @@
+const verificationAction =
+  /\b(?:verif(?:y|ies|ied|ication)|check(?:s|ed|ing)?|review(?:s|ed|ing)?|audit(?:s|ed|ing)?)\b/iu;
+const independence =
+  /\b(?:independent(?:ly)?|separate(?:ly)? from|outside (?:of )?|without being part of)\b/iu;
+const execution =
+  /\b(?:execut(?:e[sd]?|ing)|implement(?:s|ed|ing)?|deliver(?:s|ed|ing)?|carr(?:y|ies|ied) out)\b/iu;
+const responsibility =
+  /\b(?:responsibilit(?:y|ies)|dut(?:y|ies)|accountabilit(?:y|ies)|ownership|roles?)\b/iu;
+const uncertain =
+  /\b(?:unclear|uncertain|ambiguous|unassigned|unresolved|undecided|unconfirmed|not (?:clear|assigned|settled))\b/iu;
+const qualification =
+  /\b(?:not|never|no longer|allegedly|reportedly|might|may|could|would|if|unless)\b/iu;
+
+function clauses(text: string) {
+  return text.split(/[.!?;\n]+/u);
+}
+
+/** Match the assertion requested by a narrow role or uncertainty question.
+ * Shared vocabulary can nominate passages, but cannot prove an actor's role. */
+export function recallEvidenceIntent(question: string) {
+  const actorQuestion =
+    /^(?:who\b|(?:name|identify) (?:the )?(?:team|group|project|person|organization)\b|which (?:team|group|project|person|organization)\b)/iu.test(
+      question,
+    );
+  const verification =
+    verificationAction.test(question) && independence.test(question);
+  const counterfactual =
+    verification &&
+    /^(?:what if\b|what (?:would|will|could) happen if\b)/iu.test(question);
+  const identify = question.match(
+    /^(?:[Ww]hich) ([\p{Lu}][\p{L}'’-]+) (owns?|leads?|manages?|supervises?)\b/u,
+  );
+  const givenName =
+    identify &&
+    !/^(?:Team|Group|Project|Person|Organization)$/iu.test(identify[1]!)
+      ? identify[1]
+      : undefined;
+  const personRole = givenName
+    ? new RegExp(
+        `(?:^|[^\\p{L}])(${givenName} [\\p{Lu}][\\p{L}'’-]+(?: [\\p{Lu}][\\p{L}'’-]+)?) ${identify![2]}\\b`,
+        "u",
+      )
+    : undefined;
+  const identityOf = (quote: string) =>
+    clauses(quote)
+      .filter((clause) => !qualification.test(clause))
+      .map((clause) => personRole?.exec(clause)?.[1])
+      .find(Boolean);
+  const asksForUnclearRoles =
+    responsibility.test(question) && uncertain.test(question);
+  const singleActorRole =
+    actorQuestion &&
+    !/,|\band\s+(?:who|which|checks?|verif\w+|deliver\w+|execut\w+)\b/iu.test(
+      question,
+    );
+  const affirmativeVerification = (quote: string) =>
+    clauses(quote).some(
+      (clause) =>
+        verificationAction.test(clause) &&
+        independence.test(clause) &&
+        !qualification.test(clause),
+    );
+  const condition = (quote: string) =>
+    clauses(quote).some((clause) => {
+      const parts = clause.match(/\bif\s+([^,]+),\s*(.+)/iu);
+      if (!parts) return false;
+      const [, premise, consequence] = parts as [string, string, string];
+      return (
+        verificationAction.test(premise) &&
+        independence.test(premise) &&
+        /\bfail\w*\b/iu.test(premise) &&
+        !qualification.test(premise) &&
+        !uncertain.test(consequence) &&
+        !/\b(?:cannot|can't|don't|do not) (?:say|know|tell|predict)\b/iu.test(
+          consequence,
+        ) &&
+        /^(?:then\b|.+\b(?:will|must|would|shall)\b)/iu.test(consequence)
+      );
+    });
+  const filter = asksForUnclearRoles
+    ? (quote: string) =>
+        clauses(quote).some((c) => responsibility.test(c) && uncertain.test(c))
+    : personRole
+      ? (quote: string) => Boolean(identityOf(quote))
+      : counterfactual
+        ? (quote: string) => affirmativeVerification(quote) || condition(quote)
+        : singleActorRole && verification
+          ? affirmativeVerification
+          : singleActorRole && execution.test(question)
+            ? (quote: string) =>
+                clauses(quote).some(
+                  (c) => execution.test(c) && !qualification.test(c),
+                )
+            : undefined;
+  return {
+    filter,
+    givenName,
+    roleObject: givenName ? question.slice(identify![0].length) : "",
+    identityOf,
+    consequence: counterfactual ? condition : undefined,
+    keywords:
+      verification && (counterfactual || singleActorRole)
+        ? ["verifies", "independently", "audits", "checks"]
+        : singleActorRole && execution.test(question)
+          ? ["implements", "executes", "delivers"]
+          : [],
+  };
+}
