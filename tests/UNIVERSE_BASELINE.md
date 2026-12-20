@@ -1,0 +1,27 @@
+# Frozen synthetic Universe baseline
+
+The input corpus and fixed questions are in `universe-baseline.json`. Keep that file unchanged when improving retrieval; the executor writes each run to `universe-baseline-result.json` separately. The baseline uses fourteen synthetic source notes (including three renamed counterpart projects and two temporal note pairs) and an additional extraction-failure owner. It exercises 10 paired question shapes across original and renamed entities: direct fact, paraphrased fact, multi-project relationship, responsibility overlap, counterfactual, abstention, decoy, ambiguous names and temporal change, plus extra held-out wording. Results are top five and include an explicit citation denominator; a zero-evidence answer has no citations to grade.
+
+Run from the repository root with Docker available:
+
+```powershell
+node --import tsx tests/run-universe-baseline.mjs
+```
+
+The executor creates a randomly named pgvector container with a random host port explicitly bound to `127.0.0.1`, creates a random owner, applies current migrations, and uses a deterministic model adapter. One owner has successful exact-span extraction, embedding, organization publication and recall through the real database repositories. A separate owner has an extractor that throws. The executor persists the original capture in that failure arm, records its processing error, and measures recall separately. It removes only its named container and its synthetic owner rows. No provider credential, provider call, personal data, live application, or project database is used. Model and embeddings are deterministic test values and do not establish model quality.
+
+## Root-cause observations at d96eeb5
+
+The successful exact-span extraction arm creates fourteen current memories, so the multi-project retrieval failure is not explained by extraction having failed. Named responsibility queries return their expected evidence with exact source-span citations. Paraphrased execution and verification queries also return the expected note in both named sets.
+
+Frozen run receipt at `d96eeb5db5986170bbe26e8f537314e5d99194d1`: 25 questions, 16 whole-case passes, 15/31 expected facts found, and 34/34 emitted citations matching their original source spans. The two multi-project relationship queries and both temporal retrieval queries return no evidence (zero citation denominator in those cases). Named and renamed extraction/capture paths persist 14 current memories and two temporal-follow-up edges. These are diagnostic results, not target acceptance thresholds.
+
+The named three-project relationship query returns zero evidence. `packages/db/src/recall.ts` builds `queryEntities` and `sourceSupports` rejects a memory when a named entity from the question is absent in that individual memory (around lines 580–717). Its multi-entity branch additionally asks one memory to mention multiple entities (around lines 889–900). The synthetic notes each state one project responsibility, so the candidate-level AND requirement removes all three otherwise-supported facts. This is a retrieval decomposition/candidate-admission failure after successful extraction.
+
+The responsibility-overlap question returns five evidence items, including unrelated Cedar Valley, GitHub and a flower/monument lookalike, while failing the expected three-note set. Similar vector scores (the deterministic model intentionally gives all notes the same embedding) leave broad semantic candidates; this shows the current evidence filtering does not establish the requested cross-note comparison and can retain false positives.
+
+One temporal relationship is published for the pair of Helios Migration notes. This confirms the deterministic extraction can pass grounded project/topic organization through the actual publisher. The Obelisk, Orloom and Foxglove responsibility notes do not share a grounded project and topic or contact, so the application publishes no relationship edges among them. The app invokes `publishNoteRelationships` only inside the successful organization branch in `packages/db/src/processing.ts` (around lines 509–517). The relationship classifier in `packages/memory/src/note-relationships.ts` requires a shared grounded project and topic, or an explicitly shared contact (around lines 57–145). Broader responsibility links are not inferred from these facts. Although the temporal edge is present, its natural-language recall query returns no evidence, exposing a separate relationship-to-recall gap.
+
+The counterfactual query abstains even though Foxglove has an exact relevant fact; the unknown-responsibilities and ambiguous-Alex questions return unrelated evidence. These results identify answerability and abstention gaps separately from the successful extraction path. In the failed-extraction arm, original text remains persisted, the job records `fixture_unknown_source`, and the recall repository returns zero evidence because it searches current memories, not raw captures. Persistence of originals alone is not semantic recall.
+
+The result JSON reports correct source quote spans per emitted evidence. Citation precision is `validCitations / citationDenominator`; questions with zero evidence have denominator zero and are unmeasured for citation precision. This deterministic fixture is a baseline and root-cause reproduction, not the separately waived 100-note live model evaluation.
