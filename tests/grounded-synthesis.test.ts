@@ -250,4 +250,15 @@ it("keeps a three-project question partial until a connected component supplies 
   expect(
     synthesizeGroundedAnswer(question, notes, [first, stale]).partial,
   ).toBe(true);
+  const intersects = synthesizeGroundedAnswer(
+    "Where do the Obelisk, Orloom and Foxglove duties intersect?",
+    notes,
+    [first],
+  );
+  expect(intersects.partial).toBe(true);
+  expect(intersects.facets.at(-1)).toMatchObject({
+    text: expect.stringContaining("do not establish where"),
+    supported: false,
+    citations: [],
+  });
 });

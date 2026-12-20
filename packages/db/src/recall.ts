@@ -16,6 +16,7 @@ import type {
   ReviewInput,
 } from "@monolith/contracts";
 import {
+  asksAboutResponsibilityOverlap,
   splitGroundedRequests,
   synthesizeGroundedAnswer,
 } from "./grounded-synthesis";
@@ -935,7 +936,8 @@ export class RecallRepository {
         activeQuestion,
       );
       const relationQuestion =
-        /\b(?:relate|related|relationship|depend|depends|dependency|connected|overlap|responsibilities)\b/i.test(
+        asksAboutResponsibilityOverlap(activeQuestion) ||
+        /\b(?:relate|related|relationship|depend|depends|dependency|connected|responsibilities)\b/i.test(
           activeQuestion,
         );
       const whoRole = activeQuestion.match(
@@ -1515,7 +1517,8 @@ export class RecallRepository {
           q,
         );
       const asksAboutConnections =
-        /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(
+        asksAboutResponsibilityOverlap(q) ||
+        /\b(?:relate|related|relationship|connect|connected|connection|compare|comparison)\b/i.test(
           q,
         );
       const compoundQuestion =
