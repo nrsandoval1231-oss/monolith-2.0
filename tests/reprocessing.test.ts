@@ -93,6 +93,12 @@ describe("controlled memory reprocessing with PostgreSQL", () => {
       ).rows,
     ).toEqual([{ capture_id: note }]);
 
+    const wrongWorker = new ProcessingRepository(pool, {
+      ...fixture,
+      compatibleVersions: [model.version],
+    });
+    expect(await wrongWorker.runBatch(owner, 1)).toBe(0);
+
     let release!: () => void;
     let entered!: () => void;
     const started = new Promise<void>((resolve) => {
