@@ -525,6 +525,11 @@ export function validateAdjudicatedConnection(
   input: ConnectionAdjudicationInput,
   raw: unknown,
 ): AdjudicatedLink["match"] | null {
+  if (
+    !isRelationshipPassageEligible(input.left) ||
+    !isRelationshipPassageEligible(input.right)
+  )
+    return null;
   if (!raw || typeof raw !== "object") return null;
   const response = raw as Partial<ConnectionAdjudication>;
   if (
@@ -670,11 +675,6 @@ export async function adjudicateCandidatePair(
         left: fresh.quote,
         right: partner.quote,
       };
-      if (
-        !isRelationshipPassageEligible(input.left) ||
-        !isRelationshipPassageEligible(input.right)
-      )
-        continue;
       if (!(await canAdjudicate())) return;
       const { assessment } = await model.adjudicateConnection(owner, input);
       const match = validateAdjudicatedConnection(input, assessment);
