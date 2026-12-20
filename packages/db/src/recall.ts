@@ -413,11 +413,34 @@ export class RecallRepository {
       let missingEvidence = requests.length > 4;
       for (const [index, request] of requests.slice(0, 4).entries()) {
         const anaphoric =
-          /\b(?:they|their|them|those projects|these projects)\b/iu.test(
+          /\b(?:it|they|their|them|those projects|these projects)\b/iu.test(
             request,
           );
-        const prior =
-          index > 0 && anaphoric ? requests[index - 1]!.slice(0, 350) : context;
+        const earlier =
+          index > 0 && anaphoric ? requests[index - 1] : undefined;
+        const labels = earlier
+          ? [
+              ...new Set(
+                evidence.flatMap((item) =>
+                  item.kind === "project" &&
+                  item.subject &&
+                  item.quote
+                    .toLowerCase()
+                    .includes(item.subject.toLowerCase()) &&
+                  earlier.toLowerCase().includes(item.subject.toLowerCase())
+                    ? [item.subject]
+                    : [],
+                ),
+              ),
+            ]
+          : [];
+        const scopedRequest =
+          labels.length === 1
+            ? request.replace(/\bit\b/iu, () => labels[0]!)
+            : labels.length > 1
+              ? `${request} (${labels.join(", ")})`
+              : request;
+        const prior = earlier?.slice(0, 350) ?? context;
         const available = Math.max(
           1,
           limit -
@@ -426,7 +449,7 @@ export class RecallRepository {
         );
         const result = await this.recall(
           owner,
-          request,
+          scopedRequest,
           available,
           repositoryIds,
           prior,
@@ -1282,6 +1305,21 @@ export class RecallRepository {
         return preferenceParaphrase || focusedDecision;
       };
       let relevant = candidates.filter(sourceSupports);
+      if (purposeQuestion && !whoRole) {
+        const directDescriptions = relevant.filter(
+          (item) =>
+            item.kind === "project" &&
+            /\b(?:purpose|role|mission|function)\b/iu.test(item.predicate) &&
+            /\b(?:project|system|service|tool|platform|application)\b/iu.test(
+              item.quote,
+            ) &&
+            [...queryEntities].some(
+              (entity) =>
+                normalizeEntity(item.subject) === normalizeEntity(entity),
+            ),
+        );
+        if (directDescriptions.length) relevant = directDescriptions;
+      }
       if (!recallTerms(q).length && /^why\s*\??$/i.test(q))
         relevant = relevant.filter(
           (m) =>
