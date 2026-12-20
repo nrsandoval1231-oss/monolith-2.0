@@ -142,7 +142,10 @@ function hasSharedContact(
 
 type ExplicitRule = {
   type: NoteRelationshipType;
-  statements: string[];
+  statements: Array<{
+    pattern: string;
+    orientation: "from_to" | "to_from" | "undirected";
+  }>;
   rationale: string;
   symmetric?: boolean;
 };
@@ -151,8 +154,16 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "independent_verification",
     statements: [
-      "{from} (?:independently )?(?:verifies|validates|reviews|checks) (?:the )?(?:(?:engineering )?(?:work|changes|results|implementation) (?:of|from|by|delivered by) {to}|{to}['’]s (?:work|changes|results|implementation))",
-      "{to}['’]s (?:work|changes|results|implementation) (?:is|was) independently (?:verified|validated|reviewed|checked) by {from}",
+      {
+        pattern:
+          "{from} (?:independently )?(?:verifies|validates|reviews|checks) (?:the )?(?:(?:engineering )?(?:work|changes|results|implementation) (?:of|from|by|delivered by) {to}|{to}['’]s (?:work|changes|results|implementation))",
+        orientation: "from_to",
+      },
+      {
+        pattern:
+          "{to}['’]s (?:work|changes|results|implementation) (?:is|was) independently (?:verified|validated|reviewed|checked) by {from}",
+        orientation: "from_to",
+      },
     ],
     rationale:
       "The passages describe one project independently verifying the other project's work.",
@@ -160,8 +171,16 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "delegation",
     statements: [
-      "{from} delegat(?:es|ed) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) to {to}",
-      "{to} (?:takes on|executes|receives|carries out) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) delegated by {from}",
+      {
+        pattern:
+          "{from} delegat(?:es|ed) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) to {to}",
+        orientation: "from_to",
+      },
+      {
+        pattern:
+          "{to} (?:takes on|executes|receives|carries out) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) delegated by {from}",
+        orientation: "from_to",
+      },
     ],
     rationale:
       "The passages describe who delegates the work and who executes it.",
@@ -169,16 +188,28 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "dependency",
     statements: [
-      "{from} (?:depends on|requires|is blocked by) {to}",
-      "{to} (?:is a prerequisite for|must finish before) {from}",
+      {
+        pattern: "{from} (?:depends on|requires|is blocked by) {to}",
+        orientation: "from_to",
+      },
+      {
+        pattern: "{to} (?:is a prerequisite for|must finish before) {from}",
+        orientation: "from_to",
+      },
     ],
     rationale: "The passages state that one project depends on the other.",
   },
   {
     type: "supersession",
     statements: [
-      "{from} (?:supersedes|replaces) {to}",
-      "{to} (?:is|was) (?:superseded|replaced) by {from}",
+      {
+        pattern: "{from} (?:supersedes|replaces) {to}",
+        orientation: "from_to",
+      },
+      {
+        pattern: "{to} (?:is|was) (?:superseded|replaced) by {from}",
+        orientation: "from_to",
+      },
     ],
     rationale:
       "The passages describe a replacement of a prior record or process.",
@@ -186,7 +217,11 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "contradiction",
     statements: [
-      "{from}['’]s (?:result|report|statement|finding) (?:contradicts|conflicts with) {to}['’]s (?:result|report|statement|finding)",
+      {
+        pattern:
+          "{from}['’]s (?:result|report|statement|finding) (?:contradicts|conflicts with) {to}['’]s (?:result|report|statement|finding)",
+        orientation: "undirected",
+      },
     ],
     rationale: "The passages identify conflicting statements.",
     symmetric: true,
@@ -194,8 +229,16 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "supporting_evidence",
     statements: [
-      "{from} (?:preserves|records|provides) (?:engineering )?evidence (?:for|from) {to}",
-      "{from}['’]s (?:records|results|findings) (?:support|corroborate) {to}['’]s (?:records|results|findings)",
+      {
+        pattern:
+          "{from} (?:preserves|records|provides) (?:engineering )?evidence (?:for|from) {to}",
+        orientation: "from_to",
+      },
+      {
+        pattern:
+          "{from}['’]s (?:records|results|findings) (?:support|corroborate) {to}['’]s (?:records|results|findings)",
+        orientation: "from_to",
+      },
     ],
     rationale:
       "The passages identify one project as a source of evidence for the other.",
@@ -203,8 +246,14 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "complementary_responsibilities",
     statements: [
-      "{from} and {to} have complementary responsibilities",
-      "{from}['’]s responsibilities complement {to}['’]s",
+      {
+        pattern: "{from} and {to} have complementary responsibilities",
+        orientation: "undirected",
+      },
+      {
+        pattern: "{from}['’]s responsibilities complement {to}['’]s",
+        orientation: "undirected",
+      },
     ],
     rationale:
       "The passages explicitly describe complementary responsibilities.",
@@ -213,8 +262,14 @@ const explicitRules: readonly ExplicitRule[] = [
   {
     type: "conceptual_similarity",
     statements: [
-      "{from} and {to} use a similar approach",
-      "{from} takes an approach similar to {to}",
+      {
+        pattern: "{from} and {to} use a similar approach",
+        orientation: "undirected",
+      },
+      {
+        pattern: "{from} takes an approach similar to {to}",
+        orientation: "undirected",
+      },
     ],
     rationale:
       "The passages explicitly compare the approaches and do not establish a dependency.",
@@ -241,18 +296,16 @@ function namedStatement(
   from: string,
   to: string,
 ) {
-  const expression = rule.statements
-    .map((pattern) =>
-      pattern
-        .replaceAll("{from}", () => literalPattern(from))
-        .replaceAll("{to}", () => literalPattern(to)),
-    )
-    .join("|");
-  // Bind both subjects to the complete clause, excluding names that merely
-  // appear elsewhere in the quotation or in an unrelated trailing fragment.
-  return new RegExp(`^(?:[-*] )?(?:${expression})$`, "u").test(
-    normalize(statement),
-  );
+  return rule.statements.some((ruleStatement) => {
+    const expression = ruleStatement.pattern
+      .replaceAll("{from}", () => literalPattern(from))
+      .replaceAll("{to}", () => literalPattern(to));
+    // Bind both subjects to the complete clause, excluding names that merely
+    // appear elsewhere in the quotation or in an unrelated trailing fragment.
+    return new RegExp(`^(?:[-*] )?(?:${expression})$`, "u").test(
+      normalize(statement),
+    );
+  });
 }
 
 function explicitProjectNames(evidence: NoteRelationshipEvidence) {
@@ -304,27 +357,132 @@ function explicitSupport(
             direction: "undirected",
             provenance: "explicit",
           };
-        const starts = (clause: string) =>
-          normalize(clause)
-            .replace(/^[-*] /u, "")
-            .startsWith(from + " ");
-        const forwardA = starts(supportingA);
-        const forwardB = starts(supportingB);
-        // With two mirror declarations the note that describes the actor comes
-        // first. If both passages describe the same actor, direction remains
-        // ambiguous at note level and cannot be projected onto the pair.
-        if (forwardA === forwardB) continue;
+        const leftSubject = [...groundedLabels(left, "project").keys()][0];
+        const rightSubject = [...groundedLabels(right, "project").keys()][0];
+        if (!leftSubject || !rightSubject) continue;
+        const forward = leftSubject === from && rightSubject === to;
+        const reverse = leftSubject === to && rightSubject === from;
+        if (!forward && !reverse) continue;
         return {
           type: rule.type,
           rationale: rule.rationale,
           confidence: 0.88,
-          direction: forwardA ? "left_to_right" : "right_to_left",
+          direction: forward ? "left_to_right" : "right_to_left",
           provenance: "explicit",
         };
       }
     }
   }
   return null;
+}
+
+const roleFamilies = [
+  {
+    name: "governance",
+    pattern: /\b(?:governs?|sets? policy|authoriz(?:es|ation)|approves?)\b/u,
+  },
+  {
+    name: "execution",
+    pattern: /\b(?:executes?|implements?|builds?|delivers?|operates?)\b/u,
+  },
+  {
+    name: "verification",
+    pattern:
+      /\b(?:independently verifies?|validates?|audits?|reviews?|checks?)\b/u,
+  },
+  {
+    name: "evidence",
+    pattern: /\b(?:records?|preserves?|documents?|provides?)\b/u,
+  },
+];
+const objectiveStopWords = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "their",
+  "into",
+  "work",
+  "task",
+  "tasks",
+  "responsibility",
+  "responsibilities",
+  "project",
+  "system",
+  "process",
+  "plan",
+  "team",
+  "note",
+  "notes",
+  "support",
+  "approved",
+  "authorized",
+  "engineering",
+  "independent",
+  "independently",
+  "governance",
+]);
+
+function roleAndObjectives(evidence: NoteRelationshipEvidence) {
+  const quote = normalize(evidence.quote);
+  const projects = [...groundedLabels(evidence, "project").keys()]
+    .filter((project) => project.length <= 100)
+    .sort((a, b) => b.length - a.length);
+  const clauses = affirmativeClauses(quote);
+  for (const clause of clauses) {
+    const subject = projects.find((project) =>
+      new RegExp(
+        `^(?:[-*] )?${literalPattern(project)}(?:\\s|['’]s\\s)`,
+        "u",
+      ).test(clause),
+    );
+    if (!subject) continue;
+    const role = roleFamilies.find(({ pattern }) => pattern.test(clause));
+    if (!role) continue;
+    const withoutSubject = clause.replace(
+      new RegExp(literalPattern(subject), "gu"),
+      " ",
+    );
+    const objectives = new Set(
+      (withoutSubject.match(/[\p{L}\p{N}]+/gu) ?? [])
+        .map((word) => word.replace(/ies$/u, "y").replace(/s$/u, ""))
+        .filter((word) => word.length >= 4 && !objectiveStopWords.has(word)),
+    );
+    return { subject, role: role.name, objectives, clause };
+  }
+}
+
+function inferredComplement(
+  left: NoteRelationshipEvidence,
+  right: NoteRelationshipEvidence,
+): RelationshipSupport | null {
+  const a = roleAndObjectives(left);
+  const b = roleAndObjectives(right);
+  if (!a || !b || a.subject === b.subject || a.role === b.role) return null;
+  const sharedObjectives = [...a.objectives].filter((word) =>
+    b.objectives.has(word),
+  );
+  // Require a concrete shared objective; role words alone are too generic to
+  // justify a relationship. Negated, hypothetical and conflicting claims were
+  // removed by affirmativeClauses before this point.
+  if (sharedObjectives.length < 2) return null;
+  const pair = new Set([a.role, b.role]);
+  const complementary =
+    (pair.has("governance") && pair.has("execution")) ||
+    (pair.has("execution") && pair.has("verification")) ||
+    (pair.has("evidence") && pair.has("verification")) ||
+    (pair.has("governance") && pair.has("verification"));
+  if (!complementary) return null;
+  return {
+    type: "complementary_responsibilities",
+    rationale: `${a.subject} and ${b.subject} have distinct ${a.role} and ${b.role} responsibilities for the shared objective: ${sharedObjectives.slice(0, 3).join(", ")}.`,
+    confidence: 0.78,
+    direction: "undirected",
+    provenance: "inferred",
+  };
 }
 
 /** Classify an already validated pair of exact owner-text passages. Similarity is only a shortlist signal. */
@@ -334,6 +492,8 @@ export function classifyNoteRelationship(
 ): RelationshipSupport | null {
   const explicit = explicitSupport(left, right);
   if (explicit) return explicit;
+  const complementary = inferredComplement(left, right);
+  if (complementary) return complementary;
   const context = commonProjectContext(left, right);
   if (context) {
     const leftTime = Date.parse(left.capturedAt);
