@@ -275,4 +275,58 @@ describe("controlled memory reprocessing with PostgreSQL", () => {
       pending: 0,
     });
   });
+
+  it("keeps successful A publication current after a later terminal B failure", async () => {
+    const owner = newOwner();
+    const note = await create(owner);
+    const aWorker = new ProcessingRepository(pool, model);
+    await aWorker.enqueue(owner, note);
+    expect(await aWorker.runBatch(owner, 1)).toBe(1);
+
+    const failedModel = {
+      ...fixture,
+      version: "synthetic-reprocess-terminal-b",
+      async extract() {
+        throw new Error("fixture_unknown_source");
+      },
+    };
+    const failedTarget = { ...target, version: failedModel.version };
+    const failedRun = await reprocess.prepare(owner, failedTarget, true);
+    expect(
+      await reprocess.resume(owner, failedRun, failedTarget),
+    ).toMatchObject({
+      queued: 1,
+    });
+    const failedWorker = new ProcessingRepository(pool, failedModel);
+    expect(await failedWorker.runBatch(owner, 1)).toBe(1);
+    await pool.query(
+      "UPDATE processing_jobs SET attempts=2,available_at=now() WHERE owner_id=$1 AND capture_id=$2 AND processor_version=$3",
+      [owner, note, failedModel.version],
+    );
+    expect(await failedWorker.runBatch(owner, 1)).toBe(1);
+    expect(
+      (await reprocess.resume(owner, failedRun, failedTarget)).failed,
+    ).toBe(1);
+    expect(
+      (
+        await pool.query(
+          `SELECT j.processor_version,j.status FROM current_note_organization org
+           JOIN processing_jobs j ON (j.owner_id,j.id)=(org.owner_id,org.job_id)
+           WHERE org.owner_id=$1 AND org.capture_id=$2`,
+          [owner, note],
+        )
+      ).rows,
+    ).toEqual([{ processor_version: model.version, status: "completed" }]);
+
+    expect(await reprocess.inventory(owner, target)).toMatchObject({
+      captures: 1,
+      pending: 0,
+    });
+    const retryA = await reprocess.prepare(owner, target, true);
+    expect(await reprocess.resume(owner, retryA, target)).toMatchObject({
+      queued: 0,
+      completed: 0,
+      pending: 0,
+    });
+  });
 });
