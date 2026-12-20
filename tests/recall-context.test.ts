@@ -53,6 +53,28 @@ describe("follow-up context is a separate low-weight signal", () => {
     }
     expect(result.answer).toContain(result.parts![0]!.text);
   });
+  it("retrieves each compound component independently and retains an unsupported component", async () => {
+    const { owner } = await seedRetrieval(pool);
+    const result = await new RecallRepository(pool, null).recall(
+      owner,
+      "Which database should Cedar use? What interface do I prefer? What is my favorite dinosaur?",
+      5,
+    );
+    expect(result.missingEvidence).toBe(true);
+    expect(result.evidence.length).toBeLessThanOrEqual(5);
+    expect(result.parts).toHaveLength(3);
+    expect(result.parts?.[0]?.text).toContain("Cedar");
+    expect(result.parts?.[1]?.text).toMatch(/interface/i);
+    expect(result.parts?.[2]).toMatchObject({
+      supported: false,
+      citations: [],
+    });
+    for (const part of result.parts ?? []) {
+      for (const number of part.citations) {
+        expect(part.text).toContain(result.evidence[number - 1]!.quote);
+      }
+    }
+  });
   it("does not admit the prior topic through the combined embedding when the question has its own terms", async () => {
     const { owner, model } = await seedRetrieval(pool);
     const repo = new RecallRepository(pool, model);
