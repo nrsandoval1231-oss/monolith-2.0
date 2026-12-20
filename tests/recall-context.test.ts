@@ -1,7 +1,9 @@
 import { beforeAll, beforeEach, afterAll, describe, it, expect } from "vitest";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "../packages/db/src/captures";
+import { ProcessingRepository } from "../packages/db/src/processing";
 import { RecallRepository } from "../packages/db/src/recall";
+import { fixtureModel } from "../packages/memory/src/fixtures";
 import { parseConfig } from "../packages/config/src/env";
 import { createApp } from "../apps/api/src/app";
 import { createIntelligence } from "../apps/api/src/intelligence";
@@ -99,6 +101,95 @@ describe("follow-up context is a separate low-weight signal", () => {
       "What did we decide Cedar should use?",
     );
     expect(mentionsCedar(followup)).toBe(true);
+  });
+  it("binds pronouns to eligible project evidence and clarifies an ambiguous antecedent", async () => {
+    const owner = crypto.randomUUID();
+    const model = fixtureModel();
+    const captures = new CaptureRepository(pool, {
+      processingVersion: model.version,
+    });
+    const worker = new ProcessingRepository(pool, {
+      ...model,
+      async extract(_owner, source) {
+        const quote = source.originalText;
+        return {
+          usage: {
+            inputTokens: 0,
+            outputTokens: 0,
+            embeddingTokens: 0,
+            costMicrousd: 0,
+          },
+          candidates: [
+            {
+              kind: "project",
+              source: "capture",
+              start: 0,
+              end: [...quote].length,
+              subject: quote.split(" ")[0]!,
+              predicate: quote.includes("budget") ? "budget" : "purpose",
+              value: quote,
+              entities: [],
+              temporal: "current",
+              attribution: "owner",
+              confidence: 0.9,
+              durable: true,
+            },
+          ],
+        };
+      },
+    });
+    for (const originalText of [
+      "Cedar is the documentation project.",
+      "Atlas is the restoration project.",
+      "Atlas budget is $400. Cedar has no approved budget.",
+      "Atlas stores the renovation receipts.",
+    ]) {
+      await captures.create(owner, {
+        originalText,
+        capturedAt: "2026-03-01T00:00:00.000Z",
+        idempotencyKey: crypto.randomUUID(),
+      });
+    }
+    expect(await worker.runBatch(owner, 2)).toBe(2);
+    expect(await worker.runBatch(owner, 2)).toBe(2);
+    const repo = new RecallRepository(pool, null);
+    const prior = "What does Cedar do?";
+    for (const request of [
+      "What is their budget?",
+      "What is its budget?",
+      "Do they have a budget?",
+      "Was a budget assigned to them?",
+      "What was the budget for it?",
+      "What is the budget for this project?",
+    ]) {
+      const separate = await repo.recall(owner, request, 8, undefined, prior);
+      const compound = await repo.recall(owner, `${prior} ${request}`);
+      expect(separate.missingEvidence).toBe(true);
+      expect(separate.evidence).toEqual([]);
+      expect(separate.directPassages).toEqual([]);
+      expect(compound.missingEvidence).toBe(true);
+      expect(compound.evidence.map((item) => item.subject)).not.toContain(
+        "Atlas",
+      );
+      expect(compound.answer).not.toContain("$400");
+    }
+    const ambiguous = await repo.recall(
+      owner,
+      "How do Cedar and Atlas compare? What is their budget?",
+    );
+    expect(ambiguous.parts?.at(-1)).toMatchObject({
+      supported: false,
+      citations: [],
+    });
+    expect(ambiguous.answer).toContain(
+      "Please clarify which project or projects you mean",
+    );
+    const unknown = await repo.recall(
+      owner,
+      "Where do their responsibilities overlap?",
+    );
+    expect(unknown.answer).toContain("Please clarify");
+    expect(unknown.evidence).toEqual([]);
   });
   it("discards a compound answer if an owner changes a decision while a later facet embeds", async () => {
     const { owner, model } = await seedRetrieval(pool);

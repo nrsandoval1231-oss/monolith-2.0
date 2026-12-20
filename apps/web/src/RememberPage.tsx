@@ -353,7 +353,7 @@ export function RememberPage({
               <button
                 type="button"
                 className="remember-source"
-                key={item.captureId}
+                key={`${item.captureId}:${item.spanStart}`}
                 onClick={() => onOpen(item.captureId, passageLocation(item))}
               >
                 <span className="remember-eyebrow">

@@ -37,7 +37,10 @@ export {
 } from "./validation";
 export { configuration } from "./config";
 export type { ModelEnv } from "./config";
-export { classifyNoteRelationship } from "./note-relationships";
+export {
+  classifyNoteRelationship,
+  isRelationshipPassageEligible,
+} from "./note-relationships";
 export type {
   NoteRelationshipEvidence,
   RelationshipSupport,
