@@ -17,4 +17,3 @@ node --import tsx tests/evidence/memory-engine-2/corrected-baseline/run.mjs afte
 The run asserts that all 18 persisted memory quotations equal their intended fixture body and their stored Unicode-codepoint range, while query citations are independently checked against persisted capture text and intended body. Temporal source dates remain inside each body and are queried in both isolated project universes. The literal compound question is frozen in the fixture.
 
 The original `tests/universe-baseline-result.json` and the snapshot `original-receipt.superseded.json` are retained as historical evidence for the defective input. They must not be compared as the corrected baseline. The corrected before receipt is `before.json`; rerun the same harness against the final integrated revision for the after receipt. No provider calls or personal data are involved.
-
