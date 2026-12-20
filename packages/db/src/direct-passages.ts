@@ -6,6 +6,8 @@ type RawMatch = {
   version: number;
   captured_at: Date;
   body: string;
+  headline: string;
+  rank: number;
 };
 
 const ignored = new Set([
@@ -54,7 +56,11 @@ function terms(query: string) {
     .slice(0, 24);
 }
 
-function strongestPassage(body: string, keywords: readonly string[]) {
+function strongestPassage(
+  body: string,
+  headline: string,
+  keywords: readonly string[],
+) {
   let best:
     | { quote: string; spanStart: number; spanEnd: number; score: number }
     | undefined;
@@ -92,7 +98,20 @@ function strongestPassage(body: string, keywords: readonly string[]) {
     }
     position += [...section].length;
   }
-  return best;
+  // Candidate admission is decided by PostgreSQL's English dictionary. Its
+  // stems (for example turbine/turbines) intentionally differ from the exact
+  // surface tokens above. Keep a bounded, original-text excerpt for such a
+  // candidate instead of discarding a database-confirmed match.
+  if (best) return best;
+  const quote = headline
+    .replaceAll("zzmonolithstartzz", "")
+    .replaceAll("zzmonolithendzz", "")
+    .trim();
+  if (!quote) return undefined;
+  const codeUnitStart = body.indexOf(quote);
+  if (codeUnitStart < 0) return undefined;
+  const spanStart = [...body.slice(0, codeUnitStart)].length;
+  return { quote, spanStart, spanEnd: spanStart + [...quote].length, score: 0 };
 }
 
 /** Direct current owner text is an independent retrieval channel. Its spans
@@ -122,17 +141,26 @@ export async function readDirectPassages(
         WHERE n.owner_id=$1 AND c.source='web'
           AND to_tsvector('english', n.text) @@ q.lexemes
       )
-      SELECT id,version,captured_at,body FROM candidates, q
+      SELECT id,version,captured_at,body,
+             ts_headline('english',body,q.lexemes,
+               'StartSel=zzmonolithstartzz,StopSel=zzmonolithendzz,MaxFragments=1,MinWords=8,MaxWords=45') AS headline,
+             ts_rank_cd(document,q.lexemes) AS rank FROM candidates, q
       ORDER BY (document @@ q.phrase) DESC, ts_rank_cd(document,q.lexemes) DESC, captured_at DESC,id
       LIMIT $4`,
     [owner, keywords.join(" OR "), question, Math.min(30, limit * 3)],
   );
   return rows.rows
     .flatMap((row) => {
-      const match = strongestPassage(row.body, keywords);
+      const match = strongestPassage(row.body, row.headline, keywords);
       return match ? [{ row, match }] : [];
     })
-    .sort((a, b) => b.match.score - a.match.score)
+    .sort(
+      (a, b) =>
+        b.match.score - a.match.score ||
+        b.row.rank - a.row.rank ||
+        b.row.captured_at.getTime() - a.row.captured_at.getTime() ||
+        a.row.id.localeCompare(b.row.id),
+    )
     .slice(0, limit)
     .map(({ row, match }) => ({
       captureId: row.id,
