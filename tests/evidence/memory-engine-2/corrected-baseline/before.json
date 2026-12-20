@@ -1,0 +1,534 @@
+{
+  "schemaVersion": 2,
+  "fixture": "tests/evidence/memory-engine-2/corrected-baseline/fixture.json",
+  "revision": "25a3d65c37bfeb8d22a6f8205f9dd99d2ae90c2a",
+  "finishedAt": "2026-12-20T02:49:36.715Z",
+  "counts": {
+    "universes": [
+      {
+        "universe": "original",
+        "currentMemories": 9,
+        "relationships": 1
+      },
+      {
+        "universe": "renamed",
+        "currentMemories": 9,
+        "relationships": 1
+      }
+    ],
+    "documents": 19,
+    "failedExtraction": [
+      {
+        "error_code": "fixture_unknown_source",
+        "n": 1
+      }
+    ],
+    "failedOriginalPersisted": 1,
+    "failureRecallEvidence": 0,
+    "isolatedOwners": 2,
+    "persistedQuotationChecks": 18
+  },
+  "summary": {
+    "queries": 26,
+    "queryCasesPassing": 16,
+    "expectedFactsFound": 18,
+    "expectedFactDenominator": 34,
+    "validCitations": 23,
+    "citationDenominator": 23,
+    "invalidCitationCases": []
+  },
+  "results": [
+    {
+      "name": "named Obelisk",
+      "universe": "original",
+      "question": "What does Obelisk do?",
+      "expected": [
+        "Obelisk"
+      ],
+      "got": [
+        "Obelisk"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "named Orloom",
+      "universe": "original",
+      "question": "Who executes engineering missions?",
+      "expected": [
+        "Orloom"
+      ],
+      "got": [
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "named Foxglove",
+      "universe": "original",
+      "question": "Who independently verifies the work?",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "all named relationship",
+      "universe": "original",
+      "question": "How do Obelisk, Orloom and Foxglove relate to each other?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "compound relationship and overlap",
+      "universe": "original",
+      "question": "How do Obelisk, Orloom and Foxglove relate to each other, and where do their responsibilities overlap?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "responsibility overlap",
+      "universe": "original",
+      "question": "Where do their responsibilities overlap?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "execution paraphrase",
+      "universe": "original",
+      "question": "Which group carries out authorized technical missions?",
+      "expected": [
+        "Orloom"
+      ],
+      "got": [
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "verification paraphrase",
+      "universe": "original",
+      "question": "Who checks the finished work independently?",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "owner decisions",
+      "universe": "original",
+      "question": "Which project keeps the owner's decisions?",
+      "expected": [
+        "Obelisk"
+      ],
+      "got": [
+        "Obelisk"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "counterfactual",
+      "universe": "original",
+      "question": "What would happen if independent verification failed?",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "abstention",
+      "universe": "original",
+      "question": "Which responsibilities remain unclear from my notes?",
+      "expected": [],
+      "got": [
+        "Ambiguous"
+      ],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [
+        "Ambiguous"
+      ],
+      "hit": false,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "held-out unseen phrasing",
+      "universe": "original",
+      "question": "Name the team that reviews engineering evidence outside the execution group.",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove",
+        "GitHub",
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "GitHub",
+        "Orloom"
+      ],
+      "hit": false,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true
+    },
+    {
+      "name": "vague clue composition",
+      "universe": "original",
+      "question": "Who keeps portfolio decisions, delivers approved technical work, and checks it independently?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "expectedFound": 3,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true
+    },
+    {
+      "name": "decoy lexical overlap",
+      "universe": "original",
+      "question": "What does the foxglove flower beside the monument mean for the engineering projects?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "ambiguous names abstain",
+      "universe": "original",
+      "question": "Which Alex owns the engineering review?",
+      "expected": [],
+      "got": [
+        "GitHub"
+      ],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [
+        "GitHub"
+      ],
+      "hit": false,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "temporal change",
+      "universe": "original",
+      "question": "What changed about the Helios Migration launch date?",
+      "expected": [
+        "Temporal-change",
+        "Temporal-plan"
+      ],
+      "got": [
+        "Temporal-change",
+        "Temporal-plan"
+      ],
+      "expectedFound": 2,
+      "expectedDenominator": 2,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed direct fact",
+      "universe": "renamed",
+      "question": "What does Aster do?",
+      "expected": [
+        "Aster"
+      ],
+      "got": [
+        "Aster"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed paraphrased execution",
+      "universe": "renamed",
+      "question": "Which team carries out approved engineering assignments?",
+      "expected": [
+        "Borealis"
+      ],
+      "got": [
+        "Borealis",
+        "Cinder"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Cinder"
+      ],
+      "hit": false,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed paraphrased verification",
+      "universe": "renamed",
+      "question": "Who reviews the completed work separately from the builders?",
+      "expected": [
+        "Cinder"
+      ],
+      "got": [
+        "Cinder"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed named relationship",
+      "universe": "renamed",
+      "question": "How are Aster, Borealis, and Cinder connected?",
+      "expected": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed overlap",
+      "universe": "renamed",
+      "question": "Where do the Aster, Borealis, and Cinder duties intersect?",
+      "expected": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed counterfactual",
+      "universe": "renamed",
+      "question": "What if the independent check of Cinder's completed work fails?",
+      "expected": [
+        "Cinder"
+      ],
+      "got": [
+        "Cinder"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed abstention",
+      "universe": "renamed",
+      "question": "Which team approves the home renovation budget?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed decoy",
+      "universe": "renamed",
+      "question": "Does the aster flower prove the engineering group shipped the work?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed ambiguous names",
+      "universe": "renamed",
+      "question": "Which Alex leads Cinder?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed temporal change",
+      "universe": "renamed",
+      "question": "When was the Polaris Retrofit launch moved?",
+      "expected": [
+        "Polaris-change",
+        "Polaris-plan"
+      ],
+      "got": [
+        "Polaris-change",
+        "Polaris-plan"
+      ],
+      "expectedFound": 2,
+      "expectedDenominator": 2,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    }
+  ]
+}
