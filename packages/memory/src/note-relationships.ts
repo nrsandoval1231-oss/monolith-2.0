@@ -451,7 +451,8 @@ function roleAndObjectives(evidence: NoteRelationshipEvidence) {
   // Automatic inference handles one affirmative statement. Additional
   // sentences or contrast clauses can withdraw a role or change its subject.
   if (
-    /[.!?;].*\S|\n\s*\S/u.test(quote) ||
+    /[.!?;].*\S/u.test(quote) ||
+    /\n\s*\S/u.test(evidence.quote.trim()) ||
     /\b(?:not|never|cannot|can't|incorrect|mistaken|retracted|contradicts?|instead|but|however|although|except)\b/u.test(
       quote,
     )
