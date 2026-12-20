@@ -38,7 +38,7 @@ GRANT UPDATE (note_version, source_revision, job_id, title, tags, collections)
   ON note_organization TO :"app_role";
 GRANT UPDATE (related_job_id) ON note_organization TO :"app_role";
 GRANT SELECT, INSERT ON note_relationships TO :"app_role";
-GRANT UPDATE (from_memory_id, to_memory_id, type, rationale, confidence, basis, legacy_rejected)
+GRANT UPDATE (from_memory_id, to_memory_id, type, rationale, confidence, basis, legacy_rejected, direction, provenance)
   ON note_relationships TO :"app_role";
 GRANT SELECT ON memory_connection_projection, current_note_relationships TO :"app_role";
 
