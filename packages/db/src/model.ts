@@ -274,6 +274,20 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         () => model.extract(owner, source),
         new TextEncoder().encode(JSON.stringify(source)).length,
       ),
+    ...(model.adjudicateConnection
+      ? {
+          adjudicateConnection: (
+            owner: string,
+            input: import("@monolith/contracts").ConnectionAdjudicationInput,
+          ) =>
+            reserved(
+              owner,
+              "extract",
+              () => model.adjudicateConnection!(owner, input),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
     embed: (owner, texts) =>
       reserved(
         owner,

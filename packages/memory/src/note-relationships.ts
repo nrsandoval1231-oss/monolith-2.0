@@ -162,7 +162,7 @@ const explicitRules: readonly ExplicitRule[] = [
       {
         pattern:
           "{to}['’]s (?:work|changes|results|implementation) (?:is|was) independently (?:verified|validated|reviewed|checked) by {from}",
-        orientation: "from_to",
+        orientation: "to_from",
       },
     ],
     rationale:
@@ -179,7 +179,7 @@ const explicitRules: readonly ExplicitRule[] = [
       {
         pattern:
           "{to} (?:takes on|executes|receives|carries out) (?:authorized )?(?:engineering )?(?:work|missions?|tasks?) delegated by {from}",
-        orientation: "from_to",
+        orientation: "to_from",
       },
     ],
     rationale:
@@ -194,7 +194,7 @@ const explicitRules: readonly ExplicitRule[] = [
       },
       {
         pattern: "{to} (?:is a prerequisite for|must finish before) {from}",
-        orientation: "from_to",
+        orientation: "to_from",
       },
     ],
     rationale: "The passages state that one project depends on the other.",
@@ -208,7 +208,7 @@ const explicitRules: readonly ExplicitRule[] = [
       },
       {
         pattern: "{to} (?:is|was) (?:superseded|replaced) by {from}",
-        orientation: "from_to",
+        orientation: "to_from",
       },
     ],
     rationale:
@@ -238,6 +238,11 @@ const explicitRules: readonly ExplicitRule[] = [
         pattern:
           "{from}['’]s (?:records|results|findings) (?:support|corroborate) {to}['’]s (?:records|results|findings)",
         orientation: "from_to",
+      },
+      {
+        pattern:
+          "{to}['’]s (?:records|results|findings) (?:are|were) (?:supported|corroborated) by {from}['’]s (?:records|results|findings)",
+        orientation: "to_from",
       },
     ],
     rationale:
@@ -296,7 +301,7 @@ function namedStatement(
   from: string,
   to: string,
 ) {
-  return rule.statements.some((ruleStatement) => {
+  return rule.statements.find((ruleStatement) => {
     const expression = ruleStatement.pattern
       .replaceAll("{from}", () => literalPattern(from))
       .replaceAll("{to}", () => literalPattern(to));
@@ -337,16 +342,24 @@ function explicitSupport(
     for (const from of shared) {
       for (const to of shared) {
         if (from === to) continue;
-        const matches = (clause: string) =>
+        const bind = (clause: string) =>
           namedStatement(rule, clause, from, to) ||
-          (rule.symmetric === true && namedStatement(rule, clause, to, from));
-        const supportingA = a.find(matches);
-        const supportingB = b.find(matches);
-        if (!supportingA || !supportingB) continue;
+          (rule.symmetric === true
+            ? namedStatement(rule, clause, to, from)
+            : undefined);
+        const supportingA = a.flatMap((clause) => {
+          const form = bind(clause);
+          return form ? [{ clause, form }] : [];
+        });
+        const supportingB = b.flatMap((clause) => {
+          const form = bind(clause);
+          return form ? [{ clause, form }] : [];
+        });
+        if (!supportingA.length || !supportingB.length) continue;
         if (
           rule.type === "independent_verification" &&
-          !independent(supportingA) &&
-          !independent(supportingB)
+          !supportingA.some(({ clause }) => independent(clause)) &&
+          !supportingB.some(({ clause }) => independent(clause))
         )
           continue;
         if (rule.symmetric)
@@ -357,11 +370,18 @@ function explicitSupport(
             direction: "undirected",
             provenance: "explicit",
           };
-        const leftSubject = [...groundedLabels(left, "project").keys()][0];
-        const rightSubject = [...groundedLabels(right, "project").keys()][0];
-        if (!leftSubject || !rightSubject) continue;
-        const forward = leftSubject === from && rightSubject === to;
-        const reverse = leftSubject === to && rightSubject === from;
+        const left = new Set(supportingA.map(({ form }) => form.orientation));
+        const right = new Set(supportingB.map(({ form }) => form.orientation));
+        const forward =
+          left.size === 1 &&
+          left.has("from_to") &&
+          right.size === 1 &&
+          right.has("to_from");
+        const reverse =
+          left.size === 1 &&
+          left.has("to_from") &&
+          right.size === 1 &&
+          right.has("from_to");
         if (!forward && !reverse) continue;
         return {
           type: rule.type,

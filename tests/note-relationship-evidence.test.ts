@@ -219,7 +219,17 @@ test("uses the matched actor form for evidence and team delegation direction", (
     ],
     later,
   );
-  expect(classifyNoteRelationship(alpha, beta)).toMatchObject({
+  expect(classifyNoteRelationship(alpha, beta)).toBeNull();
+  expect(
+    classifyNoteRelationship(
+      alpha,
+      evidence(
+        "Beta's findings are supported by Alpha's findings.",
+        beta.collections,
+        later,
+      ),
+    ),
+  ).toMatchObject({
     type: "supporting_evidence",
     direction: "left_to_right",
     provenance: "explicit",
