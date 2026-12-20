@@ -1,3 +1,5 @@
+ALTER TABLE processing_jobs ADD COLUMN reprocessing_version text;
+
 CREATE TABLE memory_reprocessing_runs (
   id uuid PRIMARY KEY,
   owner_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -165,8 +165,12 @@ export class ProcessingRepository {
         return null;
       }
       const result = await c.query(
-        "SELECT * FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) AND processor_version=ANY($2::text[]) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
-        [owner, [this.model.version, ...(this.model.compatibleVersions ?? [])]],
+        "SELECT * FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) AND processor_version=ANY($2::text[]) AND (j.reprocessing_version IS NULL OR j.reprocessing_version=$3) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
+        [
+          owner,
+          [this.model.version, ...(this.model.compatibleVersions ?? [])],
+          this.model.version,
+        ],
       );
       let ready = result.rows[0];
       if (!ready && this.catchUpOrganization)

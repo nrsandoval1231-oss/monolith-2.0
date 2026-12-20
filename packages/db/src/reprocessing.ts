@@ -160,7 +160,7 @@ export class MemoryReprocessingRepository {
         throw new Error("reprocessing_run_unavailable");
 
       await client.query(
-        `UPDATE memory_reprocessing_items i SET state=CASE WHEN j.status='completed' THEN 'completed' ELSE 'failed' END,
+        `UPDATE memory_reprocessing_items i SET state=CASE WHEN j.status='completed' AND j.processor_version=j.reprocessing_version THEN 'completed' ELSE 'failed' END,
                 error_code=j.error_code,updated_at=now()
          FROM processing_jobs j WHERE i.owner_id=$1 AND i.run_id=$2 AND i.state='running'
            AND (j.owner_id,j.id)=(i.owner_id,i.job_id) AND j.finished_at IS NOT NULL`,
@@ -221,6 +221,10 @@ export class MemoryReprocessingRepository {
           crypto.randomUUID(),
         );
         if (!job) continue;
+        await client.query(
+          "UPDATE processing_jobs SET reprocessing_version=$3 WHERE owner_id=$1 AND id=$2",
+          [owner, job.id, target.version],
+        );
         await client.query(
           "UPDATE memory_reprocessing_items SET state='running',job_id=$4,updated_at=now() WHERE owner_id=$1 AND run_id=$2 AND capture_id=$3",
           [owner, runId, item.capture_id, job.id],
