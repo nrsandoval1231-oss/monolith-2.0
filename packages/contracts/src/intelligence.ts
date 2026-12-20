@@ -57,6 +57,8 @@ export interface CandidateInput {
 export interface ModelUsage {
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens?: number;
+  reasoningTokens?: number;
   embeddingTokens: number;
   costMicrousd: number | null;
 }

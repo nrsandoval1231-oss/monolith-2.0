@@ -64,7 +64,7 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
       `GRANT UPDATE(status) ON memory_relationships TO ${role}`,
     );
     await admin.query(
-      `GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd) ON model_usage TO ${role}`,
+      `GRANT UPDATE(status,input_tokens,output_tokens,embedding_tokens,cost_microusd,cached_input_tokens,reasoning_tokens) ON model_usage TO ${role}`,
     );
     await admin.query(
       `GRANT UPDATE(note_version,source_revision,job_id,title,tags,collections,related_job_id) ON note_organization TO ${role}`,

@@ -19,6 +19,7 @@ const env = {
   MODEL_DAILY_TOKENS: "20000",
   MODEL_DAILY_COST_MICROUSD: "100000",
   MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "500000",
   MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
 };
@@ -313,6 +314,7 @@ test("integer settings require nonempty plain decimal safe integers", async () =
     expect(() => integer({ VALUE: raw }, "VALUE", 1, 100)).toThrow();
   for (const key of [
     "MODEL_INPUT_MICROUSD_PER_MILLION",
+    "MODEL_CACHED_INPUT_MICROUSD_PER_MILLION",
     "MODEL_OUTPUT_MICROUSD_PER_MILLION",
     "MODEL_EMBEDDING_MICROUSD_PER_MILLION",
   ]) {
@@ -424,7 +426,7 @@ test("a reply cut off by the output cap is recorded at its actual billed usage, 
     new Response(
       JSON.stringify({
         choices: [{ finish_reason: "length", message: { content: "" } }],
-        usage: { prompt_tokens: 300, completion_tokens: 8192 },
+        usage: { prompt_tokens: 300, completion_tokens: 8192, prompt_tokens_details: { cached_tokens: 120 }, completion_tokens_details: { reasoning_tokens: 4096 } },
       }),
     ),
   );
@@ -441,9 +443,12 @@ test("a reply cut off by the output cap is recorded at its actual billed usage, 
       input_tokens: 300,
       output_tokens: 8192,
       embedding_tokens: 0,
+      cached_input_tokens: 120,
+      reasoning_tokens: 4096,
     });
-    // 300 input + 8,192 output at 1,000,000 micro-USD per million each.
-    expect(Number(row.cost_microusd)).toBe(8492);
+    // 180 uncached input, 120 cached input, 8,192 output, and recorded
+    // reasoning tokens are part of that output total.
+    expect(Number(row.cost_microusd)).toBe(8432);
     // Truncation without usable usage stays an unknown failure (worst case keeps counting).
     mock.mockResolvedValueOnce(
       new Response(

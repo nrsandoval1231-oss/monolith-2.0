@@ -61,12 +61,22 @@ export function createModel(env: ModelEnv): OwnerModel | null {
   /** Require bounded provider usage before recording actual tokens and configured-price cost. */
   function usage(data: any, embedding = false): ModelUsage {
     const input = data.usage?.prompt_tokens,
-      output = embedding ? 0 : data.usage?.completion_tokens;
+      output = embedding ? 0 : data.usage?.completion_tokens,
+      details = embedding ? undefined : data.usage?.prompt_tokens_details,
+      cached = details?.cached_tokens ?? 0,
+      completion = embedding ? undefined : data.usage?.completion_tokens_details,
+      reasoning = completion?.reasoning_tokens ?? 0;
     if (
       !Number.isSafeInteger(input) ||
       !Number.isSafeInteger(output) ||
+      !Number.isSafeInteger(cached) ||
+      !Number.isSafeInteger(reasoning) ||
       input < 0 ||
       output < 0 ||
+      cached < 0 ||
+      cached > input ||
+      reasoning < 0 ||
+      reasoning > output ||
       input + output > 20000
     )
       throw new Error("invalid_model_usage");
@@ -74,8 +84,10 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       inputTokens: embedding ? 0 : input,
       outputTokens: output,
       embeddingTokens: embedding ? input : 0,
+      cachedInputTokens: embedding ? 0 : cached,
+      reasoningTokens: embedding ? 0 : reasoning,
       costMicrousd: Math.ceil(
-        (input * (embedding ? remote.embeddingPrice : remote.inputPrice) +
+        (input * (embedding ? remote.embeddingPrice : remote.inputPrice) - cached * remote.inputPrice + cached * remote.cachedInputPrice +
           output * remote.outputPrice) /
           1000000,
       ),

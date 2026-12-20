@@ -15,6 +15,7 @@ const env = {
   MODEL_DAILY_TOKENS: "10000000",
   MODEL_DAILY_COST_MICROUSD: "100000000",
   MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+  MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "500000",
   MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
   MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
 };
@@ -138,6 +139,12 @@ test("monthly budget is optional for compatibility but cannot exceed USD 24", ()
     expect(() =>
       configuration({ ...env, MODEL_MONTHLY_COST_MICROUSD: value }),
     ).toThrow("MODEL_MONTHLY_COST_MICROUSD");
+});
+
+test("missing cached-input rate conservatively uses the uncached-input rate", () => {
+  const legacy: Record<string, string | undefined> = { ...env };
+  delete legacy.MODEL_CACHED_INPUT_MICROUSD_PER_MILLION;
+  expect(configuration(legacy)).toMatchObject({ cachedInputPrice: 1000000 });
 });
 test("invalid effort or cap stops model construction before any provider call", () => {
   const mock = vi.spyOn(globalThis, "fetch");

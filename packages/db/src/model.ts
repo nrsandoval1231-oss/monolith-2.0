@@ -83,6 +83,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
           remote.inputPrice,
           remote.outputPrice,
           remote.embeddingPrice,
+          remote.cachedInputPrice,
         )) /
         1000000,
     );
@@ -105,19 +106,20 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
           "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
           ["hosted-model-total-cost-budget:v1"],
         );
-        const expectedActualCost = `CEIL((input_tokens::numeric * $1::numeric + output_tokens::numeric * $2::numeric + embedding_tokens::numeric * $3::numeric) / 1000000::numeric)`;
-        const expectedReservationCost = `CEIL(reserved_tokens::numeric * GREATEST($1::numeric,$2::numeric,$3::numeric) / 1000000::numeric)`;
+        const legacyRates = `(input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million=0 AND output_price_microusd_per_million=0 AND embedding_price_microusd_per_million=0 AND cached_input_price_microusd_per_million=0)`;
+        const expectedActualCost = `CEIL(((input_tokens::numeric-coalesce(cached_input_tokens,0)::numeric)*coalesce(input_price_microusd_per_million,$1::numeric)+coalesce(cached_input_tokens,0)::numeric*coalesce(cached_input_price_microusd_per_million,$4::numeric)+output_tokens::numeric*coalesce(output_price_microusd_per_million,$2::numeric)+embedding_tokens::numeric*coalesce(embedding_price_microusd_per_million,$3::numeric))/1000000::numeric)`;
+        const expectedReservationCost = `CEIL(reserved_tokens::numeric * GREATEST(coalesce(input_price_microusd_per_million,$1::numeric),coalesce(output_price_microusd_per_million,$2::numeric),coalesce(embedding_price_microusd_per_million,$3::numeric),coalesce(cached_input_price_microusd_per_million,$4::numeric)) / 1000000::numeric)`;
         const spent = await client.query(
           `SELECT
              coalesce(sum(CASE
                WHEN status IN ('reserved','failed') THEN GREATEST(reserved_cost::numeric, ${expectedReservationCost})
-               WHEN status='completed' THEN GREATEST(cost_microusd::numeric, ${expectedActualCost})
+               WHEN status='completed' THEN CASE WHEN ${legacyRates} THEN cost_microusd::numeric ELSE GREATEST(cost_microusd::numeric, ${expectedActualCost}) END
                ELSE NULL
              END),0)::text AS cost,
-             coalesce(bool_and(CASE
+             coalesce(bool_and(coalesce(CASE
                WHEN status IN ('reserved','failed')
-                 THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND
-                   reserved_cost IS NOT NULL AND reserved_cost>=0
+                 THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND
+                   ((${legacyRates}) OR (input_price_microusd_per_million>0 AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0))
                WHEN status='completed' THEN
                  reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND
                  reserved_cost IS NOT NULL AND reserved_cost>=0 AND
@@ -128,11 +130,11 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
                  embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND
                  input_tokens::numeric + output_tokens::numeric + embedding_tokens::numeric <= 20000 AND
                  input_tokens::numeric + output_tokens::numeric + embedding_tokens::numeric <= reserved_tokens AND
-                 ${expectedActualCost} <= reserved_cost
+                 ((${legacyRates}) OR (input_price_microusd_per_million>0 AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0 AND cached_input_tokens IS NOT NULL AND cached_input_tokens>=0 AND cached_input_tokens<=input_tokens AND reasoning_tokens IS NOT NULL AND reasoning_tokens>=0 AND reasoning_tokens<=output_tokens AND ${expectedActualCost} <= reserved_cost))
                ELSE false
-             END),true) AS valid
+             END,false)),true) AS valid
            FROM model_usage`,
-          [remote.inputPrice, remote.outputPrice, remote.embeddingPrice],
+          [remote.inputPrice, remote.outputPrice, remote.embeddingPrice, remote.cachedInputPrice],
         );
         if (spent.rows[0].valid !== true)
           throw new Error("model_quota_exceeded");
@@ -158,20 +160,17 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         );
         const monthly = await client.query(
           `SELECT coalesce(sum(CASE
-             WHEN status IN ('reserved','failed') THEN GREATEST(reserved_cost::numeric, CEIL(reserved_tokens::numeric * GREATEST($3::numeric,$4::numeric,$5::numeric)/1000000::numeric))
-             WHEN status='completed' THEN GREATEST(cost_microusd::numeric, CEIL((input_tokens::numeric*$3::numeric+output_tokens::numeric*$4::numeric+embedding_tokens::numeric*$5::numeric)/1000000::numeric))
+             WHEN status IN ('reserved','failed') THEN GREATEST(reserved_cost::numeric, CEIL(reserved_tokens::numeric * GREATEST(coalesce(input_price_microusd_per_million,$3::numeric),coalesce(output_price_microusd_per_million,$4::numeric),coalesce(embedding_price_microusd_per_million,$5::numeric),coalesce(cached_input_price_microusd_per_million,$6::numeric))/1000000::numeric))
+             WHEN status='completed' THEN CASE WHEN (input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million=0 AND output_price_microusd_per_million=0 AND embedding_price_microusd_per_million=0 AND cached_input_price_microusd_per_million=0) THEN cost_microusd::numeric ELSE GREATEST(cost_microusd::numeric, CEIL(((input_tokens::numeric-cached_input_tokens::numeric)*input_price_microusd_per_million::numeric+cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric+output_tokens::numeric*output_price_microusd_per_million::numeric+embedding_tokens::numeric*embedding_price_microusd_per_million::numeric)/1000000::numeric)) END
              ELSE NULL END),0)::text AS cost,
-             coalesce(bool_and(CASE
-               WHEN status IN ('reserved','failed') THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0
-               WHEN status='completed' THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost AND input_tokens IS NOT NULL AND input_tokens>=0 AND output_tokens IS NOT NULL AND output_tokens>=0 AND embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=reserved_tokens AND CEIL((input_tokens::numeric*$3::numeric+output_tokens::numeric*$4::numeric+embedding_tokens::numeric*$5::numeric)/1000000::numeric)<=reserved_cost
-               ELSE false END),true) AS valid
+             coalesce(bool_and(coalesce(CASE
+               WHEN status IN ('reserved','failed') THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND ((input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million=0 AND output_price_microusd_per_million=0 AND embedding_price_microusd_per_million=0 AND cached_input_price_microusd_per_million=0) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0))
+               WHEN status='completed' THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost AND input_tokens IS NOT NULL AND input_tokens>=0 AND output_tokens IS NOT NULL AND output_tokens>=0 AND embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=reserved_tokens AND (((input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million=0 AND output_price_microusd_per_million=0 AND embedding_price_microusd_per_million=0 AND cached_input_price_microusd_per_million=0)) OR (input_price_microusd_per_million>0 AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0 AND cached_input_tokens IS NOT NULL AND cached_input_tokens>=0 AND cached_input_tokens<=input_tokens AND reasoning_tokens IS NOT NULL AND reasoning_tokens>=0 AND reasoning_tokens<=output_tokens AND CEIL(((input_tokens::numeric-cached_input_tokens::numeric)*input_price_microusd_per_million::numeric+cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric+output_tokens::numeric*output_price_microusd_per_million::numeric+embedding_tokens::numeric*embedding_price_microusd_per_million::numeric)/1000000::numeric)<=reserved_cost))
+               ELSE false END,false)),true) AS valid
            FROM model_usage WHERE (status='completed' AND settled_at >= $1 AND settled_at < $2) OR (status IN ('reserved','failed') AND (created_at >= $1 AND created_at < $2 OR settled_at IS NULL))`,
           [
             monthStart.toISOString(),
-            nextMonth.toISOString(),
-            remote.inputPrice,
-            remote.outputPrice,
-            remote.embeddingPrice,
+            nextMonth.toISOString(), remote.inputPrice, remote.outputPrice, remote.embeddingPrice, remote.cachedInputPrice,
           ],
         );
         if (monthly.rows[0].valid !== true)
@@ -207,8 +206,9 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       )
         throw new Error("model_quota_exceeded");
       await client.query(
-        "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,$2,$3,'reserved',$4,$5)",
-        [id, owner, operation, tokens, cost],
+        `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,input_price_microusd_per_million,output_price_microusd_per_million,embedding_price_microusd_per_million,cached_input_price_microusd_per_million)
+         VALUES($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$9)`,
+        [id, owner, operation, tokens, cost, remote.inputPrice, remote.outputPrice, remote.embeddingPrice, remote.cachedInputPrice],
       );
       await client.query("COMMIT");
     } catch (e) {
@@ -221,7 +221,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       const result = await call();
       const u = result.usage;
       await pool.query(
-        "UPDATE model_usage SET status='completed',input_tokens=$3,output_tokens=$4,embedding_tokens=$5,cost_microusd=$6 WHERE owner_id=$1 AND id=$2",
+        "UPDATE model_usage SET status='completed',input_tokens=$3,output_tokens=$4,embedding_tokens=$5,cost_microusd=$6,cached_input_tokens=$7,reasoning_tokens=$8 WHERE owner_id=$1 AND id=$2",
         [
           owner,
           id,
@@ -229,6 +229,8 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
           u.outputTokens,
           u.embeddingTokens,
           u.costMicrousd,
+          u.cachedInputTokens ?? 0,
+          u.reasoningTokens ?? 0,
         ],
       );
       return result;
@@ -247,7 +249,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         ].every((n) => n != null && Number.isSafeInteger(n) && n >= 0);
       if (known)
         await pool.query(
-          "UPDATE model_usage SET status='completed',input_tokens=$3,output_tokens=$4,embedding_tokens=$5,cost_microusd=$6 WHERE owner_id=$1 AND id=$2",
+          "UPDATE model_usage SET status='completed',input_tokens=$3,output_tokens=$4,embedding_tokens=$5,cost_microusd=$6,cached_input_tokens=$7,reasoning_tokens=$8 WHERE owner_id=$1 AND id=$2",
           [
             owner,
             id,
@@ -255,6 +257,8 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             u!.outputTokens,
             u!.embeddingTokens,
             u!.costMicrousd,
+            u!.cachedInputTokens ?? 0,
+            u!.reasoningTokens ?? 0,
           ],
         );
       else

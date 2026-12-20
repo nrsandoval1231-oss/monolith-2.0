@@ -230,25 +230,36 @@ function Run-Personal {
   function Set-ProcessingEnvironment($state) {
     $env:PERSONAL_ADMISSION_ENABLED = if ($state.Admitted) { 'true' } else { 'false' }
     $env:MEMORY_MODE = if ($state.Remote) { 'remote' } else { 'disabled' }
-    foreach ($name in @('MODEL_API_KEY','MODEL_BASE_URL','EXTRACTION_MODEL','EMBEDDING_MODEL','EMBEDDING_DIMENSIONS','MODEL_REASONING_EFFORT','MODEL_MAX_OUTPUT_TOKENS','MODEL_TIMEOUT_MS','MODEL_DAILY_TOKENS','MODEL_DAILY_COST_MICROUSD','MODEL_MONTHLY_COST_MICROUSD','MODEL_TOTAL_COST_MICROUSD','MODEL_INPUT_MICROUSD_PER_MILLION','MODEL_OUTPUT_MICROUSD_PER_MILLION','MODEL_EMBEDDING_MICROUSD_PER_MILLION','PROCESSING_COMPATIBLE_VERSIONS','DATABASE_URL','PROCESSOR_OWNER_ID','PROCESSOR_IDLE_POLL_SECONDS')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    foreach ($name in @('MODEL_API_KEY','MODEL_BASE_URL','EXTRACTION_MODEL','EMBEDDING_MODEL','EMBEDDING_DIMENSIONS','MODEL_REASONING_EFFORT','MODEL_MAX_OUTPUT_TOKENS','MODEL_TIMEOUT_MS','MODEL_DAILY_TOKENS','MODEL_DAILY_COST_MICROUSD','MODEL_MONTHLY_COST_MICROUSD','MODEL_TOTAL_COST_MICROUSD','MODEL_INPUT_MICROUSD_PER_MILLION','MODEL_CACHED_INPUT_MICROUSD_PER_MILLION','MODEL_OUTPUT_MICROUSD_PER_MILLION','MODEL_EMBEDDING_MICROUSD_PER_MILLION','PROCESSING_COMPATIBLE_VERSIONS','DATABASE_URL','PROCESSOR_OWNER_ID','PROCESSOR_IDLE_POLL_SECONDS')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
     if (!$state.Remote) { return }
     $line = @(Get-Content -LiteralPath $KeyPath | Where-Object { $_ -match '^OPENAI_API_KEY=\S+$' })
     if ($line.Count -ne 1) { throw 'The secure OpenAI key file is incomplete' }
     $env:MODEL_API_KEY = $line[0].Substring('OPENAI_API_KEY='.Length).Trim('"').Trim("'")
     $env:MODEL_BASE_URL = 'https://api.openai.com/v1'
-    $env:EXTRACTION_MODEL = 'gpt-5.4-mini-2026-03-17'
+    $env:EXTRACTION_MODEL = 'gpt-6.2-sol'
     $env:EMBEDDING_MODEL = 'text-embedding-3-small'
     $env:EMBEDDING_DIMENSIONS = '1536'
-    $env:MODEL_REASONING_EFFORT = 'low'
+    $env:MODEL_REASONING_EFFORT = 'medium'
     $env:MODEL_MAX_OUTPUT_TOKENS = '8192'
     $env:MODEL_TIMEOUT_MS = '30000'
     $env:MODEL_DAILY_TOKENS = '10000000'
     $env:MODEL_DAILY_COST_MICROUSD = '24000000'
     $env:MODEL_MONTHLY_COST_MICROUSD = '24000000'
     Remove-Item Env:MODEL_TOTAL_COST_MICROUSD -ErrorAction SilentlyContinue
-    $env:MODEL_INPUT_MICROUSD_PER_MILLION = '750000'
-    $env:MODEL_OUTPUT_MICROUSD_PER_MILLION = '4500000'
+    $env:MODEL_INPUT_MICROUSD_PER_MILLION = '2000000'
+    $env:MODEL_CACHED_INPUT_MICROUSD_PER_MILLION = '100000'
+    $env:MODEL_OUTPUT_MICROUSD_PER_MILLION = '10000000'
     $env:MODEL_EMBEDDING_MICROUSD_PER_MILLION = '20000'
+    $modelSettings = Join-Path $Data 'model.env'
+    if (Test-Path -LiteralPath $modelSettings -PathType Leaf) {
+      $allowed = @('EXTRACTION_MODEL','EMBEDDING_MODEL','EMBEDDING_DIMENSIONS','MODEL_REASONING_EFFORT','MODEL_MAX_OUTPUT_TOKENS','MODEL_INPUT_MICROUSD_PER_MILLION','MODEL_CACHED_INPUT_MICROUSD_PER_MILLION','MODEL_OUTPUT_MICROUSD_PER_MILLION','MODEL_EMBEDDING_MICROUSD_PER_MILLION')
+      foreach ($line in Get-Content -LiteralPath $modelSettings) {
+        if (!$line.Trim() -or $line.Trim().StartsWith('#')) { continue }
+        if ($line -notmatch '^([A-Z0-9_]+)=([^\r\n]*)$' -or $matches[1] -notin $allowed -or !$matches[2].Trim()) { throw 'Invalid model.env; see docs/PERSONAL_DEPLOYMENT.md' }
+        Set-Item "Env:$($matches[1])" $matches[2].Trim().Trim('"').Trim("'")
+      }
+    }
+    if ($env:MODEL_MONTHLY_COST_MICROUSD -ne '24000000' -or $env:MODEL_DAILY_COST_MICROUSD -ne '24000000') { throw 'Internal AI budget exceeds the fixed USD 24 ceiling' }
     $env:PROCESSING_COMPATIBLE_VERSIONS = '[]'
     $env:GITHUB_IMPORT_APPROVED = 'false'
   }
