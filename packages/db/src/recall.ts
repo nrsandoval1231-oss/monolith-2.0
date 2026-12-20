@@ -1228,20 +1228,24 @@ export class RecallRepository {
           !projectScope.some(
             ({ label, anchoredVersions }) =>
               scopeText(m.subject) === label &&
-              m.quote.split(/[.!?;\n]+/u).some((clause) => {
-                const inScope =
-                  namesProject(clause, label) ||
-                  (anchoredVersions.has(evidenceRevision(m)) &&
-                    needsAntecedent(clause));
-                return (
-                  inScope &&
-                  (scopedTopic.length === 0 ||
-                    relationQuestion ||
-                    scopedTopic.some((term) =>
-                      termMatches(term, termsIn(clause)),
-                    ))
-                );
-              }),
+              m.quote
+                .split(
+                  /[.!?;,\n]+|\b(?:while|whereas|but|although|yet|and|or)\b/iu,
+                )
+                .some((clause) => {
+                  const inScope =
+                    namesProject(clause, label) ||
+                    (anchoredVersions.has(evidenceRevision(m)) &&
+                      needsAntecedent(clause));
+                  return (
+                    inScope &&
+                    (scopedTopic.length === 0 ||
+                      relationQuestion ||
+                      scopedTopic.some((term) =>
+                        termMatches(term, termsIn(clause)),
+                      ))
+                  );
+                }),
           )
         )
           return false;
