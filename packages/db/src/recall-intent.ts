@@ -38,14 +38,20 @@ export function recallEvidenceIntent(question: string) {
   const personRole = givenName
     ? new RegExp(
         `(?:^|[^\\p{L}])(${givenName} [\\p{Lu}][\\p{L}'’-]+(?: [\\p{Lu}][\\p{L}'’-]+)?) ${identify![2]}\\b`,
-        "u",
+        "gu",
       )
     : undefined;
-  const identityOf = (quote: string) =>
+  const identitiesOf = (
+    quote: string,
+    appliesToRole: (clause: string) => boolean = () => true,
+  ) =>
     clauses(quote)
-      .filter((clause) => !qualification.test(clause))
-      .map((clause) => personRole?.exec(clause)?.[1])
-      .find(Boolean);
+      .filter((clause) => !qualification.test(clause) && appliesToRole(clause))
+      .flatMap((clause) =>
+        personRole
+          ? [...clause.matchAll(personRole)].map((match) => match[1]!)
+          : [],
+      );
   const asksForUnclearRoles =
     responsibility.test(question) && uncertain.test(question);
   const singleActorRole =
@@ -71,6 +77,9 @@ export function recallEvidenceIntent(question: string) {
         /\bfail\w*\b/iu.test(premise) &&
         !qualification.test(premise) &&
         !uncertain.test(consequence) &&
+        !/\b(?:perhaps|possibly|maybe|might|may|could|allegedly|reportedly)\b/iu.test(
+          consequence,
+        ) &&
         !/\b(?:cannot|can't|don't|do not) (?:say|know|tell|predict)\b/iu.test(
           consequence,
         ) &&
@@ -81,7 +90,7 @@ export function recallEvidenceIntent(question: string) {
     ? (quote: string) =>
         clauses(quote).some((c) => responsibility.test(c) && uncertain.test(c))
     : personRole
-      ? (quote: string) => Boolean(identityOf(quote))
+      ? (quote: string) => identitiesOf(quote).length > 0
       : counterfactual
         ? (quote: string) => affirmativeVerification(quote) || condition(quote)
         : singleActorRole && verification
@@ -96,7 +105,7 @@ export function recallEvidenceIntent(question: string) {
     filter,
     givenName,
     roleObject: givenName ? question.slice(identify![0].length) : "",
-    identityOf,
+    identitiesOf,
     consequence: counterfactual ? condition : undefined,
     keywords:
       verification && (counterfactual || singleActorRole)

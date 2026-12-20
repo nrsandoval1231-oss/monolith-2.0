@@ -49,6 +49,11 @@ test("a counterfactual can cite a known role without asserting a consequence", (
   ).toBe(false);
   expect(
     intent.consequence?.(
+      "If independent verification fails, then perhaps the release is delayed.",
+    ),
+  ).toBe(false);
+  expect(
+    intent.consequence?.(
       "If independent verification fails, the release must stop.",
     ),
   ).toBe(true);
@@ -56,14 +61,25 @@ test("a counterfactual can cite a known role without asserting a consequence", (
 
 test("a first-name role request requires a full identity asserting that role", () => {
   const intent = recallEvidenceIntent("Which Lin owns the security audit?");
-  expect(intent.identityOf("Lin Park owns the security audit.")).toBe(
+  expect(intent.identitiesOf("Lin Park owns the security audit.")).toEqual([
     "Lin Park",
-  );
+  ]);
   expect(
-    intent.identityOf("The security audit mentions Lin and ownership."),
-  ).toBeUndefined();
+    intent.identitiesOf("The security audit mentions Lin and ownership."),
+  ).toEqual([]);
   expect(
-    intent.identityOf("Lin Park does not own the security audit."),
-  ).toBeUndefined();
+    intent.identitiesOf("Lin Park does not own the security audit."),
+  ).toEqual([]);
+  expect(
+    intent.identitiesOf(
+      "Lin Park owns the security audit. Lin Chen owns the security audit.",
+    ),
+  ).toEqual(["Lin Park", "Lin Chen"]);
+  expect(
+    intent.identitiesOf(
+      "Lin Park owns the server inventory. The security audit starts Tuesday.",
+      (clause) => /security audit/u.test(clause),
+    ),
+  ).toEqual([]);
   expect(intent.roleObject).toBe(" the security audit?");
 });

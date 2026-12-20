@@ -825,15 +825,17 @@ export class RecallRepository {
           sourceTerms.has(recallStem(word)),
         );
       };
+      const roleObjectTerms = recallTerms(intent.roleObject);
+      const roleIdentities = (quote: string) =>
+        intent.identitiesOf(quote, (clause) => {
+          const clauseTerms = termsIn(clause);
+          return roleObjectTerms.every((term) =>
+            termMatches(term, clauseTerms),
+          );
+        });
       const sourceSupports = (m: MemoryEvidence) => {
         if (intent.filter && !intent.filter(m.quote)) return false;
-        if (
-          intent.roleObject &&
-          !recallTerms(intent.roleObject).every((term) =>
-            termMatches(term, termsIn(m.quote)),
-          )
-        )
-          return false;
+        if (intent.givenName && !roleIdentities(m.quote).length) return false;
         const source = `${m.quote} ${m.subject} ${m.predicate} ${m.value}`;
         const sourceTerms = termsIn(source);
         const directTerms = focusTerms.filter((term) =>
@@ -1164,7 +1166,7 @@ export class RecallRepository {
         relevant = relevant.filter((m) => m.kind === "decision");
       const seenCaptures = new Set<string>();
       const identities = new Set(
-        relevant.map((item) => intent.identityOf(item.quote)).filter(Boolean),
+        relevant.flatMap((item) => roleIdentities(item.quote)),
       );
       const identityUnresolved = Boolean(
         intent.givenName && identities.size !== 1,
