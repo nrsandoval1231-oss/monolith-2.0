@@ -93,7 +93,7 @@ function overlap(terms: string[], evidence: MemoryEvidence): number {
 }
 
 /** Build an evidence-linked partial answer; never add factual text beyond source quotations. */
-export function synthesizeGroundedAnswer(
+function synthesizeSingleGroundedAnswer(
   question: string,
   evidence: MemoryEvidence[],
   relationships: MemoryConnection[] = [],
@@ -235,15 +235,28 @@ export function synthesizeGroundedAnswer(
     };
   }
   const parts = facets(question).map((facet) => {
+    // A shared project/name token can locate a note but cannot answer a
+    // requested fact by itself (for example, a budget question and a note
+    // that merely mentions the project).
+    const entityTerms = new Set(
+      evidence.flatMap((item) =>
+        item.entities.flatMap((entity) => words(entity).map(stem)),
+      ),
+    );
+    const contentFacet = facet.filter((term) => !entityTerms.has(term));
     const candidates = evidence
       .map((source, index) => ({
         source,
         index,
         score: overlap(facet, source),
+        contentScore: overlap(contentFacet, source),
       }))
       .filter(
         (candidate) =>
-          candidate.score > 0 && candidate.score / facet.length >= 0.35,
+          candidate.score > 0 &&
+          (contentFacet.length === 0 ||
+            (candidate.contentScore > 0 &&
+              candidate.contentScore / contentFacet.length >= 0.35)),
       )
       .sort((a, b) => b.score - a.score || a.index - b.index);
     const selected = candidates[0];
@@ -275,5 +288,41 @@ export function synthesizeGroundedAnswer(
     answer: parts.map((part) => part.text).join("\n"),
     facets: parts,
     partial: parts.some((part) => !part.supported),
+  };
+}
+
+/**
+ * Resolve independently asked questions independently. In particular, a
+ * relationship answer must not hide a factual clause in a mixed request.
+ */
+export function synthesizeGroundedAnswer(
+  question: string,
+  evidence: MemoryEvidence[],
+  relationships: MemoryConnection[] = [],
+) {
+  const questions = question
+    .split(/\?+/u)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const requests = questions.flatMap((part) => {
+    if (
+      !/\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(
+        part,
+      )
+    )
+      return [part];
+    return part
+      .split(/\bbut\b/i)
+      .map((clause) => clause.trim())
+      .filter(Boolean);
+  });
+  const results = requests.map((request) =>
+    synthesizeSingleGroundedAnswer(request, evidence, relationships),
+  );
+  const parts = results.flatMap((result) => result.facets);
+  return {
+    answer: results.map((result) => result.answer).join("\n"),
+    facets: parts,
+    partial: results.some((result) => result.partial),
   };
 }
