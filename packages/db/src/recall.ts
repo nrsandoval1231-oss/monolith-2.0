@@ -1304,13 +1304,14 @@ export class RecallRepository {
       if (personalEvidenceMissing)
         answer +=
           "\nThese sources cannot establish that as your own personal information.";
-      const synthesized = synthesizeGroundedAnswer(q, selected);
+      const synthesized = synthesizeGroundedAnswer(q, selected, relationships);
       const synthesisBlocked =
         rationaleMissing ||
         confirmationMissing ||
         personalEvidenceMissing ||
         verificationMissing;
-      const compoundQuestion = /\b(?:and|but|while|whereas|versus|vs\.?)\b|[,;]/i.test(q);
+      const compareQuestion = /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison|where do|what would happen)\b/i.test(q);
+      const compoundQuestion = compareQuestion || /\b(?:but|while|whereas|versus|vs\.?)\b|[,;]/i.test(q) || (/\band\b/i.test(q) && /\b(?:responsibilit(?:y|ies)|difference|differ|respectively)\b/i.test(q));
       const parts = synthesisBlocked || !compoundQuestion
         ? [{
             text: answer,

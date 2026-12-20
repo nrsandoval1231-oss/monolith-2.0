@@ -1,4 +1,4 @@
-import type { MemoryEvidence } from "@monolith/contracts";
+import type { MemoryEvidence, MemoryConnection } from "@monolith/contracts";
 
 const ignored = new Set([
   "a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for",
@@ -46,21 +46,41 @@ function overlap(terms: string[], evidence: MemoryEvidence): number {
 }
 
 /** Build an evidence-linked partial answer; never add factual text beyond source quotations. */
-export function synthesizeGroundedAnswer(question: string, evidence: MemoryEvidence[]) {
+export function synthesizeGroundedAnswer(question: string, evidence: MemoryEvidence[], relationships: MemoryConnection[] = []) {
   const relationQuestion = /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(question);
-  const names = [...new Set((question.match(/\b[A-Z][\p{L}\p{N}_-]{1,}\b/gu) ?? []).filter((name) => !/^(How|What|Where|Which|Who|Why)$/i.test(name)).map((name) => name.toLowerCase()))];
-  if (relationQuestion && names.length > 1) {
-    const connected = evidence.findIndex((source) => {
-      const quote = source.quote.toLowerCase();
-      return names.every((name) => quote.includes(name));
-    });
-    if (connected < 0) {
-      const text = "The retrieved passages do not establish a relationship between all of the requested projects.";
-      return { answer: text, facets: [{ text, citations: [], supported: false }], partial: true };
+  if (relationQuestion) {
+    const selectedIds = new Set(evidence.map((item) => item.id));
+    const grounded = relationships.filter((edge) =>
+      edge.grounded === true &&
+      edge.status !== "rejected" &&
+      selectedIds.has(edge.fromMemoryId) &&
+      selectedIds.has(edge.toMemoryId) &&
+      edge.evidence.length >= 2 &&
+      edge.evidence.every((item) => selectedIds.has(item.memoryId)),
+    );
+    if (grounded.length) {
+      const lines = grounded.slice(0, 4).flatMap((edge) => edge.evidence.map((quote) => {
+        const index = evidence.findIndex((item) => item.id === quote.memoryId);
+        return index < 0 ? null : {
+          text: `Relationship evidence (${edge.type.replaceAll("_", " ")}): “${quote.quote}” [${index + 1}]`,
+          citations: [index + 1],
+          supported: true,
+        };
+      })).filter((part): part is { text: string; citations: number[]; supported: true } => part !== null);
+      const unique = [...new Map(lines.map((part) => [part.citations[0], part])).values()];
+      if (unique.length >= 2)
+        return { answer: unique.map((part) => part.text).join("\n"), facets: unique, partial: false };
     }
-    const source = evidence[connected]!;
-    const text = `${source.reviewState === "accepted" ? "Owner-confirmed evidence" : "Source evidence"}: “${source.quote}” [${connected + 1}]`;
-    return { answer: text, facets: [{ text, citations: [connected + 1], supported: true }], partial: false };
+    const excerpts = evidence.slice(0, 3).map((source) => {
+      const index = evidence.indexOf(source) + 1;
+      return { text: `Source passage: “${source.quote}” [${index}]`, citations: [index], supported: true };
+    });
+    const unknown = "The available passages do not establish how these sources relate. I cannot infer a relationship from names alone.";
+    return {
+      answer: [...excerpts.map((part) => part.text), unknown].join("\n"),
+      facets: [...excerpts, { text: unknown, citations: [], supported: false }],
+      partial: true,
+    };
   }
   const parts = facets(question).map((facet) => {
     const candidates = evidence
@@ -69,10 +89,11 @@ export function synthesizeGroundedAnswer(question: string, evidence: MemoryEvide
       .sort((a, b) => b.score - a.score || a.index - b.index);
     const selected = candidates[0];
     if (!selected) return { text: "The available notes do not establish this part of the question.", citations: [], supported: false };
-    const label = selected.source.reviewState === "accepted" ? "Owner-confirmed evidence" : "Source evidence";
-    const type = selected.source.attribution === "owner" ? "explicit statement" : "statement with uncertain attribution";
+    const label = selected.source.reviewState === "accepted" ? "Owner-reviewed interpretation" : "Extracted source evidence";
+    const time = selected.source.temporalState === "current" ? "current" : `${selected.source.temporalState} source`;
+    const type = selected.source.attribution === "owner" ? "owner-attributed" : "attribution uncertain";
     return {
-      text: `${label} (${type}): “${selected.source.quote}” [${selected.index + 1}]`,
+      text: `${label}, ${time}, ${type}: “${selected.source.quote}” [${selected.index + 1}]`,
       citations: [selected.index + 1],
       supported: true,
     };
