@@ -747,7 +747,7 @@ export class RecallRepository {
         activeQuestion,
       );
       const relationQuestion =
-        /\b(?:relate|related|relationship|depend|depends|dependency|connected)\b/i.test(
+        /\b(?:relate|related|relationship|depend|depends|dependency|connected|overlap|responsibilities)\b/i.test(
           activeQuestion,
         );
       const whoRole = activeQuestion.match(
@@ -980,32 +980,21 @@ export class RecallRepository {
           )
             return false;
         }
-        if (relationQuestion) {
-          const entityMentions = matchedEntities;
-          const relationWords = [
-            "relate",
-            "related",
-            "relationship",
-            "depend",
-            "depends",
-            "dependent",
-            "independent",
-            "follows",
-            "connect",
-          ];
-          if (
-            queryEntities.size > 1 &&
-            (entityMentions.length < 2 ||
-              !relationWords.some((word) => sourceTerms.has(recallStem(word))))
-          )
-            return false;
-          if (
-            queryEntities.size > 1 &&
-            !entityMentions.some((entity) =>
-              m.subject.toLowerCase().includes(entity.toLowerCase()),
-            )
-          )
-            return false;
+        // Retrieve each requested project source independently. A factual
+        // relationship is established by the grounded connection projection.
+        if (relationQuestion && queryEntities.size > 1) {
+          const quoted = termsIn(m.quote);
+          return (
+            matchedEntities.some((entity) =>
+              recallTerms(entity).every((term) => quoted.has(recallStem(term))),
+            ) &&
+            (m.kind === "project" ||
+              m.kind === "relationship" ||
+              matchedEntities.some(
+                (entity) =>
+                  normalizeEntity(m.subject) === normalizeEntity(entity),
+              ))
+          );
         }
         if (broadEntityQuestion)
           return (
@@ -1107,7 +1096,7 @@ export class RecallRepository {
             m.hasRationale ||
             /\b(?:because|so that|due to|in order to)\b/i.test(m.quote),
         );
-      if (specificity > 1 && !broadEntityQuestion)
+      if (specificity > 1 && !broadEntityQuestion && !relationQuestion)
         relevant = relevant.filter(
           (m) => matchedEntityLength(m) >= specificity,
         );
@@ -1118,7 +1107,7 @@ export class RecallRepository {
         relevant = relevant.filter((m) => m.kind === "decision");
       const seenCaptures = new Set<string>();
       const selected =
-        facets.length > 1
+        facets.length > 1 || (relationQuestion && queryEntities.size > 1)
           ? [
               ...relevant.filter((m) => {
                 if (seenCaptures.has(m.captureId)) return false;
@@ -1293,6 +1282,9 @@ export class RecallRepository {
         uncertainties,
         missingEvidence:
           !selected.length ||
+          (relationQuestion &&
+            queryEntities.size > 1 &&
+            !relationships.some((edge) => edge.grounded)) ||
           rationaleMissing ||
           confirmationMissing ||
           personalEvidenceMissing ||
