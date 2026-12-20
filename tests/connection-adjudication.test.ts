@@ -57,30 +57,11 @@ test("only inferred classifications with exact evidence are eligible", () => {
   ).toBeNull();
 });
 
-test("qualified candidates are rejected before the remote judge is invoked", async () => {
-  const owner = crypto.randomUUID();
-  const quote =
-    "Meadow allegedly catalogs bridge inspections for the North Basin Review.";
-  const judge = vi.fn(async () => ({
-    assessment: {
-      classification: "inferred",
-      type: "complementary_responsibilities",
-      objective,
-      direction: "undirected",
-      leftEvidence: quote,
-      rightEvidence: incoming,
-    },
-    usage,
-  }));
-  expect(isRelationshipPassageEligible(quote)).toBe(false);
-  expect(isRelationshipPassageEligible(incoming)).toBe(true);
-  expect(judge).not.toHaveBeenCalled();
-});
-
 test.each([
   ["publishes an inferred suggestion with exact current evidence", false],
   ["does not adjudicate after cancellation during embedding", true],
-])("the worker %s", async (_description, cancelWhileEmbedding) => {
+  ["skips a qualified partner before adjudication", false, true],
+])("the worker %s", async (_description, cancelWhileEmbedding, qualified) => {
   const owner = crypto.randomUUID();
   const fixture = fixtureModel();
   const judge: NonNullable<OwnerModel["adjudicateConnection"]> = vi.fn(
@@ -123,6 +104,12 @@ test.each([
       };
     },
     async extract(_owner, source) {
+      const text =
+        qualified && source.originalText.includes(incoming)
+          ? `${incoming} This role is possibly correct.`
+          : source.originalText;
+      const start = 0;
+      const end = [...text].length;
       return {
         usage,
         organization: { collections: [{ kind: "project", label: objective }] },
@@ -131,10 +118,10 @@ test.each([
             kind: "project",
             source: "capture",
             start: 0,
-            end: [...source.originalText].length,
+            end,
             subject: source.originalText.split(" ")[0]!,
             predicate: "responsibility",
-            value: source.originalText,
+            value: text,
             entities: [],
             temporal: "current",
             attribution: "owner",
@@ -158,7 +145,9 @@ test.each([
       });
       expect(await processing.runBatch(owner, 1)).toBe(1);
     }
-    expect(judge).toHaveBeenCalledTimes(cancelWhileEmbedding ? 0 : 1);
+    expect(judge).toHaveBeenCalledTimes(
+      cancelWhileEmbedding || qualified ? 0 : 1,
+    );
     const { rows } = await pool.query(
       `SELECT r.type,r.provenance,r.status,a.text AS left_text,b.text AS right_text
        FROM current_note_relationships r
@@ -166,7 +155,7 @@ test.each([
        JOIN memories b ON (r.owner_id,r.to_memory_id)=(b.owner_id,b.id) WHERE r.owner_id=$1`,
       [owner],
     );
-    if (cancelWhileEmbedding) {
+    if (cancelWhileEmbedding || qualified) {
       expect(rows).toHaveLength(0);
       return;
     }
