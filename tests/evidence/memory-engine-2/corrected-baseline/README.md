@@ -1,5 +1,37 @@
 # Corrected Universe retrieval baseline
 
+## Final remediation
+
+The [final receipt](final-remediation.json) uses the same frozen fixture, runner,
+questions and source expectations. The original receipts remain available
+below. A case that needs clarification still counts as a miss if its frozen
+expectation lists sources.
+
+| Measure | Corrected main baseline | Prior integration | Final integration |
+| --- | ---: | ---: | ---: |
+| Cases meeting all source expectations | 16/26 | 20/26 | 25/26 |
+| Expected sources at five | 18/34 | 30/34 | 31/34 |
+| Exact citations | 23/23 | 35/35 | 31/31 |
+| Intended persisted body spans | 18/18 | 18/18 | 18/18 |
+| Dated temporal sources | 4/4 | 4/4 | 4/4 |
+
+| Previously open case | Final result |
+| --- | --- |
+| Standalone responsibility overlap | Asks which projects “their” refers to. The three expected sources remain missing from the strict score. The compound question with named projects returns all three sources and identifies what their notes do not establish. |
+| Failed-verification counterfactual | Retrieves Foxglove for its documented role and explicitly leaves the consequence unsupported. |
+| Unclear responsibilities | Abstains. The note about unresolved identities supplies no information about unclear responsibilities. |
+| Held-out verification paraphrase | Returns Foxglove only. The evidence-store and executor passages do not establish independent verification. |
+| Ambiguous Alex | Asks for a full name or identifying detail. Returns no unrelated review sources. |
+| Renamed execution paraphrase | Returns Borealis only. The verifier's passage does not establish execution. |
+
+No unexpected sources remain on this fixture. Source retrieval does not establish
+that a relationship or overlap exists. The two named project sets still receive
+explicitly partial answers where their passages lack the requested relationship
+or overlap. Human-judged connection precision, broader retrieval targets and
+live-model quality remain open.
+
+## Corrected baseline and prior integration
+
 This folder freezes the corrected deterministic benchmark for PR #71. `fixture.json` is the shared input for before and after runs; `run.mjs` is the shared disposable PostgreSQL/pgvector harness. It creates separate owner scopes for the original and renamed projects and duplicates only neutral decoys into both scopes. Reported source labels are sorted, query ordering is frozen, and the fixture model's token-hash vectors are deterministic.
 
 Run from repository root with Docker available:
@@ -39,7 +71,7 @@ three source passages and explicitly reports missing overlap evidence. Each
 temporal answer cites both dated versions. The detailed receipt contains each
 answer part, its citation positions and its supported flag.
 
-| Remaining case | Miss or unexpected source | What the passages establish |
+| Case open in the prior integration | Miss or unexpected source | What the passages establish |
 | --- | --- | --- |
 | Responsibility overlap without antecedent | Missed Obelisk, Orloom and Foxglove | The standalone pronoun has no supplied prior question. The runtime abstains. |
 | Counterfactual | Missed Foxglove | Foxglove's note establishes its role. The fixture supplies no consequence of failed verification. |
