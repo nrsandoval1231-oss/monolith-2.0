@@ -409,6 +409,7 @@ export class RecallRepository {
         NonNullable<RecallResponse["directPassages"]>[number]
       >();
       const links = new Map<string, MemoryConnection>();
+      const observedLinks: MemoryConnection[] = [];
       const uncertainties = new Set<string>();
       const parts: NonNullable<RecallResponse["parts"]> = [];
       let missingEvidence = requests.length > 4;
@@ -469,7 +470,10 @@ export class RecallRepository {
             `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}`,
             passage,
           );
-        for (const link of result.relationships) links.set(link.id, link);
+        for (const link of result.relationships) {
+          links.set(link.id, link);
+          observedLinks.push(link);
+        }
         for (const warning of result.uncertainties) uncertainties.add(warning);
         const separate = result.parts?.length
           ? result.parts
@@ -526,32 +530,73 @@ export class RecallRepository {
           supported: false,
           kind: "unknown",
         });
-      const validated = await this.pool.query<{ id: string }>(
-        `SELECT m.id FROM memories m ${sourceJoin} WHERE m.owner_id=$1
-          AND m.id=ANY($2::uuid[]) AND ${eligibleSql} AND ${notRejectedSql}
-          AND coalesce(j.note_version,0)=c.note_version`,
-        [owner, evidence.map((item) => item.id)],
-      );
-      // Independently retrieved facets may overlap across a concurrent edit.
-      // Discard the batch if any cited interpretation stopped being eligible.
-      if (validated.rows.length !== evidence.length)
+      // Check the previously observed evidence and owner decisions together.
+      // A later facet can wait on an embedding while the earlier sources change.
+      const validation = await this.pool.connect();
+      let valid: boolean;
+      let eligibleDirect: { id: string; note_version: number }[] = [];
+      try {
+        await validation.query(
+          "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
+        );
+        const { rows: reviewed } = await validation.query<{
+          id: string;
+          review_version: string;
+        }>(
+          `SELECT m.id, coalesce((SELECT max(r.version) FROM memory_reviews r
+             WHERE r.owner_id=m.owner_id AND r.memory_id=m.id),0) AS review_version
+           FROM memories m ${sourceJoin} WHERE m.owner_id=$1
+           AND m.id=ANY($2::uuid[]) AND ${eligibleSql} AND ${notRejectedSql}
+           AND coalesce(j.note_version,0)=c.note_version`,
+          [owner, evidence.map(({ id }) => id)],
+        );
+        const versions = new Map(
+          reviewed.map(({ id, review_version }) => [
+            id,
+            Number(review_version),
+          ]),
+        );
+        valid = evidence.every(
+          ({ id, reviewVersion }) => versions.get(id) === reviewVersion,
+        );
+        if (valid && observedLinks.length) {
+          const current = new Map(
+            (await this.connections(validation, owner, evidence)).map(
+              (link) => [link.id, JSON.stringify(link)],
+            ),
+          );
+          valid = observedLinks.every(
+            (link) =>
+              !versions.has(link.fromMemoryId) ||
+              !versions.has(link.toMemoryId) ||
+              current.get(link.id) === JSON.stringify(link),
+          );
+        }
+        if (valid && direct.size) {
+          eligibleDirect = (
+            await validation.query<{ id: string; note_version: number }>(
+              "SELECT id,note_version FROM captures WHERE owner_id=$1 AND id=ANY($2::uuid[])",
+              [owner, [...direct.values()].map((passage) => passage.captureId)],
+            )
+          ).rows;
+        }
+      } finally {
+        try {
+          await validation.query("ROLLBACK");
+        } finally {
+          validation.release();
+        }
+      }
+      if (!valid)
         return {
           mode: this.model?.mode ?? "disabled",
           evidence: [],
           relationships: [],
-          uncertainties: ["A supporting note changed during retrieval."],
+          uncertainties: ["Supporting evidence changed during retrieval."],
           answer:
-            "A supporting note changed during retrieval. Ask again to use its current revision.",
+            "A supporting note or owner decision changed during retrieval. Ask again for the current evidence.",
           missingEvidence: true,
         };
-      const eligibleDirect = direct.size
-        ? (
-            await this.pool.query<{ id: string; note_version: number }>(
-              "SELECT id,note_version FROM captures WHERE owner_id=$1 AND id=ANY($2::uuid[])",
-              [owner, [...direct.values()].map((passage) => passage.captureId)],
-            )
-          ).rows
-        : [];
       const activeDirect = new Set(
         eligibleDirect.map((note) => `${note.id}:${note.note_version}`),
       );

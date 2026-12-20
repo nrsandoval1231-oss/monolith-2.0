@@ -100,6 +100,35 @@ describe("follow-up context is a separate low-weight signal", () => {
     );
     expect(mentionsCedar(followup)).toBe(true);
   });
+  it("discards a compound answer if an owner changes a decision while a later facet embeds", async () => {
+    const { owner, model } = await seedRetrieval(pool);
+    const repo = new RecallRepository(pool, null);
+    const earlier = (await repo.recall(owner, cedarQuestion)).evidence[0]!;
+    let edited = false;
+    const repository = new RecallRepository(pool, {
+      ...model,
+      async embed(id, texts, signal) {
+        if (!edited && texts.some((text) => text.includes(interfaceQuestion))) {
+          edited = true;
+          const review = await repo.review(owner, earlier.id, {
+            decision: "superseded",
+            expectedVersion: earlier.reviewVersion,
+            idempotencyKey: crypto.randomUUID(),
+          });
+          expect(review).not.toBeNull();
+        }
+        return model.embed(id, texts, signal);
+      },
+    });
+    const answer = await repository.recall(
+      owner,
+      `${cedarQuestion} ${interfaceQuestion}`,
+    );
+    expect(edited).toBe(true);
+    expect(answer.evidence).toEqual([]);
+    expect(answer.missingEvidence).toBe(true);
+    expect(answer.answer).toContain("owner decision changed");
+  });
   it("keeps separate context from adding prior-topic matches or scaffold recency", async () => {
     const { owner } = await seedRetrieval(pool);
     const repo = new RecallRepository(pool, null);
