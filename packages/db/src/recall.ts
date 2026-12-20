@@ -697,6 +697,16 @@ export class RecallRepository {
             );
           }),
       );
+      const normalizedEntities = [
+        ...new Set([...queryEntities].map(normalizeEntity)),
+      ].filter(Boolean);
+      const namedProjectCount = normalizedEntities.filter(
+        (name) =>
+          !normalizedEntities.some(
+            (other) =>
+              other !== name && (" " + other + " ").includes(" " + name + " "),
+          ),
+      ).length;
       const entityTerms = new Set(
         [...queryEntities].flatMap((entity) => recallTerms(entity)),
       );
@@ -983,7 +993,7 @@ export class RecallRepository {
         }
         // Retrieve each requested project source independently. A factual
         // relationship is established by the grounded connection projection.
-        if (relationQuestion && queryEntities.size > 2) {
+        if (relationQuestion && namedProjectCount > 2) {
           const quoted = termsIn(m.quote);
           return (
             matchedEntities.some((entity) =>
@@ -1127,7 +1137,7 @@ export class RecallRepository {
       if (
         specificity > 1 &&
         !broadEntityQuestion &&
-        !(relationQuestion && queryEntities.size > 2)
+        !(relationQuestion && namedProjectCount > 2)
       )
         relevant = relevant.filter(
           (m) => matchedEntityLength(m) >= specificity,
@@ -1139,7 +1149,7 @@ export class RecallRepository {
         relevant = relevant.filter((m) => m.kind === "decision");
       const seenCaptures = new Set<string>();
       const selected =
-        facets.length > 1 || (relationQuestion && queryEntities.size > 2)
+        facets.length > 1 || (relationQuestion && namedProjectCount > 2)
           ? [
               ...relevant.filter((m) => {
                 if (seenCaptures.has(m.captureId)) return false;
@@ -1318,7 +1328,7 @@ export class RecallRepository {
         );
       const compoundQuestion =
         (asksAboutConnections &&
-          (queryEntities.size > 2 ||
+          (namedProjectCount > 2 ||
             relationships.some((edge) => edge.grounded))) ||
         /\b(?:but|while|whereas|versus)\b/i.test(q) ||
         q.split("?").filter((part) => part.trim()).length > 1;
@@ -1357,7 +1367,7 @@ export class RecallRepository {
         missingEvidence:
           !selected.length ||
           (relationQuestion &&
-            queryEntities.size > 2 &&
+            namedProjectCount > 2 &&
             !relationships.some((edge) => edge.grounded)) ||
           rationaleMissing ||
           confirmationMissing ||

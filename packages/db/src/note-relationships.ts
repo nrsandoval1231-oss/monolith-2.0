@@ -516,14 +516,14 @@ export async function publishNoteRelationships(
 ) {
   const { rows } = await client.query(
     `WITH fresh AS MATERIALIZED (
-       SELECT m.id,m.capture_id,org.collections ${eligiblePassages} AND m.capture_id=$2 AND org.job_id=$3
+       SELECT m.id,m.capture_id,m.entities,org.collections ${eligiblePassages} AND m.capture_id=$2 AND org.job_id=$3
      ), candidates AS MATERIALIZED (
-       SELECT m.id,org.collections ${eligiblePassages} AND m.capture_id<>$2
+       SELECT m.id,m.entities,org.collections ${eligiblePassages} AND m.capture_id<>$2
      ), shared AS (
        SELECT DISTINCT candidate.id FROM candidates candidate CROSS JOIN fresh f
        WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(f.collections) a
          JOIN jsonb_array_elements(candidate.collections) b ON a->>'id'=b->>'id'
-         WHERE a->>'kind' IN ('project','person'))
+         WHERE a->>'kind' IN ('project','person')) OR candidate.entities && f.entities
        ORDER BY candidate.id LIMIT 64
      ), vector_matches AS (
        SELECT other.id FROM candidates other
