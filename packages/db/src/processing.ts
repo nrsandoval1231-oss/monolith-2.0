@@ -293,20 +293,57 @@ export class ProcessingRepository {
         ? validateOrganization(source, extracted.organization)
         : null;
       await this.githubSource(owner, job.capture_id, github?.generation);
-      const vectors = candidates.length
-        ? validateVectors(
-            (
-              await this.bounded(() =>
-                this.model.embed(
-                  owner,
-                  candidates.map((c) => c.quote),
-                ),
-              )
-            ).vectors,
-            candidates.length,
+      const quotes = [
+        ...new Set(candidates.map((candidate) => candidate.quote)),
+      ];
+      const current = await this.pool.query(
+        "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND id=$2 AND lease_token=$3 AND status='running' AND lease_expires_at>now()",
+        [owner, job.id, job.lease_token],
+      );
+      if (!current.rowCount) throw new Error("source_or_lease_invalid");
+      const vectorsByQuote = new Map<string, number[]>();
+      if (quotes.length) {
+        const cached = await this.pool.query<{ quote: string; vector: string }>(
+          `SELECT DISTINCT ON (m.text) m.text AS quote,e.embedding::text AS vector
+           FROM memories m JOIN memory_embeddings e ON (e.owner_id,e.memory_id)=(m.owner_id,m.id)
+           WHERE m.owner_id=$1 AND m.capture_id=$2 AND m.text=ANY($3::text[])
+             AND e.model=$4 AND e.dimensions=$5
+           ORDER BY m.text,m.is_current DESC,m.created_at DESC,m.id`,
+          [
+            owner,
+            job.capture_id,
+            quotes,
+            this.model.embeddingModel,
             this.model.dimensions,
-          )
-        : [];
+          ],
+        );
+        for (const row of cached.rows) {
+          vectorsByQuote.set(
+            row.quote,
+            validateVectors(
+              [JSON.parse(row.vector)],
+              1,
+              this.model.dimensions,
+            )[0]!,
+          );
+        }
+        const missing = quotes.filter((quote) => !vectorsByQuote.has(quote));
+        if (missing.length) {
+          const embedded = await this.bounded(() =>
+            this.model.embed(owner, missing),
+          );
+          validateVectors(
+            embedded.vectors,
+            missing.length,
+            this.model.dimensions,
+          ).forEach((vector, index) =>
+            vectorsByQuote.set(missing[index]!, vector),
+          );
+        }
+      }
+      const vectors = candidates.map((candidate) =>
+        vectorsByQuote.get(candidate.quote)!,
+      );
       const c = await this.pool.connect();
       try {
         await c.query("BEGIN");

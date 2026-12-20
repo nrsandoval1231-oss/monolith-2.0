@@ -1,47 +1,176 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { CaptureRepository } from "../packages/db/src/captures";
+import { LifecycleRepository } from "../packages/db/src/lifecycle";
+import { migrate } from "../packages/db/src/migrate";
+import { ProcessingRepository } from "../packages/db/src/processing";
 import { MemoryReprocessingRepository } from "../packages/db/src/reprocessing";
+import {
+  fixtureModel,
+  riversideSources,
+} from "../packages/memory/src/fixtures";
+import { testPool } from "./db";
 
-function fakePool(rows: any[] = []) {
-  const calls: Array<{ sql: string; values?: unknown[] }> = [];
-  const client = {
-    query: vi.fn(async (sql: string, values?: unknown[]) => {
-      calls.push({ sql, values });
-      if (sql.includes("SELECT count(*)::int AS captures")) return { rows: [{ captures: 0, pending: 0, embeddings_reusable: 0, characters: 0 }], rowCount: 1 };
-      if (sql.includes("SELECT c.id,c.note_version")) return { rows, rowCount: rows.length };
-      if (sql.includes("SELECT * FROM memory_reprocessing_runs")) return { rows: [{ target_version: "test-v2", state: "prepared" }], rowCount: 1 };
-      return { rows: [], rowCount: 1 };
-    }),
-    release: vi.fn(),
-  };
-  const pool = { connect: async () => client, query: client.query } as any;
-  return { pool, client, calls };
-}
+const pool = testPool();
+const captures = new CaptureRepository(pool);
+const reprocess = new MemoryReprocessingRepository(pool);
+const fixture = fixtureModel();
+const model = { ...fixture, version: "synthetic-reprocess-v2" };
+const target = {
+  version: model.version,
+  embeddingModel: model.embeddingModel,
+  dimensions: model.dimensions,
+  inputRate: 2_000_000,
+  outputRate: 10_000_000,
+  embeddingRate: 20_000,
+  maxOutputTokens: 8192,
+};
+const owners: string[] = [];
+const newOwner = () => {
+  const owner = crypto.randomUUID();
+  owners.push(owner);
+  return owner;
+};
+const create = async (owner: string, originalText = riversideSources.call) =>
+  (
+    await captures.create(owner, {
+      originalText,
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    })
+  ).capture.id;
 
-describe("controlled memory reprocessing", () => {
-  it("requires explicit approval and inventories cost as unknown", async () => {
-    const { pool } = fakePool();
-    const repository = new MemoryReprocessingRepository(pool);
-    await expect(repository.prepare("owner-a", "test-v2")).rejects.toThrow("explicit_owner_approval_required");
-    await expect(repository.inventory("owner-a", "test-v2")).resolves.toMatchObject({ estimatedInputTokens: 0, estimatedOutputTokens: 0 });
-  });
+beforeAll(() => migrate(pool));
+afterAll(async () => {
+  try {
+    await pool.query("DELETE FROM users WHERE id=ANY($1::text[])", [owners]);
+  } finally {
+    await pool.end();
+  }
+});
 
-  it("captures only current, nondeleted owner notes at their exact correction and note versions", async () => {
-    const items = [{ id: "note-id", note_version: 3, source_revision: 2 }];
-    const { pool, calls } = fakePool(items);
-    const id = await new MemoryReprocessingRepository(pool).prepare("owner-a", "test-v2", true);
-    expect(id).toMatch(/^[0-9a-f-]{36}$/);
-    const insertion = calls.find((call) => call.sql.includes("INSERT INTO memory_reprocessing_items"))!.sql;
-    expect(insertion).toContain("capture_tombstones");
-    expect(insertion).toContain("status='completed'");
-    expect(calls.some((call) => call.sql.includes("note_organization_overrides"))).toBe(false);
-  });
+describe("controlled memory reprocessing with PostgreSQL", () => {
+  it("inventories current revisions, queues each eligible note once, and fences in-flight publication", async () => {
+    const owner = newOwner();
+    const note = await create(owner);
+    const obsolete = await create(owner);
+    const removed = await create(owner);
+    const other = await create(newOwner());
+    const before = await reprocess.inventory(owner, target);
+    expect(before).toMatchObject({
+      captures: 3,
+      pending: 3,
+      compatibleCurrentEmbeddings: 0,
+    });
+    expect(before.estimatedCostMicroUsd).toBeGreaterThan(0);
+    await expect(reprocess.prepare(owner, target)).rejects.toThrow(
+      "explicit_owner_approval_required",
+    );
+    const run = await reprocess.prepare(owner, target, true);
+    await expect(reprocess.prepare(owner, target, true)).rejects.toThrow(
+      "reprocessing_run_already_exists",
+    );
+    await captures.revise(owner, obsolete, {
+      text: "An eligible note was updated after preparation.",
+      expectedVersion: 0,
+      operationId: crypto.randomUUID(),
+    });
+    await new LifecycleRepository(pool).delete(owner, removed);
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      queued: 1,
+      running: 1,
+      stale: 1,
+    });
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      queued: 0,
+      running: 1,
+    });
+    expect(
+      (
+        await pool.query(
+          "SELECT capture_id FROM processing_jobs WHERE capture_id=ANY($1::uuid[])",
+          [[note, obsolete, removed, other]],
+        )
+      ).rows,
+    ).toEqual([{ capture_id: note }]);
 
-  it("queues only current, undeleted items on resume and rollback leaves completed history untouched", async () => {
-    const { pool, calls } = fakePool();
-    const repository = new MemoryReprocessingRepository(pool);
-    await expect(repository.resume("owner-a", "run-id", "wrong-version")).rejects.toThrow("reprocessing_run_unavailable");
-    await repository.rollback("owner-a", "run-id");
-    const rollback = calls.find((call) => call.sql.startsWith("UPDATE memory_reprocessing_items"))!.sql;
-    expect(rollback).toContain("state IN ('pending','failed')");
+    let release!: () => void;
+    let entered!: () => void;
+    const started = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const embed = vi.fn(model.embed);
+    const worker = new ProcessingRepository(pool, {
+      ...model,
+      embed,
+      async extract(id, source) {
+        entered();
+        await gate;
+        return model.extract(id, source);
+      },
+    });
+    const processing = worker.runBatch(owner, 1);
+    try {
+      await started;
+      await reprocess.rollback(owner, run);
+    } finally {
+      release();
+      await processing;
+    }
+    expect(embed).not.toHaveBeenCalled();
+    expect((await worker.status(owner, note))?.[0]).toMatchObject({
+      status: "failed",
+      errorCode: "reprocessing_cancelled",
+    });
+    expect(await captures.get(owner, note)).toMatchObject({
+      originalText: riversideSources.call,
+      state: "stored",
+    });
+    expect(
+      (
+        await pool.query(
+          "SELECT count(*)::int AS n FROM memories WHERE capture_id=$1",
+          [note],
+        )
+      ).rows[0]?.n,
+    ).toBe(0);
+    expect(await worker.runBatch(owner, 1)).toBe(0);
+    await expect(reprocess.resume(owner, run, target)).rejects.toThrow(
+      "reprocessing_run_unavailable",
+    );
+  }, 15_000);
+
+  it("reuses matching embeddings and preserves the published result for isolated recovery", async () => {
+    const owner = newOwner();
+    const note = await create(owner);
+    const priorWorker = new ProcessingRepository(pool, fixture);
+    await priorWorker.enqueue(owner, note);
+    expect(await priorWorker.runBatch(owner)).toBe(1);
+    expect(
+      (await reprocess.inventory(owner, target)).compatibleCurrentEmbeddings,
+    ).toBeGreaterThan(0);
+    const run = await reprocess.prepare(owner, target, true);
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      queued: 1,
+    });
+    const embed = vi.fn(model.embed);
+    expect(
+      await new ProcessingRepository(pool, { ...model, embed }).runBatch(owner),
+    ).toBe(1);
+    expect(embed).not.toHaveBeenCalled();
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      queued: 0,
+      completed: 1,
+      running: 0,
+    });
+    await expect(reprocess.rollback(owner, run)).rejects.toThrow(
+      "published_reprocessing_requires_isolated_recovery",
+    );
+    expect(await captures.get(owner, note)).toMatchObject({
+      originalText: riversideSources.call,
+      state: "ready",
+    });
   });
 });

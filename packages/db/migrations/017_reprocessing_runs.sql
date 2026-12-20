@@ -21,9 +21,11 @@ CREATE TABLE memory_reprocessing_items (
   state text NOT NULL CHECK (state IN ('pending','running','completed','stale','failed','rolled_back')),
   checkpoint jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(checkpoint) = 'object'),
   error_code text,
+  job_id uuid,
   updated_at timestamptz(3) NOT NULL DEFAULT now(),
   PRIMARY KEY (owner_id,run_id,capture_id),
   FOREIGN KEY (owner_id,run_id) REFERENCES memory_reprocessing_runs(owner_id,id) ON DELETE CASCADE,
   FOREIGN KEY (owner_id,capture_id) REFERENCES captures(owner_id,id) ON DELETE CASCADE
 );
+CREATE UNIQUE INDEX memory_reprocessing_job_once ON memory_reprocessing_items(owner_id,job_id) WHERE job_id IS NOT NULL;
 CREATE INDEX memory_reprocessing_pending ON memory_reprocessing_items(owner_id,run_id,state,capture_id);
