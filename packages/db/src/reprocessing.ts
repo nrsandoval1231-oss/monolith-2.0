@@ -50,6 +50,9 @@ export class MemoryReprocessingRepository {
         SELECT * FROM notes c WHERE NOT EXISTS (
           SELECT 1 FROM processing_jobs j WHERE j.owner_id=$1 AND j.capture_id=c.id AND j.note_version=c.note_version
             AND j.source_revision=c.correction AND j.processor_version=$2
+            AND NOT EXISTS (SELECT 1 FROM processing_jobs newer WHERE newer.owner_id=j.owner_id
+              AND newer.capture_id=j.capture_id AND newer.note_version=j.note_version
+              AND newer.source_revision=j.source_revision AND newer.generation>j.generation)
             AND (j.status='completed' OR (j.status IN ('pending','running','failed') AND j.finished_at IS NULL)))
       )
       SELECT (SELECT count(*)::int FROM notes) AS captures,
@@ -117,6 +120,9 @@ export class MemoryReprocessingRepository {
            AND NOT EXISTS (SELECT 1 FROM capture_tombstones d WHERE d.owner_id=$1 AND d.capture_id=c.id)
            AND NOT EXISTS (SELECT 1 FROM processing_jobs j WHERE j.owner_id=$1 AND j.capture_id=c.id
              AND j.note_version=c.note_version AND j.source_revision=r.version AND j.processor_version=$3
+             AND NOT EXISTS (SELECT 1 FROM processing_jobs newer WHERE newer.owner_id=j.owner_id
+               AND newer.capture_id=j.capture_id AND newer.note_version=j.note_version
+               AND newer.source_revision=j.source_revision AND newer.generation>j.generation)
              AND (j.status='completed' OR (j.status IN ('pending','running','failed') AND j.finished_at IS NULL)))`,
         [owner, id, target.version],
       );
@@ -185,33 +191,21 @@ export class MemoryReprocessingRepository {
       let queued = 0;
       for (const item of items.rows) {
         const existing = await client.query(
-          `SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND note_version=$3 AND source_revision=$4
-             AND (status='completed' AND processor_version=$5 OR finished_at IS NULL) LIMIT 1`,
-          [
-            owner,
-            item.capture_id,
-            item.note_version,
-            item.source_revision,
-            target.version,
-          ],
+          `SELECT status,processor_version,finished_at FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2
+             AND note_version=$3 AND source_revision=$4 ORDER BY generation DESC LIMIT 1`,
+          [owner, item.capture_id, item.note_version, item.source_revision],
         );
         if (existing.rowCount) {
-          const completed = await client.query(
-            "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND note_version=$3 AND source_revision=$4 AND processor_version=$5 AND status='completed'",
-            [
-              owner,
-              item.capture_id,
-              item.note_version,
-              item.source_revision,
-              target.version,
-            ],
-          );
-          if (completed.rowCount)
+          const latest = existing.rows[0];
+          if (
+            latest.status === "completed" &&
+            latest.processor_version === target.version
+          )
             await client.query(
               "UPDATE memory_reprocessing_items SET state='completed',updated_at=now() WHERE owner_id=$1 AND run_id=$2 AND capture_id=$3",
               [owner, runId, item.capture_id],
             );
-          continue;
+          if (!latest.finished_at) continue;
         }
         const job = await enqueueJob(
           client,

@@ -197,4 +197,82 @@ describe("controlled memory reprocessing with PostgreSQL", () => {
       state: "ready",
     });
   });
+
+  it("reprocesses A after B became the current model generation", async () => {
+    const owner = newOwner();
+    const note = await create(owner);
+    const aModel = model;
+    const bModel = { ...fixture, version: "synthetic-reprocess-v3" };
+    const bTarget = { ...target, version: bModel.version };
+
+    const runVersion = async (
+      workerModel: typeof fixture,
+      workerTarget: typeof target,
+    ) => {
+      const run = await reprocess.prepare(owner, workerTarget, true);
+      expect(await reprocess.resume(owner, run, workerTarget)).toMatchObject({
+        queued: 1,
+      });
+      expect(
+        await new ProcessingRepository(pool, workerModel).runBatch(owner, 1),
+      ).toBe(1);
+      expect(await reprocess.resume(owner, run, workerTarget)).toMatchObject({
+        completed: 1,
+        running: 0,
+      });
+    };
+
+    await runVersion(aModel, target);
+    await runVersion(bModel, bTarget);
+    expect(await reprocess.inventory(owner, target)).toMatchObject({
+      captures: 1,
+      pending: 1,
+    });
+    await runVersion(aModel, target);
+    expect(await reprocess.inventory(owner, target)).toMatchObject({
+      captures: 1,
+      pending: 0,
+    });
+  });
+
+  it("counts a successfully published empty generation as current", async () => {
+    const owner = newOwner();
+    const note = await create(owner);
+    const emptyModel = {
+      ...fixture,
+      version: "synthetic-reprocess-empty-v1",
+      async extract() {
+        return {
+          candidates: [],
+          usage: {
+            inputTokens: 0,
+            outputTokens: 0,
+            embeddingTokens: 0,
+            costMicrousd: 0,
+          },
+        };
+      },
+    };
+    const emptyTarget = { ...target, version: emptyModel.version };
+    const run = await reprocess.prepare(owner, emptyTarget, true);
+    expect(await reprocess.resume(owner, run, emptyTarget)).toMatchObject({
+      queued: 1,
+    });
+    expect(
+      await new ProcessingRepository(pool, emptyModel).runBatch(owner, 1),
+    ).toBe(1);
+    expect((await reprocess.resume(owner, run, emptyTarget)).completed).toBe(1);
+    expect(
+      (
+        await pool.query(
+          "SELECT count(*)::int AS n FROM memories WHERE owner_id=$1 AND capture_id=$2",
+          [owner, note],
+        )
+      ).rows[0]?.n,
+    ).toBe(0);
+    expect(await reprocess.inventory(owner, emptyTarget)).toMatchObject({
+      captures: 1,
+      pending: 0,
+    });
+  });
 });
