@@ -144,10 +144,19 @@ export interface MemoryConnection {
     spanEnd?: number;
   }>;
 }
+export interface DirectRecallPassage {
+  captureId: string;
+  noteVersion: number;
+  capturedAt: string;
+  quote: string;
+  spanStart: number;
+  spanEnd: number;
+}
 export interface RecallResponse {
   mode: ModelMode;
   answer: string;
   evidence: MemoryEvidence[];
+  directPassages?: DirectRecallPassage[];
   relationships: MemoryConnection[];
   uncertainties: string[];
   missingEvidence: boolean;

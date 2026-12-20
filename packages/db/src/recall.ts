@@ -1,3 +1,4 @@
+import { readDirectPassages } from "./direct-passages";
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
 import {
   type MemoryConnectionRow,
@@ -189,6 +190,37 @@ function recallStem(word: string) {
     return word.slice(0, -1);
   return word;
 }
+/** Fuse bounded ranked candidate lists using one-based reciprocal ranks. */
+export function reciprocalRankFusion(
+  rankings: readonly (readonly string[])[],
+  constant = 60,
+): Map<string, number> {
+  if (!Number.isInteger(constant) || constant < 1)
+    throw new Error("invalid_rrf_constant");
+  const scores = new Map<string, number>();
+  for (const ranking of rankings) {
+    const seen = new Set<string>();
+    ranking.forEach((id, index) => {
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      scores.set(id, (scores.get(id) ?? 0) + 1 / (constant + index + 1));
+    });
+  }
+  return new Map(
+    [...scores].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+  );
+}
+
+/** Split explicit conjunctions and line-separated clauses, preserving the full query. */
+export function decomposeRecallQuestion(question: string): string[] {
+  const parts = question
+    .split(/\s*(?:\?|;|\n|,|\b(?:also|additionally)\b)\s*/i)
+    .map((part) => part.replace(/^[\s,]+|[\s,?!.]+$/g, "").trim())
+    .filter((part) => part.length >= 3)
+    .slice(0, 4);
+  return [...new Set([question.trim(), ...parts])].slice(0, 5);
+}
+
 // Words that ask for a date without saying what it is the date of.
 const dateWords = new Set([
   "date",
@@ -373,6 +405,9 @@ export class RecallRepository {
         answer:
           "I could not find supporting memory evidence for that question.",
         evidence: [],
+        directPassages: repositoryIds
+          ? []
+          : await readDirectPassages(this.pool, owner, q, limit),
         relationships: [],
         uncertainties: [],
         missingEvidence: true,
@@ -429,23 +464,66 @@ export class RecallRepository {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      // The LIMIT 200 pre-sort mirrors admission: when the current question has searchable terms, only its
-      // own keywords and own-question similarity order the cutoff, so prior-topic matches (which cannot be
-      // admitted) never crowd out current-question evidence. Context terms and the combined vector order
-      // the cutoff only for content-free follow-ups, the one case where they may admit.
-      // Match dimensions/model before cosine distance; owner filtering precedes evidence.
+      const facets = decomposeRecallQuestion(q).slice(1);
+      const facetQueries = facets
+        .map((facet) => recallTerms(facet).join(" OR "))
+        .filter(Boolean);
       const rows = (
         await client.query(
-          `SELECT ${sourceFields},ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
-   ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
-   (numnode(websearch_to_tsquery('english',$2))=0) AS no_own_terms,
-   (e.memory_id IS NULL) AS no_embedding,
-   CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic,
-   CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END AS semantic_own
-   FROM memories m ${sourceJoin}
-   LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
-   WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
-   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN numnode(websearch_to_tsquery('english',$2))=0 THEN GREATEST(CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END, CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END) + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) ELSE CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END END) DESC,m.id LIMIT 200`,
+          `WITH scope AS MATERIALIZED (
+             SELECT m.id,m.search_vector,m.entities,
+                    ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
+                    ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
+                    NOT (numnode(websearch_to_tsquery('english',$2))>0) AS no_own_terms,
+                    (e.memory_id IS NULL) AS no_embedding,
+                    CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL
+                         THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic,
+                    CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL
+                         THEN 1-(e.embedding <=> $8::vector) ELSE 0 END AS semantic_own
+             FROM memories m ${sourceJoin}
+             LEFT JOIN memory_embeddings e
+               ON (e.owner_id,e.memory_id,e.model,e.dimensions)=(m.owner_id,m.id,$4,$5)
+             WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql}
+               AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv
+                    WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
+           ), existing_seed AS (
+             SELECT id FROM scope
+             ORDER BY keyword + CASE WHEN no_own_terms
+               THEN greatest(semantic,semantic_own)+0.2*context_keyword ELSE semantic_own END DESC,id
+             LIMIT 200
+           ), facet_seed AS (
+             SELECT candidate.id FROM unnest($9::text[]) facet(query)
+             CROSS JOIN LATERAL (
+               SELECT scope.id FROM scope
+               WHERE scope.search_vector @@ websearch_to_tsquery('english',facet.query)
+               ORDER BY ts_rank_cd(scope.search_vector,websearch_to_tsquery('english',facet.query)) DESC,scope.id
+               LIMIT 24
+             ) candidate
+           ), channel_seeds AS (
+             SELECT id FROM existing_seed
+             UNION SELECT id FROM facet_seed
+             UNION (SELECT id FROM scope WHERE semantic_own>=0.55 ORDER BY semantic_own DESC,id LIMIT 60)
+             UNION (SELECT id FROM scope WHERE EXISTS (
+               SELECT 1 FROM unnest(scope.entities) entity(label)
+               WHERE length(entity.label)>=3 AND lower(entity.label)=ANY($10::text[])
+             ) ORDER BY keyword DESC,id LIMIT 48)
+           ), graph_seed AS (
+             SELECT connected.id FROM (SELECT id FROM existing_seed LIMIT 8) seed
+             CROSS JOIN LATERAL (
+               SELECT CASE WHEN edge.from_memory_id=seed.id THEN edge.to_memory_id
+                           ELSE edge.from_memory_id END AS id
+               FROM memory_connection_projection edge
+               WHERE edge.owner_id=$1 AND edge.grounded AND edge.status<>'rejected'
+                 AND (edge.from_memory_id=seed.id OR edge.to_memory_id=seed.id)
+               ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,edge.id
+               LIMIT 3
+             ) connected
+           )
+           SELECT ${sourceFields},s.keyword,s.context_keyword,s.no_own_terms,
+                  s.no_embedding,s.semantic,s.semantic_own
+           FROM (SELECT id FROM channel_seeds UNION SELECT id FROM graph_seed) candidate
+           JOIN scope s ON s.id=candidate.id
+           JOIN memories m ON m.id=s.id AND m.owner_id=$1 ${sourceJoin}`,
           [
             owner,
             keywordQuery,
@@ -455,6 +533,8 @@ export class RecallRepository {
             repositoryIds ?? null,
             contextQuery,
             ownVector,
+            facetQueries,
+            [...new Set(recallTerms(q))],
           ],
         )
       ).rows;
@@ -552,6 +632,34 @@ export class RecallRepository {
         )
           candidates.push(m);
       }
+      const fusedRanks = reciprocalRankFusion([
+        readable
+          .filter(({ row }) => Number(row.keyword) > 0)
+          .sort(
+            (a, b) =>
+              Number(b.row.keyword) - Number(a.row.keyword) ||
+              a.m.id.localeCompare(b.m.id),
+          )
+          .map(({ m }) => m.id),
+        [...readable]
+          .sort(
+            (a, b) => Number(b.row.semantic_own) - Number(a.row.semantic_own),
+          )
+          .map(({ m }) => m.id),
+        ...facets.map((facet) => {
+          const terms = new Set(recallTerms(facet).map(recallStem));
+          return [...readable]
+            .filter(({ m }) =>
+              recallTerms(`${m.quote} ${m.subject} ${m.predicate}`).some(
+                (term) => terms.has(recallStem(term)),
+              ),
+            )
+            .sort((a, b) => Number(b.row.keyword) - Number(a.row.keyword))
+            .map(({ m }) => m.id);
+        }),
+      ]);
+      for (const candidate of candidates)
+        candidate.score += (fusedRanks.get(candidate.id) ?? 0) * 0.1;
       candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
       // Prefer the most specific explicitly named entity over a shorter shared name.
       const matchedEntityLength = (m: MemoryEvidence) =>
@@ -1008,8 +1116,27 @@ export class RecallRepository {
         relevant.some((m) => m.kind === "decision")
       )
         relevant = relevant.filter((m) => m.kind === "decision");
-      const selected = relevant.slice(0, limit);
+      const seenCaptures = new Set<string>();
+      const selected =
+        facets.length > 1
+          ? [
+              ...relevant.filter((m) => {
+                if (seenCaptures.has(m.captureId)) return false;
+                seenCaptures.add(m.captureId);
+                return true;
+              }),
+              ...relevant,
+            ]
+              .filter((m, index, ranked) => ranked.indexOf(m) === index)
+              .slice(0, limit)
+          : relevant.slice(0, limit);
       const relationships = await this.connections(client, owner, selected);
+      const citedCaptures = new Set(selected.map((memory) => memory.captureId));
+      const directPassages = repositoryIds
+        ? []
+        : (await readDirectPassages(client, owner, q, limit)).filter(
+            (passage) => !citedCaptures.has(passage.captureId),
+          );
       const uncertainties: string[] = semanticUnavailable
         ? [
             "Semantic matching was unavailable; results use keyword and entity matching only.",
@@ -1161,6 +1288,7 @@ export class RecallRepository {
         mode: this.model?.mode ?? "disabled",
         answer,
         evidence: selected,
+        directPassages,
         relationships,
         uncertainties,
         missingEvidence:

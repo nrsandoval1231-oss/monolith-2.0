@@ -49,6 +49,7 @@ function repository(rows: ReturnType<typeof row>[]) {
       if (/^(BEGIN|COMMIT|ROLLBACK)/.test(sql)) return { rows: [] };
       if (sql.includes("FROM memory_connection_projection"))
         return { rows: [] };
+      if (sql.includes("phraseto_tsquery")) return { rows: [] };
       if (sql.includes("FROM memories m")) return { rows };
       throw new Error("unexpected_mock_query");
     },
