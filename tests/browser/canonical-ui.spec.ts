@@ -367,10 +367,6 @@ test("Remember opens an exact stemmed passage when extraction has no matching in
     const direct = page
       .getByRole("region", { name: "Matching note passages" })
       .getByRole("button", { name: /manual inspection/ });
-    if (!(await direct.isVisible())) {
-      const panel = page.locator(".remember-context-panel summary").first();
-      if (await panel.isVisible()) await panel.click();
-    }
     await expect(direct).toBeVisible();
     await direct.click();
     await expect(page.getByRole("dialog").locator("mark")).toContainText(
