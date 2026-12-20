@@ -296,7 +296,7 @@ function affirmativeClauses(quote: string) {
 }
 
 function hasPassageQualification(quote: string) {
-  return /\b(?:allegedly|alleged|reportedly|supposedly|purportedly|uncertain(?:ly)?|unverified|unconfirmed|disputed|hypothetical(?:ly)?|might|may|could|would|possibly|perhaps|apparently|seems?|appears?|claimed|claims|claiming)\b/iu.test(
+  return /\b(?:allegedly|alleged|reportedly|supposedly|purportedly|uncertain(?:ly)?|unverified|unconfirmed|disputed|hypothetical(?:ly)?|might|may|could|would|possibly|perhaps|apparently|seems?|appears?|claimed|claims|claiming|qualifies|qualification|retracts?|retracted|withdraws?|withdrawn|corrects?|correction)\b/iu.test(
     quote,
   );
 }
@@ -338,6 +338,19 @@ function explicitSupport(
   if (
     hasPassageQualification(left.quote) ||
     hasPassageQualification(right.quote)
+  )
+    return null;
+  const names = [...explicitProjectNames(left), ...explicitProjectNames(right)];
+  const withdrawal =
+    /\b(?:no longer|no more|stopped|ceased|does not|did not|doesn't|didn't|never)\b[^.!?;]{0,100}\b(?:delegate|delegates|delegated|provide|provides|provided|execute|executes|executed|verify|verifies|verified)\b/u;
+  if (
+    names.some((name) =>
+      [left.quote, right.quote].some(
+        (quote) =>
+          containsTerm(normalize(quote), normalize(name)) &&
+          withdrawal.test(normalize(quote)),
+      ),
+    )
   )
     return null;
   const leftNames = explicitProjectNames(left);
