@@ -105,6 +105,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       const organize = source.organizeNote === true && !source.github;
       const data = await request("/chat/completions", {
         model: c.model,
+        ...(c.monthlyCostMicroUsd !== undefined ? { store: false } : {}),
         ...(c.effort ? { reasoning_effort: c.effort } : {}),
         max_completion_tokens: c.maxOutputTokens,
         response_format: { type: "json_object" },

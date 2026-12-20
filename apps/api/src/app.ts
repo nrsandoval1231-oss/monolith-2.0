@@ -38,6 +38,7 @@ import {
   OrganizationConflictError,
 } from "@monolith/db/organization";
 import { authenticate } from "./auth";
+import { getMonthlyModelUsage } from "@monolith/db/model";
 import {
   NoteRelationshipConflictError,
   NoteRelationshipRepository,
@@ -55,9 +56,13 @@ const contextualRecallQuery = z.strictObject({
     .transform(Number)
     .pipe(z.int().max(10000)),
 });
+type RequestAuthenticator = (request: Request) => Promise<Session | null>;
+type AppConfig =
+  Config | { APP_ORIGIN: string; authenticateRequest: RequestAuthenticator };
+
 export function createApp(
   repository: CaptureRepository,
-  config: Config,
+  config: AppConfig,
   allowWrite: (owner: string) => Promise<boolean> = async () => true,
   intelligence?: IntelligenceServices,
   github?: GithubService,
@@ -91,7 +96,9 @@ export function createApp(
     await next();
   });
   app.use("/api/*", async (c, next) => {
-    const user = await authenticate(c.req.raw, config);
+    const user = await ("authenticateRequest" in config
+      ? config.authenticateRequest(c.req.raw)
+      : authenticate(c.req.raw, config));
     if (!user)
       return c.json(
         error("unauthorized", "Sign in to access your memory."),
@@ -157,6 +164,10 @@ export function createApp(
         c.req.param("key"),
       ),
     });
+  });
+  app.get("/api/intelligence/budget", async (c) => {
+    if (!("authenticateRequest" in config)) return c.notFound();
+    return c.json(await getMonthlyModelUsage(repository.pool));
   });
   app.get("/api/export", async (c) => {
     const output = await exporter.snapshot(c.get("user").id);

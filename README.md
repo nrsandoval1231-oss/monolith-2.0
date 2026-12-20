@@ -23,6 +23,11 @@ provider. Both development servers bind loopback. Never expose them publicly.
 Production uses verified Cloudflare Access identity; see
 [Cloudflare setup](infra/cloudflare/README.md).
 
+The separate Windows personal runtime uses owner-only Tailscale HTTPS and an
+isolated PostgreSQL/pgvector database. It is distinct from hosted staging.
+See [Windows personal deployment](docs/PERSONAL_DEPLOYMENT.md) and its
+[disaster recovery runbook](docs/DISASTER_RECOVERY.md) for setup and controls.
+
 Write a thought, save it, close the browser, and return to **Saved thoughts**.
 Open a capture to inspect the exact original and both capture/save timestamps.
 Detail URLs are bookmarkable. With default processing disabled, the question field performs literal substring
@@ -119,12 +124,12 @@ encryption at rest and least-privilege database credentials before real use.
 Individual deletion, versioned interpretations and JSON export are implemented.
 [Data lifecycle policy and export format](docs/DATA_LIFECYCLE.md) describe active
 storage, browser copies, audit metadata, future R2 cleanup, export limits and
-backups. **Backups have two layers (D016): Neon's history window (6 hours on the Free
-plan) plus nightly encrypted dumps from a VPS, kept 30 days.** A deleted memory therefore
-remains in backups for up to 30 days. Restores load a dump into a new empty database and
-re-apply deletions before use (`infra/vps/`, `docs/DATA_LIFECYCLE.md`). These are owner
-decisions and local rehearsals, not a verified recovery: an operator must still run a live dump
-and restore before real-data deployment.
+backups. The historical hosted staging/VPS arrangement used Neon history plus nightly
+encrypted dumps retained for 30 days, as documented in [the data lifecycle record](docs/DATA_LIFECYCLE.md).
+Those resources do not back up or restore the Windows personal database. The personal
+deployment has a separate daily encrypted archive and hourly protected deletion ledger;
+see its [backup and recovery runbook](docs/DISASTER_RECOVERY.md). Recovery evidence for
+one environment does not verify the other.
 Active-data deletion does not imply backup or physical-media erasure.
 
 GitHub adapter setup and synthetic acceptance are documented in

@@ -1,6 +1,35 @@
 import type { Pool } from "pg";
 import type { OwnerModel, ModelUsage } from "@monolith/contracts";
 import { createModel, configuration, type ModelEnv } from "@monolith/memory";
+import type { QueryResultRow } from "pg";
+
+const MAX_MONTHLY_COST_MICROUSD = 24_000_000;
+
+/** Global calendar-month budget status. Amounts are decimal strings to avoid JS integer overflow. */
+export async function getMonthlyModelUsage(pool: Pool, now = new Date()) {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const end = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+  );
+  const result = await pool.query<QueryResultRow>(
+    `SELECT
+       coalesce(sum(CASE
+         WHEN status='completed' AND settled_at >= $1 AND settled_at < $2
+           THEN CASE WHEN input_tokens IS NOT NULL AND output_tokens IS NOT NULL AND embedding_tokens IS NOT NULL AND cost_microusd IS NOT NULL
+             THEN cost_microusd::numeric ELSE reserved_cost::numeric END
+         ELSE 0 END),0)::text AS spent,
+       coalesce(sum(CASE WHEN status IN ('reserved','failed') AND (created_at >= $1 AND created_at < $2 OR settled_at IS NULL)
+         THEN reserved_cost::numeric ELSE 0 END),0)::text AS reserved
+     FROM model_usage`,
+    [start.toISOString(), end.toISOString()],
+  );
+  return {
+    monthStart: start.toISOString(),
+    limitMicroUsd: String(MAX_MONTHLY_COST_MICROUSD),
+    spentMicroUsd: result.rows[0].spent as string,
+    reservedMicroUsd: result.rows[0].reserved as string,
+  };
+}
 /** Wrap the configured adapter with owner-scoped durable usage reservations and explicit version compatibility. */
 export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
   const model = createModel(env);
@@ -38,12 +67,15 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
     requestBytes: number,
   ): Promise<T> {
     const id = crypto.randomUUID(),
-      // The opt-in hosted cap reserves 16K beyond source bytes for prompt
-      // framing and the adapter's max 8K completion. Keep the established
-      // daily-only estimate for deployments that have not enabled the cap.
+      // Reserve the full configured output plus space for the system prompt,
+      // nested JSON escaping and service framing. This uses the maximum unit price.
       tokens = Math.max(
         20000,
-        requestBytes + (remote.totalCostMicroUsd === undefined ? 4096 : 16384),
+        requestBytes +
+          (remote.totalCostMicroUsd === undefined &&
+          remote.monthlyCostMicroUsd === undefined
+            ? 4096
+            : Math.max(16384, remote.maxOutputTokens + 8192)),
       );
     const cost = Math.ceil(
       (tokens *
@@ -106,6 +138,48 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
           throw new Error("model_quota_exceeded");
         const totalSpent = BigInt(spent.rows[0].cost);
         if (totalSpent + BigInt(cost) > BigInt(remote.totalCostMicroUsd))
+          throw new Error("model_quota_exceeded");
+      }
+      if (remote.monthlyCostMicroUsd !== undefined) {
+        // This lock is global and precedes the lifetime and owner-day locks.
+        await client.query(
+          "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
+          ["model-calendar-month-budget:v1"],
+        );
+        const monthStart = new Date();
+        monthStart.setUTCDate(1);
+        monthStart.setUTCHours(0, 0, 0, 0);
+        const nextMonth = new Date(
+          Date.UTC(
+            monthStart.getUTCFullYear(),
+            monthStart.getUTCMonth() + 1,
+            1,
+          ),
+        );
+        const monthly = await client.query(
+          `SELECT coalesce(sum(CASE
+             WHEN status IN ('reserved','failed') THEN GREATEST(reserved_cost::numeric, CEIL(reserved_tokens::numeric * GREATEST($3::numeric,$4::numeric,$5::numeric)/1000000::numeric))
+             WHEN status='completed' THEN GREATEST(cost_microusd::numeric, CEIL((input_tokens::numeric*$3::numeric+output_tokens::numeric*$4::numeric+embedding_tokens::numeric*$5::numeric)/1000000::numeric))
+             ELSE NULL END),0)::text AS cost,
+             coalesce(bool_and(CASE
+               WHEN status IN ('reserved','failed') THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0
+               WHEN status='completed' THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost AND input_tokens IS NOT NULL AND input_tokens>=0 AND output_tokens IS NOT NULL AND output_tokens>=0 AND embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=reserved_tokens AND CEIL((input_tokens::numeric*$3::numeric+output_tokens::numeric*$4::numeric+embedding_tokens::numeric*$5::numeric)/1000000::numeric)<=reserved_cost
+               ELSE false END),true) AS valid
+           FROM model_usage WHERE (status='completed' AND settled_at >= $1 AND settled_at < $2) OR (status IN ('reserved','failed') AND (created_at >= $1 AND created_at < $2 OR settled_at IS NULL))`,
+          [
+            monthStart.toISOString(),
+            nextMonth.toISOString(),
+            remote.inputPrice,
+            remote.outputPrice,
+            remote.embeddingPrice,
+          ],
+        );
+        if (monthly.rows[0].valid !== true)
+          throw new Error("model_quota_exceeded");
+        if (
+          BigInt(monthly.rows[0].cost) + BigInt(cost) >
+          BigInt(remote.monthlyCostMicroUsd)
+        )
           throw new Error("model_quota_exceeded");
       }
       await client.query(

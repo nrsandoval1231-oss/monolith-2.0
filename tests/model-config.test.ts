@@ -129,6 +129,16 @@ test("effort and output cap are validated; nothing falls back silently", () => {
     configuration({ ...env, MODEL_REASONING_EFFORT: "omit" }),
   ).toMatchObject({ effort: null });
 });
+test("monthly budget is optional for compatibility but cannot exceed USD 24", () => {
+  expect(configuration(env)).toMatchObject({ monthlyCostMicroUsd: undefined });
+  expect(
+    configuration({ ...env, MODEL_MONTHLY_COST_MICROUSD: "24000000" }),
+  ).toMatchObject({ monthlyCostMicroUsd: 24000000 });
+  for (const value of ["0", "24000001", "-1", "1e3", "24000000.0"])
+    expect(() =>
+      configuration({ ...env, MODEL_MONTHLY_COST_MICROUSD: value }),
+    ).toThrow("MODEL_MONTHLY_COST_MICROUSD");
+});
 test("invalid effort or cap stops model construction before any provider call", () => {
   const mock = vi.spyOn(globalThis, "fetch");
   expect(() =>

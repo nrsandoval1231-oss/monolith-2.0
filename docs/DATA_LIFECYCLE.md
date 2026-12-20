@@ -134,7 +134,9 @@ Future external indexes still require verified transactional cleanup consumers.
 
 ## Backups and deployment gate
 
-**Two layers (owner decision D016, 2026-11-22; it extends the 2026-11-16 Neon-only choice):**
+**Historical hosted staging backup arrangement (owner decision D016, 2026-11-22; it extends the 2026-11-16 Neon-only choice):**
+
+This arrangement is not connected to the separate Windows personal deployment. The personal database, daily encrypted archive, hourly protected deletion ledger, and restore path are documented in [Windows personal deployment](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md). Do not use the staging resources or credentials to reconstruct the personal notebook.
 
 1. **Neon's history window** (point-in-time "instant restore") on the root branch `production` of project
    `monolith-preflight`: **6 hours on the Free plan**, capped at 1 GB of change history (Neon documentation, read
