@@ -1304,36 +1304,37 @@ export class RecallRepository {
       if (personalEvidenceMissing)
         answer +=
           "\nThese sources cannot establish that as your own personal information.";
-      const synthesized = synthesizeGroundedAnswer(q, selected, relationships);
       const synthesisBlocked =
         rationaleMissing ||
         confirmationMissing ||
         personalEvidenceMissing ||
-        verificationMissing;
-      const compareQuestion = /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison|where do|what would happen)\b/i.test(q);
-      const compoundQuestion = compareQuestion || /\b(?:but|while|whereas|versus|vs\.?)\b|[,;]/i.test(q) || (/\band\b/i.test(q) && /\b(?:responsibilit(?:y|ies)|difference|differ|respectively)\b/i.test(q));
-      const parts = synthesisBlocked || !compoundQuestion
-        ? [{
-            text: answer,
-            citations: selected.map((_, index) => index + 1),
-            supported: false,
-            kind: synthesisBlocked ? "unknown" as const : "evidence" as const,
-          }]
-        : synthesized.facets.map((part) => ({
-            text: part.text,
-            citations: part.citations,
-            supported: part.supported,
-            kind: part.supported ? "evidence" as const : "unknown" as const,
-          }));
-      if (synthesized.partial && !synthesisBlocked)
-        uncertainties.push("Some parts of the question have no supporting passage in the retrieved notes.");
+        verificationMissing ||
+        /\b(?:original|historical|as of|previous|superseded|changed|latest|current|when)\b/i.test(
+          q,
+        );
+      const compoundQuestion =
+        /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(
+          q,
+        ) ||
+        /\b(?:but|while|whereas|versus)\b/i.test(q) ||
+        q.split("?").filter((part) => part.trim()).length > 1;
+      const synthesized =
+        !synthesisBlocked && compoundQuestion
+          ? synthesizeGroundedAnswer(q, selected, relationships)
+          : undefined;
+      if (synthesized?.partial)
+        uncertainties.push(
+          "Some parts of the question have no supporting passage in the retrieved notes.",
+        );
+      const parts = synthesized?.facets.map((part) => ({
+        ...part,
+        kind: part.supported ? ("evidence" as const) : ("unknown" as const),
+      }));
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
-        answer: synthesisBlocked || !compoundQuestion
-          ? answer
-          : parts.map((part) => part.text).join("\n"),
-        parts,
+        answer: synthesized?.answer ?? answer,
+        ...(parts ? { parts } : {}),
         evidence: selected,
         directPassages,
         relationships,
@@ -1346,7 +1347,8 @@ export class RecallRepository {
           rationaleMissing ||
           confirmationMissing ||
           personalEvidenceMissing ||
-          verificationMissing || (compoundQuestion && synthesized.partial),
+          verificationMissing ||
+          Boolean(synthesized?.partial),
       };
     } catch (e) {
       await client.query("ROLLBACK");
