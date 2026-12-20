@@ -336,6 +336,34 @@ test.each([
   },
 );
 
+test.each([
+  [
+    "Alpha delegates work to Beta. Alpha no longer delegates work to Beta.",
+    "Beta executes work delegated by Alpha.",
+  ],
+  [
+    "Alpha governs bridge inspections, allegedly.",
+    "Beta executes bridge inspections.",
+  ],
+])(
+  "does not publish withdrawn or qualified relationship support: %s",
+  (left, right) => {
+    const first = evidence(left, [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+    ]);
+    const second = evidence(
+      right,
+      [
+        { kind: "project", label: "Alpha" },
+        { kind: "project", label: "Beta" },
+      ],
+      later,
+    );
+    expect(classifyNoteRelationship(first, second)).toBeNull();
+  },
+);
+
 test("shared names and semantic overlap alone do not establish a responsibility link", () => {
   const first = evidence("Obelisk and Orloom discuss engineering plans.", [
     { kind: "project", label: "Obelisk" },

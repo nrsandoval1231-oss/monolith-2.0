@@ -295,6 +295,12 @@ function affirmativeClauses(quote: string) {
     .map((clause) => clause.replace(/[.!;]$/u, ""));
 }
 
+function hasPassageQualification(quote: string) {
+  return /\b(?:allegedly|alleged|reportedly|supposedly|purportedly|uncertain(?:ly)?|unverified|unconfirmed|disputed|hypothetical(?:ly)?|might|may|could|would|possibly|perhaps|apparently|seems?|appears?|claimed|claims|claiming)\b/iu.test(
+    quote,
+  );
+}
+
 function namedStatement(
   rule: ExplicitRule,
   statement: string,
@@ -329,6 +335,11 @@ function explicitSupport(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  if (
+    hasPassageQualification(left.quote) ||
+    hasPassageQualification(right.quote)
+  )
+    return null;
   const leftNames = explicitProjectNames(left);
   const rightNames = explicitProjectNames(right);
   const shared = [...leftNames.keys()]
@@ -496,6 +507,11 @@ function inferredComplement(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  if (
+    hasPassageQualification(left.quote) ||
+    hasPassageQualification(right.quote)
+  )
+    return null;
   const a = roleAndObjectives(left);
   const b = roleAndObjectives(right);
   if (!a || !b || a.subject === b.subject || a.role === b.role) return null;
