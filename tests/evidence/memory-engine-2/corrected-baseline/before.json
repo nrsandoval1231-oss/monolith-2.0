@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "fixture": "tests/evidence/memory-engine-2/corrected-baseline/fixture.json",
-  "revision": "25a3d65c37bfeb8d22a6f8205f9dd99d2ae90c2a",
-  "finishedAt": "2026-12-20T02:49:36.715Z",
+  "revision": "d96eeb5db5986170bbe26e8f537314e5d99194d1",
+  "finishedAt": "2026-12-20T03:14:18.300Z",
   "counts": {
     "universes": [
       {
@@ -55,7 +55,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "named Orloom",
@@ -74,7 +76,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "named Foxglove",
@@ -93,7 +97,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "all named relationship",
@@ -112,7 +118,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "compound relationship and overlap",
@@ -131,7 +139,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "responsibility overlap",
@@ -150,7 +160,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "execution paraphrase",
@@ -169,7 +181,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "verification paraphrase",
@@ -188,7 +202,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "owner decisions",
@@ -207,7 +223,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "counterfactual",
@@ -224,7 +242,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "abstention",
@@ -243,7 +263,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "held-out unseen phrasing",
@@ -267,7 +289,9 @@
       "evidenceCount": 3,
       "validCitations": 3,
       "citationDenominator": 3,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "vague clue composition",
@@ -290,7 +314,9 @@
       "evidenceCount": 3,
       "validCitations": 3,
       "citationDenominator": 3,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "decoy lexical overlap",
@@ -305,7 +331,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "ambiguous names abstain",
@@ -324,7 +352,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "temporal change",
@@ -345,7 +375,9 @@
       "evidenceCount": 2,
       "validCitations": 2,
       "citationDenominator": 2,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "renamed direct fact",
@@ -364,7 +396,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "renamed paraphrased execution",
@@ -386,7 +420,9 @@
       "evidenceCount": 2,
       "validCitations": 2,
       "citationDenominator": 2,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "renamed paraphrased verification",
@@ -405,7 +441,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "renamed named relationship",
@@ -424,7 +462,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "renamed overlap",
@@ -443,7 +483,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "renamed counterfactual",
@@ -462,7 +504,9 @@
       "evidenceCount": 1,
       "validCitations": 1,
       "citationDenominator": 1,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     },
     {
       "name": "renamed abstention",
@@ -477,7 +521,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "renamed decoy",
@@ -492,7 +538,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "renamed ambiguous names",
@@ -507,7 +555,9 @@
       "evidenceCount": 0,
       "validCitations": 0,
       "citationDenominator": 0,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": null
     },
     {
       "name": "renamed temporal change",
@@ -528,7 +578,9 @@
       "evidenceCount": 2,
       "validCitations": 2,
       "citationDenominator": 2,
-      "citationsValid": true
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": null
     }
   ]
 }
