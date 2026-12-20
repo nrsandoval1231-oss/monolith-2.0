@@ -108,7 +108,7 @@ describe("follow-up context is a separate low-weight signal", () => {
     const repository = new RecallRepository(pool, {
       ...model,
       async embed(id, texts) {
-        if (!edited && texts.some((text) => text.includes(interfaceQuestion))) {
+        if (!edited && texts.some((text) => /interface/iu.test(text))) {
           edited = true;
           const review = await repo.review(owner, earlier.id, {
             decision: "superseded",
