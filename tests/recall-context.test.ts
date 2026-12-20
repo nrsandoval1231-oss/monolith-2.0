@@ -107,7 +107,7 @@ describe("follow-up context is a separate low-weight signal", () => {
     let edited = false;
     const repository = new RecallRepository(pool, {
       ...model,
-      async embed(id, texts, signal) {
+      async embed(id, texts) {
         if (!edited && texts.some((text) => text.includes(interfaceQuestion))) {
           edited = true;
           const review = await repo.review(owner, earlier.id, {
@@ -117,7 +117,7 @@ describe("follow-up context is a separate low-weight signal", () => {
           });
           expect(review).not.toBeNull();
         }
-        return model.embed(id, texts, signal);
+        return model.embed(id, texts);
       },
     });
     const answer = await repository.recall(
