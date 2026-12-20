@@ -295,6 +295,25 @@ function affirmativeClauses(quote: string) {
     .map((clause) => clause.replace(/[.!;]$/u, ""));
 }
 
+function hasPassageQualification(quote: string) {
+  return /\b(?:allegedly|alleged|reportedly|supposedly|purportedly|uncertain(?:ly)?|unverified|unconfirmed|disputed|hypothetical(?:ly)?|might|may|could|would|possibly|perhaps|apparently|seems?|appears?|claimed|claims|claiming|qualifies|qualification|retracts?|retracted|withdraws?|withdrawn|corrects?|correction)\b/iu.test(
+    quote,
+  );
+}
+
+/** True when a complete evidence passage cannot safely support a relation. */
+export function isRelationshipPassageEligible(quote: string) {
+  const normalized = normalize(quote);
+  return (
+    !/\b(?:allegedly|alleged|reportedly|supposedly|purportedly|unverified|unconfirmed|retracted|withdrawn|denied|contradicts?|disputes?)\b/u.test(
+      normalized,
+    ) &&
+    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|might|may|could|would|possibly|perhaps|apparently|seems?|appears?|claimed|claims|claiming)\b[^.!?;]*\b(?:govern|governs|governed|execute|executes|executed|delegate|delegates|delegated|verify|verifies|verified|provide|provides|provided)\b/u.test(
+      normalized,
+    )
+  );
+}
+
 function namedStatement(
   rule: ExplicitRule,
   statement: string,
@@ -329,6 +348,24 @@ function explicitSupport(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  if (
+    hasPassageQualification(left.quote) ||
+    hasPassageQualification(right.quote)
+  )
+    return null;
+  const names = [...explicitProjectNames(left), ...explicitProjectNames(right)];
+  const withdrawal =
+    /\b(?:no longer|no more|stopped|ceased|does not|did not|doesn't|didn't|never)\b[^.!?;]{0,100}\b(?:delegate|delegates|delegated|provide|provides|provided|execute|executes|executed|verify|verifies|verified)\b/u;
+  if (
+    names.some((name) =>
+      [left.quote, right.quote].some(
+        (quote) =>
+          containsTerm(normalize(quote), normalize(name)) &&
+          withdrawal.test(normalize(quote)),
+      ),
+    )
+  )
+    return null;
   const leftNames = explicitProjectNames(left);
   const rightNames = explicitProjectNames(right);
   const shared = [...leftNames.keys()]
@@ -496,6 +533,11 @@ function inferredComplement(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  if (
+    hasPassageQualification(left.quote) ||
+    hasPassageQualification(right.quote)
+  )
+    return null;
   const a = roleAndObjectives(left);
   const b = roleAndObjectives(right);
   if (!a || !b || a.subject === b.subject || a.role === b.role) return null;
@@ -523,6 +565,11 @@ export function classifyNoteRelationship(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
+  if (
+    !isRelationshipPassageEligible(left.quote) ||
+    !isRelationshipPassageEligible(right.quote)
+  )
+    return null;
   const explicit = explicitSupport(left, right);
   if (explicit) return explicit;
   const complementary = inferredComplement(left, right);

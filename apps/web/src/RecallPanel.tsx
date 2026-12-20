@@ -72,6 +72,13 @@ export function RecallPanel({
       <div className="recall-answer" data-testid="recall-answer">
         {showEvidence ? result.answer : citedAnswer(result, onOpen)}
       </div>
+      {!showEvidence &&
+        result.evidence.length === 0 &&
+        !!result.directPassages?.length && (
+          <p className="small-note">
+            Matching original passages are available under Sources.
+          </p>
+        )}
       {result.uncertainties.length > 0 && (
         <div className="uncertainty-note">
           <h3>What remains uncertain</h3>

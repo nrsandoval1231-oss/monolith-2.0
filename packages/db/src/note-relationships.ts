@@ -15,7 +15,11 @@ import type {
   NoteRelationshipType,
   RejectedNoteRelationshipPage,
 } from "@monolith/contracts";
-import { classifyNoteRelationship, sourceHash } from "@monolith/memory";
+import {
+  classifyNoteRelationship,
+  isRelationshipPassageEligible,
+  sourceHash,
+} from "@monolith/memory";
 import { withReadDeadline, type ReadDeadline } from "./deadline";
 import { lockGithub } from "./github-lock";
 import { evidence, sourceFields, sourceJoin, notRejectedSql } from "./recall";
@@ -577,8 +581,6 @@ export async function adjudicateCandidatePair(
   canAdjudicate: () => Promise<boolean>,
 ): Promise<AdjudicatedLink | undefined> {
   if (model.mode !== "remote" || !model.adjudicateConnection) return;
-  const allowed =
-    /\b(?:not|never|no longer|might|may|would|could|proposed|speculative|denied)\b/iu;
   const sharedObjective = (label: string) =>
     /[\p{L}\p{N}]{3,}[^\p{L}\p{N}]+[\p{L}\p{N}]{3,}/u.test(label) &&
     !/^(?:engineering|project|team|general|status|meeting|current) (?:work|update|notes|agenda|team)$/iu.test(
@@ -593,7 +595,7 @@ export async function adjudicateCandidatePair(
         fresh.kind,
       ) ||
       fresh.quote.length > 750 ||
-      allowed.test(fresh.quote) ||
+      !isRelationshipPassageEligible(fresh.quote) ||
       !vectors[index]
     )
       continue;
@@ -644,7 +646,7 @@ export async function adjudicateCandidatePair(
         partner.reviewState === "rejected" ||
         partner.temporalState !== "current" ||
         partner.quote.length > 750 ||
-        allowed.test(partner.quote) ||
+        !isRelationshipPassageEligible(partner.quote) ||
         partner.quote === fresh.quote
       )
         continue;
@@ -668,6 +670,11 @@ export async function adjudicateCandidatePair(
         left: fresh.quote,
         right: partner.quote,
       };
+      if (
+        !isRelationshipPassageEligible(input.left) ||
+        !isRelationshipPassageEligible(input.right)
+      )
+        continue;
       if (!(await canAdjudicate())) return;
       const { assessment } = await model.adjudicateConnection(owner, input);
       const match = validateAdjudicatedConnection(input, assessment);
