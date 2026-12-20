@@ -295,14 +295,14 @@ function affirmativeClauses(quote: string) {
     .map((clause) => clause.replace(/[.!;]$/u, ""));
 }
 
-/** True when a complete evidence passage cannot safely support a relation. */
+/** A complete passage must support the relation without qualifying its claim. */
 export function isRelationshipPassageEligible(quote: string) {
   const normalized = normalize(quote);
   return (
-    !/\b(?:allegedly|alleged|reportedly|supposedly|purportedly|unverified|unconfirmed|disputed|hypothetical(?:ly)?|apparently|seems?|appears?|claimed|claims|claiming|qualifies|qualification|retracts?|retracted|withdraws?|withdrawn|corrects?|correction|redacts?|redacted|redaction|denied|disputes?)\b/u.test(
+    !/\b(?:allegedly|alleged|reportedly|supposedly|purportedly|unverified|unconfirmed|disputed|hypothetical(?:ly)?|possibly|perhaps|maybe|probably|apparently|seems?|appears?|claimed|claims|claiming|qualifies|qualification|retracts?|retracted|withdraws?|withdrawn|corrects|correction|redacts?|redacted|redaction|denied|disputes?|incorrect|mistaken|false)\b/u.test(
       normalized,
     ) &&
-    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|possibly|perhaps|might|may|could|would)\b[^.!?;]*\b(?:govern|governs|governed|execute|executes|executed|delegate|delegates|delegated|verify|verifies|verified|provide|provides|provided|depend|depends|implement|implements|implemented)\b/u.test(
+    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|uncertain(?:ly)?|might|may|could|would|if|unless)\b[^.!?;]*\b(?:govern|governs|governed|execute|executes|executed|delegate|delegates|delegated|verify|verifies|verified|provide|provides|provided|depend|depends|implement|implements|implemented|supports?|conflicts?|contradicts?)\b/u.test(
       normalized,
     )
   );

@@ -345,6 +345,14 @@ test.each([
     "Alpha governs bridge inspections, allegedly.",
     "Beta executes bridge inspections.",
   ],
+  [
+    "Alpha governs bridge inspections, possibly.",
+    "Beta executes bridge inspections.",
+  ],
+  [
+    "Alpha governs bridge inspections, perhaps.",
+    "Beta executes bridge inspections.",
+  ],
 ])(
   "does not publish withdrawn or qualified relationship support: %s",
   (left, right) => {
@@ -363,6 +371,19 @@ test.each([
     expect(classifyNoteRelationship(first, second)).toBeNull();
   },
 );
+
+test("affirmative statements that reports conflict support explicit disagreement", () => {
+  const labels = [
+    { kind: "project" as const, label: "Alpha" },
+    { kind: "project" as const, label: "Beta" },
+  ];
+  expect(
+    classifyNoteRelationship(
+      evidence("Alpha's report contradicts Beta's report.", labels),
+      evidence("Beta's report conflicts with Alpha's report.", labels, later),
+    ),
+  ).toMatchObject({ type: "contradiction", provenance: "explicit" });
+});
 
 test("shared names and semantic overlap alone do not establish a responsibility link", () => {
   const first = evidence("Obelisk and Orloom discuss engineering plans.", [

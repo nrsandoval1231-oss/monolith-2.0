@@ -58,8 +58,12 @@ test("only inferred classifications with exact evidence are eligible", () => {
 });
 
 test.each([
-  ["publishes an inferred suggestion with exact current evidence", false],
-  ["does not adjudicate after cancellation during embedding", true],
+  [
+    "publishes an inferred suggestion with exact current evidence",
+    false,
+    false,
+  ],
+  ["does not adjudicate after cancellation during embedding", true, false],
   ["skips a qualified partner before adjudication", false, true],
 ])("the worker %s", async (_description, cancelWhileEmbedding, qualified) => {
   const owner = crypto.randomUUID();
@@ -104,10 +108,7 @@ test.each([
       };
     },
     async extract(_owner, source) {
-      const text =
-        qualified && source.originalText.includes(incoming)
-          ? `${incoming} This role is possibly correct.`
-          : source.originalText;
+      const text = source.originalText;
       const start = 0;
       const end = [...text].length;
       return {
@@ -137,7 +138,10 @@ test.each([
   });
   const processing = new ProcessingRepository(pool, model);
   try {
-    for (const originalText of [previous, incoming]) {
+    const partner = qualified
+      ? previous.replace(/\.$/u, ", possibly.")
+      : previous;
+    for (const originalText of [partner, incoming]) {
       await captures.create(owner, {
         originalText,
         capturedAt: "2026-09-01T12:00:00Z",
@@ -145,6 +149,14 @@ test.each([
       });
       expect(await processing.runBatch(owner, 1)).toBe(1);
     }
+    expect(
+      (
+        await pool.query(
+          "SELECT count(*)::int AS count FROM memories WHERE owner_id=$1 AND is_current",
+          [owner],
+        )
+      ).rows[0].count,
+    ).toBe(cancelWhileEmbedding ? 1 : 2);
     expect(judge).toHaveBeenCalledTimes(
       cancelWhileEmbedding || qualified ? 0 : 1,
     );
