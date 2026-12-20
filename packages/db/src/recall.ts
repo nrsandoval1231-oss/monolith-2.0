@@ -418,8 +418,11 @@ export class RecallRepository {
           /\b(?:it|they|their|them|those projects|these projects)\b/iu.test(
             request,
           );
+        const elliptical = /^(?:why|when|where|who|how|what)$/iu.test(request);
         const earlier =
-          index > 0 && anaphoric ? requests[index - 1] : undefined;
+          index > 0 && (anaphoric || elliptical)
+            ? requests[index - 1]
+            : undefined;
         const labels = earlier
           ? [
               ...new Set(

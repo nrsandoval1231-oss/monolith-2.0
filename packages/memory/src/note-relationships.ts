@@ -448,10 +448,12 @@ const objectiveStopWords = new Set([
 
 function roleAndObjectives(evidence: NoteRelationshipEvidence) {
   const quote = normalize(evidence.quote);
-  // A separate correction can contradict an otherwise affirmative sentence
-  // within the same passage. Keep such cases out of automatic inference.
+  // Automatic inference handles one affirmative statement. Additional
+  // sentences or contrast clauses can withdraw a role or change its subject.
   if (
-    /\b(?:not|never|cannot|can't|incorrect|mistaken|retracted|contradicts?|instead)\b/u.test(
+    /[.!?;].*\S/u.test(quote) ||
+    /\n\s*\S/u.test(evidence.quote.trim()) ||
+    /\b(?:not|never|cannot|can't|incorrect|mistaken|retracted|contradicts?|instead|but|however|although|except)\b/u.test(
       quote,
     )
   )

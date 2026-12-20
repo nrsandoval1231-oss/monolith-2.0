@@ -313,6 +313,14 @@ test.each([
     "Beryl executes North Basin inspections.",
   ],
   [
+    "Aster governs North Basin inspections. Correction: Cobalt governs North Basin inspections.",
+    "Beryl executes North Basin inspections.",
+  ],
+  [
+    "Aster governs North Basin inspections. That statement is false.",
+    "Beryl executes North Basin inspections.",
+  ],
+  [
     "Aster records that Cobalt executes North Basin inspections.",
     "Beryl independently verifies North Basin inspections.",
   ],
