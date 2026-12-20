@@ -12,6 +12,7 @@ import type { Capture, GraphResponse } from "@monolith/contracts";
 import { api, ApiError } from "./api";
 import type { CameraPose } from "./ExploreScene";
 import "./explore.css";
+import { connectionSummary, passageLocation } from "./connection-evidence";
 import { LinkArrow } from "./LinkArrow";
 import {
   mergeProjection,
@@ -787,15 +788,12 @@ export default function ExplorePage({
                     <details className="explore-evidence">
                       <summary>
                         {edges.length === 1
-                          ? edges[0]!.status
+                          ? connectionSummary(edges[0]!)
                           : `${edges.length} connections`}
                       </summary>
                       {edges.map((edge) => (
                         <div key={edge.id}>
-                          <p>
-                            {edge.type.replaceAll("_", " ")} · {edge.status} ·{" "}
-                            {Math.round(edge.confidence * 100)}% confidence
-                          </p>
+                          {edges.length > 1 && <p>{connectionSummary(edge)}</p>}
                           <p>{edge.rationale}</p>
                           {edge.evidence.map((passage, index) => (
                             <blockquote key={index}>
@@ -806,15 +804,7 @@ export default function ExplorePage({
                                 onClick={() =>
                                   onOpen(
                                     passage.captureId,
-                                    passage.noteVersion === undefined ||
-                                      passage.spanStart === undefined ||
-                                      passage.spanEnd === undefined
-                                      ? undefined
-                                      : {
-                                          version: passage.noteVersion,
-                                          start: passage.spanStart,
-                                          end: passage.spanEnd,
-                                        },
+                                    passageLocation(passage),
                                   )
                                 }
                               >

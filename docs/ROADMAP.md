@@ -11,10 +11,12 @@
 | 002C | Resolve entities conservatively. Link two Riverside notes, keep the unrelated Jo separate, prove both passages, rejection, undo and invalidation. |
 | 002D | Dismissible contextual recall. Replay pauses, topic changes, weak evidence and stale responses. Preserve cursor and focus. |
 | [002E](#sprint-002e) | Ship the D021 interface across Home, Remember and Explore, plus portable Markdown. Preserve JSON. |
-| 003A | Freeze synthetic fixtures, labels and direct passage, keyword and current hybrid baselines before tuning. Record misses by stage. |
-| 003B | Compare independent retrieval channels, rank fusion, bounded graph expansion and optional reranking. Retain measured improvements. |
-| 003C | Test original, current and as-of questions, contradictions, tentative dates and invalidated claims. |
-| 003D | Answer vague questions and follow-ups with exact citations. Verify PRD §6 including missing evidence and honest abstention. |
+| 003A | Reproduce the written multi-project recall failure with synthetic notes. Freeze keyword, direct text and existing recall baselines and identify where evidence drops out. |
+| 003B | Compare structure-aware passages, exact, semantic and entity retrieval, compound questions, bounded graph traversal, rank fusion and source diversity. |
+| 003C | Persist typed, directional connections with exact revision-specific passages, provenance and review history. Find candidates incrementally in both directions without merging identities on shared names. |
+| 003D | Synthesize across notes with exact citations, partial answers and explicit uncertainty. Test historical claims, contrasts, follow-ups and missing evidence. |
+| 003E | Use the same persisted evidence in Home, Remember and the unified Universe. Preserve capture focus, reading context, camera and selection. |
+| 003F | Prepare an owner-scoped, resumable reprocessing and rollback plan. Dry-run before separate authorization to process the personal notebook. |
 | 004 | Scale the existing Universe. Validate five-year workloads, incremental layouts, progressive rendering and frame times. Repeat navigation, list and reduced-motion checks at scale. |
 | 005 · gated | After separate authorization, verify hosted alpha, provider terms, owner controls, physical phone, screen reader, backup and populated restore. Follow [pilot readiness](MONOLITH_PRIVATE_PILOT_READINESS.md) and obtain explicit approval before 100 private captures. |
 | 006 · gated | Evaluate voice, photo and file capture individually with consent, provenance, retention, export, deletion and cost criteria. |

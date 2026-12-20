@@ -89,3 +89,15 @@ are not supported in Phase 1. Runtime import requires explicit security/retentio
 approval, independently of ordinary personal capture processing. Operation and
 remaining live-pilot gates are in MEMORY_INTELLIGENCE.md. No repository mirror,
 second memory engine, external verification integration or deployment is introduced.
+
+## Sprint 003 project boundaries
+
+Memory Engine 2.0 extends the established persistence and processing boundaries.
+Structure-aware passages and independent retrieval channels feed an
+owner-scoped evidence shortlist. Relationships expand from a bounded candidate
+set and retain both revision-specific passages. Review decisions live separately
+from machine evidence. Remember answers only from eligible passages and
+indicates gaps. Home queries after the existing saved writing pause. Explore
+continues to read a bounded persisted graph. Controlled reprocessing reuses the
+worker and version fences. Benchmarks and the sprint record identify which
+behaviors have been verified.

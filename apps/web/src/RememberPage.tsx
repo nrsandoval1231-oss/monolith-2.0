@@ -6,6 +6,7 @@ import type {
   RecallResponse,
 } from "@monolith/contracts";
 import { api } from "./api";
+import { connectionSummary, passageLocation } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
 import "./remember.css";
@@ -368,11 +369,26 @@ export function RememberPage({
             result.relationships.map((link) => (
               <article className="remember-related" key={link.id}>
                 <p>{link.rationale}</p>
-                <p className="remember-muted">
-                  {link.status === "accepted"
-                    ? "Confirmed by you."
-                    : "Suggested · Interpretation, not a confirmed fact."}
-                </p>
+                <p className="remember-muted">{connectionSummary(link)}</p>
+                {link.evidence.length > 0 && (
+                  <details>
+                    <summary>Supporting passages</summary>
+                    {link.evidence.map((passage) => (
+                      <blockquote key={passage.memoryId}>
+                        {passage.quote}
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() =>
+                            onOpen(passage.captureId, passageLocation(passage))
+                          }
+                        >
+                          Open supporting passage <LinkArrow />
+                        </button>
+                      </blockquote>
+                    ))}
+                  </details>
+                )}
               </article>
             ))
           ) : (
