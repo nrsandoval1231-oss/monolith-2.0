@@ -150,7 +150,8 @@ describe("follow-up context is a separate low-weight signal", () => {
         idempotencyKey: crypto.randomUUID(),
       });
     }
-    expect(await worker.runBatch(owner, 4)).toBe(4);
+    expect(await worker.runBatch(owner, 2)).toBe(2);
+    expect(await worker.runBatch(owner, 2)).toBe(2);
     const repo = new RecallRepository(pool, null);
     const prior = "What does Cedar do?";
     for (const request of [
