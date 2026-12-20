@@ -47,6 +47,21 @@ function overlap(terms: string[], evidence: MemoryEvidence): number {
 
 /** Build an evidence-linked partial answer; never add factual text beyond source quotations. */
 export function synthesizeGroundedAnswer(question: string, evidence: MemoryEvidence[]) {
+  const relationQuestion = /\b(?:relate|related|relationship|connect|connected|connection|overlap|compare|comparison)\b/i.test(question);
+  const names = [...new Set((question.match(/\b[A-Z][\p{L}\p{N}_-]{1,}\b/gu) ?? []).filter((name) => !/^(How|What|Where|Which|Who|Why)$/i.test(name)).map((name) => name.toLowerCase()))];
+  if (relationQuestion && names.length > 1) {
+    const connected = evidence.findIndex((source) => {
+      const quote = source.quote.toLowerCase();
+      return names.every((name) => quote.includes(name));
+    });
+    if (connected < 0) {
+      const text = "The retrieved passages do not establish a relationship between all of the requested projects.";
+      return { answer: text, facets: [{ text, citations: [], supported: false }], partial: true };
+    }
+    const source = evidence[connected]!;
+    const text = `${source.reviewState === "accepted" ? "Owner-confirmed evidence" : "Source evidence"}: “${source.quote}” [${connected + 1}]`;
+    return { answer: text, facets: [{ text, citations: [connected + 1], supported: true }], partial: false };
+  }
   const parts = facets(question).map((facet) => {
     const candidates = evidence
       .map((source, index) => ({ source, index, score: overlap(facet, source) }))

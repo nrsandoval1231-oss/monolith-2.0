@@ -1310,12 +1310,13 @@ export class RecallRepository {
         confirmationMissing ||
         personalEvidenceMissing ||
         verificationMissing;
-      const parts = synthesisBlocked
+      const compoundQuestion = /\b(?:and|but|while|whereas|versus|vs\.?)\b|[,;]/i.test(q);
+      const parts = synthesisBlocked || !compoundQuestion
         ? [{
             text: answer,
             citations: selected.map((_, index) => index + 1),
             supported: false,
-            kind: "unknown" as const,
+            kind: synthesisBlocked ? "unknown" as const : "evidence" as const,
           }]
         : synthesized.facets.map((part) => ({
             text: part.text,
@@ -1328,7 +1329,9 @@ export class RecallRepository {
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
-        answer: parts.map((part) => part.text).join("\n"),
+        answer: synthesisBlocked || !compoundQuestion
+          ? answer
+          : parts.map((part) => part.text).join("\n"),
         parts,
         evidence: selected,
         directPassages,
@@ -1342,7 +1345,7 @@ export class RecallRepository {
           rationaleMissing ||
           confirmationMissing ||
           personalEvidenceMissing ||
-          verificationMissing,
+          verificationMissing || (compoundQuestion && synthesized.partial),
       };
     } catch (e) {
       await client.query("ROLLBACK");

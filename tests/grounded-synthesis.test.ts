@@ -39,9 +39,24 @@ describe("grounded recall synthesis", () => {
       "How are Orloom and Orion related?",
       [source("a", "Orloom runs the Orion system."), source("b", "Orion is a constellation.")],
     );
-    expect(result.partial).toBe(false);
-    expect(result.answer).toContain("[1]");
-    expect(result.answer).not.toMatch(/therefore|connected|collaborat/i);
+    expect(result.partial).toBe(true);
+    expect(result.answer).toContain("do not establish a relationship");
+    expect(result.answer).not.toContain("[1]");
+  });
+
+  it("requires one passage to explicitly name every project before stating a connection", () => {
+    const passages = [
+      source("a", "Obelisk governs the portfolio."),
+      source("b", "Orloom executes engineering missions."),
+      source("c", "Foxglove independently verifies work."),
+    ];
+    const abstained = synthesizeGroundedAnswer("How are Obelisk, Orloom and Foxglove related?", passages);
+    expect(abstained.partial).toBe(true);
+    const explicit = source("d", "Obelisk governs, Orloom executes, and Foxglove independently verifies each engineering mission.");
+    const supported = synthesizeGroundedAnswer("How are Obelisk, Orloom and Foxglove related?", [explicit]);
+    expect(supported.partial).toBe(false);
+    expect(supported.facets[0]).toMatchObject({ citations: [1], supported: true });
+    expect(supported.answer).toContain(explicit.quote);
   });
 
   it("labels owner-reviewed evidence without changing the cited passage", () => {
