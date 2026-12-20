@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
+import { Pool } from "pg";
 import { configuration } from "@monolith/memory";
 import { testPool } from "./db";
 import { migrate } from "../packages/db/src/migrate";
@@ -156,6 +159,104 @@ test("monthly admission preserves populated pre-upgrade ledger amounts", async (
     fetchMock.mockRestore();
   }
 });
+
+test.each(["monthly", "lifetime"] as const)(
+  "upgrade from migration 018 admits a four-rate in-flight reservation with %s budget after a month boundary",
+  async (budgetKind) => {
+    const legacyOwner = crypto.randomUUID();
+    const databaseName = `budget018_${crypto.randomUUID().replaceAll("-", "")}_test`;
+    const databaseAdmin = await pool.connect();
+    const migration019 = await readFile(
+      "packages/db/migrations/019_model_cache_write_accounting.sql",
+      "utf8",
+    );
+    await databaseAdmin.query(`CREATE DATABASE ${databaseName}`);
+    databaseAdmin.release();
+    const databaseUrl = new URL(process.env.TEST_DATABASE_URL!);
+    databaseUrl.pathname = `/${databaseName}`;
+    const legacyPool = new Pool({ connectionString: databaseUrl.toString() });
+    const migrations = await readdir("packages/db/migrations");
+    try {
+      for (const name of migrations
+        .filter(
+          (entry) =>
+            /^\d{3}_.*\.sql$/u.test(entry) && Number(entry.slice(0, 3)) <= 18,
+        )
+        .sort())
+        await legacyPool.query(
+          await readFile(`packages/db/migrations/${name}`, "utf8"),
+        );
+      await legacyPool.query("INSERT INTO users(id) VALUES ($1)", [
+        legacyOwner,
+      ]);
+      await legacyPool.query(
+        `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,
+           created_at,input_price_microusd_per_million,output_price_microusd_per_million,
+           embedding_price_microusd_per_million,cached_input_price_microusd_per_million)
+         VALUES (gen_random_uuid(),$1,'extract','reserved',20000,100,now()-interval '40 days',
+           2000000,10000000,20000,100000),
+           (gen_random_uuid(),$1,'extract','failed',20000,100,now()-interval '40 days',
+           2000000,10000000,20000,100000)`,
+        [legacyOwner],
+      );
+      await legacyPool.query(migration019);
+      await legacyPool.query(
+        "UPDATE model_usage SET reserved_cost=200000 WHERE owner_id=$1",
+        [legacyOwner],
+      );
+      const historical = await legacyPool.query(
+        "SELECT status,reserved_cost,cache_write_price_microusd_per_million,cache_write_accounted FROM model_usage WHERE owner_id=$1 ORDER BY status",
+        [legacyOwner],
+      );
+      expect(historical.rows).toEqual([
+        {
+          status: "failed",
+          reserved_cost: "200000",
+          cache_write_price_microusd_per_million: null,
+          cache_write_accounted: false,
+        },
+        {
+          status: "reserved",
+          reserved_cost: "200000",
+          cache_write_price_microusd_per_million: null,
+          cache_write_accounted: false,
+        },
+      ]);
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => successfulResponse());
+      const blocked = createOwnerModel(legacyPool, {
+        ...baseEnv,
+        ...(budgetKind === "monthly"
+          ? { MODEL_MONTHLY_COST_MICROUSD: "419999" }
+          : { MODEL_TOTAL_COST_MICROUSD: "419999" }),
+      })!;
+      await expect(blocked.extract(legacyOwner, source)).rejects.toThrow(
+        "model_quota_exceeded",
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+      const admitted = createOwnerModel(legacyPool, {
+        ...baseEnv,
+        ...(budgetKind === "monthly"
+          ? { MODEL_MONTHLY_COST_MICROUSD: "420000" }
+          : { MODEL_TOTAL_COST_MICROUSD: "420000" }),
+      })!;
+      await expect(
+        admitted.extract(legacyOwner, source),
+      ).resolves.toMatchObject({ candidates: [] });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      fetchMock.mockRestore();
+    } finally {
+      await legacyPool
+        .query("DELETE FROM users WHERE id=$1", [legacyOwner])
+        .catch(() => undefined);
+      await legacyPool.end();
+      const admin = await pool.connect();
+      await admin.query(`DROP DATABASE ${databaseName}`);
+      admin.release();
+    }
+  },
+);
 
 test("cache writes are reserved, settled, snapshotted and surfaced in monthly budget reporting", async () => {
   const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
