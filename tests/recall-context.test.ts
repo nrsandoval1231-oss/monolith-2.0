@@ -142,7 +142,7 @@ describe("follow-up context is a separate low-weight signal", () => {
       "Cedar is the documentation project.",
       "Atlas is the restoration project.",
       "Atlas budget is $400. Cedar has no approved budget.",
-      "Atlas stores the renovation receipts.",
+      "Cedar documents build steps. Atlas budget is $900.",
     ]) {
       await captures.create(owner, {
         originalText,
@@ -172,6 +172,7 @@ describe("follow-up context is a separate low-weight signal", () => {
         "Atlas",
       );
       expect(compound.answer).not.toContain("$400");
+      expect(compound.answer).not.toContain("$900");
     }
     const ambiguous = await repo.recall(
       owner,
