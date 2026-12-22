@@ -113,6 +113,12 @@ test("calendar May is evidence while modal may is not", () => {
     who.filter?.("Wren independently verifies maintenance every May."),
   ).toBe(true);
   expect(
+    who.filter?.("Team 3 may independently verify maintenance."),
+  ).toBe(false);
+  expect(
+    who.filter?.("Wren independently verifies maintenance on 3 May."),
+  ).toBe(true);
+  expect(
     who.filter?.("Wren may independently verify maintenance every May."),
   ).toBe(false);
   expect(

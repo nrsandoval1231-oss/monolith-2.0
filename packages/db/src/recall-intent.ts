@@ -17,7 +17,7 @@ function isQualified(clause: string) {
     clause
       .replace(/\bmay(?=\s+\d{1,4}\b)/giu, "month")
       .replace(
-        /\b(every|each|last|this|next|in|during|until|since|through|starting|from|by|before|after|early|late|mid|\d{1,2})\s+may\b/giu,
+        /\b(every|each|last|this|next|in|during|until|since|through|starting|from|by|before|after|early|late|mid|on \d{1,2})\s+may\b/giu,
         "$1 month",
       ),
   );
