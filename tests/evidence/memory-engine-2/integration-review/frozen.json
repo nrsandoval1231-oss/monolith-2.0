@@ -1,0 +1,637 @@
+{
+  "f51896087fc30ba2f2f3d2dec7e0b14c7b146c72": {
+    "queries": 26,
+    "queryCasesPassing": 16,
+    "expectedFactsFound": 18,
+    "expectedFactDenominator": 34,
+    "validCitations": 23,
+    "citationDenominator": 23,
+    "invalidCitationCases": [],
+    "cases": [
+      {
+        "name": "named Obelisk",
+        "expected": [
+          "Obelisk"
+        ],
+        "got": [
+          "Obelisk"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "named Orloom",
+        "expected": [
+          "Orloom"
+        ],
+        "got": [
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "named Foxglove",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "all named relationship",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "compound relationship and overlap",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "responsibility overlap",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "execution paraphrase",
+        "expected": [
+          "Orloom"
+        ],
+        "got": [
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "verification paraphrase",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "owner decisions",
+        "expected": [
+          "Obelisk"
+        ],
+        "got": [
+          "Obelisk"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "counterfactual",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "abstention",
+        "expected": [],
+        "got": [
+          "Ambiguous"
+        ],
+        "hit": false,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "held-out unseen phrasing",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove",
+          "GitHub",
+          "Orloom"
+        ],
+        "hit": false,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "vague clue composition",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "decoy lexical overlap",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "ambiguous names abstain",
+        "expected": [],
+        "got": [
+          "GitHub"
+        ],
+        "hit": false,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "temporal change",
+        "expected": [
+          "Temporal-change",
+          "Temporal-plan"
+        ],
+        "got": [
+          "Temporal-change",
+          "Temporal-plan"
+        ],
+        "hit": true,
+        "validCitations": 2,
+        "citationDenominator": 2
+      },
+      {
+        "name": "renamed direct fact",
+        "expected": [
+          "Aster"
+        ],
+        "got": [
+          "Aster"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed paraphrased execution",
+        "expected": [
+          "Borealis"
+        ],
+        "got": [
+          "Borealis",
+          "Cinder"
+        ],
+        "hit": false,
+        "validCitations": 2,
+        "citationDenominator": 2
+      },
+      {
+        "name": "renamed paraphrased verification",
+        "expected": [
+          "Cinder"
+        ],
+        "got": [
+          "Cinder"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed named relationship",
+        "expected": [
+          "Aster",
+          "Borealis",
+          "Cinder"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed overlap",
+        "expected": [
+          "Aster",
+          "Borealis",
+          "Cinder"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed counterfactual",
+        "expected": [
+          "Cinder"
+        ],
+        "got": [
+          "Cinder"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed abstention",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed decoy",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed ambiguous names",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed temporal change",
+        "expected": [
+          "Polaris-change",
+          "Polaris-plan"
+        ],
+        "got": [
+          "Polaris-change",
+          "Polaris-plan"
+        ],
+        "hit": true,
+        "validCitations": 2,
+        "citationDenominator": 2
+      }
+    ]
+  },
+  "cf09bb193958c8c12154a8fd29a1bf9628500e17": {
+    "queries": 26,
+    "queryCasesPassing": 25,
+    "expectedFactsFound": 31,
+    "expectedFactDenominator": 34,
+    "validCitations": 31,
+    "citationDenominator": 31,
+    "invalidCitationCases": [],
+    "cases": [
+      {
+        "name": "named Obelisk",
+        "expected": [
+          "Obelisk"
+        ],
+        "got": [
+          "Obelisk"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "named Orloom",
+        "expected": [
+          "Orloom"
+        ],
+        "got": [
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "named Foxglove",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "all named relationship",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "compound relationship and overlap",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "responsibility overlap",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [],
+        "hit": false,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "execution paraphrase",
+        "expected": [
+          "Orloom"
+        ],
+        "got": [
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "verification paraphrase",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "owner decisions",
+        "expected": [
+          "Obelisk"
+        ],
+        "got": [
+          "Obelisk"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "counterfactual",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "abstention",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "held-out unseen phrasing",
+        "expected": [
+          "Foxglove"
+        ],
+        "got": [
+          "Foxglove"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "vague clue composition",
+        "expected": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "got": [
+          "Foxglove",
+          "Obelisk",
+          "Orloom"
+        ],
+        "hit": true,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "decoy lexical overlap",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "ambiguous names abstain",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "temporal change",
+        "expected": [
+          "Temporal-change",
+          "Temporal-plan"
+        ],
+        "got": [
+          "Temporal-change",
+          "Temporal-plan"
+        ],
+        "hit": true,
+        "validCitations": 2,
+        "citationDenominator": 2
+      },
+      {
+        "name": "renamed direct fact",
+        "expected": [
+          "Aster"
+        ],
+        "got": [
+          "Aster"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed paraphrased execution",
+        "expected": [
+          "Borealis"
+        ],
+        "got": [
+          "Borealis"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed paraphrased verification",
+        "expected": [
+          "Cinder"
+        ],
+        "got": [
+          "Cinder"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed named relationship",
+        "expected": [
+          "Aster",
+          "Borealis",
+          "Cinder"
+        ],
+        "got": [
+          "Aster",
+          "Borealis",
+          "Cinder"
+        ],
+        "hit": true,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "renamed overlap",
+        "expected": [
+          "Aster",
+          "Borealis",
+          "Cinder"
+        ],
+        "got": [
+          "Aster",
+          "Borealis",
+          "Cinder"
+        ],
+        "hit": true,
+        "validCitations": 3,
+        "citationDenominator": 3
+      },
+      {
+        "name": "renamed counterfactual",
+        "expected": [
+          "Cinder"
+        ],
+        "got": [
+          "Cinder"
+        ],
+        "hit": true,
+        "validCitations": 1,
+        "citationDenominator": 1
+      },
+      {
+        "name": "renamed abstention",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed decoy",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed ambiguous names",
+        "expected": [],
+        "got": [],
+        "hit": true,
+        "validCitations": 0,
+        "citationDenominator": 0
+      },
+      {
+        "name": "renamed temporal change",
+        "expected": [
+          "Polaris-change",
+          "Polaris-plan"
+        ],
+        "got": [
+          "Polaris-change",
+          "Polaris-plan"
+        ],
+        "hit": true,
+        "validCitations": 2,
+        "citationDenominator": 2
+      }
+    ]
+  }
+}
