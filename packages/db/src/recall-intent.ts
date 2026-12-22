@@ -11,6 +11,18 @@ const uncertain =
 const qualification =
   /\b(?:not|never|no longer|allegedly|reportedly|might|may|could|would|if|unless)\b/iu;
 
+function isQualified(clause: string) {
+  // Mask calendar expressions only for the modality check, preserving quoted names.
+  return qualification.test(
+    clause
+      .replace(/\bmay(?=\s+\d{1,4}\b)/giu, "month")
+      .replace(
+        /\b(every|each|last|this|next|in|during|until|since|through|starting|from|by|before|after|early|late|mid|\d{1,2})\s+may\b/giu,
+        "$1 month",
+      ),
+  );
+}
+
 function clauses(text: string) {
   // Keep punctuation until questions have been excluded from assertions.
   return (text.match(/[^.!?;\n]+[.!?;]*/gu) ?? [])
@@ -64,7 +76,7 @@ export function recallEvidenceIntent(question: string) {
     appliesToRole: (clause: string) => boolean = () => true,
   ) =>
     clauses(quote)
-      .filter((clause) => !qualification.test(clause) && appliesToRole(clause))
+      .filter((clause) => !isQualified(clause) && appliesToRole(clause))
       .flatMap((clause) =>
         personRole
           ? [...clause.matchAll(personRole)].map((match) => match[1]!)
@@ -82,7 +94,7 @@ export function recallEvidenceIntent(question: string) {
       (clause) =>
         verificationAction.test(clause) &&
         independence.test(clause) &&
-        !qualification.test(clause),
+        !isQualified(clause),
     );
   const condition = (quote: string) =>
     clauses(quote).some((clause) => {
@@ -112,9 +124,7 @@ export function recallEvidenceIntent(question: string) {
           ? affirmativeVerification
           : singleActorRole && execution.test(question)
             ? (quote: string) =>
-                clauses(quote).some(
-                  (c) => execution.test(c) && !qualification.test(c),
-                )
+                clauses(quote).some((c) => execution.test(c) && !isQualified(c))
             : undefined;
   return {
     filter,

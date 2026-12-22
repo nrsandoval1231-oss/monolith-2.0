@@ -140,6 +140,7 @@ describe("follow-up context is a separate low-weight signal", () => {
     });
     for (const originalText of [
       "Cedar is the documentation project.",
+      "Cedar tracks the Atlas budget of $975.",
       "Atlas is the restoration project.",
       "Atlas budget is $400. Cedar has no approved budget.",
       "Cedar documents build steps, while Atlas budget is $900.",
@@ -153,7 +154,7 @@ describe("follow-up context is a separate low-weight signal", () => {
     }
     expect(await worker.runBatch(owner, 2)).toBe(2);
     expect(await worker.runBatch(owner, 2)).toBe(2);
-    expect(await worker.runBatch(owner, 1)).toBe(1);
+    expect(await worker.runBatch(owner, 2)).toBe(2);
     const repo = new RecallRepository(pool, null);
     const prior = "What does Cedar do?";
     for (const request of [
@@ -176,6 +177,7 @@ describe("follow-up context is a separate low-weight signal", () => {
       expect(compound.answer).not.toContain("$400");
       expect(compound.answer).not.toContain("$900");
       expect(compound.answer).not.toContain("$950");
+      expect(compound.parts?.at(-1)?.text).not.toContain("$975");
     }
     const ambiguous = await repo.recall(
       owner,
@@ -211,6 +213,52 @@ describe("follow-up context is a separate low-weight signal", () => {
     expect(supported.missingEvidence).toBe(false);
     expect(supported.evidence.map(({ quote }) => quote)).toEqual([ownBudget]);
     expect(supported.parts?.[0]?.citations).toEqual([1]);
+    for (const context of [
+      "What do Cedar and Willow do?",
+      "What do willow and cedar do?",
+    ]) {
+      const external = await repo.recall(
+        owner,
+        "What is their budget?",
+        8,
+        undefined,
+        context,
+      );
+      expect(external.answer).toContain("Please clarify");
+      expect(external.evidence).toEqual([]);
+      const compound = await repo.recall(
+        owner,
+        context + " What is their budget?",
+      );
+      expect(compound.parts?.at(-1)).toMatchObject({
+        supported: false,
+        citations: [],
+        text: expect.stringContaining("Please clarify"),
+      });
+    }
+    const ownWork = "Cedar budget for its work is $125.";
+    await captures.create(owner, {
+      originalText: ownWork,
+      capturedAt: "2026-03-03T00:00:00.000Z",
+      idempotencyKey: crypto.randomUUID(),
+    });
+    expect(await worker.runBatch(owner, 1)).toBe(1);
+    const standalone = "What budget does Cedar have for its work?";
+    for (const context of [undefined, "What does Atlas do?"]) {
+      const explicit = await repo.recall(
+        owner,
+        standalone,
+        8,
+        undefined,
+        context,
+      );
+      expect(explicit.missingEvidence).toBe(false);
+      expect(explicit.evidence.map((item) => item.quote)).toContain(ownWork);
+      expect(explicit.answer).not.toContain("$975");
+      expect(explicit.answer).not.toContain("$400");
+    }
+    const mixed = await repo.recall(owner, "What does Atlas do? " + standalone);
+    expect(mixed.parts?.at(-1)?.text).toContain(ownWork);
   });
   it("discards a compound answer if an owner changes a decision while a later facet embeds", async () => {
     const { owner, model } = await seedRetrieval(pool);

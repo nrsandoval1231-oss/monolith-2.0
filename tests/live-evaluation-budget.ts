@@ -71,7 +71,8 @@ function validatedRates(rates: EvaluationRates) {
 /** Shared all-date accounting query: completed rows use validated actual cost; others retain reservation. */
 export const evaluationSpendSql = `SELECT
   COALESCE(SUM(CASE WHEN status='completed' THEN cost_microusd ELSE reserved_cost END),0)::text AS accounted_cost,
-  COALESCE(BOOL_AND(CASE WHEN status='completed' AND NOT cache_write_accounted
+  -- BOOL_AND ignores NULL, so reject unknown row validity before aggregation.
+  COALESCE(BOOL_AND(COALESCE(CASE WHEN status='completed' AND NOT cache_write_accounted
     THEN reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost
     WHEN status='completed'
     THEN input_tokens IS NOT NULL AND input_tokens>=0
@@ -90,7 +91,7 @@ export const evaluationSpendSql = `SELECT
       AND $2::numeric>0 AND $3::numeric>0 AND $4::numeric>0 AND $5::numeric>0
       AND cost_microusd=CEIL(((input_tokens::numeric-cached_input_tokens::numeric-cache_write_tokens::numeric)*input_price_microusd_per_million::numeric + cache_write_tokens::numeric*cache_write_price_microusd_per_million::numeric + output_tokens::numeric*output_price_microusd_per_million::numeric + embedding_tokens::numeric*embedding_price_microusd_per_million::numeric + cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric)/1000000)
     ELSE reserved_cost IS NOT NULL AND reserved_cost>=0
-  END),true) AS costs_valid
+  END,false)),true) AS costs_valid
   FROM model_usage WHERE owner_id=$1`;
 
 async function readAccountedCost(

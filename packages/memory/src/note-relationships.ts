@@ -299,10 +299,14 @@ function affirmativeClauses(quote: string) {
 export function isRelationshipPassageEligible(quote: string) {
   const normalized = normalize(quote);
   return (
+    // Conditions can follow the objective and disappear when the clause is split.
+    !/(?:\b(?:unless|if|provided that|subject to|contingent on)|,\s*(?:still )?uncertain(?:ly)?)\b/u.test(
+      normalized,
+    ) &&
     !/\b(?:allegedly|alleged|reportedly|supposedly|purportedly|unverified|unconfirmed|disputed|hypothetical(?:ly)?|possibly|perhaps|maybe|probably|apparently|seems?|appears?|claimed|claims|claiming|qualifies|qualification|retracts?|retracted|withdraws?|withdrawn|corrects|correction|redacts?|redacted|redaction|denied|disputes?|incorrect|mistaken|false)\b/u.test(
       normalized,
     ) &&
-    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|uncertain(?:ly)?|might|may|could|would|if|unless)\b[^.!?;]*\b(?:govern|execut|delegat|verif|validat|review|check|provid|depend|requir|block|prerequisite|finish|supersed|replac|implement|support|conflict|contradict|corroborat|preserv|record|complement|similar|receiv|carr|take)\w*\b/u.test(
+    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|uncertain(?:ly)?|might|may|could|would)\b[^.!?;]*\b(?:govern|execut|delegat|verif|validat|review|check|provid|depend|requir|block|prerequisite|finish|supersed|replac|implement|support|conflict|contradict|corroborat|preserv|record|complement|similar|receiv|carr|take)\w*\b/u.test(
       normalized.replaceAll("’", "'").replace(/n't\b/gu, " not"),
     )
   );

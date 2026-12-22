@@ -450,7 +450,7 @@ export class RecallRepository {
     owner: string,
     prior: string,
     repositoryIds?: string[],
-  ): Promise<ProjectScope[]> {
+  ): Promise<ProjectScope[] | undefined> {
     if (!prior.trim()) return [];
     const { rows } = await this.pool.query(
       `SELECT ${sourceFields} FROM memories m ${sourceJoin}
@@ -462,7 +462,7 @@ export class RecallRepository {
        ORDER BY length(m.subject) DESC,m.id LIMIT 65`,
       [owner, scopeText(prior), repositoryIds ?? null],
     );
-    if (rows.length > 64) return [];
+    if (rows.length > 64) return undefined;
     const matches = new Map<string, ProjectScope>();
     for (const row of rows) {
       const item = await evidence(row);
@@ -498,16 +498,18 @@ export class RecallRepository {
       ({ label }) =>
         !labels.some((other) => label !== other && namesProject(other, label)),
     );
-    // A comparison can name an unresolved project alongside a known one.
-    // Recognize the ambiguity instead of quietly narrowing to the known name.
+    // Every member of a coordinated subject must resolve. A missing name
+    // cannot narrow "A and B" to A just because only A has stored evidence.
+    const members = prior
+      .split(/,|\b(?:and|or|versus|vs)\b/iu)
+      .filter((part) => part.trim());
     if (
-      scopes.length < 2 &&
-      /\b(?:compare|versus|vs\.?|differ|different|relate|related|connected|overlap)\b/iu.test(
-        prior,
-      ) &&
-      /\b(?:and|or|versus|vs\.?)\b/iu.test(prior)
+      members.length > 1 &&
+      members.some(
+        (part) => !scopes.some(({ label }) => namesProject(part, label)),
+      )
     )
-      return [];
+      return undefined;
     return scopes;
   }
 
@@ -538,8 +540,15 @@ export class RecallRepository {
     repositoryIds?: string[],
     inherited?: ProjectScope[],
   ) {
-    const scope =
-      inherited ?? (await this.antecedents(owner, prior, repositoryIds));
+    // In "What budget does Cedar have for its work?", Cedar binds
+    // "its" even if the previous question named another project.
+    const prefix = question.slice(0, question.search(reference));
+    const current = await this.antecedents(owner, prefix, repositoryIds);
+    if (!current) return undefined;
+    const scope = current.length
+      ? current
+      : (inherited ?? (await this.antecedents(owner, prior, repositoryIds)));
+    if (!scope) return undefined;
     const isGroupComparison =
       collectiveReference.test(question) &&
       (asksAboutResponsibilityOverlap(question) ||
@@ -814,7 +823,8 @@ export class RecallRepository {
       `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
       [owner, repositoryIds ?? null],
     );
-    if (!hasSources.rowCount)
+    const intent = recallEvidenceIntent(q);
+    if (!hasSources.rowCount && !intent.givenName)
       return {
         mode: this.model?.mode ?? "disabled",
         answer:
@@ -834,7 +844,6 @@ export class RecallRepository {
     // records about the same year fill otherwise unsupported questions.
     const lexicalQuestion = q.replace(/\b\d+\b/g, " ");
     const questionWords = lexicalQuestion.match(/[\p{L}\p{N}]+/gu) ?? [];
-    const intent = recallEvidenceIntent(q);
     const contentWords = [
       ...questionWords.filter((w) => !intentWord.test(w)),
       ...intent.keywords,
@@ -852,7 +861,7 @@ export class RecallRepository {
     // when the question has searchable terms of its own (the combined vector only re-ranks).
     let ownVector: string | null = null;
     let semanticUnavailable = false;
-    if (this.model) {
+    if (this.model && hasSources.rowCount) {
       try {
         const embedded = await this.model.embed(
           owner,
@@ -1273,15 +1282,41 @@ export class RecallRepository {
               clauses.length === 1 &&
               needsAntecedent(clauses[0]!) &&
               (previous?.has(m.spanStart) || previous?.has(m.spanStart - 1));
-            return clauses.some(
-              (clause) =>
-                (namesProject(clause, label) || adjacentReference) &&
-                (scopedTopic.length === 0 ||
-                  relationQuestion ||
-                  scopedTopic.some((term) =>
-                    termMatches(term, termsIn(clause)),
-                  )),
-            );
+            return clauses.some((clause) => {
+              if (!namesProject(clause, label) && !adjacentReference)
+                return false;
+              if (scopedTopic.length === 0 || relationQuestion) return true;
+              // A project can track someone else's facts. Match only an
+              // attribute of this project, not a topic anywhere in its clause.
+              const normalized = scopeText(clause);
+              const anchor = adjacentReference
+                ? scopeText(clause.match(reference)![0])
+                : label;
+              const start = (" " + normalized + " ").indexOf(
+                " " + anchor + " ",
+              );
+              if (start < 0) return false;
+              const before = normalized.slice(0, start).trim().split(" ");
+              const after = normalized
+                .slice(start + anchor.length)
+                .trim()
+                .split(" ");
+              const matches = (word: string) =>
+                scopedTopic.some((term) => termMatches(term, termsIn(word)));
+              for (const word of after) {
+                if (matches(word)) return true;
+                if (
+                  !/^(?:s|has|have|had|is|was|uses|needs|requires|a|an|the|its|their|no|approved|current|proposed|estimated|final|confirmed|assigned)$/u.test(
+                    word,
+                  )
+                )
+                  break;
+              }
+              return (
+                /^(?:for|of|to)$/u.test(before.at(-1) ?? "") &&
+                matches(before.at(-2) ?? "")
+              );
+            });
           })
         )
           return false;
@@ -1643,8 +1678,21 @@ export class RecallRepository {
       )
         relevant = relevant.filter((m) => m.kind === "decision");
       const seenCaptures = new Set<string>();
+      // A second owner-written identity can disprove uniqueness even when
+      // extraction has not run or the display limit is one.
+      const directCandidates =
+        repositoryIds || projectScope
+          ? []
+          : await readDirectPassages(
+              client,
+              owner,
+              q,
+              intent.givenName ? 30 : limit,
+            );
       const identities = new Set(
-        relevant.flatMap((item) => roleIdentities(item.quote)),
+        [...relevant, ...directCandidates].flatMap((item) =>
+          roleIdentities(item.quote),
+        ),
       );
       const identityUnresolved = Boolean(
         intent.givenName && identities.size !== 1,
@@ -1665,14 +1713,15 @@ export class RecallRepository {
           : relevant.slice(0, limit);
       const relationships = await this.connections(client, owner, selected);
       const citedCaptures = new Set(selected.map((memory) => memory.captureId));
-      const directPassages =
-        repositoryIds || intent.givenName || projectScope
-          ? []
-          : (await readDirectPassages(client, owner, q, limit)).filter(
-              (passage) =>
-                !citedCaptures.has(passage.captureId) &&
-                (!intent.filter || intent.filter(passage.quote)),
-            );
+      const directPassages = directCandidates
+        .filter(
+          (passage) =>
+            !citedCaptures.has(passage.captureId) &&
+            (intent.givenName
+              ? roleIdentities(passage.quote).length > 0
+              : !intent.filter || intent.filter(passage.quote)),
+        )
+        .slice(0, limit);
       const uncertainties: string[] = semanticUnavailable
         ? [
             "Semantic matching was unavailable; results use keyword and entity matching only.",

@@ -3,6 +3,10 @@ import { readFile, readdir } from "node:fs/promises";
 import { Pool } from "pg";
 import { configuration } from "@monolith/memory";
 import { testDatabaseUrl, testPool } from "./db";
+import {
+  readEvaluationSpend,
+  wrapEvaluationBudget,
+} from "./live-evaluation-budget";
 import { migrate } from "../packages/db/src/migrate";
 import {
   createOwnerModel,
@@ -48,6 +52,47 @@ beforeEach(async () => {
   );
 });
 afterAll(() => pool.end());
+
+test.each(["input", "cached_input", "cache_write", "output", "embedding"])(
+  "evaluation rejects a NULL %s snapshot alongside valid usage before calling the provider",
+  async (price) => {
+    const rates = {
+      inputPrice: 1_000_000,
+      cacheWritePrice: 1_000_000,
+      outputPrice: 1_000_000,
+      embeddingPrice: 1_000_000,
+    };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => successfulResponse());
+    try {
+      const model = createOwnerModel(pool, baseEnv)!;
+      const wrapped = wrapEvaluationBudget(model, {
+        pool,
+        owner: "alice",
+        totalMicroUsd: 100_000,
+        ...rates,
+      });
+      expect(await readEvaluationSpend(pool, "alice", rates)).toBe(0n);
+      await wrapped.extract("alice", source);
+      await wrapped.extract("alice", source);
+      expect(await readEvaluationSpend(pool, "alice", rates)).toBe(400n);
+      await pool.query(
+        `UPDATE model_usage SET ${price}_price_microusd_per_million=NULL
+         WHERE id=(SELECT id FROM model_usage WHERE owner_id='alice' AND cache_write_accounted LIMIT 1)`,
+      );
+      await expect(readEvaluationSpend(pool, "alice", rates)).rejects.toThrow(
+        "evaluation_budget_unavailable",
+      );
+      await expect(wrapped.extract("alice", source)).rejects.toThrow(
+        "evaluation_budget_unavailable",
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  },
+);
 
 test("hosted cumulative cap is optional and requires positive cap and nonzero prices", () => {
   const withoutCap = configuration(baseEnv);

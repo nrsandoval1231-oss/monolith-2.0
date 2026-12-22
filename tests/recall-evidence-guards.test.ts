@@ -106,3 +106,38 @@ test.each([
     expect(classifyNoteRelationship(other, withdrawn)).toBeNull();
   },
 );
+
+test("calendar May is evidence while modal may is not", () => {
+  const who = recallEvidenceIntent("Who independently verifies maintenance?");
+  expect(
+    who.filter?.("Wren independently verifies maintenance every May."),
+  ).toBe(true);
+  expect(
+    who.filter?.("Wren may independently verify maintenance every May."),
+  ).toBe(false);
+  expect(
+    recallEvidenceIntent("Which Lin owns the security audit?").identitiesOf(
+      "Lin Park owns the security audit starting May 1.",
+    ),
+  ).toEqual(["Lin Park"]);
+});
+
+test.each([
+  "unless cancelled",
+  "if approved",
+  "uncertain",
+  "subject to approval",
+])("trailing condition %s prevents a grounded role", (condition) => {
+  const evidence = (quote: string, label: string) => ({
+    quote,
+    collections: [{ kind: "project", label }],
+    capturedAt: "2026-01-01",
+  });
+  const first = evidence(
+    "Alpha governs bridge inspections, " + condition + ".",
+    "Alpha",
+  );
+  const second = evidence("Beta executes bridge inspections.", "Beta");
+  expect(isRelationshipPassageEligible(first.quote)).toBe(false);
+  expect(classifyNoteRelationship(first, second)).toBeNull();
+});
