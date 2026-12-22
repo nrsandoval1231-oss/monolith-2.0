@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { recallEvidenceIntent } from "../packages/db/src/recall-intent";
-import { semanticRecallRanking } from "../packages/db/src/recall";
+import {
+  directRoleObject,
+  semanticRecallRanking,
+} from "../packages/db/src/recall";
 import {
   classifyNoteRelationship,
   isRelationshipPassageEligible,
@@ -112,9 +115,9 @@ test("calendar May is evidence while modal may is not", () => {
   expect(
     who.filter?.("Wren independently verifies maintenance every May."),
   ).toBe(true);
-  expect(
-    who.filter?.("Team 3 may independently verify maintenance."),
-  ).toBe(false);
+  expect(who.filter?.("Team 3 may independently verify maintenance.")).toBe(
+    false,
+  );
   expect(
     who.filter?.("Wren independently verifies maintenance on 3 May."),
   ).toBe(true);
@@ -146,4 +149,12 @@ test.each([
   const second = evidence("Beta executes bridge inspections.", "Beta");
   expect(isRelationshipPassageEligible(first.quote)).toBe(false);
   expect(classifyNoteRelationship(first, second)).toBeNull();
+});
+
+test("a leader of a project's competitor does not lead the project", () => {
+  expect(directRoleObject("it", "at")).toBe(true);
+  expect(directRoleObject("them", "")).toBe(true);
+  expect(directRoleObject("its", "competitor")).toBe(false);
+  expect(directRoleObject("their", "competitor")).toBe(false);
+  expect(directRoleObject("juniper", "s")).toBe(false);
 });

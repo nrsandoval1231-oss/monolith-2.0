@@ -42,6 +42,14 @@ function scopeText(value: string): string {
   ).join(" ");
 }
 
+/** Only a direct object can transfer a leadership claim to the prior project. */
+export function directRoleObject(anchor: string, following: string) {
+  return (
+    /^(?:it|them)$/u.test(anchor) &&
+    /^(?:|at|in|for|since|from|until|on|during|as|with)$/u.test(following)
+  );
+}
+
 function namesProject(text: string, label: string): boolean {
   return Boolean(label && ` ${scopeText(text)} `.includes(` ${label} `));
 }
@@ -1304,7 +1312,12 @@ export class RecallRepository {
               const matches = (word: string) =>
                 scopedTopic.some((term) => termMatches(term, termsIn(word)));
               // A direct object can name the project in "Rae leads it".
-              if (whoRole && termMatches(whoRole, termsIn(before.at(-1) ?? "")))
+              if (
+                whoRole &&
+                adjacentReference &&
+                directRoleObject(anchor, after[0] ?? "") &&
+                termMatches(whoRole, termsIn(before.at(-1) ?? ""))
+              )
                 return true;
               for (const word of after) {
                 if (matches(word)) return true;
