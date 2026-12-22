@@ -1303,6 +1303,9 @@ export class RecallRepository {
                 .split(" ");
               const matches = (word: string) =>
                 scopedTopic.some((term) => termMatches(term, termsIn(word)));
+              // A direct object can name the project in "Rae leads it".
+              if (whoRole && termMatches(whoRole, termsIn(before.at(-1) ?? "")))
+                return true;
               for (const word of after) {
                 if (matches(word)) return true;
                 if (
