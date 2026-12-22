@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "fixture": "tests/universe-baseline.json",
+  "revision": "25a3d65c37bfeb8d22a6f8205f9dd99d2ae90c2a",
+  "finishedAt": "2026-12-20T02:18:55.739Z",
+  "counts": {
+    "documents": 15,
+    "currentMemories": 14,
+    "relationships": 2,
+    "failedExtraction": [
+      {
+        "error_code": "fixture_unknown_source",
+        "n": 1
+      }
+    ],
+    "failedOriginalPersisted": 1,
+    "failureRecallEvidence": 0
+  },
+  "summary": {
+    "queries": 25,
+    "queryCasesPassing": 15,
+    "expectedFactsFound": 14,
+    "expectedFactDenominator": 31,
+    "validCitations": 34,
+    "citationDenominator": 34
+  },
+  "results": [
+    {
+      "name": "named Obelisk",
+      "elapsedMs": 22.397799999999734,
+      "abstained": false,
+      "expected": [
+        "Obelisk"
+      ],
+      "got": [
+        "Obelisk"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "named Orloom",
+      "elapsedMs": 17.53610000000026,
+      "abstained": false,
+      "expected": [
+        "Orloom"
+      ],
+      "got": [
+        "Borealis",
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Borealis"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "named Foxglove",
+      "elapsedMs": 16.472800000000007,
+      "abstained": false,
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Cinder",
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Cinder"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "all named relationship",
+      "elapsedMs": 7.8034999999999854,
+      "abstained": true,
+      "expected": [
+        "Obelisk",
+        "Orloom",
+        "Foxglove"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "responsibility overlap",
+      "elapsedMs": 15.851500000000215,
+      "abstained": false,
+      "expected": [
+        "Obelisk",
+        "Orloom",
+        "Foxglove"
+      ],
+      "got": [
+        "Unrelated",
+        "GitHub",
+        "Borealis",
+        "Temporal-plan",
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 3,
+      "unexpected": [
+        "Unrelated",
+        "GitHub",
+        "Borealis",
+        "Temporal-plan"
+      ],
+      "hit": false,
+      "evidenceCount": 5,
+      "validCitations": 5,
+      "citationDenominator": 5,
+      "citationsValid": true
+    },
+    {
+      "name": "execution paraphrase",
+      "elapsedMs": 16.231900000000223,
+      "abstained": false,
+      "expected": [
+        "Orloom"
+      ],
+      "got": [
+        "Borealis",
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Borealis"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "verification paraphrase",
+      "elapsedMs": 16.01800000000003,
+      "abstained": false,
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Cinder",
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Cinder"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "owner decisions",
+      "elapsedMs": 16.25059999999985,
+      "abstained": false,
+      "expected": [
+        "Obelisk"
+      ],
+      "got": [
+        "Aster",
+        "Obelisk"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Aster"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "counterfactual",
+      "elapsedMs": 6.270399999999881,
+      "abstained": true,
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "abstention",
+      "elapsedMs": 17.00739999999996,
+      "abstained": false,
+      "expected": [],
+      "got": [
+        "Ambiguous"
+      ],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [
+        "Ambiguous"
+      ],
+      "hit": false,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "held-out unseen phrasing",
+      "elapsedMs": 16.72539999999981,
+      "abstained": false,
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "GitHub",
+        "Borealis",
+        "Orloom",
+        "Cinder",
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "GitHub",
+        "Borealis",
+        "Orloom",
+        "Cinder"
+      ],
+      "hit": true,
+      "evidenceCount": 5,
+      "validCitations": 5,
+      "citationDenominator": 5,
+      "citationsValid": true
+    },
+    {
+      "name": "vague clue composition",
+      "elapsedMs": 17.04340000000002,
+      "abstained": false,
+      "expected": [
+        "Obelisk",
+        "Orloom",
+        "Foxglove"
+      ],
+      "got": [
+        "Borealis",
+        "Orloom",
+        "Aster",
+        "Cinder",
+        "Foxglove"
+      ],
+      "expectedFound": 2,
+      "expectedDenominator": 3,
+      "unexpected": [
+        "Borealis",
+        "Aster",
+        "Cinder"
+      ],
+      "hit": false,
+      "evidenceCount": 5,
+      "validCitations": 5,
+      "citationDenominator": 5,
+      "citationsValid": true
+    },
+    {
+      "name": "decoy lexical overlap",
+      "elapsedMs": 6.978100000000268,
+      "abstained": true,
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "ambiguous names abstain",
+      "elapsedMs": 15.614100000000235,
+      "abstained": false,
+      "expected": [],
+      "got": [
+        "GitHub"
+      ],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [
+        "GitHub"
+      ],
+      "hit": false,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "temporal change",
+      "elapsedMs": 6.632200000000012,
+      "abstained": true,
+      "expected": [
+        "Temporal-plan",
+        "Temporal-change"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 2,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed direct fact",
+      "elapsedMs": 15.379100000000108,
+      "abstained": false,
+      "expected": [
+        "Aster"
+      ],
+      "got": [
+        "Aster"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed paraphrased execution",
+      "elapsedMs": 16.67099999999982,
+      "abstained": false,
+      "expected": [
+        "Borealis"
+      ],
+      "got": [
+        "Borealis",
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Orloom"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed paraphrased verification",
+      "elapsedMs": 16.400199999999586,
+      "abstained": false,
+      "expected": [
+        "Cinder"
+      ],
+      "got": [
+        "Cinder",
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [
+        "Foxglove"
+      ],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed named relationship",
+      "elapsedMs": 7.895099999999729,
+      "abstained": true,
+      "expected": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed overlap",
+      "elapsedMs": 7.060999999999694,
+      "abstained": true,
+      "expected": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed counterfactual",
+      "elapsedMs": 16.73799999999983,
+      "abstained": false,
+      "expected": [
+        "Cinder"
+      ],
+      "got": [
+        "Cinder"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed abstention",
+      "elapsedMs": 5.795399999999972,
+      "abstained": true,
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed decoy",
+      "elapsedMs": 6.497400000000198,
+      "abstained": true,
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed ambiguous names",
+      "elapsedMs": 6.560399999999845,
+      "abstained": true,
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    },
+    {
+      "name": "renamed temporal change",
+      "elapsedMs": 6.37310000000025,
+      "abstained": true,
+      "expected": [
+        "Polaris-plan",
+        "Polaris-change"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 2,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true
+    }
+  ],
+  "relationshipEvidence": [
+    {
+      "from_value": "# Polaris-change\n\nFollow-up: Polaris Retrofit launch date is now expec",
+      "to_value": "# Polaris-plan\n\nPolaris Retrofit launch date is planned",
+      "type": "temporal_follow_up",
+      "rationale": "The later passage records a follow-up on the same project topic."
+    },
+    {
+      "from_value": "# Temporal-change\n\nFollow-up: Helios Migration launch date is now expe",
+      "to_value": "# Temporal-plan\n\nHelios Migration launch date is planne",
+      "type": "temporal_follow_up",
+      "rationale": "The later passage records a follow-up on the same project topic."
+    }
+  ],
+  "metrics": {
+    "exactKeyword": {
+      "hits": 6,
+      "denominator": 6
+    },
+    "vagueClue": {
+      "anyHit": 6,
+      "allExpected": 5,
+      "denominator": 6
+    },
+    "keywordP95Ms": 2.483500000000049,
+    "keywordRequests": 30,
+    "recallP95Ms": 17.53610000000026,
+    "recallRequests": 25,
+    "unexpectedReturned": 20,
+    "abstentions": 10,
+    "expectedAbstentions": 6,
+    "correctAbstentions": 4,
+    "failureDirectPassages": 0
+  }
+}

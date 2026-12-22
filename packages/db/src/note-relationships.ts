@@ -1,6 +1,9 @@
 import type { Pool, PoolClient } from "pg";
 import type {
+  ConnectionAdjudication,
+  ConnectionAdjudicationInput,
   ContextualRecall,
+  OwnerModel,
   ContextualSuggestion,
   MemoryEvidence,
   NoteCollection,
@@ -12,7 +15,11 @@ import type {
   NoteRelationshipType,
   RejectedNoteRelationshipPage,
 } from "@monolith/contracts";
-import { classifyNoteRelationship, sourceHash } from "@monolith/memory";
+import {
+  classifyNoteRelationship,
+  isRelationshipPassageEligible,
+  sourceHash,
+} from "@monolith/memory";
 import { withReadDeadline, type ReadDeadline } from "./deadline";
 import { lockGithub } from "./github-lock";
 import { evidence, sourceFields, sourceJoin, notRejectedSql } from "./recall";
@@ -33,6 +40,8 @@ export type LinkRow = {
   legacy_rejected: boolean;
   basis: string;
   type: NoteRelationshipType;
+  direction: "undirected" | "from_to";
+  provenance: "explicit" | "inferred";
   rationale: string;
   confidence: number;
 };
@@ -97,6 +106,8 @@ export async function readEvidence(
       confidence: row.confidence,
       rationale: row.rationale,
       basis: row.basis,
+      direction: row.direction,
+      provenance: row.provenance,
       status: row.status,
       version: row.version,
       canUndo: row.status === "rejected" || row.can_undo,
@@ -503,23 +514,200 @@ const eligiblePassages = `FROM memories m ${sourceJoin}
 JOIN current_note_organization org ON (org.owner_id,org.capture_id,org.job_id)=(m.owner_id,m.capture_id,m.job_id)
 WHERE m.owner_id=$1 AND m.is_current AND m.source_kind='capture' AND ${notRejectedSql}`;
 
+export type AdjudicatedLink = {
+  freshQuote: string;
+  partnerId: string;
+  partnerQuote: string;
+  match: NonNullable<ReturnType<typeof classifyNoteRelationship>>;
+};
+
+export function validateAdjudicatedConnection(
+  input: ConnectionAdjudicationInput,
+  raw: unknown,
+): AdjudicatedLink["match"] | null {
+  if (
+    !isRelationshipPassageEligible(input.left) ||
+    !isRelationshipPassageEligible(input.right)
+  )
+    return null;
+  if (!raw || typeof raw !== "object") return null;
+  const response = raw as Partial<ConnectionAdjudication>;
+  if (
+    response.classification !== "inferred" ||
+    response.objective !== input.objective ||
+    ![
+      "complementary_responsibilities",
+      "dependency",
+      "independent_verification",
+    ].includes(response.type ?? "") ||
+    (response.type === "complementary_responsibilities"
+      ? response.direction !== "undirected"
+      : response.direction !== "left_to_right" &&
+        response.direction !== "right_to_left")
+  )
+    return null;
+  for (const [quote, text] of [
+    [response.leftEvidence, input.left],
+    [response.rightEvidence, input.right],
+  ] as const) {
+    if (
+      typeof quote !== "string" ||
+      quote.trim().length < 28 ||
+      !text.includes(quote)
+    )
+      return null;
+  }
+  return {
+    type: response.type!,
+    direction: response.direction!,
+    provenance: "inferred",
+    confidence: 0.73,
+    rationale: `The passages suggest ${response.type!.replaceAll("_", " ")} within ${input.objective}. Review both passages to confirm the connection.`,
+  };
+}
+
+/** Select at most one ambiguous pair before publication. The transaction
+ * that saves a link revalidates both source passages and the worker lease. */
+export async function adjudicateCandidatePair(
+  pool: Pool,
+  model: OwnerModel,
+  owner: string,
+  captureId: string,
+  candidates: readonly {
+    source: string;
+    kind: string;
+    temporal: string;
+    attribution: string;
+    quote: string;
+    entities: string[];
+  }[],
+  vectors: number[][],
+  collections: readonly { kind: string; label: string }[],
+  canAdjudicate: () => Promise<boolean>,
+): Promise<AdjudicatedLink | undefined> {
+  if (model.mode !== "remote" || !model.adjudicateConnection) return;
+  const sharedObjective = (label: string) =>
+    /[\p{L}\p{N}]{3,}[^\p{L}\p{N}]+[\p{L}\p{N}]{3,}/u.test(label) &&
+    !/^(?:engineering|project|team|general|status|meeting|current) (?:work|update|notes|agenda|team)$/iu.test(
+      label,
+    );
+  for (const [index, fresh] of candidates.entries()) {
+    if (
+      fresh.source !== "capture" ||
+      fresh.temporal !== "current" ||
+      fresh.attribution !== "owner" ||
+      !["project", "relationship", "commitment", "decision", "goal"].includes(
+        fresh.kind,
+      ) ||
+      fresh.quote.length > 750 ||
+      !isRelationshipPassageEligible(fresh.quote) ||
+      !vectors[index]
+    )
+      continue;
+    const objectives = collections.filter(
+      ({ kind, label }) =>
+        (kind === "project" || kind === "topic") &&
+        sharedObjective(label) &&
+        fresh.quote.toLowerCase().includes(label.toLowerCase()),
+    );
+    if (!objectives.length) continue;
+    const { rows } = await pool.query(
+      `SELECT ${sourceFields},org.collections
+       ${eligiblePassages}
+       AND m.capture_id<>$2 AND m.attribution='owner' AND m.temporal_state='current'
+       AND NOT EXISTS (
+         SELECT 1 FROM note_relationships n
+         LEFT JOIN LATERAL (
+           SELECT status FROM note_relationship_reviews rr
+           WHERE rr.owner_id=n.owner_id AND rr.relationship_id=n.id ORDER BY version DESC LIMIT 1
+         ) review ON true
+         WHERE n.owner_id=$1 AND n.capture_low_id=least(m.capture_id,$2::uuid)
+           AND n.capture_high_id=greatest(m.capture_id,$2::uuid)
+           AND coalesce(review.status, CASE WHEN n.legacy_rejected THEN 'rejected' END) IN ('accepted','rejected')
+       )
+       AND m.memory_type IN ('project','relationship','commitment','decision','goal')
+       AND EXISTS (SELECT 1 FROM jsonb_array_elements(org.collections) x
+           WHERE x->>'kind' IN ('project','topic') AND lower(x->>'label')=ANY($6::text[]))
+       AND m.id IN (
+         SELECT memory_id FROM memory_embeddings e WHERE e.owner_id=$1 AND e.model=$3 AND e.dimensions=$4
+           AND CASE WHEN e.dimensions=$4 THEN e.embedding <=> $5::vector END <= 0.25
+       )
+       ORDER BY (SELECT e.embedding <=> $5::vector FROM memory_embeddings e
+                 WHERE e.owner_id=$1 AND e.memory_id=m.id AND e.model=$3 AND e.dimensions=$4 LIMIT 1),m.id
+       LIMIT 6`,
+      [
+        owner,
+        captureId,
+        model.embeddingModel,
+        model.dimensions,
+        JSON.stringify(vectors[index]),
+        objectives.map(({ label }) => label.toLowerCase()),
+      ],
+    );
+    for (const row of rows) {
+      const partner = await evidence(row);
+      if (
+        !partner ||
+        partner.reviewState === "rejected" ||
+        partner.temporalState !== "current" ||
+        partner.quote.length > 750 ||
+        !isRelationshipPassageEligible(partner.quote) ||
+        partner.quote === fresh.quote
+      )
+        continue;
+      const objective = objectives.find(
+        ({ kind, label }) =>
+          partner.quote.toLowerCase().includes(label.toLowerCase()) &&
+          row.collections.some(
+            (other: { kind: string; label: string }) =>
+              other.kind === kind &&
+              other.label.toLowerCase() === label.toLowerCase(),
+          ),
+      );
+      if (!objective) continue;
+      const existing = classifyNoteRelationship(
+        { ...fresh, capturedAt: partner.capturedAt, collections },
+        { ...partner, collections: row.collections },
+      );
+      if (existing && existing.type !== "shared_project") continue;
+      const input = {
+        objective: objective.label,
+        left: fresh.quote,
+        right: partner.quote,
+      };
+      if (!(await canAdjudicate())) return;
+      const { assessment } = await model.adjudicateConnection(owner, input);
+      const match = validateAdjudicatedConnection(input, assessment);
+      return match
+        ? {
+            freshQuote: fresh.quote,
+            partnerId: partner.id,
+            partnerQuote: partner.quote,
+            match,
+          }
+        : undefined;
+    }
+  }
+}
+
 /** Exact evidence establishes a link. Collection and vector matches only nominate passages. */
 export async function publishNoteRelationships(
   client: PoolClient,
   owner: string,
   captureId: string,
   jobId: string,
+  adjudicated?: AdjudicatedLink,
 ) {
   const { rows } = await client.query(
     `WITH fresh AS MATERIALIZED (
-       SELECT m.id,m.capture_id,org.collections ${eligiblePassages} AND m.capture_id=$2 AND org.job_id=$3
+       SELECT m.id,m.capture_id,m.entities,org.collections ${eligiblePassages} AND m.capture_id=$2 AND org.job_id=$3
      ), candidates AS MATERIALIZED (
-       SELECT m.id,org.collections ${eligiblePassages} AND m.capture_id<>$2
+       SELECT m.id,m.entities,org.collections ${eligiblePassages} AND m.capture_id<>$2
      ), shared AS (
        SELECT DISTINCT candidate.id FROM candidates candidate CROSS JOIN fresh f
        WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(f.collections) a
          JOIN jsonb_array_elements(candidate.collections) b ON a->>'id'=b->>'id'
-         WHERE a->>'kind' IN ('project','person'))
+         WHERE a->>'kind' IN ('project','person')) OR candidate.entities && f.entities
        ORDER BY candidate.id LIMIT 64
      ), vector_matches AS (
        SELECT other.id FROM candidates other
@@ -528,9 +716,9 @@ export async function publishNoteRelationships(
        WHERE e.model=source.model AND e.dimensions=source.dimensions
        GROUP BY other.id ORDER BY min(CASE WHEN e.dimensions=source.dimensions THEN e.embedding <=> source.embedding END),other.id LIMIT 32
      ), selected AS (SELECT id FROM fresh UNION SELECT id FROM shared UNION SELECT id FROM vector_matches)
-     SELECT ${sourceFields},org.collections ${eligiblePassages} AND m.id IN (SELECT id FROM selected)
+     SELECT ${sourceFields},org.collections ${eligiblePassages} AND (m.id IN (SELECT id FROM selected) OR m.id=$4::uuid)
      ORDER BY m.capture_id,m.span_start,m.span_end,m.id`,
-    [owner, captureId, jobId],
+    [owner, captureId, jobId, adjudicated?.partnerId ?? null],
   );
   const validated: Candidate[] = [];
   for (const row of rows) {
@@ -558,7 +746,27 @@ export async function publishNoteRelationships(
         current.captureId < other.captureId
           ? [current, other]
           : [other, current];
-      const match = classifyNoteRelationship(low, high);
+      const deterministic = classifyNoteRelationship(low, high);
+      const adjudicatedMatch =
+        adjudicated &&
+        other.id === adjudicated.partnerId &&
+        other.quote === adjudicated.partnerQuote &&
+        current.quote === adjudicated.freshQuote
+          ? adjudicated.match
+          : undefined;
+      const direction = adjudicatedMatch?.direction;
+      const flipped =
+        low !== current && direction && direction !== "undirected"
+          ? direction === "left_to_right"
+            ? ("right_to_left" as const)
+            : ("left_to_right" as const)
+          : direction;
+      const match =
+        adjudicatedMatch &&
+        flipped &&
+        (!deterministic || deterministic.type === "shared_project")
+          ? { ...adjudicatedMatch, direction: flipped }
+          : deterministic;
       if (!match) continue;
       const prior = support.get(other.captureId);
       if (
@@ -590,8 +798,8 @@ export async function publishNoteRelationships(
     const [from, to] =
       match.direction === "right_to_left" ? [high, low] : [low, high];
     await client.query(
-      `INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis,legacy_rejected)
-       VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,EXISTS(
+      `INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis,direction,provenance,legacy_rejected)
+       VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,EXISTS(
          SELECT 1 FROM memory_relationships r
          JOIN memories a ON (a.owner_id,a.id)=(r.owner_id,r.from_memory_id)
          JOIN memories b ON (b.owner_id,b.id)=(r.owner_id,r.to_memory_id)
@@ -600,6 +808,7 @@ export async function publishNoteRelationships(
        ON CONFLICT(owner_id,capture_low_id,capture_high_id) DO UPDATE SET
        from_memory_id=EXCLUDED.from_memory_id,to_memory_id=EXCLUDED.to_memory_id,type=EXCLUDED.type,
        rationale=EXCLUDED.rationale,confidence=EXCLUDED.confidence,basis=EXCLUDED.basis,
+       direction=EXCLUDED.direction,provenance=EXCLUDED.provenance,
        legacy_rejected=note_relationships.legacy_rejected OR EXCLUDED.legacy_rejected`,
       [
         owner,
@@ -611,6 +820,8 @@ export async function publishNoteRelationships(
         match.rationale,
         match.confidence,
         basis,
+        match.direction === "undirected" ? "undirected" : "from_to",
+        match.provenance,
       ],
     );
   }

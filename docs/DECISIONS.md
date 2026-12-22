@@ -33,3 +33,7 @@ Owner approved [PRD §§8–11](PRD.md) and the [roadmap](ROADMAP.md). Keep one 
 ## D023 — Bring the approved interface into Sprint 002E (December 19, 2026)
 
 The owner moved the UI work into the next sprint. After 002D merges, implement [04 Sage & Clay](BRAND.md) across all three screens alongside Markdown export. [002E acceptance](ROADMAP.md#sprint-002e) supersedes earlier scheduling references in sprint handoffs. Preserve D021, D022 and local-only development. Keep large-archive optimization in 004 and new media ingestion in 006.
+
+## D024 — Memory Engine 2.0
+
+Sprint 003 extends the same PostgreSQL/pgvector, API and leased worker. Original owner text remains independently retrievable. Derived evidence and suggested relationships carry revision-specific references and owner review. Default rollout treats the model configuration separately from retrieval, connection generation and UI changes. An uncertain cost or unsupported configuration closes remote processing. Budget controls, consent, deletion and rollback remain prerequisites. Development and comparative evaluation use synthetic notes only. Deploying a new model or reprocessing the personal notebook requires separate authorization.

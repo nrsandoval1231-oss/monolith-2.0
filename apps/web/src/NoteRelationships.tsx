@@ -30,6 +30,14 @@ const typeLabel: Record<NoteRelationship["type"], string> = {
   shared_project: "Shared project",
   shared_entity: "Shared entity",
   temporal_follow_up: "Possible follow-up",
+  dependency: "Dependency",
+  delegation: "Delegation",
+  independent_verification: "Independent verification",
+  complementary_responsibilities: "Complementary responsibilities",
+  supporting_evidence: "Supporting evidence",
+  contradiction: "Contradiction",
+  supersession: "Supersession",
+  conceptual_similarity: "Conceptual similarity",
 };
 const statusLabel: Record<NoteRelationship["status"], string> = {
   suggested: "Suggested",

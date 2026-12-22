@@ -1,0 +1,155 @@
+import type { DirectRecallPassage } from "@monolith/contracts";
+import type { Pool, PoolClient } from "pg";
+
+type RawMatch = {
+  id: string;
+  version: number;
+  captured_at: Date;
+  body: string;
+};
+
+const ignored = new Set([
+  "about",
+  "after",
+  "and",
+  "before",
+  "can",
+  "could",
+  "does",
+  "find",
+  "from",
+  "how",
+  "into",
+  "know",
+  "notes",
+  "relate",
+  "related",
+  "responsibilities",
+  "role",
+  "roles",
+  "should",
+  "tell",
+  "the",
+  "their",
+  "these",
+  "they",
+  "together",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "with",
+  "would",
+  "you",
+]);
+
+function terms(query: string) {
+  return [
+    ...new Set(
+      query.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}_-]*/gu) ?? [],
+    ),
+  ]
+    .filter((term) => term.length >= 3 && !ignored.has(term))
+    .slice(0, 24);
+}
+
+type PassageWindow = { id: string; quote: string; start: number; end: number };
+
+function passageWindows(row: RawMatch): PassageWindow[] {
+  const windows: PassageWindow[] = [];
+  let position = 0;
+  // Preserve original Unicode offsets. Keep paragraph and sentence boundaries
+  // where possible, with overlapping windows for an unusually long sentence.
+  for (const section of row.body.split(/(?<=\n)(?=\s*\n|#{1,6}\s)/u)) {
+    let relative = 0;
+    for (const paragraph of section.split(/(?<=[.!?])(?=\s)|(?<=\n)/u)) {
+      const points = [...paragraph];
+      for (let i = 0; i < points.length; i += 320) {
+        const window = points.slice(i, i + 500).join("");
+        const quote = window.trim();
+        if (!quote) continue;
+        const start =
+          position +
+          relative +
+          i +
+          [...window.slice(0, window.indexOf(quote))].length;
+        windows.push({
+          id: row.id,
+          quote,
+          start,
+          end: start + [...quote].length,
+        });
+      }
+      relative += points.length;
+    }
+    position += [...section].length;
+  }
+  return windows;
+}
+
+/** Direct current owner text is an independent retrieval channel. Its spans
+ * are excerpts and never silently promoted into extracted claims. */
+export async function readDirectPassages(
+  client: Pool | PoolClient,
+  owner: string,
+  question: string,
+  limit: number,
+): Promise<DirectRecallPassage[]> {
+  const keywords = terms(question);
+  if (!keywords.length) return [];
+  const rows = await client.query<RawMatch>(
+    `WITH q AS (SELECT websearch_to_tsquery('english', $2) AS lexemes,
+                        phraseto_tsquery('english', $3) AS phrase),
+      candidates AS (
+        SELECT c.id, 0 AS version, c.captured_at, c.original_text AS body,
+               to_tsvector('english', c.original_text) AS document
+        FROM captures c, q
+        WHERE c.owner_id=$1 AND c.source='web' AND c.note_version=0
+          AND to_tsvector('english', c.original_text) @@ q.lexemes
+        UNION ALL
+        SELECT c.id, n.version, c.captured_at, n.text AS body,
+               to_tsvector('english', n.text) AS document
+        FROM note_revisions n
+        JOIN captures c ON (c.owner_id,c.id,c.note_version)=(n.owner_id,n.capture_id,n.version), q
+        WHERE n.owner_id=$1 AND c.source='web'
+          AND to_tsvector('english', n.text) @@ q.lexemes
+      )
+      SELECT id,version,captured_at,body FROM candidates, q
+      ORDER BY (document @@ q.phrase) DESC, ts_rank_cd(document,q.lexemes) DESC, captured_at DESC,id
+      LIMIT $4`,
+    [owner, keywords.join(" OR "), question, Math.min(30, limit * 3)],
+  );
+  if (!rows.rows.length) return [];
+  const windows = rows.rows.flatMap(passageWindows);
+  const ranked = await client.query<PassageWindow>(
+    `WITH q AS (SELECT websearch_to_tsquery('english',$1) AS lexemes,
+                        phraseto_tsquery('english',$2) AS phrase),
+           windows AS (
+             SELECT w.*,to_tsvector('english',w.quote) AS document
+             FROM jsonb_to_recordset($3::jsonb) w(id uuid,quote text,start integer,"end" integer)
+           )
+      SELECT DISTINCT ON (id) id,quote,start,"end"
+      FROM windows,q WHERE document @@ q.lexemes
+      ORDER BY id,(document @@ q.phrase) DESC,ts_rank_cd(document,q.lexemes) DESC,start`,
+    [keywords.join(" OR "), question, JSON.stringify(windows)],
+  );
+  const byId = new Map(ranked.rows.map((passage) => [passage.id, passage]));
+  return rows.rows
+    .flatMap((row) => {
+      const match = byId.get(row.id);
+      return match
+        ? [
+            {
+              captureId: row.id,
+              noteVersion: row.version,
+              capturedAt: row.captured_at.toISOString(),
+              quote: match.quote,
+              spanStart: match.start,
+              spanEnd: match.end,
+            },
+          ]
+        : [];
+    })
+    .slice(0, limit);
+}

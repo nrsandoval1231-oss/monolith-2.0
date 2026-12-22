@@ -6,15 +6,22 @@ type OpenSource = (
   passage?: { version: number; start: number; end: number },
 ) => void;
 
-function citedAnswer({ answer, evidence }: RecallResponse, onOpen: OpenSource) {
+function citedAnswer(
+  answer: string,
+  evidence: RecallResponse["evidence"],
+  onOpen: OpenSource,
+  permitted?: readonly number[],
+) {
   const parts = [];
   let start = 0;
   for (const marker of answer.matchAll(/\[(\d+)\](?=\n|$)/g)) {
-    const source = evidence[Number(marker[1]) - 1];
+    const citation = Number(marker[1]);
+    const source = evidence[citation - 1];
     // The retrieval service appends citations after exact quoted passages.
     // A bracketed number written inside a note is kept as ordinary text.
     if (
       !source ||
+      (permitted && !permitted.includes(citation)) ||
       !answer.slice(0, marker.index).endsWith(`“${source.quote}” `)
     )
       continue;
@@ -70,8 +77,28 @@ export function RecallPanel({
         </p>
       )}
       <div className="recall-answer" data-testid="recall-answer">
-        {showEvidence ? result.answer : citedAnswer(result, onOpen)}
+        {showEvidence
+          ? result.answer
+          : result.parts?.length
+            ? result.parts.map((part, index) => (
+                <div key={index}>
+                  {citedAnswer(
+                    part.text,
+                    result.evidence,
+                    onOpen,
+                    part.citations,
+                  )}
+                </div>
+              ))
+            : citedAnswer(result.answer, result.evidence, onOpen)}
       </div>
+      {!showEvidence &&
+        result.evidence.length === 0 &&
+        !!result.directPassages?.length && (
+          <p className="small-note">
+            Matching original passages are available under Sources.
+          </p>
+        )}
       {result.uncertainties.length > 0 && (
         <div className="uncertainty-note">
           <h3>What remains uncertain</h3>

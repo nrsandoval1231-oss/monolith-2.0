@@ -827,3 +827,111 @@ test("a reclaimed lease publishes one relationship and the expired worker cannot
   ]);
   expect(await jobs.runBatch(owner, 1)).toBe(0);
 });
+
+test("publishes exact directional relationships across separate project identities", async () => {
+  const projectNotes = [
+    {
+      project: "Aster",
+      quote: "Aster delegates authorized engineering missions to Beryl.",
+      labels: ["Aster", "Beryl"],
+    },
+    {
+      project: "Beryl",
+      quote:
+        "Beryl executes authorized engineering missions delegated by Aster. Beryl's work is independently verified by Cobalt.",
+      labels: ["Aster", "Beryl", "Cobalt"],
+    },
+    {
+      project: "Cobalt",
+      quote: "Cobalt independently verifies work delivered by Beryl.",
+      labels: ["Cobalt", "Beryl"],
+    },
+    {
+      project: "Dahlia",
+      quote:
+        "Dahlia reviews the work of Quartz. Cobalt attends Quartz meetings.",
+      labels: ["Dahlia", "Quartz", "Cobalt"],
+    },
+  ];
+  const sourceByText = new Map(projectNotes.map((row) => [row.quote, row]));
+  const projectModel: OwnerModel = {
+    ...fixture,
+    version: "synthetic-project-connections-v1",
+    async extract(_owner, source) {
+      const row = sourceByText.get(source.originalText)!;
+      return {
+        candidates: [
+          {
+            kind: "project",
+            source: "capture",
+            quote: row.quote,
+            start: 0,
+            end: [...row.quote].length,
+            subject: row.project,
+            predicate: "responsibility",
+            value: row.quote,
+            entities: row.labels,
+            attribution: "owner",
+            temporal: "current",
+            confidence: 0.9,
+            durable: true,
+          },
+        ],
+        organization: {
+          collections: row.labels.map((label) => ({ kind: "project", label })),
+        },
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          embeddingTokens: 0,
+          costMicrousd: 0,
+        },
+      };
+    },
+  };
+  const notes = new CaptureRepository(pool, {
+    processingVersion: projectModel.version,
+  });
+  const worker = new ProcessingRepository(pool, projectModel);
+  const ids: Record<string, string> = {};
+  for (const row of projectNotes) {
+    const { capture } = await notes.create(owner, {
+      originalText: row.quote,
+      capturedAt: new Date().toISOString(),
+      idempotencyKey: crypto.randomUUID(),
+    });
+    ids[row.project] = capture.id;
+  }
+  expect(await worker.runBatch(owner, 2)).toBe(2);
+  expect(await worker.runBatch(owner, 2)).toBe(2);
+  const links = async () =>
+    (
+      await pool.query(
+        `SELECT type,direction,provenance,from_capture_id,to_capture_id
+     FROM current_note_relationships WHERE owner_id=$1 ORDER BY type`,
+        [owner],
+      )
+    ).rows;
+  expect(await links()).toEqual([
+    {
+      type: "delegation",
+      direction: "from_to",
+      provenance: "explicit",
+      from_capture_id: ids.Aster,
+      to_capture_id: ids.Beryl,
+    },
+    {
+      type: "independent_verification",
+      direction: "from_to",
+      provenance: "explicit",
+      from_capture_id: ids.Cobalt,
+      to_capture_id: ids.Beryl,
+    },
+  ]);
+  await notes.revise(owner, ids.Beryl!, {
+    text: "Beryl archived a new unrelated status note.",
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  expect(await links()).toEqual([]);
+});

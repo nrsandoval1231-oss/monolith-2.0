@@ -1,3 +1,5 @@
+import { readDirectPassages } from "./direct-passages";
+import { recallEvidenceIntent } from "./recall-intent";
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
 import {
   type MemoryConnectionRow,
@@ -14,6 +16,70 @@ import type {
   MemoryReview,
   ReviewInput,
 } from "@monolith/contracts";
+import {
+  asksAboutResponsibilityOverlap,
+  splitGroundedRequests,
+  synthesizeGroundedAnswer,
+} from "./grounded-synthesis";
+
+const reference =
+  /\b(?:it|its|they|their|them|(?:these|those|this|that) (?:projects?|teams?|groups?))\b/iu;
+const collectiveReference =
+  /\b(?:they|their|them|(?:these|those) (?:projects|teams|groups))\b/iu;
+const clarification = "Please clarify which project or projects you mean.";
+type ProjectScope = {
+  name: string;
+  label: string;
+  anchorEnds: Map<string, Set<number>>;
+};
+
+function scopeText(value: string): string {
+  return (
+    value
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  ).join(" ");
+}
+
+/** Only a direct object can transfer a leadership claim to the prior project. */
+export function directRoleObject(anchor: string, following: string) {
+  return (
+    /^(?:it|them)$/u.test(anchor) &&
+    /^(?:|at|in|for|since|from|until|on|during|as|with)$/u.test(following)
+  );
+}
+
+function namesProject(text: string, label: string): boolean {
+  return Boolean(label && ` ${scopeText(text)} `.includes(` ${label} `));
+}
+
+function evidenceRevision(item: MemoryEvidence): string {
+  return `${item.captureId}:${item.noteVersion ?? 0}:${item.sourceKind}`;
+}
+
+function projectClauses(quote: string): string[] {
+  return quote
+    .split(/[.!?;,\n]+|\b(?:while|whereas|but|although|yet|and|or)\b/iu)
+    .map((clause) => clause.trim())
+    .filter(Boolean);
+}
+
+function needsAntecedent(question: string): boolean {
+  return (
+    reference.test(question) &&
+    // A trailing coordinated verb may use the object of the preceding
+    // clause within this same request, rather than an earlier conversation.
+    !/,[^?]+\band\s+[\p{L}]+\s+it\b/iu.test(question)
+  );
+}
+
+function scopedQuestion(question: string, scope: readonly ProjectScope[]) {
+  const subject = scope.map(({ name }) => name).join(" and ");
+  return question.replace(new RegExp(reference.source, "giu"), (pronoun) =>
+    /^(?:its|their)$/iu.test(pronoun) ? `${subject}'s` : subject,
+  );
+}
 
 export class MemoryReviewConflictError extends Error {
   name = "MemoryReviewConflictError";
@@ -189,6 +255,54 @@ function recallStem(word: string) {
     return word.slice(0, -1);
   return word;
 }
+/** Missing embeddings contribute no rank. Equal scores must not inherit SQL row order. */
+export function semanticRecallRanking(
+  rows: readonly {
+    row: { no_embedding: boolean; semantic_own: number };
+    m: { id: string };
+  }[],
+) {
+  return rows
+    .filter(({ row }) => !row.no_embedding && Number(row.semantic_own) > 0)
+    .sort(
+      (a, b) =>
+        Number(b.row.semantic_own) - Number(a.row.semantic_own) ||
+        a.m.id.localeCompare(b.m.id),
+    )
+    .map(({ m }) => m.id);
+}
+
+/** Fuse bounded ranked candidate lists using one-based reciprocal ranks. */
+export function reciprocalRankFusion(
+  rankings: readonly (readonly string[])[],
+  constant = 60,
+): Map<string, number> {
+  if (!Number.isInteger(constant) || constant < 1)
+    throw new Error("invalid_rrf_constant");
+  const scores = new Map<string, number>();
+  for (const ranking of rankings) {
+    const seen = new Set<string>();
+    ranking.forEach((id, index) => {
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      scores.set(id, (scores.get(id) ?? 0) + 1 / (constant + index + 1));
+    });
+  }
+  return new Map(
+    [...scores].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+  );
+}
+
+/** Split explicit conjunctions and line-separated clauses, preserving the full query. */
+export function decomposeRecallQuestion(question: string): string[] {
+  const parts = question
+    .split(/\s*(?:\?|;|\n|,|\b(?:also|additionally)\b)\s*/i)
+    .map((part) => part.replace(/^[\s,]+|[\s,?!.]+$/g, "").trim())
+    .filter((part) => part.length >= 3)
+    .slice(0, 4);
+  return [...new Set([question.trim(), ...parts])].slice(0, 5);
+}
+
 // Words that ask for a date without saying what it is the date of.
 const dateWords = new Set([
   "date",
@@ -316,13 +430,16 @@ export class RecallRepository {
    * Links the owner rejected are left out unless the caller is the review surface itself.
    */
   private async connections(
-    client: Pool | PoolClient,
+    client: PoolClient,
     owner: string,
     memories: MemoryEvidence[],
     includeRejected = false,
     incidentIds?: string[],
   ): Promise<MemoryConnection[]> {
     if (!memories.length) return [];
+    // Like the graph reader, avoid pairing all endpoints under cold statistics.
+    // All callers hold a read transaction, so neither setting escapes the read.
+    await client.query("SET LOCAL enable_nestloop=off; SET LOCAL jit=off");
     const byId = new Map(memories.map((m) => [m.id, m]));
     const rows = (
       await client.query<MemoryConnectionRow>(
@@ -336,6 +453,121 @@ export class RecallRepository {
     ).rows;
     return rows.flatMap((row) => toMemoryConnection(row, byId) ?? []);
   }
+
+  private async antecedents(
+    owner: string,
+    prior: string,
+    repositoryIds?: string[],
+  ): Promise<ProjectScope[] | undefined> {
+    if (!prior.trim()) return [];
+    const { rows } = await this.pool.query(
+      `SELECT ${sourceFields} FROM memories m ${sourceJoin}
+       WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql}
+         AND coalesce(j.note_version,0)=c.note_version
+         AND ($3::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv
+           WHERE (gv.owner_id,gv.capture_id)=(m.owner_id,m.capture_id) AND gv.repository_id=ANY($3)))
+         AND strpos(' '||$2||' ', ' '||trim(regexp_replace(lower(m.subject),'[^[:alnum:]]+',' ','g'))||' ')>0
+       ORDER BY length(m.subject) DESC,m.id LIMIT 65`,
+      [owner, scopeText(prior), repositoryIds ?? null],
+    );
+    if (rows.length > 64) return undefined;
+    const matches = new Map<string, ProjectScope>();
+    for (const row of rows) {
+      const item = await evidence(row);
+      if (
+        !item ||
+        item.temporalState !== "current" ||
+        item.attribution !== "owner"
+      )
+        continue;
+      const label = scopeText(item.subject);
+      if (!namesProject(item.quote, label) || !namesProject(prior, label))
+        continue;
+      const scope = matches.get(label) ?? {
+        name: item.subject,
+        label,
+        anchorEnds: new Map<string, Set<number>>(),
+      };
+      const finalClause = projectClauses(item.quote).at(-1);
+      if (
+        finalClause &&
+        scopeText(finalClause).startsWith(`${label} `) &&
+        item.entities.every((name) => scopeText(name) === label)
+      ) {
+        const revision = evidenceRevision(item);
+        const ends = scope.anchorEnds.get(revision) ?? new Set<number>();
+        ends.add(item.spanEnd);
+        scope.anchorEnds.set(revision, ends);
+      }
+      matches.set(label, scope);
+    }
+    const labels = [...matches.keys()];
+    const scopes = [...matches.values()].filter(
+      ({ label }) =>
+        !labels.some((other) => label !== other && namesProject(other, label)),
+    );
+    // Every member of a coordinated subject must resolve. A missing name
+    // cannot narrow "A and B" to A just because only A has stored evidence.
+    const members = prior
+      .split(/,|\b(?:and|or|versus|vs)\b/iu)
+      .filter((part) => part.trim());
+    if (
+      members.length > 1 &&
+      members.some(
+        (part) => !scopes.some(({ label }) => namesProject(part, label)),
+      )
+    )
+      return undefined;
+    return scopes;
+  }
+
+  private clarification(): RecallResponse {
+    return {
+      mode: this.model?.mode ?? "disabled",
+      answer: clarification,
+      parts: [
+        {
+          text: clarification,
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        },
+      ],
+      evidence: [],
+      directPassages: [],
+      relationships: [],
+      uncertainties: [],
+      missingEvidence: true,
+    };
+  }
+
+  private async resolveAntecedent(
+    owner: string,
+    question: string,
+    prior: string,
+    repositoryIds?: string[],
+    inherited?: ProjectScope[],
+  ) {
+    // In "What budget does Cedar have for its work?", Cedar binds
+    // "its" even if the previous question named another project.
+    const prefix = question.slice(0, question.search(reference));
+    const current = await this.antecedents(owner, prefix, repositoryIds);
+    if (!current) return undefined;
+    const scope = current.length
+      ? current
+      : (inherited ?? (await this.antecedents(owner, prior, repositoryIds)));
+    if (!scope) return undefined;
+    const isGroupComparison =
+      collectiveReference.test(question) &&
+      (asksAboutResponsibilityOverlap(question) ||
+        /\b(?:relate|related|connected|differ|compare|in common)\b/iu.test(
+          question,
+        ));
+    return scope.length === 1 || (isGroupComparison && scope.length > 1)
+      ? scope
+      : undefined;
+  }
+
   /** Rank source-valid memories using semantic, keyword, entity, and bounded recency signals; cite evidence and uncertainty. */
   async recall(
     owner: string,
@@ -343,6 +575,8 @@ export class RecallRepository {
     limit = 8,
     repositoryIds?: string[],
     context?: string,
+    separateRequests = true,
+    projectScope?: ProjectScope[],
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
@@ -363,16 +597,250 @@ export class RecallRepository {
     // question is only a weak ranking signal, an embedding aid, and a fallback for content-free follow-ups.
     const q = question.trim();
     const priorQuestion = context?.trim() || "";
+    const requests = separateRequests ? splitGroundedRequests(q) : [q];
+    if (separateRequests && requests.length === 1 && needsAntecedent(q)) {
+      const scope = await this.resolveAntecedent(
+        owner,
+        q,
+        priorQuestion,
+        repositoryIds,
+      );
+      return scope
+        ? this.recall(
+            owner,
+            scopedQuestion(q, scope),
+            limit,
+            repositoryIds,
+            context,
+            false,
+            scope,
+          )
+        : this.clarification();
+    }
+    if (requests.length > 1) {
+      const evidence: MemoryEvidence[] = [];
+      const direct = new Map<
+        string,
+        NonNullable<RecallResponse["directPassages"]>[number]
+      >();
+      const links = new Map<string, MemoryConnection>();
+      const observedLinks: MemoryConnection[] = [];
+      const uncertainties = new Set<string>();
+      const parts: NonNullable<RecallResponse["parts"]> = [];
+      let missingEvidence = requests.length > 4;
+      let inheritedScope: ProjectScope[] | undefined;
+      for (const [index, request] of requests.slice(0, 4).entries()) {
+        const anaphoric = needsAntecedent(request);
+        const elliptical = /^(?:why|when|where|who|how|what)$/iu.test(request);
+        const earlier =
+          index > 0 && (anaphoric || elliptical)
+            ? requests[index - 1]
+            : undefined;
+        const scope = anaphoric
+          ? await this.resolveAntecedent(
+              owner,
+              request,
+              earlier ?? priorQuestion,
+              repositoryIds,
+              inheritedScope,
+            )
+          : undefined;
+        inheritedScope = scope;
+        const prior = earlier?.slice(0, 350) ?? context;
+        const available = Math.max(
+          1,
+          limit -
+            evidence.length -
+            Math.max(0, Math.min(requests.length, 4) - index - 1),
+        );
+        const result =
+          anaphoric && !scope
+            ? this.clarification()
+            : await this.recall(
+                owner,
+                scope ? scopedQuestion(request, scope) : request,
+                available,
+                repositoryIds,
+                prior,
+                false,
+                scope,
+              );
+        const references = result.evidence.map((item) => {
+          const existing = evidence.findIndex(({ id }) => id === item.id);
+          return existing >= 0
+            ? existing + 1
+            : evidence.length < limit
+              ? evidence.push(item)
+              : 0;
+        });
+        for (const passage of result.directPassages ?? [])
+          direct.set(
+            `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}`,
+            passage,
+          );
+        for (const link of result.relationships) {
+          links.set(link.id, link);
+          observedLinks.push(link);
+        }
+        for (const warning of result.uncertainties) uncertainties.add(warning);
+        const separate = result.parts?.length
+          ? result.parts
+          : [
+              {
+                text: result.answer,
+                citations: [],
+                supported: false,
+                kind: "unknown" as const,
+              },
+            ];
+        missingEvidence ||=
+          result.missingEvidence || separate.some((part) => !part.supported);
+        for (const [partIndex, part] of separate.entries()) {
+          if (part.citations.some((citation) => !references[citation - 1])) {
+            missingEvidence = true;
+            parts.push({
+              text: `${request}\nThe source limit left this request partially supported.`,
+              citations: [],
+              supported: false,
+              kind: "unknown",
+            });
+            continue;
+          }
+          const citations = part.citations.flatMap((citation) =>
+            references[citation - 1] ? [references[citation - 1]!] : [],
+          );
+          // Renumber only our own markers immediately following a validated
+          // source quotation. Bracketed numbers inside notes remain intact.
+          const text = part.text.replace(
+            /\[(\d+)\](?=\n|$)/gu,
+            (marker, number: string, offset: number) => {
+              const old = Number(number);
+              const quote = result.evidence[old - 1]?.quote;
+              return references[old - 1] &&
+                part.citations.includes(old) &&
+                quote &&
+                part.text.slice(0, offset).endsWith(`“${quote}” `)
+                ? `[${references[old - 1]}]`
+                : marker;
+            },
+          );
+          parts.push({
+            ...part,
+            text: partIndex === 0 ? `${request}\n${text}` : text,
+            citations,
+          });
+        }
+      }
+      if (requests.length > 4)
+        parts.push({
+          text: "Only the first four requests were evaluated. The remaining requests are unanswered.",
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        });
+      // Check the previously observed evidence and owner decisions together.
+      // A later facet can wait on an embedding while the earlier sources change.
+      const validation = await this.pool.connect();
+      let valid: boolean;
+      let eligibleDirect: { id: string; note_version: number }[] = [];
+      try {
+        await validation.query(
+          "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
+        );
+        const { rows: reviewed } = await validation.query<{
+          id: string;
+          review_version: string;
+        }>(
+          `SELECT m.id, coalesce((SELECT max(r.version) FROM memory_reviews r
+             WHERE r.owner_id=m.owner_id AND r.memory_id=m.id),0) AS review_version
+           FROM memories m ${sourceJoin} WHERE m.owner_id=$1
+           AND m.id=ANY($2::uuid[]) AND ${eligibleSql} AND ${notRejectedSql}
+           AND coalesce(j.note_version,0)=c.note_version`,
+          [owner, evidence.map(({ id }) => id)],
+        );
+        const versions = new Map(
+          reviewed.map(({ id, review_version }) => [
+            id,
+            Number(review_version),
+          ]),
+        );
+        valid = evidence.every(
+          ({ id, reviewVersion }) => versions.get(id) === reviewVersion,
+        );
+        if (valid && observedLinks.length) {
+          const current = new Map(
+            (await this.connections(validation, owner, evidence)).map(
+              (link) => [link.id, JSON.stringify(link)],
+            ),
+          );
+          valid = observedLinks.every(
+            (link) =>
+              !versions.has(link.fromMemoryId) ||
+              !versions.has(link.toMemoryId) ||
+              current.get(link.id) === JSON.stringify(link),
+          );
+        }
+        if (valid && direct.size) {
+          eligibleDirect = (
+            await validation.query<{ id: string; note_version: number }>(
+              "SELECT id,note_version FROM captures WHERE owner_id=$1 AND id=ANY($2::uuid[])",
+              [owner, [...direct.values()].map((passage) => passage.captureId)],
+            )
+          ).rows;
+        }
+      } finally {
+        try {
+          await validation.query("ROLLBACK");
+        } finally {
+          validation.release();
+        }
+      }
+      if (!valid)
+        return {
+          mode: this.model?.mode ?? "disabled",
+          evidence: [],
+          relationships: [],
+          uncertainties: ["Supporting evidence changed during retrieval."],
+          answer:
+            "A supporting note or owner decision changed during retrieval. Ask again for the current evidence.",
+          missingEvidence: true,
+        };
+      const activeDirect = new Set(
+        eligibleDirect.map((note) => `${note.id}:${note.note_version}`),
+      );
+      return {
+        mode: this.model?.mode ?? "disabled",
+        answer: parts.map(({ text }) => text).join("\n"),
+        evidence,
+        directPassages: [...direct.values()]
+          .filter((item) =>
+            activeDirect.has(`${item.captureId}:${item.noteVersion}`),
+          )
+          .slice(0, limit),
+        relationships: [...links.values()].filter(
+          (link) =>
+            evidence.some(({ id }) => id === link.fromMemoryId) &&
+            evidence.some(({ id }) => id === link.toMemoryId),
+        ),
+        uncertainties: [...uncertainties],
+        parts,
+        missingEvidence,
+      };
+    }
     const hasSources = await this.pool.query(
       `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
       [owner, repositoryIds ?? null],
     );
-    if (!hasSources.rowCount)
+    const intent = recallEvidenceIntent(q);
+    if (!hasSources.rowCount && !intent.givenName)
       return {
         mode: this.model?.mode ?? "disabled",
         answer:
           "I could not find supporting memory evidence for that question.",
         evidence: [],
+        directPassages: repositoryIds
+          ? []
+          : await readDirectPassages(this.pool, owner, q, limit),
         relationships: [],
         uncertainties: [],
         missingEvidence: true,
@@ -384,7 +852,10 @@ export class RecallRepository {
     // records about the same year fill otherwise unsupported questions.
     const lexicalQuestion = q.replace(/\b\d+\b/g, " ");
     const questionWords = lexicalQuestion.match(/[\p{L}\p{N}]+/gu) ?? [];
-    const contentWords = questionWords.filter((w) => !intentWord.test(w));
+    const contentWords = [
+      ...questionWords.filter((w) => !intentWord.test(w)),
+      ...intent.keywords,
+    ];
     const contextQuery = (
       priorQuestion.replace(/\b\d+\b/g, " ").match(/[\p{L}\p{N}]+/gu) ?? []
     )
@@ -398,7 +869,7 @@ export class RecallRepository {
     // when the question has searchable terms of its own (the combined vector only re-ranks).
     let ownVector: string | null = null;
     let semanticUnavailable = false;
-    if (this.model) {
+    if (this.model && hasSources.rowCount) {
       try {
         const embedded = await this.model.embed(
           owner,
@@ -429,23 +900,66 @@ export class RecallRepository {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      // The LIMIT 200 pre-sort mirrors admission: when the current question has searchable terms, only its
-      // own keywords and own-question similarity order the cutoff, so prior-topic matches (which cannot be
-      // admitted) never crowd out current-question evidence. Context terms and the combined vector order
-      // the cutoff only for content-free follow-ups, the one case where they may admit.
-      // Match dimensions/model before cosine distance; owner filtering precedes evidence.
+      const facets = decomposeRecallQuestion(q).slice(1);
+      const facetQueries = facets
+        .map((facet) => recallTerms(facet).join(" OR "))
+        .filter(Boolean);
       const rows = (
         await client.query(
-          `SELECT ${sourceFields},ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
-   ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
-   (numnode(websearch_to_tsquery('english',$2))=0) AS no_own_terms,
-   (e.memory_id IS NULL) AS no_embedding,
-   CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic,
-   CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END AS semantic_own
-   FROM memories m ${sourceJoin}
-   LEFT JOIN memory_embeddings e ON e.owner_id=m.owner_id AND e.memory_id=m.id AND e.model=$4 AND e.dimensions=$5
-   WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
-   ORDER BY (ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) + CASE WHEN numnode(websearch_to_tsquery('english',$2))=0 THEN GREATEST(CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $3::vector) ELSE 0 END, CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END) + 0.2*ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) ELSE CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL THEN 1-(e.embedding <=> $8::vector) ELSE 0 END END) DESC,m.id LIMIT 200`,
+          `WITH scope AS MATERIALIZED (
+             SELECT m.id,m.search_vector,m.entities,
+                    ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$2)) AS keyword,
+                    ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
+                    NOT (numnode(websearch_to_tsquery('english',$2))>0) AS no_own_terms,
+                    (e.memory_id IS NULL) AS no_embedding,
+                    CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL
+                         THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic,
+                    CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL
+                         THEN 1-(e.embedding <=> $8::vector) ELSE 0 END AS semantic_own
+             FROM memories m ${sourceJoin}
+             LEFT JOIN memory_embeddings e
+               ON (e.owner_id,e.memory_id,e.model,e.dimensions)=(m.owner_id,m.id,$4,$5)
+             WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql}
+               AND ($6::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv
+                    WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($6)))
+           ), existing_seed AS (
+             SELECT id FROM scope
+             ORDER BY keyword + CASE WHEN no_own_terms
+               THEN greatest(semantic,semantic_own)+0.2*context_keyword ELSE semantic_own END DESC,id
+             LIMIT 200
+           ), facet_seed AS (
+             SELECT candidate.id FROM unnest($9::text[]) facet(query)
+             CROSS JOIN LATERAL (
+               SELECT scope.id FROM scope
+               WHERE scope.search_vector @@ websearch_to_tsquery('english',facet.query)
+               ORDER BY ts_rank_cd(scope.search_vector,websearch_to_tsquery('english',facet.query)) DESC,scope.id
+               LIMIT 24
+             ) candidate
+           ), channel_seeds AS (
+             SELECT id FROM existing_seed
+             UNION SELECT id FROM facet_seed
+             UNION (SELECT id FROM scope WHERE semantic_own>=0.55 ORDER BY semantic_own DESC,id LIMIT 60)
+             UNION (SELECT id FROM scope WHERE EXISTS (
+               SELECT 1 FROM unnest(scope.entities) entity(label)
+               WHERE length(entity.label)>=3 AND lower(entity.label)=ANY($10::text[])
+             ) ORDER BY keyword DESC,id LIMIT 48)
+           ), graph_seed AS (
+             SELECT connected.id FROM (SELECT id FROM existing_seed LIMIT 8) seed
+             CROSS JOIN LATERAL (
+               SELECT CASE WHEN edge.from_memory_id=seed.id THEN edge.to_memory_id
+                           ELSE edge.from_memory_id END AS id
+               FROM memory_connection_projection edge
+               WHERE edge.owner_id=$1 AND edge.grounded AND edge.status<>'rejected'
+                 AND (edge.from_memory_id=seed.id OR edge.to_memory_id=seed.id)
+               ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,edge.id
+               LIMIT 3
+             ) connected
+           )
+           SELECT ${sourceFields},s.keyword,s.context_keyword,s.no_own_terms,
+                  s.no_embedding,s.semantic,s.semantic_own
+           FROM (SELECT id FROM channel_seeds UNION SELECT id FROM graph_seed) candidate
+           JOIN scope s ON s.id=candidate.id
+           JOIN memories m ON m.id=s.id AND m.owner_id=$1 ${sourceJoin}`,
           [
             owner,
             keywordQuery,
@@ -455,6 +969,8 @@ export class RecallRepository {
             repositoryIds ?? null,
             contextQuery,
             ownVector,
+            facetQueries,
+            [...new Set(recallTerms(q))],
           ],
         )
       ).rows;
@@ -552,6 +1068,34 @@ export class RecallRepository {
         )
           candidates.push(m);
       }
+      const fusedRanks = reciprocalRankFusion([
+        readable
+          .filter(({ row }) => Number(row.keyword) > 0)
+          .sort(
+            (a, b) =>
+              Number(b.row.keyword) - Number(a.row.keyword) ||
+              a.m.id.localeCompare(b.m.id),
+          )
+          .map(({ m }) => m.id),
+        ownVector ? semanticRecallRanking(readable) : [],
+        ...facets.map((facet) => {
+          const terms = new Set(recallTerms(facet).map(recallStem));
+          return [...readable]
+            .filter(({ m }) =>
+              recallTerms(`${m.quote} ${m.subject} ${m.predicate}`).some(
+                (term) => terms.has(recallStem(term)),
+              ),
+            )
+            .sort(
+              (a, b) =>
+                Number(b.row.keyword) - Number(a.row.keyword) ||
+                a.m.id.localeCompare(b.m.id),
+            )
+            .map(({ m }) => m.id);
+        }),
+      ]);
+      for (const candidate of candidates)
+        candidate.score += (fusedRanks.get(candidate.id) ?? 0) * 0.1;
       candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
       // Prefer the most specific explicitly named entity over a shorter shared name.
       const matchedEntityLength = (m: MemoryEvidence) =>
@@ -588,10 +1132,23 @@ export class RecallRepository {
             );
           }),
       );
+      for (const project of projectScope ?? []) queryEntities.add(project.name);
+      const normalizedEntities = [
+        ...new Set([...queryEntities].map(normalizeEntity)),
+      ].filter(Boolean);
+      const namedProjectCount = normalizedEntities.filter(
+        (name) =>
+          !normalizedEntities.some(
+            (other) =>
+              other !== name && (" " + other + " ").includes(" " + name + " "),
+          ),
+      ).length;
       const entityTerms = new Set(
         [...queryEntities].flatMap((entity) => recallTerms(entity)),
       );
-      const focusTerms = activeWords.filter((word) => !entityTerms.has(word));
+      const focusTerms = activeWords.filter(
+        (word) => !entityTerms.has(word) && (!projectScope || word !== "s"),
+      );
       const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
         activeQuestion,
       );
@@ -639,7 +1196,8 @@ export class RecallRepository {
         activeQuestion,
       );
       const relationQuestion =
-        /\b(?:relate|related|relationship|depend|depends|dependency|connected)\b/i.test(
+        asksAboutResponsibilityOverlap(activeQuestion) ||
+        /\b(?:relate|related|relationship|depend|depends|dependency|connected|responsibilities)\b/i.test(
           activeQuestion,
         );
       const whoRole = activeQuestion.match(
@@ -702,7 +1260,84 @@ export class RecallRepository {
           sourceTerms.has(recallStem(word)),
         );
       };
+      const scopedTopic = projectScope
+        ? focusTerms.filter(
+            (term) =>
+              !/^(?:about|can|could|has|have|had|assigned|please|do|did|does)$/u.test(
+                term,
+              ),
+          )
+        : [];
+      const roleObjectTerms = recallTerms(intent.roleObject);
+      const roleIdentities = (quote: string) =>
+        intent.identitiesOf(quote, (clause) => {
+          const clauseTerms = termsIn(clause);
+          return roleObjectTerms.every((term) =>
+            termMatches(term, clauseTerms),
+          );
+        });
       const sourceSupports = (m: MemoryEvidence) => {
+        if (
+          projectScope &&
+          !projectScope.some(({ label, anchorEnds }) => {
+            if (scopeText(m.subject) !== label) return false;
+            const clauses = projectClauses(m.quote);
+            const previous = anchorEnds.get(evidenceRevision(m));
+            // A separate pronoun-only quote needs an immediately preceding,
+            // verified antecedent in the same revision. An intervening project
+            // can change the referent even within a single capture.
+            const adjacentReference =
+              clauses.length === 1 &&
+              needsAntecedent(clauses[0]!) &&
+              (previous?.has(m.spanStart) || previous?.has(m.spanStart - 1));
+            return clauses.some((clause) => {
+              if (!namesProject(clause, label) && !adjacentReference)
+                return false;
+              if (scopedTopic.length === 0 || relationQuestion) return true;
+              // A project can track someone else's facts. Match only an
+              // attribute of this project, not a topic anywhere in its clause.
+              const normalized = scopeText(clause);
+              const anchor = adjacentReference
+                ? scopeText(clause.match(reference)![0])
+                : label;
+              const start = (" " + normalized + " ").indexOf(
+                " " + anchor + " ",
+              );
+              if (start < 0) return false;
+              const before = normalized.slice(0, start).trim().split(" ");
+              const after = normalized
+                .slice(start + anchor.length)
+                .trim()
+                .split(" ");
+              const matches = (word: string) =>
+                scopedTopic.some((term) => termMatches(term, termsIn(word)));
+              // A direct object can name the project in "Rae leads it".
+              if (
+                whoRole &&
+                adjacentReference &&
+                directRoleObject(anchor, after[0] ?? "") &&
+                termMatches(whoRole, termsIn(before.at(-1) ?? ""))
+              )
+                return true;
+              for (const word of after) {
+                if (matches(word)) return true;
+                if (
+                  !/^(?:s|has|have|had|is|was|uses|needs|requires|a|an|the|its|their|no|approved|current|proposed|estimated|final|confirmed|assigned)$/u.test(
+                    word,
+                  )
+                )
+                  break;
+              }
+              return (
+                /^(?:for|of|to)$/u.test(before.at(-1) ?? "") &&
+                matches(before.at(-2) ?? "")
+              );
+            });
+          })
+        )
+          return false;
+        if (intent.filter && !intent.filter(m.quote)) return false;
+        if (intent.givenName && !roleIdentities(m.quote).length) return false;
         const source = `${m.quote} ${m.subject} ${m.predicate} ${m.value}`;
         const sourceTerms = termsIn(source);
         const directTerms = focusTerms.filter((term) =>
@@ -713,8 +1348,12 @@ export class RecallRepository {
             sourceTerms.has(recallStem(word)),
           ),
         );
-        const hasEntity = matchedEntityLength(m) > 0;
+        const hasEntity =
+          projectScope !== undefined || matchedEntityLength(m) > 0;
         if (queryEntities.size > 0 && !hasEntity) return false;
+        // A relevant role can be cited even when the note gives no consequence
+        // of its failure. Keep that limitation explicit in the answer.
+        if (intent.consequence) return hasEntity || queryEntities.size === 0;
         const localIdentityWords = new Set(
           `${m.subject} ${m.quote}`
             .normalize("NFKC")
@@ -872,6 +1511,22 @@ export class RecallRepository {
           )
             return false;
         }
+        // Retrieve each requested project source independently. A factual
+        // relationship is established by the grounded connection projection.
+        if (relationQuestion && namedProjectCount > 2) {
+          const quoted = termsIn(m.quote);
+          return (
+            matchedEntities.some((entity) =>
+              recallTerms(entity).every((term) => quoted.has(recallStem(term))),
+            ) &&
+            (m.kind === "project" ||
+              m.kind === "relationship" ||
+              matchedEntities.some(
+                (entity) =>
+                  normalizeEntity(m.subject) === normalizeEntity(entity),
+              ))
+          );
+        }
         if (relationQuestion) {
           const entityMentions = matchedEntities;
           const relationWords = [
@@ -993,13 +1648,43 @@ export class RecallRepository {
         return preferenceParaphrase || focusedDecision;
       };
       let relevant = candidates.filter(sourceSupports);
+      if (purposeQuestion && !whoRole) {
+        const requestedPurpose = activeQuestion.match(
+          /^what does\s+(.+?)\s+do[?.!]*$/iu,
+        )?.[1];
+        const directDescriptions = relevant.filter(
+          (item) =>
+            item.kind === "project" &&
+            (/\b(?:purpose|role|mission|function)\b/iu.test(item.predicate) ||
+              (requestedPurpose &&
+                ["a", "an", "the"].some((article) =>
+                  scopeText(item.quote).startsWith(
+                    scopeText(requestedPurpose) + " is " + article + " ",
+                  ),
+                ))) &&
+            /\b(?:project|system|service|tool|platform|application)\b/iu.test(
+              item.quote,
+            ) &&
+            (requestedPurpose
+              ? scopeText(item.subject) === scopeText(requestedPurpose)
+              : [...queryEntities].some(
+                  (entity) =>
+                    normalizeEntity(item.subject) === normalizeEntity(entity),
+                )),
+        );
+        if (directDescriptions.length) relevant = directDescriptions;
+      }
       if (!recallTerms(q).length && /^why\s*\??$/i.test(q))
         relevant = relevant.filter(
           (m) =>
             m.hasRationale ||
             /\b(?:because|so that|due to|in order to)\b/i.test(m.quote),
         );
-      if (specificity > 1 && !broadEntityQuestion)
+      if (
+        specificity > 1 &&
+        !broadEntityQuestion &&
+        !(relationQuestion && namedProjectCount > 2)
+      )
         relevant = relevant.filter(
           (m) => matchedEntityLength(m) >= specificity,
         );
@@ -1008,8 +1693,51 @@ export class RecallRepository {
         relevant.some((m) => m.kind === "decision")
       )
         relevant = relevant.filter((m) => m.kind === "decision");
-      const selected = relevant.slice(0, limit);
+      const seenCaptures = new Set<string>();
+      // A second owner-written identity can disprove uniqueness even when
+      // extraction has not run or the display limit is one.
+      const directCandidates =
+        repositoryIds || projectScope
+          ? []
+          : await readDirectPassages(
+              client,
+              owner,
+              q,
+              intent.givenName ? 30 : limit,
+            );
+      const identities = new Set(
+        [...relevant, ...directCandidates].flatMap((item) =>
+          roleIdentities(item.quote),
+        ),
+      );
+      const identityUnresolved = Boolean(
+        intent.givenName && identities.size !== 1,
+      );
+      if (identityUnresolved) relevant = [];
+      const selected =
+        facets.length > 1 || (relationQuestion && namedProjectCount > 2)
+          ? [
+              ...relevant.filter((m) => {
+                if (seenCaptures.has(m.captureId)) return false;
+                seenCaptures.add(m.captureId);
+                return true;
+              }),
+              ...relevant,
+            ]
+              .filter((m, index, ranked) => ranked.indexOf(m) === index)
+              .slice(0, limit)
+          : relevant.slice(0, limit);
       const relationships = await this.connections(client, owner, selected);
+      const citedCaptures = new Set(selected.map((memory) => memory.captureId));
+      const directPassages = directCandidates
+        .filter(
+          (passage) =>
+            !citedCaptures.has(passage.captureId) &&
+            (intent.givenName
+              ? roleIdentities(passage.quote).length > 0
+              : !intent.filter || intent.filter(passage.quote)),
+        )
+        .slice(0, limit);
       const uncertainties: string[] = semanticUnavailable
         ? [
             "Semantic matching was unavailable; results use keyword and entity matching only.",
@@ -1156,19 +1884,91 @@ export class RecallRepository {
       if (personalEvidenceMissing)
         answer +=
           "\nThese sources cannot establish that as your own personal information.";
+      const consequence = intent.consequence;
+      const consequenceMissing =
+        consequence !== undefined &&
+        !selected.some((item) => consequence(item.quote));
+      const missingConsequence = intent.outcome
+        ? `The available passages do not establish what would happen if verification ${intent.outcome}.`
+        : "The available passages do not establish the consequence of that condition.";
+      if (identityUnresolved)
+        answer = `I could not identify which ${intent.givenName} you mean for this role. Can you give a full name or another identifying detail?`;
+      const synthesisBlocked =
+        rationaleMissing ||
+        confirmationMissing ||
+        personalEvidenceMissing ||
+        consequenceMissing ||
+        identityUnresolved ||
+        verificationMissing ||
+        /\b(?:original|historical|as of|previous|superseded|changed|latest|current|when)\b/i.test(
+          q,
+        );
+      const asksAboutConnections =
+        asksAboutResponsibilityOverlap(q) ||
+        /\b(?:relate|related|relationship|connect|connected|connection|compare|comparison)\b/i.test(
+          q,
+        );
+      const compoundQuestion =
+        (asksAboutConnections &&
+          (namedProjectCount > 2 ||
+            relationships.some((edge) => edge.grounded))) ||
+        /\b(?:but|while|whereas|versus)\b/i.test(q) ||
+        q.split("?").filter((part) => part.trim()).length > 1;
+      const synthesized =
+        !synthesisBlocked && compoundQuestion
+          ? synthesizeGroundedAnswer(q, selected, relationships)
+          : undefined;
+      if (synthesized?.partial)
+        uncertainties.push(
+          "Some parts of the question have no supporting passage in the retrieved notes.",
+        );
+      const parts: NonNullable<RecallResponse["parts"]> =
+        synthesized?.facets.map((part) => ({
+          ...part,
+          kind: part.supported ? ("evidence" as const) : ("unknown" as const),
+        })) ?? [
+          {
+            text: answer,
+            citations: selected.flatMap((item, index) =>
+              answer.includes(`“${item.quote}” [${index + 1}]`)
+                ? [index + 1]
+                : [],
+            ),
+            supported: selected.length > 0,
+            kind: selected.length
+              ? ("evidence" as const)
+              : ("unknown" as const),
+          },
+        ];
+      if (consequenceMissing) {
+        parts.push({
+          text: missingConsequence,
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        });
+        answer += `\n${missingConsequence}`;
+      }
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
-        answer,
+        answer: synthesized?.answer ?? answer,
+        parts,
         evidence: selected,
+        directPassages,
         relationships,
         uncertainties,
         missingEvidence:
           !selected.length ||
+          (relationQuestion &&
+            namedProjectCount > 2 &&
+            !relationships.some((edge) => edge.grounded)) ||
           rationaleMissing ||
           confirmationMissing ||
           personalEvidenceMissing ||
-          verificationMissing,
+          verificationMissing ||
+          consequenceMissing ||
+          Boolean(synthesized?.partial),
       };
     } catch (e) {
       await client.query("ROLLBACK");

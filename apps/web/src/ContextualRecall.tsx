@@ -6,6 +6,7 @@ import type {
   NoteRevision,
 } from "@monolith/contracts";
 import { api, ApiError, readContextualRecall, reviewRelationship } from "./api";
+import { connectionSummary } from "./connection-evidence";
 import { scheduleContextualRecall } from "./contextual-recall-poll";
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string> }).env;
@@ -512,6 +513,7 @@ export function ContextualRecall({
                 </time>
                 <blockquote>{related.quote}</blockquote>
                 <p className="small-note">{relationship.rationale}</p>
+                <p className="small-note">{connectionSummary(relationship)}</p>
                 <div className="contextual-recall-actions">
                   <button
                     className="text-button"

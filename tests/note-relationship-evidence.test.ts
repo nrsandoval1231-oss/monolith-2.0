@@ -158,3 +158,313 @@ test("binds person candidates to a matching name and explicitly attached email",
       classifyNoteRelationship(first, evidence(decoy, [person], later)),
     ).toBeNull();
 });
+
+test("classifies explicitly stated engineering responsibilities with direction and provenance", () => {
+  const portfolio = evidence(
+    "Obelisk records owner decisions and governs the portfolio. Obelisk delegates authorized engineering missions to Orloom.",
+    [
+      { kind: "project", label: "Obelisk" },
+      { kind: "project", label: "Orloom" },
+    ],
+  );
+  const delivery = evidence(
+    "Orloom executes authorized engineering missions delegated by Obelisk.",
+    [
+      { kind: "project", label: "Orloom" },
+      { kind: "project", label: "Obelisk" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(portfolio, delivery)).toMatchObject({
+    type: "delegation",
+    direction: "left_to_right",
+    provenance: "explicit",
+  });
+
+  const engineer = evidence(
+    "Orloom executes the work. Orloom’s work is independently verified by Foxglove.",
+    [
+      { kind: "project", label: "Orloom" },
+      { kind: "project", label: "Foxglove" },
+    ],
+  );
+  const verifier = evidence(
+    "Foxglove independently verifies engineering changes delivered by Orloom.",
+    [
+      { kind: "project", label: "Foxglove" },
+      { kind: "project", label: "Orloom" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(engineer, verifier)).toMatchObject({
+    type: "independent_verification",
+    direction: "right_to_left",
+    provenance: "explicit",
+  });
+});
+
+test("uses the matched actor form for evidence and team delegation direction", () => {
+  const alpha = evidence(
+    "Alpha provides evidence for Beta. Alpha's findings support Beta's findings.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+    ],
+  );
+  const beta = evidence(
+    "Alpha's findings support Beta's findings.",
+    [
+      { kind: "project", label: "Beta" },
+      { kind: "project", label: "Alpha" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(alpha, beta)).toBeNull();
+  expect(
+    classifyNoteRelationship(
+      alpha,
+      evidence(
+        "Beta's findings are supported by Alpha's findings.",
+        beta.collections,
+        later,
+      ),
+    ),
+  ).toMatchObject({
+    type: "supporting_evidence",
+    direction: "left_to_right",
+    provenance: "explicit",
+  });
+
+  const lead = evidence(
+    "Alpha delegates authorized engineering work to Alpha Team.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Alpha Team" },
+    ],
+  );
+  const team = evidence(
+    "Alpha Team executes authorized engineering work delegated by Alpha.",
+    [
+      { kind: "project", label: "Alpha Team" },
+      { kind: "project", label: "Alpha" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(lead, team)).toMatchObject({
+    type: "delegation",
+    direction: "left_to_right",
+  });
+});
+
+test("infers grounded complementary responsibilities and rejects decoys or contradiction", () => {
+  const governance = evidence(
+    "Aster governs portfolio resilience and authorizes restoration planning.",
+    [{ kind: "project", label: "Aster" }],
+  );
+  const execution = evidence(
+    "Beryl implements portfolio resilience through restoration planning.",
+    [{ kind: "project", label: "Beryl" }],
+    later,
+  );
+  expect(classifyNoteRelationship(governance, execution)).toMatchObject({
+    type: "complementary_responsibilities",
+    direction: "undirected",
+    provenance: "inferred",
+  });
+
+  const verifier = evidence(
+    "Cobalt independently verifies portfolio resilience and restoration planning.",
+    [{ kind: "project", label: "Cobalt" }],
+    later,
+  );
+  expect(classifyNoteRelationship(execution, verifier)).toMatchObject({
+    type: "complementary_responsibilities",
+    provenance: "inferred",
+  });
+  expect(
+    classifyNoteRelationship(
+      governance,
+      evidence(
+        "Dunlin governs a separate orchard, seed inventory, and irrigation program.",
+        [{ kind: "project", label: "Dunlin" }],
+        later,
+      ),
+    ),
+  ).toBeNull();
+  expect(
+    classifyNoteRelationship(
+      governance,
+      evidence(
+        "Beryl does not implement portfolio resilience through restoration planning.",
+        [{ kind: "project", label: "Beryl" }],
+        later,
+      ),
+    ),
+  ).toBeNull();
+});
+
+test.each([
+  [
+    "Aster governs the North Basin bridge repairs.",
+    "Beryl executes the South Basin bridge repairs.",
+  ],
+  [
+    "Aster governs North Basin inspections. Aster does not govern North Basin inspections.",
+    "Beryl executes North Basin inspections.",
+  ],
+  [
+    "Aster governs North Basin inspections. Correction: Cobalt governs North Basin inspections.",
+    "Beryl executes North Basin inspections.",
+  ],
+  [
+    "Aster governs North Basin inspections. That statement is false.",
+    "Beryl executes North Basin inspections.",
+  ],
+  [
+    "Aster records that Cobalt executes North Basin inspections.",
+    "Beryl independently verifies North Basin inspections.",
+  ],
+])(
+  "does not infer a role or objective from ambiguous evidence: %s",
+  (left, right) => {
+    expect(
+      classifyNoteRelationship(
+        evidence(left, [{ kind: "project", label: "Aster" }]),
+        evidence(right, [{ kind: "project", label: "Beryl" }], later),
+      ),
+    ).toBeNull();
+  },
+);
+
+test.each([
+  [
+    "Alpha delegates work to Beta. Alpha no longer delegates work to Beta.",
+    "Beta executes work delegated by Alpha.",
+  ],
+  [
+    "Alpha governs bridge inspections, allegedly.",
+    "Beta executes bridge inspections.",
+  ],
+  [
+    "Alpha governs bridge inspections, possibly.",
+    "Beta executes bridge inspections.",
+  ],
+  [
+    "Alpha governs bridge inspections, perhaps.",
+    "Beta executes bridge inspections.",
+  ],
+])(
+  "does not publish withdrawn or qualified relationship support: %s",
+  (left, right) => {
+    const first = evidence(left, [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+    ]);
+    const second = evidence(
+      right,
+      [
+        { kind: "project", label: "Alpha" },
+        { kind: "project", label: "Beta" },
+      ],
+      later,
+    );
+    expect(classifyNoteRelationship(first, second)).toBeNull();
+  },
+);
+
+test("affirmative statements that reports conflict support explicit disagreement", () => {
+  const labels = [
+    { kind: "project" as const, label: "Alpha" },
+    { kind: "project" as const, label: "Beta" },
+  ];
+  expect(
+    classifyNoteRelationship(
+      evidence("Alpha's report contradicts Beta's report.", labels),
+      evidence("Beta's report conflicts with Alpha's report.", labels, later),
+    ),
+  ).toMatchObject({ type: "contradiction", provenance: "explicit" });
+});
+
+test("shared names and semantic overlap alone do not establish a responsibility link", () => {
+  const first = evidence("Obelisk and Orloom discuss engineering plans.", [
+    { kind: "project", label: "Obelisk" },
+    { kind: "project", label: "Orloom" },
+    { kind: "topic", label: "engineering plans" },
+  ]);
+  const second = evidence("Orloom and Obelisk mention engineering plans.", [
+    { kind: "project", label: "Obelisk" },
+    { kind: "project", label: "Orloom" },
+    { kind: "topic", label: "engineering plans" },
+  ]);
+  expect(classifyNoteRelationship(first, second)).toMatchObject({
+    type: "shared_project",
+    provenance: "inferred",
+  });
+  expect(
+    classifyNoteRelationship(
+      evidence("Aster governs the portfolio and records owner decisions.", [
+        { kind: "project", label: "Aster" },
+      ]),
+      evidence(
+        "Beryl executes authorized engineering missions.",
+        [{ kind: "project", label: "Beryl" }],
+        later,
+      ),
+    ),
+  ).toBeNull();
+});
+
+test("does not connect separate same-project claims by shared topic and broad verbs", () => {
+  const work = evidence("Alpha independently verifies Beta's bridge work.", [
+    { kind: "project", label: "Alpha" },
+    { kind: "project", label: "Beta" },
+  ]);
+  const review = evidence(
+    "Alpha reviews Gamma's bridge work.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Gamma" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(work, review)).toBeNull();
+  expect(
+    classifyNoteRelationship(
+      evidence("Foxglove does not independently verify Orloom's work.", [
+        { kind: "project", label: "Foxglove" },
+        { kind: "project", label: "Orloom" },
+      ]),
+      evidence(
+        "Orloom's work is not independently verified by Foxglove.",
+        [
+          { kind: "project", label: "Foxglove" },
+          { kind: "project", label: "Orloom" },
+        ],
+        later,
+      ),
+    ),
+  ).toBeNull();
+});
+
+test("keeps cross-referenced responsibilities in their own clauses", () => {
+  const left = evidence(
+    "Alpha independently verifies Gamma bridge work. Beta attends Delta meetings.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+      { kind: "project", label: "Gamma" },
+      { kind: "project", label: "Delta" },
+    ],
+  );
+  const right = evidence(
+    "Beta reviews the work of Delta. Alpha attends Gamma meetings.",
+    [
+      { kind: "project", label: "Alpha" },
+      { kind: "project", label: "Beta" },
+      { kind: "project", label: "Gamma" },
+      { kind: "project", label: "Delta" },
+    ],
+    later,
+  );
+  expect(classifyNoteRelationship(left, right)).toBeNull();
+});

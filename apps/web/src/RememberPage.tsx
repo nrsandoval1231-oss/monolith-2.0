@@ -6,6 +6,7 @@ import type {
   RecallResponse,
 } from "@monolith/contracts";
 import { api } from "./api";
+import { connectionSummary, passageLocation } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
 import "./remember.css";
@@ -249,6 +250,7 @@ export function RememberPage({
     );
   }
 
+  const directPassages = result?.directPassages ?? [];
   const contextualContent = result && (
     <>
       <div className="remember-tabs" role="tablist" aria-label="Recall context">
@@ -281,7 +283,9 @@ export function RememberPage({
             onClick={() => setTab(name)}
           >
             {name}
-            {name === "Sources" ? ` (${result.evidence.length})` : ""}
+            {name === "Sources"
+              ? ` (${result.evidence.length + directPassages.length})`
+              : ""}
           </button>
         ))}
       </div>
@@ -340,9 +344,34 @@ export function RememberPage({
                 </span>
               </button>
             ))
-          ) : (
+          ) : directPassages.length === 0 ? (
             <p>No attributable sources were retrieved.</p>
-          ))}
+          ) : null)}
+        {tab === "Sources" && directPassages.length > 0 && (
+          <section aria-label="Matching note passages">
+            {directPassages.map((item) => (
+              <button
+                type="button"
+                className="remember-source"
+                key={`${item.captureId}:${item.spanStart}`}
+                onClick={() => onOpen(item.captureId, passageLocation(item))}
+              >
+                <span className="remember-eyebrow">
+                  Matching passage ·{" "}
+                  {item.noteVersion ? "Note revision" : "Original capture"}
+                  {" · "}
+                  <time dateTime={item.capturedAt}>
+                    {date.format(new Date(item.capturedAt))}
+                  </time>
+                </span>
+                <span className="remember-quotation">{item.quote}</span>
+                <span className="remember-source-arrow" aria-hidden="true">
+                  →
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
         {tab === "Timeline" &&
           (result.evidence.length ? (
             [...result.evidence]
@@ -368,11 +397,26 @@ export function RememberPage({
             result.relationships.map((link) => (
               <article className="remember-related" key={link.id}>
                 <p>{link.rationale}</p>
-                <p className="remember-muted">
-                  {link.status === "accepted"
-                    ? "Confirmed by you."
-                    : "Suggested · Interpretation, not a confirmed fact."}
-                </p>
+                <p className="remember-muted">{connectionSummary(link)}</p>
+                {link.evidence.length > 0 && (
+                  <details>
+                    <summary>Supporting passages</summary>
+                    {link.evidence.map((passage) => (
+                      <blockquote key={passage.memoryId}>
+                        {passage.quote}
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() =>
+                            onOpen(passage.captureId, passageLocation(passage))
+                          }
+                        >
+                          Open supporting passage <LinkArrow />
+                        </button>
+                      </blockquote>
+                    ))}
+                  </details>
+                )}
               </article>
             ))
           ) : (
@@ -629,7 +673,10 @@ export function RememberPage({
           {result && !pending && (
             <details
               className="remember-context-panel"
-              open={window.matchMedia("(min-width: 761px)").matches}
+              open={
+                window.matchMedia("(min-width: 761px)").matches ||
+                (result.evidence.length === 0 && directPassages.length > 0)
+              }
             >
               <summary>
                 Sources & context <span aria-hidden="true">⌄</span>

@@ -1,0 +1,934 @@
+{
+  "schemaVersion": 2,
+  "fixture": "tests/evidence/memory-engine-2/corrected-baseline/fixture.json",
+  "revision": "08609e8bf1335534078c0097dd58de72836fd16f",
+  "finishedAt": "2026-12-20T13:04:14.354Z",
+  "counts": {
+    "universes": [
+      {
+        "universe": "original",
+        "currentMemories": 9,
+        "relationships": 1
+      },
+      {
+        "universe": "renamed",
+        "currentMemories": 9,
+        "relationships": 1
+      }
+    ],
+    "documents": 19,
+    "failedExtraction": [
+      {
+        "error_code": "fixture_unknown_source",
+        "n": 1
+      }
+    ],
+    "failedOriginalPersisted": 1,
+    "failureRecallEvidence": 0,
+    "isolatedOwners": 2,
+    "persistedQuotationChecks": 18
+  },
+  "summary": {
+    "queries": 26,
+    "queryCasesPassing": 25,
+    "expectedFactsFound": 31,
+    "expectedFactDenominator": 34,
+    "validCitations": 31,
+    "citationDenominator": 31,
+    "invalidCitationCases": []
+  },
+  "results": [
+    {
+      "name": "named Obelisk",
+      "universe": "original",
+      "question": "What does Obelisk do?",
+      "expected": [
+        "Obelisk"
+      ],
+      "got": [
+        "Obelisk"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Obelisk records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "named Orloom",
+      "universe": "original",
+      "question": "Who executes engineering missions?",
+      "expected": [
+        "Orloom"
+      ],
+      "got": [
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Orloom executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "named Foxglove",
+      "universe": "original",
+      "question": "Who independently verifies the work?",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "all named relationship",
+      "universe": "original",
+      "question": "How do Obelisk, Orloom and Foxglove relate to each other?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "expectedFound": 3,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "Source passage (current): “Orloom executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [2]",
+          "citations": [
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Obelisk records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [3]",
+          "citations": [
+            3
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish how these sources relate. I cannot infer a relationship from names alone.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "compound relationship and overlap",
+      "universe": "original",
+      "question": "How do Obelisk, Orloom and Foxglove relate to each other, and where do their responsibilities overlap?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "expectedFound": 3,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "How do Obelisk, Orloom and Foxglove relate to each other\nSource passage (current): “Orloom executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [2]",
+          "citations": [
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Obelisk records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [3]",
+          "citations": [
+            3
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish how these sources relate. I cannot infer a relationship from names alone.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        },
+        {
+          "text": "where do their responsibilities overlap\nSource passage (current): “Orloom executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [2]",
+          "citations": [
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish where the requested responsibilities overlap.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "responsibility overlap",
+      "universe": "original",
+      "question": "Where do their responsibilities overlap?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": false,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "Please clarify which project or projects you mean.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "execution paraphrase",
+      "universe": "original",
+      "question": "Which group carries out authorized technical missions?",
+      "expected": [
+        "Orloom"
+      ],
+      "got": [
+        "Orloom"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Orloom executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "verification paraphrase",
+      "universe": "original",
+      "question": "Who checks the finished work independently?",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "owner decisions",
+      "universe": "original",
+      "question": "Which project keeps the owner's decisions?",
+      "expected": [
+        "Obelisk"
+      ],
+      "got": [
+        "Obelisk"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Obelisk records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "counterfactual",
+      "universe": "original",
+      "question": "What would happen if independent verification failed?",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "Owner source: “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish what would happen if verification failed.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "abstention",
+      "universe": "original",
+      "question": "Which responsibilities remain unclear from my notes?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "I could not find supporting memory evidence for that question.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "held-out unseen phrasing",
+      "universe": "original",
+      "question": "Name the team that reviews engineering evidence outside the execution group.",
+      "expected": [
+        "Foxglove"
+      ],
+      "got": [
+        "Foxglove"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "vague clue composition",
+      "universe": "original",
+      "question": "Who keeps portfolio decisions, delivers approved technical work, and checks it independently?",
+      "expected": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "got": [
+        "Foxglove",
+        "Obelisk",
+        "Orloom"
+      ],
+      "expectedFound": 3,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Obelisk records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [2]\nOwner source: “Orloom executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [3]\nOwner source: “Foxglove independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1,
+            2,
+            3
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "decoy lexical overlap",
+      "universe": "original",
+      "question": "What does the foxglove flower beside the monument mean for the engineering projects?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "I could not find supporting memory evidence for that question.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "ambiguous names abstain",
+      "universe": "original",
+      "question": "Which Alex owns the engineering review?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "I could not identify which Alex you mean for this role. Can you give a full name or another identifying detail?",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "temporal change",
+      "universe": "original",
+      "question": "What changed about the Helios Migration launch date?",
+      "expected": [
+        "Temporal-change",
+        "Temporal-plan"
+      ],
+      "got": [
+        "Temporal-change",
+        "Temporal-plan"
+      ],
+      "expectedFound": 2,
+      "expectedDenominator": 2,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Helios Migration launch date is planned for 2027-01-12.” [2]\nOwner source: “Follow-up: Helios Migration launch date is now expected on 2027-01-19.” [1]",
+          "citations": [
+            1,
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "renamed direct fact",
+      "universe": "renamed",
+      "question": "What does Aster do?",
+      "expected": [
+        "Aster"
+      ],
+      "got": [
+        "Aster"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Aster records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "renamed paraphrased execution",
+      "universe": "renamed",
+      "question": "Which team carries out approved engineering assignments?",
+      "expected": [
+        "Borealis"
+      ],
+      "got": [
+        "Borealis"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Borealis executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "renamed paraphrased verification",
+      "universe": "renamed",
+      "question": "Who reviews the completed work separately from the builders?",
+      "expected": [
+        "Cinder"
+      ],
+      "got": [
+        "Cinder"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Cinder independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "name": "renamed named relationship",
+      "universe": "renamed",
+      "question": "How are Aster, Borealis, and Cinder connected?",
+      "expected": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "got": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "expectedFound": 3,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "Source passage (current): “Aster records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Cinder independently verifies completed engineering work. It checks evidence without being part of the execution team.” [2]",
+          "citations": [
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Borealis executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [3]",
+          "citations": [
+            3
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish how these sources relate. I cannot infer a relationship from names alone.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "renamed overlap",
+      "universe": "renamed",
+      "question": "Where do the Aster, Borealis, and Cinder duties intersect?",
+      "expected": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "got": [
+        "Aster",
+        "Borealis",
+        "Cinder"
+      ],
+      "expectedFound": 3,
+      "expectedDenominator": 3,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 3,
+      "validCitations": 3,
+      "citationDenominator": 3,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "Source passage (current): “Aster records owner decisions and governs the portfolio. It sets approved mission boundaries and keeps the portfolio decision record.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Cinder independently verifies completed engineering work. It checks evidence without being part of the execution team.” [2]",
+          "citations": [
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "Source passage (current): “Borealis executes authorized engineering missions. Its team implements approved work and reports delivery evidence.” [3]",
+          "citations": [
+            3
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish where the requested responsibilities overlap.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "renamed counterfactual",
+      "universe": "renamed",
+      "question": "What if the independent check of Cinder's completed work fails?",
+      "expected": [
+        "Cinder"
+      ],
+      "got": [
+        "Cinder"
+      ],
+      "expectedFound": 1,
+      "expectedDenominator": 1,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 1,
+      "validCitations": 1,
+      "citationDenominator": 1,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "Owner source: “Cinder independently verifies completed engineering work. It checks evidence without being part of the execution team.” [1]",
+          "citations": [
+            1
+          ],
+          "supported": true,
+          "kind": "evidence"
+        },
+        {
+          "text": "The available passages do not establish what would happen if verification failed.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "renamed abstention",
+      "universe": "renamed",
+      "question": "Which team approves the home renovation budget?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "I could not find supporting memory evidence for that question.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "renamed decoy",
+      "universe": "renamed",
+      "question": "Does the aster flower prove the engineering group shipped the work?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "I could not find supporting memory evidence for that question.",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "renamed ambiguous names",
+      "universe": "renamed",
+      "question": "Which Alex leads Cinder?",
+      "expected": [],
+      "got": [],
+      "expectedFound": 0,
+      "expectedDenominator": 0,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 0,
+      "validCitations": 0,
+      "citationDenominator": 0,
+      "citationsValid": true,
+      "reportedMissingEvidence": true,
+      "answerParts": [
+        {
+          "text": "I could not identify which Alex you mean for this role. Can you give a full name or another identifying detail?",
+          "citations": [],
+          "supported": false,
+          "kind": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "renamed temporal change",
+      "universe": "renamed",
+      "question": "When was the Polaris Retrofit launch moved?",
+      "expected": [
+        "Polaris-change",
+        "Polaris-plan"
+      ],
+      "got": [
+        "Polaris-change",
+        "Polaris-plan"
+      ],
+      "expectedFound": 2,
+      "expectedDenominator": 2,
+      "unexpected": [],
+      "hit": true,
+      "evidenceCount": 2,
+      "validCitations": 2,
+      "citationDenominator": 2,
+      "citationsValid": true,
+      "reportedMissingEvidence": false,
+      "answerParts": [
+        {
+          "text": "Owner source: “Polaris Retrofit launch date is planned for 2027-02-03.” [2]\nOwner source: “Follow-up: Polaris Retrofit launch date is now expected on 2027-02-10.” [1]",
+          "citations": [
+            1,
+            2
+          ],
+          "supported": true,
+          "kind": "evidence"
+        }
+      ]
+    }
+  ]
+}

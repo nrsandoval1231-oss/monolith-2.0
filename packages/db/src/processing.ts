@@ -17,6 +17,7 @@ import { enqueueJob } from "./jobs";
 import { reconcile } from "./reconcile";
 import { publishOrganization } from "./organization";
 import {
+  adjudicateCandidatePair,
   backfillNoteRelationships,
   publishNoteRelationships,
 } from "./note-relationships";
@@ -165,8 +166,12 @@ export class ProcessingRepository {
         return null;
       }
       const result = await c.query(
-        "SELECT * FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) AND processor_version=ANY($2::text[]) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
-        [owner, [this.model.version, ...(this.model.compatibleVersions ?? [])]],
+        "SELECT * FROM processing_jobs j WHERE owner_id=$1 AND EXISTS(SELECT 1 FROM captures c WHERE c.owner_id=j.owner_id AND c.id=j.capture_id AND c.note_version=j.note_version) AND processor_version=ANY($2::text[]) AND (j.reprocessing_version IS NULL OR j.reprocessing_version=$3) AND status IN ('pending','failed') AND finished_at IS NULL AND attempts<3 AND available_at<=now() ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",
+        [
+          owner,
+          [this.model.version, ...(this.model.compatibleVersions ?? [])],
+          this.model.version,
+        ],
       );
       let ready = result.rows[0];
       if (!ready && this.catchUpOrganization)
@@ -293,20 +298,88 @@ export class ProcessingRepository {
         ? validateOrganization(source, extracted.organization)
         : null;
       await this.githubSource(owner, job.capture_id, github?.generation);
-      const vectors = candidates.length
-        ? validateVectors(
-            (
-              await this.bounded(() =>
-                this.model.embed(
-                  owner,
-                  candidates.map((c) => c.quote),
-                ),
-              )
-            ).vectors,
-            candidates.length,
+      const quotes = [
+        ...new Set(candidates.map((candidate) => candidate.quote)),
+      ];
+      const current = await this.pool.query(
+        "SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND id=$2 AND lease_token=$3 AND status='running' AND lease_expires_at>now()",
+        [owner, job.id, job.lease_token],
+      );
+      if (!current.rowCount) throw new Error("source_or_lease_invalid");
+      const vectorsByQuote = new Map<string, number[]>();
+      if (quotes.length) {
+        const cached = await this.pool.query<{ quote: string; vector: string }>(
+          `SELECT DISTINCT ON (m.text) m.text AS quote,e.embedding::text AS vector
+           FROM memories m JOIN memory_embeddings e ON (e.owner_id,e.memory_id)=(m.owner_id,m.id)
+           WHERE m.owner_id=$1 AND m.capture_id=$2 AND m.text=ANY($3::text[])
+             AND e.model=$4 AND e.dimensions=$5
+           ORDER BY m.text,m.is_current DESC,m.created_at DESC,m.id`,
+          [
+            owner,
+            job.capture_id,
+            quotes,
+            this.model.embeddingModel,
             this.model.dimensions,
-          )
-        : [];
+          ],
+        );
+        for (const row of cached.rows) {
+          vectorsByQuote.set(
+            row.quote,
+            validateVectors(
+              [JSON.parse(row.vector)],
+              1,
+              this.model.dimensions,
+            )[0]!,
+          );
+        }
+        const missing = quotes.filter((quote) => !vectorsByQuote.has(quote));
+        if (missing.length) {
+          const embedded = await this.bounded(() =>
+            this.model.embed(owner, missing),
+          );
+          validateVectors(
+            embedded.vectors,
+            missing.length,
+            this.model.dimensions,
+          ).forEach((vector, index) =>
+            vectorsByQuote.set(missing[index]!, vector),
+          );
+        }
+      }
+      const vectors = candidates.map((candidate) =>
+        vectorsByQuote.get(candidate.quote)!,
+      );
+      const adjudicated =
+        organization && this.model.adjudicateConnection
+          ? await this.bounded(() =>
+              adjudicateCandidatePair(
+                this.pool,
+                this.model,
+                owner,
+                job.capture_id,
+                candidates,
+                vectors,
+                organization.collections,
+                async () => {
+                  const active = await this.pool.query(
+                    `SELECT 1 FROM processing_jobs j
+                     JOIN captures c ON (c.owner_id,c.id)=(j.owner_id,j.capture_id)
+                     WHERE j.owner_id=$1 AND j.id=$2 AND j.lease_token=$3
+                       AND j.status='running' AND j.lease_expires_at>now()
+                       AND c.note_version=j.note_version
+                       AND j.source_revision=coalesce((SELECT max(r.version)
+                         FROM corrections r WHERE r.owner_id=j.owner_id AND r.capture_id=j.capture_id),0)
+                       AND NOT EXISTS(SELECT 1 FROM processing_jobs n
+                         WHERE (n.owner_id,n.capture_id,n.note_version,n.source_revision)
+                           =(j.owner_id,j.capture_id,j.note_version,j.source_revision)
+                           AND n.generation>j.generation)`,
+                    [owner, job.id, job.lease_token],
+                  );
+                  return Boolean(active.rowCount);
+                },
+              ),
+            ).catch(() => undefined)
+          : undefined;
       const c = await this.pool.connect();
       try {
         await c.query("BEGIN");
@@ -514,7 +587,13 @@ export class ProcessingRepository {
             source.capturedAt,
             organization,
           );
-          await publishNoteRelationships(c, owner, job.capture_id, job.id);
+          await publishNoteRelationships(
+            c,
+            owner,
+            job.capture_id,
+            job.id,
+            adjudicated,
+          );
         }
         await reconcile(c, owner, job.capture_id);
         await c.query(

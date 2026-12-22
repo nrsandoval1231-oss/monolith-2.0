@@ -24,6 +24,7 @@ const approved = {
   effort: "medium",
   timeout: "30000",
   inputPrice: "8000000",
+  cacheWritePrice: "10000000",
   outputPrice: "40000000",
   embeddingPrice: "20000",
   dailyTokens: "10000000",
@@ -430,6 +431,7 @@ async function aggregateUsage(
     report.usage.completed.reservedMicroUsd;
   const accounted = await readEvaluationSpend(pool, owner, {
     inputPrice: Number(approved.inputPrice),
+    cacheWritePrice: Number(approved.cacheWritePrice),
     outputPrice: Number(approved.outputPrice),
     embeddingPrice: Number(approved.embeddingPrice),
   });
@@ -541,6 +543,7 @@ export async function runLiveProviderEvaluation({
       MODEL_REASONING_EFFORT: approved.effort,
       MODEL_TIMEOUT_MS: approved.timeout,
       MODEL_INPUT_MICROUSD_PER_MILLION: approved.inputPrice,
+      MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: approved.cacheWritePrice,
       MODEL_OUTPUT_MICROUSD_PER_MILLION: approved.outputPrice,
       MODEL_EMBEDDING_MICROUSD_PER_MILLION: approved.embeddingPrice,
       MODEL_DAILY_TOKENS: approved.dailyTokens,
@@ -589,6 +592,7 @@ export async function runLiveProviderEvaluation({
       owner: ownerScope,
       totalMicroUsd: budgetMicroUsd,
       inputPrice: Number(approved.inputPrice),
+      cacheWritePrice: Number(approved.cacheWritePrice),
       outputPrice: Number(approved.outputPrice),
       embeddingPrice: Number(approved.embeddingPrice),
     });

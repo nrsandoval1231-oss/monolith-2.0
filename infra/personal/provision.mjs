@@ -107,6 +107,9 @@ try {
     `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,note_organization,note_relationships TO ${roleNames.processor}`,
   );
   await db.query(
+    `GRANT UPDATE (direction,provenance) ON note_relationships TO ${roleNames.processor}`,
+  );
+  await db.query(
     `GRANT DELETE ON captures, memory_relationships TO ${roleNames.processor}`,
   );
   await db.query(`GRANT UPDATE (state) ON captures TO ${roleNames.processor}`);

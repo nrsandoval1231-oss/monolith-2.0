@@ -1,4 +1,26 @@
-# Sprint 002E · Canonical UI and Markdown portability
+# Sprint 003 · Memory Engine 2.0 and model upgrade
+
+Start from verified main `d96eeb5db5986170bbe26e8f537314e5d99194d1`. Develop
+against disposable PostgreSQL/pgvector and synthetic notes. The personal
+installation and its stored notes are outside the sprint.
+
+| Review branch | Acceptance scope |
+| --- | --- |
+| Model | Verify exact provider model, feature compatibility and dated rates. Keep an explicit rollback configuration, conservative reservations and the UTC monthly budget. |
+| 003A | Record frozen before results for the project-responsibility case, renamed entities and distractors. Diagnose ingestion, candidates, filtering and display. |
+| 003B | Compare direct and hybrid retrieval using a fixed corpus. Measure per-category hit@5, multi-source coverage and retrieval latency. |
+| 003C | Prove bidirectional typed connections from eligible passages and preservation of owner review. Measure judged precision and false positives. |
+| 003D | Test cited cross-note answers, changed facts, partial evidence, follow-ups and abstention. Independently score validity and the answer claim. |
+| 003E | Verify saved writing, recall source and graph journeys in desktop and mobile browser emulation. Keep Home quiet and Explore state intact. |
+| 003F | Dry-run inventory and budget, resume interrupted work, preserve decisions and handle deletion and rollback without touching the personal notebook. |
+
+The [PRD](PRD.md#91-memory-evaluation-contract) holds the thresholds. Record
+tested commits, denominators, misses and limitations in [STATE](STATE.md).
+Owner review is required for live quality evaluation and deployment.
+
+## Previous delivery
+
+### Sprint 002E · Canonical UI and Markdown portability
 
 ## Scope
 

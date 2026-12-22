@@ -57,6 +57,9 @@ export interface CandidateInput {
 export interface ModelUsage {
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens?: number;
+  cacheWriteTokens?: number;
+  reasoningTokens?: number;
   embeddingTokens: number;
   costMicrousd: number | null;
 }
@@ -69,6 +72,22 @@ export interface EmbedResult {
   vectors: number[][];
   usage: ModelUsage;
 }
+export interface ConnectionAdjudicationInput {
+  objective: string;
+  left: string;
+  right: string;
+}
+export interface ConnectionAdjudication {
+  classification: "unsupported" | "speculative" | "inferred";
+  type:
+    | "complementary_responsibilities"
+    | "dependency"
+    | "independent_verification";
+  direction: "undirected" | "left_to_right" | "right_to_left";
+  objective: string;
+  leftEvidence: string;
+  rightEvidence: string;
+}
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -80,6 +99,13 @@ export interface OwnerModel {
   readonly compatibleVersions?: readonly string[];
   extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
   embed(owner: string, texts: string[]): Promise<EmbedResult>;
+  adjudicateConnection?(
+    owner: string,
+    input: ConnectionAdjudicationInput,
+  ): Promise<{
+    assessment: unknown;
+    usage: ModelUsage;
+  }>;
 }
 export interface MemoryEvidence {
   github?: GithubEvidence;
@@ -135,6 +161,8 @@ export interface MemoryConnection {
   confidence: number;
   status: "suggested" | "accepted" | "rejected";
   grounded?: true;
+  direction?: "undirected" | "from_to";
+  provenance?: "explicit" | "inferred";
   evidence: Array<{
     memoryId: string;
     captureId: string;
@@ -144,10 +172,26 @@ export interface MemoryConnection {
     spanEnd?: number;
   }>;
 }
+export interface DirectRecallPassage {
+  captureId: string;
+  noteVersion: number;
+  capturedAt: string;
+  quote: string;
+  spanStart: number;
+  spanEnd: number;
+}
 export interface RecallResponse {
   mode: ModelMode;
   answer: string;
+  /** Extractive answer segments. Citation indexes are one-based positions in `evidence`. */
+  parts?: Array<{
+    text: string;
+    citations: number[];
+    supported: boolean;
+    kind: "evidence" | "unknown";
+  }>;
   evidence: MemoryEvidence[];
+  directPassages?: DirectRecallPassage[];
   relationships: MemoryConnection[];
   uncertainties: string[];
   missingEvidence: boolean;
