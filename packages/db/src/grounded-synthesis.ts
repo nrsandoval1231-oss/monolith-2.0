@@ -33,18 +33,6 @@ const ignored = new Set([
   "why",
   "with",
 ]);
-const relationTerms = new Set([
-  "relate",
-  "related",
-  "relationship",
-  "connect",
-  "connected",
-  "connection",
-  "overlap",
-  "compare",
-  "comparison",
-]);
-
 function words(value: string): string[] {
   return (
     value
@@ -63,33 +51,38 @@ function stem(word: string): string {
   return word;
 }
 
-function facets(question: string): string[][] {
-  const clauses = question
-    .replace(/[?!.]+$/g, "")
-    .split(/\b(?:but|while|whereas|versus|vs\.?)\b|[,;]/i)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const separate = clauses.length > 1 ? clauses : [question];
-  const relationQuestion = relationTerms.has(
-    stem(words(question).at(-1) ?? ""),
-  );
-  if (relationQuestion && separate.length === 1) {
-    const sources = question.match(/\b[A-Z][\p{L}\p{N}_-]{1,}\b/gu) ?? [];
-    const focus = [...new Set(sources.map((source) => source.toLowerCase()))];
-    if (focus.length > 1) return focus.map((source) => [source]);
-  }
-  return separate
-    .map(words)
-    .map((terms) => [...new Set(terms.map(stem))])
-    .map((terms) =>
-      terms.filter((term) => !["and", "or", "also"].includes(term)),
+// Parse the request independently of retrieved evidence. A missing name must
+// still count toward coverage, even when the user typed it in lowercase.
+function requestedProjects(question: string): string[] {
+  const names = question
+    .normalize("NFKC")
+    .split(
+      /[,;]|\b(?:and|or|with|to|versus|vs|between|relate|related|relationship|connect|connected|connection|compare|comparison|overlap|intersect)\b/iu,
     )
-    .filter((terms) => terms.length > 0);
+    .map((part) =>
+      words(part)
+        .filter(
+          (term) =>
+            !/^(?:each|other|duties|roles|responsibilities|did|explain|tell|me|please|projects|these|those)$/.test(
+              term,
+            ),
+        )
+        .join(" "),
+    )
+    .filter(Boolean);
+  return [...new Set(names)];
 }
 
-function overlap(terms: string[], evidence: MemoryEvidence): number {
-  const text = new Set(words(evidence.quote).map(stem));
-  return terms.reduce((score, term) => score + Number(text.has(term)), 0);
+function containsName(tokens: string[], name: string) {
+  return (" " + tokens.join(" ") + " ").includes(" " + name + " ");
+}
+
+function facets(question: string): string[][] {
+  return question
+    .split(/\b(?:but|while|whereas|versus|vs\.?)\b|[,;]/i)
+    .map(words)
+    .map((terms) => terms.filter((term) => term !== "also"))
+    .filter((terms) => terms.length > 0);
 }
 
 /** Build an evidence-linked partial answer; never add factual text beyond source quotations. */
@@ -115,18 +108,7 @@ function synthesizeSingleGroundedAnswer(
     const selected = new Map(
       evidence.map((item, index) => [item.id, { item, index }]),
     );
-    const names = [
-      ...new Set(
-        (question.match(/\b[A-Z][\p{L}\p{N}_-]{1,}\b/gu) ?? [])
-          .filter(
-            (word) =>
-              !/^(How|What|Which|Where|When|Who|Why|Compare|Do|Does|Are|Did|Is|Explain|Tell)$/u.test(
-                word,
-              ),
-          )
-          .map((word) => word.toLowerCase()),
-      ),
-    ];
+    const names = requestedProjects(question);
     const connected = new Map<string, Set<string>>();
     const lines = [];
     const used = new Set<string>();
@@ -204,8 +186,9 @@ function synthesizeSingleGroundedAnswer(
     const identity = (item: MemoryEvidence, name: string) => {
       const quoteWords = words(item.quote);
       return (
-        quoteWords.includes(name) &&
-        (words(item.subject).includes(name) || quoteWords[0] === name)
+        containsName(quoteWords, name) &&
+        (containsName(words(item.subject), name) ||
+          (quoteWords.join(" ") + " ").startsWith(name + " "))
       );
     };
     const remaining = new Set(connected.keys());
@@ -251,30 +234,43 @@ function synthesizeSingleGroundedAnswer(
       partial: !complete,
     };
   }
+  const entities = new Set(
+    evidence.flatMap((item) =>
+      [item.subject, ...item.entities]
+        .map((entity) => words(entity).join(" "))
+        .filter(Boolean),
+    ),
+  );
+  const comparison = /\b(?:versus|vs)\b/iu.test(question);
   const parts = facets(question).map((facet) => {
-    // A shared project/name token can locate a note but cannot answer a
-    // requested fact by itself (for example, a budget question and a note
-    // that merely mentions the project).
-    const entityTerms = new Set(
-      evidence.flatMap((item) =>
-        item.entities.flatMap((entity) => words(entity).map(stem)),
-      ),
-    );
-    const contentFacet = facet.filter((term) => !entityTerms.has(term));
+    // Each requested entity and the fact must occur together. Matching the
+    // predicate on a different project is not support for this facet.
+    const names = [...entities].filter((name) => containsName(facet, name));
+    const entityTerms = new Set(names.flatMap((name) => name.split(" ")));
+    const content = [
+      ...new Set(facet.filter((term) => !entityTerms.has(term)).map(stem)),
+    ];
     const candidates = evidence
-      .map((source, index) => ({
-        source,
-        index,
-        score: overlap(facet, source),
-        contentScore: overlap(contentFacet, source),
-      }))
-      .filter(
-        (candidate) =>
-          candidate.score > 0 &&
-          (contentFacet.length === 0 ||
-            (candidate.contentScore > 0 &&
-              candidate.contentScore / contentFacet.length >= 0.35)),
-      )
+      .map((source, index) => {
+        let score = 0;
+        for (const clause of source.quote.split(
+          /[.!?;\n]+|\b(?:but|while|whereas)\b/iu,
+        )) {
+          const tokens = words(clause);
+          // A missing project may not occur in any extracted entity list.
+          // For explicit comparisons, require the entire normalized scope
+          // of each side in its own clause, even without entity metadata.
+          if (comparison && !facet.every((word) => tokens.includes(word)))
+            continue;
+          if (!names.every((name) => containsName(tokens, name))) continue;
+          const terms = new Set(tokens.map(stem));
+          const hits = content.filter((term) => terms.has(term)).length;
+          if (content.length && hits / content.length < 0.35) continue;
+          score = Math.max(score, hits + names.length);
+        }
+        return { source, index, score };
+      })
+      .filter(({ score }) => score > 0)
       .sort((a, b) => b.score - a.score || a.index - b.index);
     const selected = candidates[0];
     if (!selected)

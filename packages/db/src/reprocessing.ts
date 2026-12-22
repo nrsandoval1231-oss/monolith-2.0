@@ -178,19 +178,32 @@ export class MemoryReprocessingRepository {
            AND (j.owner_id,j.id)=(i.owner_id,i.job_id) AND j.finished_at IS NOT NULL`,
         [owner, runId],
       );
+      // Queued items already count as running. The worker cannot claim an
+      // obsolete revision, so retire its job here and fence any active lease.
       await client.query(
-        `UPDATE memory_reprocessing_items i SET state='stale', updated_at=now()
-          FROM captures c WHERE i.owner_id=$1 AND i.run_id=$2 AND i.state='pending'
+        `WITH stale AS (
+          UPDATE memory_reprocessing_items i SET state='stale', updated_at=now()
+          FROM captures c WHERE i.owner_id=$1 AND i.run_id=$2 AND i.state IN ('pending','running')
             AND (c.owner_id,c.id)=(i.owner_id,i.capture_id)
             AND (c.note_version<>i.note_version OR i.source_revision<>coalesce(
               (SELECT max(r.version) FROM corrections r WHERE (r.owner_id,r.capture_id)=(c.owner_id,c.id)),0)
-              OR EXISTS (SELECT 1 FROM capture_tombstones d WHERE (d.owner_id,d.capture_id)=(c.owner_id,c.id)))`,
+              OR EXISTS (SELECT 1 FROM capture_tombstones d WHERE (d.owner_id,d.capture_id)=(c.owner_id,c.id)))
+          RETURNING i.owner_id,i.job_id
+         )
+         UPDATE processing_jobs j SET status='failed',finished_at=now(),lease_token=NULL,
+           lease_expires_at=NULL,error_code='reprocessing_stale'
+         FROM stale s WHERE (j.owner_id,j.id)=(s.owner_id,s.job_id) AND j.finished_at IS NULL`,
         [owner, runId],
       );
       const items = await client.query(
         `SELECT i.capture_id,i.note_version,i.source_revision,c.state AS prior_state FROM memory_reprocessing_items i
          JOIN captures c ON (c.owner_id,c.id)=(i.owner_id,i.capture_id)
          WHERE i.owner_id=$1 AND i.run_id=$2 AND i.state='pending'
+           AND NOT EXISTS (
+             SELECT 1 FROM processing_jobs j WHERE (j.owner_id,j.capture_id,j.note_version,j.source_revision)
+               =(i.owner_id,i.capture_id,i.note_version,i.source_revision)
+               AND j.status IN ('pending','running','failed') AND j.finished_at IS NULL
+           )
          ORDER BY c.id LIMIT $3 FOR UPDATE OF c`,
         [owner, runId, limit],
       );
@@ -216,13 +229,6 @@ export class MemoryReprocessingRepository {
           );
           continue;
         }
-        const inFlight = await client.query(
-          `SELECT 1 FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2 AND note_version=$3
-             AND source_revision=$4
-             AND status IN ('pending','running','failed') AND finished_at IS NULL LIMIT 1`,
-          [owner, item.capture_id, item.note_version, item.source_revision],
-        );
-        if (inFlight.rowCount) continue;
         const job = await enqueueJob(
           client,
           owner,

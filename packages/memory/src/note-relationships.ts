@@ -302,8 +302,8 @@ export function isRelationshipPassageEligible(quote: string) {
     !/\b(?:allegedly|alleged|reportedly|supposedly|purportedly|unverified|unconfirmed|disputed|hypothetical(?:ly)?|possibly|perhaps|maybe|probably|apparently|seems?|appears?|claimed|claims|claiming|qualifies|qualification|retracts?|retracted|withdraws?|withdrawn|corrects|correction|redacts?|redacted|redaction|denied|disputes?|incorrect|mistaken|false)\b/u.test(
       normalized,
     ) &&
-    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|uncertain(?:ly)?|might|may|could|would|if|unless)\b[^.!?;]*\b(?:govern|governs|governed|execute|executes|executed|delegate|delegates|delegated|verify|verifies|verified|provide|provides|provided|depend|depends|implement|implements|implemented|supports?|conflicts?|contradicts?)\b/u.test(
-      normalized,
+    !/\b(?:not|never|no longer|no more|stopped|ceased|doesn't|didn't|cannot|can't|without|uncertain(?:ly)?|might|may|could|would|if|unless)\b[^.!?;]*\b(?:govern|execut|delegat|verif|validat|review|check|provid|depend|requir|block|prerequisite|finish|supersed|replac|implement|support|conflict|contradict|corroborat|preserv|record|complement|similar|receiv|carr|take)\w*\b/u.test(
+      normalized.replaceAll("’", "'").replace(/n't\b/gu, " not"),
     )
   );
 }
@@ -342,19 +342,6 @@ function explicitSupport(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ): RelationshipSupport | null {
-  const names = [...explicitProjectNames(left), ...explicitProjectNames(right)];
-  const withdrawal =
-    /\b(?:no longer|no more|stopped|ceased|does not|did not|doesn't|didn't|never)\b[^.!?;]{0,100}\b(?:delegate|delegates|delegated|provide|provides|provided|execute|executes|executed|verify|verifies|verified)\b/u;
-  if (
-    names.some((name) =>
-      [left.quote, right.quote].some(
-        (quote) =>
-          containsTerm(normalize(quote), normalize(name)) &&
-          withdrawal.test(normalize(quote)),
-      ),
-    )
-  )
-    return null;
   const leftNames = explicitProjectNames(left);
   const rightNames = explicitProjectNames(right);
   const shared = [...leftNames.keys()]

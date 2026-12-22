@@ -12,7 +12,21 @@ const qualification =
   /\b(?:not|never|no longer|allegedly|reportedly|might|may|could|would|if|unless)\b/iu;
 
 function clauses(text: string) {
-  return text.split(/[.!?;\n]+/u);
+  // Keep punctuation until questions have been excluded from assertions.
+  return (text.match(/[^.!?;\n]+[.!?;]*/gu) ?? [])
+    .filter((part) => !part.includes("?"))
+    .map((part) => part.replace(/[.!;]+$/u, "").trim());
+}
+
+// Restrict consequences to the same stated premise. Unknown or negated
+// conditions may still retrieve the verifier's role, never a predicted result.
+function verificationOutcome(premise: string) {
+  const outcome = premise
+    .trim()
+    .match(
+      /^(?:the )?independent (?:verification|check|review|audit) (fails?|failed|passes|pass|passed|succeeds?|succeeded)[?.!]*$/iu,
+    )?.[1];
+  return outcome ? (/^fail/iu.test(outcome) ? "failed" : "passed") : undefined;
 }
 
 /** Match the assertion requested by a narrow role or uncertainty question.
@@ -24,9 +38,13 @@ export function recallEvidenceIntent(question: string) {
     );
   const verification =
     verificationAction.test(question) && independence.test(question);
-  const counterfactual =
-    verification &&
-    /^(?:what if\b|what (?:would|will|could) happen if\b)/iu.test(question);
+  const premise = verification
+    ? question.match(
+        /^what (?:(?:(?:would|will|could) happen|happens) )?if\s+(.+)$/iu,
+      )?.[1]
+    : undefined;
+  const counterfactual = Boolean(premise);
+  const outcome = premise && verificationOutcome(premise);
   const identify = question.match(
     /^(?:[Ww]hich) ([\p{Lu}][\p{L}'’-]+) (owns?|leads?|manages?|supervises?)\b/u,
   );
@@ -68,14 +86,11 @@ export function recallEvidenceIntent(question: string) {
     );
   const condition = (quote: string) =>
     clauses(quote).some((clause) => {
-      const parts = clause.match(/\bif\s+([^,]+),\s*(.+)/iu);
-      if (!parts) return false;
-      const [, premise, consequence] = parts as [string, string, string];
+      const parts = clause.match(/^if\s+([^,]+),\s*(.+)/iu);
+      if (!parts || !outcome) return false;
+      const [, conditionText, consequence] = parts as [string, string, string];
       return (
-        verificationAction.test(premise) &&
-        independence.test(premise) &&
-        /\bfail\w*\b/iu.test(premise) &&
-        !qualification.test(premise) &&
+        verificationOutcome(conditionText) === outcome &&
         !uncertain.test(consequence) &&
         !/\b(?:perhaps|possibly|maybe|might|may|could|allegedly|reportedly)\b/iu.test(
           consequence,
@@ -106,6 +121,7 @@ export function recallEvidenceIntent(question: string) {
     givenName,
     roleObject: givenName ? question.slice(identify![0].length) : "",
     identitiesOf,
+    outcome,
     consequence: counterfactual ? condition : undefined,
     keywords:
       verification && (counterfactual || singleActorRole)

@@ -148,6 +148,55 @@ describe("controlled memory reprocessing with PostgreSQL", () => {
     );
   }, 15_000);
 
+  it("retires an obsolete queued job even after another item published", async () => {
+    const owner = newOwner();
+    const edited = await create(owner);
+    await create(owner);
+    const run = await reprocess.prepare(owner, target, true);
+    expect((await reprocess.resume(owner, run, target)).queued).toBe(2);
+    await captures.revise(owner, edited, {
+      text: "A later revision outside the approved run.",
+      expectedVersion: 0,
+      operationId: crypto.randomUUID(),
+    });
+    const worker = new ProcessingRepository(pool, model);
+    expect(await worker.runBatch(owner)).toBe(1);
+    expect(await reprocess.resume(owner, run, target)).toMatchObject({
+      completed: 1,
+      running: 0,
+      stale: 1,
+      queued: 0,
+    });
+    const obsolete = await pool.query(
+      "SELECT status,finished_at,lease_token FROM processing_jobs WHERE owner_id=$1 AND capture_id=$2",
+      [owner, edited],
+    );
+    expect(obsolete.rows).toEqual([
+      { status: "failed", finished_at: expect.any(Date), lease_token: null },
+    ]);
+    expect(await captures.get(owner, edited)).toMatchObject({
+      state: "stored",
+    });
+    await expect(reprocess.prepare(owner, target, true)).resolves.toBeTruthy();
+  });
+
+  it("applies the batch limit after skipping jobs owned by another worker", async () => {
+    const owner = newOwner();
+    const [blocked, ready] = [await create(owner), await create(owner)].sort();
+    await new ProcessingRepository(pool, fixture).enqueue(owner, blocked!);
+    const run = await reprocess.prepare(owner, target, true);
+    expect(await reprocess.resume(owner, run, target, 1)).toMatchObject({
+      queued: 1,
+      running: 1,
+      pending: 1,
+    });
+    const jobs = await pool.query(
+      "SELECT capture_id FROM processing_jobs WHERE owner_id=$1 AND reprocessing_version=$2",
+      [owner, model.version],
+    );
+    expect(jobs.rows).toEqual([{ capture_id: ready }]);
+  });
+
   it("restores the state at queue time when a pre-existing worker finished after planning", async () => {
     const owner = newOwner();
     const note = await create(owner);

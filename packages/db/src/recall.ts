@@ -247,6 +247,23 @@ function recallStem(word: string) {
     return word.slice(0, -1);
   return word;
 }
+/** Missing embeddings contribute no rank. Equal scores must not inherit SQL row order. */
+export function semanticRecallRanking(
+  rows: readonly {
+    row: { no_embedding: boolean; semantic_own: number };
+    m: { id: string };
+  }[],
+) {
+  return rows
+    .filter(({ row }) => !row.no_embedding && Number(row.semantic_own) > 0)
+    .sort(
+      (a, b) =>
+        Number(b.row.semantic_own) - Number(a.row.semantic_own) ||
+        a.m.id.localeCompare(b.m.id),
+    )
+    .map(({ m }) => m.id);
+}
+
 /** Fuse bounded ranked candidate lists using one-based reciprocal ranks. */
 export function reciprocalRankFusion(
   rankings: readonly (readonly string[])[],
@@ -405,13 +422,16 @@ export class RecallRepository {
    * Links the owner rejected are left out unless the caller is the review surface itself.
    */
   private async connections(
-    client: Pool | PoolClient,
+    client: PoolClient,
     owner: string,
     memories: MemoryEvidence[],
     includeRejected = false,
     incidentIds?: string[],
   ): Promise<MemoryConnection[]> {
     if (!memories.length) return [];
+    // Like the graph reader, avoid pairing all endpoints under cold statistics.
+    // All callers hold a read transaction, so neither setting escapes the read.
+    await client.query("SET LOCAL enable_nestloop=off; SET LOCAL jit=off");
     const byId = new Map(memories.map((m) => [m.id, m]));
     const rows = (
       await client.query<MemoryConnectionRow>(
@@ -1040,11 +1060,7 @@ export class RecallRepository {
               a.m.id.localeCompare(b.m.id),
           )
           .map(({ m }) => m.id),
-        [...readable]
-          .sort(
-            (a, b) => Number(b.row.semantic_own) - Number(a.row.semantic_own),
-          )
-          .map(({ m }) => m.id),
+        ownVector ? semanticRecallRanking(readable) : [],
         ...facets.map((facet) => {
           const terms = new Set(recallTerms(facet).map(recallStem));
           return [...readable]
@@ -1053,7 +1069,11 @@ export class RecallRepository {
                 (term) => terms.has(recallStem(term)),
               ),
             )
-            .sort((a, b) => Number(b.row.keyword) - Number(a.row.keyword))
+            .sort(
+              (a, b) =>
+                Number(b.row.keyword) - Number(a.row.keyword) ||
+                a.m.id.localeCompare(b.m.id),
+            )
             .map(({ m }) => m.id);
         }),
       ]);
@@ -1584,7 +1604,13 @@ export class RecallRepository {
         const directDescriptions = relevant.filter(
           (item) =>
             item.kind === "project" &&
-            /\b(?:purpose|role|mission|function)\b/iu.test(item.predicate) &&
+            (/\b(?:purpose|role|mission|function)\b/iu.test(item.predicate) ||
+              (requestedPurpose &&
+                ["a", "an", "the"].some((article) =>
+                  scopeText(item.quote).startsWith(
+                    scopeText(requestedPurpose) + " is " + article + " ",
+                  ),
+                ))) &&
             /\b(?:project|system|service|tool|platform|application)\b/iu.test(
               item.quote,
             ) &&
@@ -1797,8 +1823,9 @@ export class RecallRepository {
       const consequenceMissing =
         consequence !== undefined &&
         !selected.some((item) => consequence(item.quote));
-      const missingConsequence =
-        "The available passages do not establish what would happen if verification failed.";
+      const missingConsequence = intent.outcome
+        ? `The available passages do not establish what would happen if verification ${intent.outcome}.`
+        : "The available passages do not establish the consequence of that condition.";
       if (identityUnresolved)
         answer = `I could not identify which ${intent.givenName} you mean for this role. Can you give a full name or another identifying detail?`;
       const synthesisBlocked =
