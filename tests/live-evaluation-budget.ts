@@ -6,12 +6,14 @@ export interface EvaluationBudget {
   owner: string;
   totalMicroUsd: number;
   inputPrice: number;
+  cacheWritePrice: number;
   outputPrice: number;
   embeddingPrice: number;
 }
 
 export interface EvaluationRates {
   inputPrice: number;
+  cacheWritePrice: number;
   outputPrice: number;
   embeddingPrice: number;
 }
@@ -55,28 +57,38 @@ function reservedCost(value: unknown) {
 
 function validatedRates(rates: EvaluationRates) {
   const input = budgetInteger(rates.inputPrice);
+  const cacheWrite = budgetInteger(rates.cacheWritePrice);
   const output = budgetInteger(rates.outputPrice);
   const embedding = budgetInteger(rates.embeddingPrice);
-  const max = [input, output, embedding].reduce(
+  const max = [input, cacheWrite, output, embedding].reduce(
     (current, value) => (value > current ? value : current),
     0n,
   );
   if (max === 0n) throw new Error("evaluation_budget_invalid_configuration");
-  return { input, output, embedding, max };
+  return { input, cacheWrite, output, embedding, max };
 }
 
 /** Shared all-date accounting query: completed rows use validated actual cost; others retain reservation. */
 export const evaluationSpendSql = `SELECT
   COALESCE(SUM(CASE WHEN status='completed' THEN cost_microusd ELSE reserved_cost END),0)::text AS accounted_cost,
-  COALESCE(BOOL_AND(CASE WHEN status='completed'
+  COALESCE(BOOL_AND(CASE WHEN status='completed' AND NOT cache_write_accounted
+    THEN reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost
+    WHEN status='completed'
     THEN input_tokens IS NOT NULL AND input_tokens>=0
       AND output_tokens IS NOT NULL AND output_tokens>=0
       AND embedding_tokens IS NOT NULL AND embedding_tokens>=0
+      AND cached_input_tokens IS NOT NULL AND cached_input_tokens>=0
+      AND cache_write_tokens IS NOT NULL AND cache_write_tokens>=0
+      AND cached_input_tokens::numeric+cache_write_tokens::numeric<=input_tokens
       AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000
       AND reserved_cost IS NOT NULL AND reserved_cost>=0
       AND cost_microusd IS NOT NULL AND cost_microusd>=0
       AND cost_microusd<=reserved_cost
-      AND cost_microusd=CEIL((input_tokens::numeric*$2::numeric + output_tokens::numeric*$3::numeric + embedding_tokens::numeric*$4::numeric)/1000000)
+      AND input_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0
+      AND cache_write_price_microusd_per_million>0 AND output_price_microusd_per_million>0
+      AND embedding_price_microusd_per_million>0
+      AND $2::numeric>0 AND $3::numeric>0 AND $4::numeric>0 AND $5::numeric>0
+      AND cost_microusd=CEIL(((input_tokens::numeric-cached_input_tokens::numeric-cache_write_tokens::numeric)*input_price_microusd_per_million::numeric + cache_write_tokens::numeric*cache_write_price_microusd_per_million::numeric + output_tokens::numeric*output_price_microusd_per_million::numeric + embedding_tokens::numeric*embedding_price_microusd_per_million::numeric + cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric)/1000000)
     ELSE reserved_cost IS NOT NULL AND reserved_cost>=0
   END),true) AS costs_valid
   FROM model_usage WHERE owner_id=$1`;
@@ -87,12 +99,13 @@ async function readAccountedCost(
   rates: EvaluationRates,
 ) {
   if (!owner.trim()) throw new Error("evaluation_budget_invalid_configuration");
-  const { input, output, embedding } = validatedRates(rates);
+  const { input, cacheWrite, output, embedding } = validatedRates(rates);
   let result: { rows?: BudgetRow[] };
   try {
     result = await query.query(evaluationSpendSql, [
       owner,
       Number(input),
+      Number(cacheWrite),
       Number(output),
       Number(embedding),
     ]);
@@ -127,7 +140,13 @@ export function wrapEvaluationBudget(
   if (!options.owner.trim())
     throw new Error("evaluation_budget_invalid_configuration");
   const cap = budgetInteger(options.totalMicroUsd, true);
-  const { input, output, embedding, max: maxRate } = validatedRates(options);
+  const {
+    input,
+    cacheWrite,
+    output,
+    embedding,
+    max: maxRate,
+  } = validatedRates(options);
   const pool = options.pool;
   let tail: Promise<void> = Promise.resolve();
 
@@ -176,6 +195,7 @@ export function wrapEvaluationBudget(
         options.owner,
         {
           inputPrice: Number(input),
+          cacheWritePrice: Number(cacheWrite),
           outputPrice: Number(output),
           embeddingPrice: Number(embedding),
         },

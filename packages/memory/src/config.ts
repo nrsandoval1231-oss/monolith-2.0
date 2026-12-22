@@ -87,11 +87,31 @@ export function configuration(env: ModelEnv) {
     0,
     100000000,
   );
+  // Older deployments have no cache-rate setting. Pricing cached input at
+  // the uncached input rate is conservative and preserves compatibility.
+  const cachedInputPrice =
+    env.MODEL_CACHED_INPUT_MICROUSD_PER_MILLION === undefined
+      ? inputPrice
+      : integer(env, "MODEL_CACHED_INPUT_MICROUSD_PER_MILLION", 0, 100000000);
+  // Require a write rate so a provider-reported cache write cannot be silently
+  // undercounted in reservations or settlement.
+  const cacheWritePrice = integer(
+    env,
+    "MODEL_CACHE_WRITE_MICROUSD_PER_MILLION",
+    0,
+    100000000,
+  );
+  if (cacheWritePrice === 0)
+    throw new Error(
+      "Invalid model configuration: MODEL_CACHE_WRITE_MICROUSD_PER_MILLION",
+    );
   if (totalCostMicroUsd !== undefined || monthlyCostMicroUsd !== undefined) {
     for (const [key, value] of [
       ["MODEL_INPUT_MICROUSD_PER_MILLION", inputPrice],
       ["MODEL_OUTPUT_MICROUSD_PER_MILLION", outputPrice],
       ["MODEL_EMBEDDING_MICROUSD_PER_MILLION", embeddingPrice],
+      ["MODEL_CACHED_INPUT_MICROUSD_PER_MILLION", cachedInputPrice],
+      ["MODEL_CACHE_WRITE_MICROUSD_PER_MILLION", cacheWritePrice],
     ] as const)
       if (value === 0) throw new Error(`Invalid model configuration: ${key}`);
   }
@@ -101,6 +121,8 @@ export function configuration(env: ModelEnv) {
     base: url.href.replace(/\/$/, ""),
     model: env.EXTRACTION_MODEL!,
     embeddingModel: env.EMBEDDING_MODEL!,
+    cachedInputPrice,
+    cacheWritePrice,
     dimensions: integer(env, "EMBEDDING_DIMENSIONS", 1, 4096),
     // null means "send no reasoning_effort". Unset defaults to medium; an empty
     // or unknown value is rejected rather than silently falling back.

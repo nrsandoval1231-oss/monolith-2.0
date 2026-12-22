@@ -25,7 +25,9 @@ GRANT UPDATE (is_current, review_state) ON memories TO :"app_role";
 GRANT UPDATE (status) ON memory_relationships TO :"app_role";
 GRANT UPDATE (processor_version, status, attempts, lease_token, lease_expires_at, available_at,
   error_code, finished_at) ON processing_jobs TO :"app_role";
-GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd)
+GRANT UPDATE (status, input_tokens, output_tokens, embedding_tokens, cost_microusd, cached_input_tokens, reasoning_tokens, cache_write_tokens, cache_write_accounted)
+  ON model_usage TO :"app_role";
+GRANT UPDATE (input_price_microusd_per_million, output_price_microusd_per_million, embedding_price_microusd_per_million, cached_input_price_microusd_per_million)
   ON model_usage TO :"app_role";
 
 -- Catch-up reads the current view. Extraction and reconciliation read saved revisions.
@@ -73,7 +75,7 @@ BEGIN
   FOREACH c IN ARRAY ARRAY['memories.is_current','memories.review_state','processing_jobs.status','processing_jobs.attempts',
     'processing_jobs.processor_version','processing_jobs.lease_token','processing_jobs.lease_expires_at',
     'processing_jobs.available_at','processing_jobs.error_code','processing_jobs.finished_at','model_usage.status',
-    'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd',
+    'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd','model_usage.cached_input_tokens','model_usage.reasoning_tokens',
     'captures.state','memory_relationships.status','note_organization.note_version','note_organization.source_revision',
     'note_organization.job_id','note_organization.title','note_organization.tags','note_organization.collections','note_organization.related_job_id',
     'note_relationships.from_memory_id','note_relationships.to_memory_id','note_relationships.type','note_relationships.rationale',
