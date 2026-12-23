@@ -1,0 +1,311 @@
+import type { MemoryEvidence } from "@monolith/contracts";
+
+type RelationKind = "dependency" | "independence" | "sequence" | "connection";
+
+export interface RelationRequest {
+  left: string;
+  right: string;
+  scope: "any" | "dependency" | "independence";
+}
+
+export interface RelationMatch {
+  kind: RelationKind;
+  clause: string;
+  from: string;
+  to: string;
+  symmetric: boolean;
+  exactEndpoints: boolean;
+}
+
+const requestPatterns: Array<{
+  pattern: RegExp;
+  scope: RelationRequest["scope"];
+  reverse?: boolean;
+}> = [
+  {
+    pattern:
+      /^(?:how (?:does|do|did)|does|do|did) (.+?) (?:depend on|rely on|require|need) (.+)$/iu,
+    scope: "dependency",
+  },
+  {
+    pattern:
+      /^(?:what|which) (?:does|do|did) (.+?) (?:need|require) from (.+)$/iu,
+    scope: "dependency",
+  },
+  {
+    pattern: /^(?:is|was|are|were) (.+?) (?:a )?prerequisite for (.+)$/iu,
+    scope: "dependency",
+    reverse: true,
+  },
+  {
+    pattern:
+      /^(?:is|was|are|were) (.+?) (?:independent of|separate from) (.+)$/iu,
+    scope: "independence",
+  },
+  {
+    pattern: /^(?:are|were) (.+?) and (.+?) independent$/iu,
+    scope: "independence",
+  },
+  {
+    pattern:
+      /^how (?:do|does|did|are|is|were|was) (.+?) (?:and|with) (.+?) (?:relate|connect|related|connected)(?: to each other| together)?$/iu,
+    scope: "any",
+  },
+  {
+    pattern:
+      /^how (?:do|does|did|are|is|were|was) (.+?) (?:relate|connect|related|connected) (?:to|with) (.+)$/iu,
+    scope: "any",
+  },
+  {
+    pattern:
+      /^(?:what (?:is|was) (?:the )?|is there (?:a )?)(?:relationship|connection) between (.+?) and (.+)$/iu,
+    scope: "any",
+  },
+  {
+    pattern: /^(?:are|were) (.+?) and (.+?) (?:related|connected)$/iu,
+    scope: "any",
+  },
+];
+
+const words = (value: string) =>
+  value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replaceAll("’", "'")
+    .match(/[\p{L}\p{N}]+(?:['-][\p{L}\p{N}]+)*/gu) ?? [];
+
+const withoutArticle = (value: string) => value.replace(/^the\s+/iu, "");
+const name = (value: string) => words(withoutArticle(value.trim())).join(" ");
+
+/** Resolve only explicit two-endpoint requests. Other relationship intents use
+ * the existing graph or request-decomposition paths. */
+export function parseRelationRequest(
+  question: string,
+): RelationRequest | undefined {
+  const text = question.trim().replace(/[?.!]+$/u, "");
+  for (const { pattern, scope, reverse } of requestPatterns) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    const [, first, second] = match as [string, string, string];
+    if (
+      [first, second].some((part) =>
+        /[,;]|\b(?:and|or|through|via)\b/iu.test(part),
+      )
+    )
+      return undefined;
+    const left = name(reverse ? second : first);
+    const right = name(reverse ? first : second);
+    if (!left || !right || left === right) return undefined;
+    return { left, right, scope };
+  }
+  return undefined;
+}
+
+type ClauseRule = {
+  pattern: RegExp;
+  kind: RelationKind;
+  reverse?: boolean;
+  symmetric?: boolean;
+  exactObject?: boolean;
+  list?: boolean;
+};
+
+const clauseRules: ClauseRule[] = [
+  {
+    pattern:
+      /^(.+?) (?:is|are|was|were) (?:an?|the) [^,]+, (?:independent of|separate from) (.+)$/iu,
+    kind: "independence",
+    symmetric: true,
+    exactObject: true,
+    list: true,
+  },
+  {
+    pattern:
+      /^(.+?) (?:is|are|was|were|remains?) (?:independent of|separate from) (.+)$/iu,
+    kind: "independence",
+    symmetric: true,
+    exactObject: true,
+    list: true,
+  },
+  {
+    pattern:
+      /^(.+?) (?:does not|do not|doesn't|don't|never|no longer) (?:depend(?:s)? on|rel(?:y|ies) on|require(?:s)?) (.+)$/iu,
+    kind: "independence",
+  },
+  {
+    pattern:
+      /^(.+?) (?:depend(?:s)? on|rel(?:y|ies) on|require(?:s)?|is dependent on|is blocked by|is gated by|cannot proceed without|needs?) (.+)$/iu,
+    kind: "dependency",
+  },
+  {
+    pattern: /^(.+?) (?:is a prerequisite for|must finish before) (.+)$/iu,
+    kind: "dependency",
+    reverse: true,
+  },
+  {
+    pattern:
+      /^(.+?) (?:follows?|starts? after|begins? after|waits? for) (?:the )?(?:receipt|delivery|approval|publication|completion|arrival) of (.+)$/iu,
+    kind: "sequence",
+  },
+  {
+    pattern:
+      /^(.+?) (?:collaborates? with|partners? with|works? with|is connected to) (.+)$/iu,
+    kind: "connection",
+    symmetric: true,
+    exactObject: true,
+  },
+];
+
+const uncertain =
+  /\b(?:unless|if|would|could|might|maybe|perhaps|possibly|allegedly|reportedly|tentative(?:ly)?|proposed|considered|unconfirmed|uncertain|undecided|provided that|subject to|but|or|unlike|except)\b/iu;
+const trailingQualification =
+  /^(?:(?:but )?only (?:if|when|after)|(?:this|that|it) (?:assumes|is conditional(?: on)?)|subject to|provided that)\b/iu;
+
+const attachment =
+  /^(?:archive|approval|artifact|build|checklist|config|configuration|contract|dashboard|dataset|decision|deliverable|delivery|demo|demonstration|deployment|document|documentation|export|file|funding|guide|handoff|implementation|import|launch|migration|pilot|plan|release|report|review|rollout|runbook|schema|schedule|sign-off|support|test|trial|work)s?$/u;
+const attachmentModifier =
+  /^(?:approved|automatic|complete|completed|current|final|first|json|manual|new|official|production|signed|valid|verified)$/u;
+
+function bindsEndpoint(value: string, endpoint: string, exact: boolean) {
+  const raw = value.trim().replace(/:$/u, "");
+  const phrase = words(withoutArticle(raw)).join(" ");
+  if (phrase === endpoint) return true;
+  if (exact) return false;
+  // A possessive binds a named source to its own deliverable. A bare prefix
+  // also needs an artifact noun so that "Kite" does not identify "Kite Bay".
+  const bare = phrase.replace(
+    /^(?:(?:a|an|the|approved|complete|completed|current|final|new|official|signed|valid|verified) )+/u,
+    "",
+  );
+  if (bare === endpoint) return true;
+  const suffix = bare.startsWith(endpoint + "'s ")
+    ? bare.slice(endpoint.length + 3).split(" ")
+    : bare.startsWith(endpoint + " ")
+      ? bare.slice(endpoint.length + 1).split(" ")
+      : [];
+  return (
+    suffix.some((term) => attachment.test(term)) &&
+    suffix.every(
+      (term) => attachment.test(term) || attachmentModifier.test(term),
+    )
+  );
+}
+
+/** Bind the verb and both named participants in one source clause. Candidate
+ * metadata can nominate a note but cannot assign its roles or polarity. */
+export function matchRelationPassage(
+  request: RelationRequest,
+  quote: string,
+): RelationMatch[] {
+  const matches: RelationMatch[] = [];
+  const segments = quote.match(/[^.!?;\n]+[.!?;]?/gu) ?? [];
+  for (const [index, segment] of segments.entries()) {
+    if (
+      segment.endsWith("?") ||
+      uncertain.test(segment) ||
+      trailingQualification.test(segments[index + 1]?.trim() ?? "")
+    )
+      continue;
+    const clause = segment.trim().replace(/[.!;]+$/u, "");
+    for (const rule of clauseRules) {
+      if (request.scope !== "any" && rule.kind === "connection") continue;
+      const statement = clause.replaceAll("’", "'").match(rule.pattern);
+      if (!statement) continue;
+      const [, subject, object] = statement as [string, string, string];
+      const objectPhrases = rule.list ? object.split(/,|\band\b/iu) : [object];
+      for (const [left, right] of [
+        [request.left, request.right],
+        [request.right, request.left],
+      ] as const) {
+        const [from, to] = rule.reverse ? [right, left] : [left, right];
+        if (
+          request.scope === "dependency" &&
+          !rule.symmetric &&
+          from !== request.left
+        )
+          continue;
+        if (!bindsEndpoint(subject, left, rule.exactObject ?? false)) continue;
+        const objectPhrase = objectPhrases.find((item) =>
+          bindsEndpoint(item, right, rule.exactObject ?? false),
+        );
+        if (!objectPhrase) continue;
+        matches.push({
+          kind: rule.kind,
+          clause,
+          from,
+          to,
+          symmetric: rule.symmetric ?? false,
+          exactEndpoints:
+            bindsEndpoint(subject, left, true) &&
+            bindsEndpoint(objectPhrase, right, true),
+        });
+      }
+    }
+  }
+  return matches;
+}
+
+const relationLabel: Record<RelationKind, string> = {
+  dependency: "Dependency",
+  independence: "Independence or explicit denial",
+  sequence: "Sequence",
+  connection: "Connection",
+};
+
+/** Cite the unmodified source passages. A sequence is not elevated to a
+ * blanket dependency, and contradictory statements remain unresolved. */
+export function synthesizeDirectRelation(
+  request: RelationRequest,
+  evidence: ReadonlyArray<Pick<MemoryEvidence, "quote" | "temporalState">>,
+) {
+  const supported = evidence.flatMap((source, index) => {
+    if (source.temporalState === "superseded") return [];
+    const claims = matchRelationPassage(request, source.quote);
+    if (!claims.length) return [];
+    const labels = [...new Set(claims.map(({ kind }) => relationLabel[kind]))];
+    return [
+      {
+        claims,
+        facet: {
+          text: `${labels.join(" and ")} evidence (${source.temporalState}): “${source.quote}” [${index + 1}]`,
+          citations: [index + 1],
+          supported: true,
+        },
+      },
+    ];
+  });
+  if (!supported.length) return undefined;
+  const facets = supported.map(({ facet }) => facet);
+  const claims = supported.flatMap((item) => item.claims);
+  const sequenceOnly =
+    request.scope !== "any" && claims.every(({ kind }) => kind === "sequence");
+  const conflict = claims.some(
+    (claim) =>
+      claim.kind === "dependency" &&
+      claim.exactEndpoints &&
+      claims.some(
+        ({ kind, from, to, symmetric, exactEndpoints }) =>
+          kind === "independence" &&
+          exactEndpoints &&
+          ((claim.from === from && claim.to === to) ||
+            (symmetric && claim.from === to && claim.to === from)),
+      ),
+  );
+  if (conflict)
+    facets.push({
+      text: "The cited passages disagree about the dependency. The notes do not establish which account is current.",
+      citations: [],
+      supported: false,
+    });
+  if (sequenceOnly)
+    facets.push({
+      text: "The cited passages establish the order of events. The requested dependency remains unresolved.",
+      citations: [],
+      supported: false,
+    });
+  return {
+    answer: facets.map(({ text }) => text).join("\n"),
+    facets,
+    partial: conflict || sequenceOnly,
+  };
+}
