@@ -1,0 +1,63 @@
+name: Verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: monolith
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: alpha_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U monolith -d alpha_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://monolith:local-ci-only@127.0.0.1:5432/alpha_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age postgresql-client-16
+          printf '%s\n' /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run verify
+      - name: Check frozen source benchmarks
+        run: |
+          set -eu
+          node --import tsx tests/synthetic-100.mjs > "$RUNNER_TEMP/recall-100.json"
+          node --import tsx tests/evidence/memory-engine-2/corrected-baseline/run.mjs "$RUNNER_TEMP/corrected.json" > /dev/null
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { readFile } from "node:fs/promises";
+          import { join } from "node:path";
+          const read = async (name) =>
+            JSON.parse(await readFile(join(process.env.RUNNER_TEMP, name), "utf8"));
+          const diagnostic = await read("recall-100.json");
+          assert.equal(diagnostic.passed, diagnostic.questions);
+          assert.equal(diagnostic.found, diagnostic.total);
+          assert.equal(diagnostic.exact, diagnostic.emitted);
+          const { summary } = await read("corrected.json");
+          assert.ok(summary.queryCasesPassing >= 25);
+          assert.ok(summary.expectedFactsFound >= 31);
+          assert.equal(summary.validCitations, summary.citationDenominator);
+          JS

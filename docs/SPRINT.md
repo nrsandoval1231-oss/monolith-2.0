@@ -1,4 +1,23 @@
-# Sprint 003 · Memory Engine 2.0 and model upgrade
+# Sprint 003G · Recall intelligence and generalization
+
+Start from PR #77 at `813548470c1380e0f94cf2fb3bd869617e3493a9`. Reproduce
+Q06, Q11, Q12, Q20 and Q23, then repair their general source-attribution
+failures. Preserve the original Sprint 003 benchmarks, source eligibility,
+encryption, recovery and provider budgets. Keep verification local to
+synthetic data. [Failure dossiers](sprint-003g/forensics.md)
+
+The independent holdouts use at least 500 new notes and 200 questions each.
+The release gates require 99% exact identifier recall, 90% vague and multi-hop
+recall, 95% overall answerable recall and 95% full unanswerable abstention.
+Require valid and factually supporting citations, no fabricated claims or
+unsupported relationships, and no material resource regression. A failed
+attempt stays in the evidence record and the next candidate must use a fresh
+sealed holdout. [Holdout commitments](sprint-003g/holdout.md) ·
+[Verification report](sprint-003g/performance.md)
+
+## Previous delivery
+
+## Sprint 003 · Memory Engine 2.0 and model upgrade
 
 Start from verified main `d96eeb5db5986170bbe26e8f537314e5d99194d1`. Develop
 against disposable PostgreSQL/pgvector and synthetic notes. The personal
@@ -17,8 +36,6 @@ installation and its stored notes are outside the sprint.
 The [PRD](PRD.md#91-memory-evaluation-contract) holds the thresholds. Record
 tested commits, denominators, misses and limitations in [STATE](STATE.md).
 Owner review is required for live quality evaluation and deployment.
-
-## Previous delivery
 
 ### Sprint 002E · Canonical UI and Markdown portability
 

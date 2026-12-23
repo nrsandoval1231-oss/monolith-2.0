@@ -397,3 +397,128 @@ test("confirmation requires an affirmative current owner statement about the req
     ).missingEvidence,
   ).toBe(true);
 });
+
+test("current date recall distinguishes withdrawal and an event's documentation", async () => {
+  const planned = row(
+    "Quail deployment is scheduled for April 8, 2027.",
+    "Quail",
+    "deployment date",
+    "2027-02-10T12:00:00Z",
+  );
+  const withdrawal = row(
+    "Quail deployment has been canceled.",
+    "Quail",
+    "deployment date",
+    "2027-02-11T12:00:00Z",
+  );
+  const checklist = row(
+    "Quail deployment checklist was written on April 9, 2027.",
+    "Quail",
+    "deployment date",
+    "2027-02-12T12:00:00Z",
+  );
+  const response = await repository([planned, withdrawal, checklist]).recall(
+    "owner",
+    "What is the current Quail deployment date?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence.map(({ id }) => id)).toEqual([
+    withdrawal.id,
+    planned.id,
+  ]);
+  expect(response.answer).toContain("Schedule withdrawal");
+  expect(response.answer).not.toContain(checklist.text);
+});
+
+test("exact identifier navigation retains a verified source with an unknown answer", async () => {
+  const exact = row(
+    "Inventory tag VX-481 belongs to the Quill release.",
+    "Quill",
+    "release identifier",
+    "2027-02-10T12:00:00Z",
+  );
+  const decoy = row(
+    "Inventory tag VX-481A is assigned to the Night release.",
+    "Night",
+    "release identifier",
+    "2027-02-11T12:00:00Z",
+  );
+  const response = await repository([exact, decoy]).recall(
+    "owner",
+    "What is the email address for VX-481?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence.map(({ id }) => id)).toEqual([exact.id]);
+  expect(response.parts).toEqual([
+    expect.objectContaining({ supported: false, citations: [1] }),
+  ]);
+});
+
+test("identifier status requires a current state for every requested reference", async () => {
+  const checked = row(
+    "PX-521 is closed. PX-522 was mentioned in the docket.",
+    "Quill",
+    "incident status",
+    "2027-02-10T12:00:00Z",
+  );
+  const outdated = row(
+    "PX-522 was open.",
+    "Quill",
+    "incident status",
+    "2027-02-09T12:00:00Z",
+    "superseded",
+  );
+  const response = await repository([checked, outdated]).recall(
+    "owner",
+    "What are the current statuses of PX-521 and PX-522?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence.map(({ id }) => id)).toEqual([checked.id]);
+  expect(response.parts?.at(-1)?.text).toContain("px-522");
+});
+
+test("independent conflicting identifier status claims remain unresolved", async () => {
+  const closed = row(
+    "PX-521 is closed.",
+    "Quill",
+    "incident status",
+    "2027-02-10T12:00:00Z",
+  );
+  const open = row(
+    "PX-521 is open.",
+    "Quill",
+    "incident status",
+    "2027-02-11T12:00:00Z",
+  );
+  const response = await repository([closed, open]).recall(
+    "owner",
+    "What is the current status of PX-521?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence).toHaveLength(2);
+  expect(response.parts?.at(-1)).toMatchObject({
+    supported: false,
+    kind: "unknown",
+  });
+});
+
+test("a postponement clue can retrieve a dated event described as slipping", async () => {
+  const source = row(
+    "Quill deployment slipped because the installation permit is pending.",
+    "Quill",
+    "deployment update",
+    "2027-02-10T12:00:00Z",
+  );
+  const decoy = row(
+    "Quill design review was moved to April 18, 2027.",
+    "Quill",
+    "review update",
+    "2027-02-11T12:00:00Z",
+  );
+  const response = await repository([source, decoy]).recall(
+    "owner",
+    "Why was Quill deployment postponed?",
+  );
+  expect(response.missingEvidence).toBe(false);
+  expect(response.evidence.map(({ id }) => id)).toEqual([source.id]);
+});

@@ -1,5 +1,6 @@
 import type { DirectRecallPassage } from "@monolith/contracts";
 import type { Pool, PoolClient } from "pg";
+import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
 
 type RawMatch = {
   id: string;
@@ -97,7 +98,12 @@ export async function readDirectPassages(
   limit: number,
 ): Promise<DirectRecallPassage[]> {
   const keywords = terms(question);
-  if (!keywords.length) return [];
+  const identifiers = recallIdentifiers(question);
+  if (!keywords.length && !identifiers.length) return [];
+  const matches = (source: string, document: string) =>
+    `CASE WHEN cardinality($5::text[])>0
+       THEN ${identifierTokensSql(source)} && $5::text[]
+       ELSE ${document} @@ q.lexemes END`;
   const rows = await client.query<RawMatch>(
     `WITH q AS (SELECT websearch_to_tsquery('english', $2) AS lexemes,
                         phraseto_tsquery('english', $3) AS phrase),
@@ -106,19 +112,25 @@ export async function readDirectPassages(
                to_tsvector('english', c.original_text) AS document
         FROM captures c, q
         WHERE c.owner_id=$1 AND c.source='web' AND c.note_version=0
-          AND to_tsvector('english', c.original_text) @@ q.lexemes
+          AND ${matches("c.original_text", "to_tsvector('english', c.original_text)")}
         UNION ALL
         SELECT c.id, n.version, c.captured_at, n.text AS body,
                to_tsvector('english', n.text) AS document
         FROM note_revisions n
         JOIN captures c ON (c.owner_id,c.id,c.note_version)=(n.owner_id,n.capture_id,n.version), q
         WHERE n.owner_id=$1 AND c.source='web'
-          AND to_tsvector('english', n.text) @@ q.lexemes
+          AND ${matches("n.text", "to_tsvector('english', n.text)")}
       )
       SELECT id,version,captured_at,body FROM candidates, q
       ORDER BY (document @@ q.phrase) DESC, ts_rank_cd(document,q.lexemes) DESC, captured_at DESC,id
       LIMIT $4`,
-    [owner, keywords.join(" OR "), question, Math.min(30, limit * 3)],
+    [
+      owner,
+      keywords.join(" OR "),
+      question,
+      Math.min(30, limit * 3),
+      identifiers,
+    ],
   );
   if (!rows.rows.length) return [];
   const windows = rows.rows.flatMap(passageWindows);
@@ -130,9 +142,11 @@ export async function readDirectPassages(
              FROM jsonb_to_recordset($3::jsonb) w(id uuid,quote text,start integer,"end" integer)
            )
       SELECT DISTINCT ON (id) id,quote,start,"end"
-      FROM windows,q WHERE document @@ q.lexemes
+      FROM windows,q WHERE CASE WHEN cardinality($4::text[])>0
+        THEN ${identifierTokensSql("quote")} && $4::text[]
+        ELSE document @@ q.lexemes END
       ORDER BY id,(document @@ q.phrase) DESC,ts_rank_cd(document,q.lexemes) DESC,start`,
-    [keywords.join(" OR "), question, JSON.stringify(windows)],
+    [keywords.join(" OR "), question, JSON.stringify(windows), identifiers],
   );
   const byId = new Map(ranked.rows.map((passage) => [passage.id, passage]));
   return rows.rows

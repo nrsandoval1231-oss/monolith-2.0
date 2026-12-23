@@ -37,3 +37,12 @@ The owner moved the UI work into the next sprint. After 002D merges, implement [
 ## D024 — Memory Engine 2.0
 
 Sprint 003 extends the same PostgreSQL/pgvector, API and leased worker. Original owner text remains independently retrievable. Derived evidence and suggested relationships carry revision-specific references and owner review. Default rollout treats the model configuration separately from retrieval, connection generation and UI changes. An uncertain cost or unsupported configuration closes remote processing. Budget controls, consent, deletion and rollback remain prerequisites. Development and comparative evaluation use synthetic notes only. Deploying a new model or reprocessing the personal notebook requires separate authorization.
+
+## D025 — Recall evidence and blind verification
+
+SPRINT 003G keeps candidate generation separate from the decision to cite a
+passage. Exact identifiers add a literal retrieval channel. Date, role and
+relationship answers require bounds on what the cited text establishes.
+Multi-hop recall uses a bounded path through the existing grounded projection.
+The frozen protocol, consequences and operating limits are recorded with the
+sprint. [Sprint 003G decisions](sprint-003g/architecture.md)
