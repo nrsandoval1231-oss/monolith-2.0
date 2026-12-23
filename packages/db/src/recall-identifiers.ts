@@ -47,7 +47,7 @@ export function identifierStatusClaims(
 ): Array<{ identifier: string; state: string }> {
   const state = String.raw`(?:open|closed|resolved|pending|blocked|paused|approved|rejected|declined|cancelled|canceled|completed|withdrawn|retired|active|inactive|archived|shipped|on hold|in progress)`;
   const declaration = new RegExp(
-    String.raw`(?<![\p{L}\p{N}._:/-])(${tokenPattern.source})( (?:status|state)(?: is| was|\s*[:=–—])?| (?:is|was|remains|has been)|\s*[:=–—])\s*(${state})\b`,
+    String.raw`(?<![\p{L}\p{N}._:/-])(${tokenPattern.source})( (?:status|state)(?: is| was|\s*[:=–—])?| (?:is|was|remains|has been)|\s*[:=–—])\s*(${state})\b(?![\p{L}\p{N}_\u2010\u2011-])`,
     "giu",
   );
   return quote

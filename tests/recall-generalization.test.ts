@@ -183,6 +183,7 @@ test("record lookup and a specific identifier status require different evidence"
   ).toBe(false);
   expect(statesIdentifierStatus("PX-521 status: in progress.", ids)).toBe(true);
   expect(statesIdentifierStatus("PX-521A is in progress.", ids)).toBe(false);
+  expect(statesIdentifierStatus("PX-521 is open-source.", ids)).toBe(false);
   expect(
     statesIdentifierStatus("PX-521 is closed. That was only a proposal.", ids),
   ).toBe(false);
