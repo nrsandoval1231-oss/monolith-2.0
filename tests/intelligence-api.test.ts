@@ -211,6 +211,21 @@ test("recall question and context limits count Unicode code points", async () =>
   ).toBe(400);
 });
 
+test("recall admits valid JSON Unicode escapes within code point limits", async () => {
+  const escaped = "\\ud83c\\udf31";
+  const response = await app.request("/api/recall", {
+    method: "POST",
+    headers: { Origin: config.APP_ORIGIN, "Content-Type": "application/json" },
+    body:
+      '{"question":"' +
+      escaped.repeat(500) +
+      '","context":"' +
+      escaped.repeat(350) +
+      '"}',
+  });
+  expect(response.status).toBe(200);
+});
+
 test("keyword and recall reject invalid PostgreSQL text before retrieval", async () => {
   const keyword = await app.request("/api/captures?q=lantern%00");
   expect(keyword.status).toBe(400);

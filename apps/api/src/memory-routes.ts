@@ -49,7 +49,8 @@ export function memoryRoutes(services: IntelligenceServices) {
     app.use(
       path,
       bodyLimit({
-        maxSize: 4096,
+        // A supplementary code point can occupy 12 bytes as two JSON escapes.
+        maxSize: path === "/recall" ? 12_288 : 4_096,
         onError: (c) =>
           c.json(error("too_large", "This memory request is too large."), 413),
       }),
