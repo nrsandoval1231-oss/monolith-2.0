@@ -79,3 +79,49 @@ and mobile Chromium. GitHub Verification passed on the first PR revision.
 The independent review receipt records additional lifecycle and factual
 support probes. [Review receipt](independent-review-attempt-01.md) ·
 [PR #78 verification](https://github.com/nrsandoval1231-oss/monolith-2.0/actions/runs/51246372671)
+
+## Blind attempt 02
+
+Candidate 02 was `88dfa001a0ec2eff920b912a993ac9d45d396699`. A separate
+evaluator authored the fresh corpus and used the frozen scoring protocol.
+Both runs finished 500 jobs. Each produced current memory rows for 490
+notes. The ten remaining notes were still eligible for raw keyword search.
+
+| Metric | Paired baseline | Candidate 02 | Candidate 95% interval |
+| --- | ---: | ---: | ---: |
+| Exact identifier evidence at five | 0/50 | 50/50 | 92.9–100% |
+| Exact identifier answers | 0/50 | 0/50 | 0–7.1% |
+| Vague and indirect answers | 3/50 | 3/50 | 2.1–16.2% |
+| Multi-hop answers | 0/64 | 0/64 | 0–5.7% |
+| Ordinary answers | 4/190 | 4/190 | 0.8–5.3% |
+| Complete required answer evidence | 9/200 | 59/200 | 23.6–36.2% |
+| Exact cited spans | 190/190 | 222/222 | 98.3–100% |
+| Full unanswerable-question abstention | 12/25 | 14/25 | 37.1–73.3% |
+| Fabricated answer claims | 0/225 | 0/225 | 0–1.7% |
+| Unsupported relationship suggestions, occurrences | 89 | 0 | — |
+
+The identifier channel found the required source for all 50 identifier
+questions. The candidate framed each result as a source lead, leaving the
+requested detail unresolved. That meets the source hit target in this run
+and misses the answer target. Relevance filtering still left the evidence
+incomplete for most vague and multi-hop questions.
+
+Offline p50 was 85.14 ms on main and 88.04 ms on candidate 02. Offline
+p95 moved from 190.70 ms to 181.56 ms and p99 moved from 214.86 ms to
+230.49 ms. Logical owner-row storage was 3,060,504 bytes and each arm
+made 238 local embedding calls with zero provider cost. Node CPU moved
+from 15.33 s to 16.98 s and peak Node RSS from 214,668 to 237,816 KiB.
+
+Candidate 02 also regressed the corrected source test's decoy case and
+three existing relationship tests. GitHub checks caught the latter.
+All 14 focused desktop and mobile browser tests passed. The next
+candidate preserves qualified repository conflict and temporal follow-up
+suggestions, removes unsupported semantic promotion, recognizes source
+lookup and explicit status separately, and adds retraction guards.
+[Candidate 02 review](independent-review-attempt-02.md) ·
+[Candidate 02 CI](https://github.com/nrsandoval1231-oss/monolith-2.0/actions/runs/51247784090)
+
+The content-free aggregate receipt hash is
+`5ffc458876b30d9096e6a013cdd236769bbe9948b20af67b7eba6a239c514935`.
+The evaluator retained the private outcomes with the original signed-off
+answer requirements.
