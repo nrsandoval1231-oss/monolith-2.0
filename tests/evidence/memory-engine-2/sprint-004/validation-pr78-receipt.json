@@ -1,0 +1,88 @@
+{
+  "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+  "hashes": {
+    "notes": "f33fca4c9bd6bfc29550cbbf275c122eea070201fd1e73e8377718564c4ed5aa",
+    "questions": "b1b9b8880825cf516bd68caa0ad48be1e7739dc2f6d0b525b51cef37848ff8b3",
+    "runner": "11202bbf44a17ebb983346f50e79c4bd42529c3fe279ad52b244bc656dfffb1c",
+    "embedder": "7d9eced334bde7747ea3b3b54a3fea1441d651a89871c09d8ba6122a2e8f68ed",
+    "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+    "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+    "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+  },
+  "postgres": {
+    "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+    "vector": "1.0.0"
+  },
+  "node": "v24.21.0",
+  "notes": 40,
+  "questions": 24,
+  "ingestion_ms": 2975,
+  "wall_ms": 3580,
+  "cpu_us": {
+    "user": 547000,
+    "system": 266000
+  },
+  "process_max_rss_kib": 104948,
+  "storage": {
+    "captures": {
+      "rows": 40,
+      "subjects": 40,
+      "bytes": 14688
+    },
+    "memories": {
+      "rows": 40,
+      "subjects": 40,
+      "bytes": 42278
+    },
+    "memory_embeddings": {
+      "rows": 40,
+      "subjects": 40,
+      "bytes": 68160
+    },
+    "memory_relationships": {
+      "rows": 26,
+      "subjects": 26,
+      "bytes": 7488
+    },
+    "note_relationships": {
+      "rows": 0,
+      "subjects": 0,
+      "bytes": 0
+    },
+    "processing_jobs": {
+      "rows": 40,
+      "subjects": 40,
+      "bytes": 7520
+    }
+  },
+  "worker_states": [
+    {
+      "status": "completed",
+      "notes": 40
+    }
+  ],
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "embeddingTokens": 0,
+    "costMicrousd": 0
+  },
+  "ingestion_calls": {
+    "extract": 40,
+    "embed": 40,
+    "embeddedTexts": 40,
+    "embeddedCodePoints": 7137
+  },
+  "recall_calls": {
+    "extract": 0,
+    "embed": 26,
+    "embeddedTexts": 28,
+    "embeddedCodePoints": 1562
+  },
+  "latency_ms": {
+    "p50": 18.78,
+    "p95": 79.85,
+    "p99": 82.55,
+    "p100": 82.55
+  }
+}

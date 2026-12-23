@@ -1,0 +1,646 @@
+{
+  "schema": "monolith.s004.independent-pr78-public-judgment.v1",
+  "artifact": {
+    "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-s004-validation-pr78.jsonl",
+    "sha256": "109dcdfc893f8d9e16c5dc4c2711d042573f3eb9a58484bcc23977582b00dff7",
+    "receiptPath": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-s004-validation-pr78.jsonl.receipt.json",
+    "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+    "inputHashes": {
+      "notes": "f33fca4c9bd6bfc29550cbbf275c122eea070201fd1e73e8377718564c4ed5aa",
+      "questions": "b1b9b8880825cf516bd68caa0ad48be1e7739dc2f6d0b525b51cef37848ff8b3"
+    }
+  },
+  "rubric": {
+    "source": "Independently authored sv004 expected facts and forbidden claims",
+    "gradeTarget": "released output only; proposal inspected to locate failures",
+    "coreResponsiveAndSupported": "Separately reported usability measure: essential requested answer is present, appropriately qualified, and supported. This does not replace the strict target-fact rubric.",
+    "fullRubricStatic": "Every pre-authored expected fact must appear or be unambiguously conveyed. Dates, stated uncertainty, and recorded contextual distinctions are retained. No unsupported claim or materially false disposition. Timing requirements remain separately unverified.",
+    "quoteValidity": "Independently recomputed against authored source text; exact bytes/offsets do not imply semantic support.",
+    "timing": "All-notes runs cannot establish incremental availability; q12/q13/q14 marked UNVERIFIED across all arms.",
+    "independence": "No private/sealed evaluator files inspected. Initial memory lookup incidentally exposed historical aggregate summaries; scenarios independently authored before implementation/development fixture inspection."
+  },
+  "comparisonCaveats": [
+    "Same notes/question hashes across baseline and all compared 8B artifacts.",
+    "Core measure does not replace strict pre-authored expected-fact rubric. Contradictory caveats/clarifications can invalidate otherwise useful quoted text.",
+    "Gold-note citation overlap is a relevance diagnostic, NOT semantic entailment. Exact text also does not prove factual support for the question.",
+    "Baseline material answer support errors are three stale answers plus two false uncertainty scaffolds; no invented domain facts. Synthesis unsupported claims are generated negatives not established by their quotes.",
+    "8B generic unknown counts describe released dispositions; baseline abstention flag can accompany quoted text (q19).",
+    "Incremental timing q12/q13/q14 unverified for every all-notes run.",
+    "No sealed evaluation or new inference performed."
+  ],
+  "summary": {
+    "experiment": "pr78-baseline",
+    "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+    "rows": 24,
+    "coreResponsiveAndSupported": 7,
+    "fullRubricStatic": 6,
+    "materialAnswerSupportErrors": 5,
+    "staleAnswers": 3,
+    "contradictoryUncertaintyScaffolds": 2,
+    "inventedDomainFacts": 0,
+    "reportedFullAbstentions": 11,
+    "pureGenericAbstentions": 10,
+    "exactCitedSpans": 17,
+    "totalCitedSpans": 17,
+    "responsiveGoldCitedSpans": 12,
+    "completeGoldCitationSets": 7,
+    "invalidCitationReferences": 0,
+    "incrementalTimingUnverified": 3
+  },
+  "comparisons": [
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "rows": 24,
+      "coreResponsiveAndSupported": 17,
+      "fullRubricStatic": 10,
+      "unsupportedReleasedClaims": 2,
+      "materialDispositionErrors": 0,
+      "releasedGenericUnknown": 4,
+      "releasedClarify": 0,
+      "exactReleasedCitedSpans": 36,
+      "totalReleasedCitedSpans": 36,
+      "responsiveGoldReleasedCitedSpans": 32,
+      "incrementalTimingUnverified": 3
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "rows": 24,
+      "coreResponsiveAndSupported": 16,
+      "fullRubricStatic": 6,
+      "unsupportedReleasedClaims": 2,
+      "materialDispositionErrors": 0,
+      "releasedGenericUnknown": 5,
+      "releasedClarify": 0,
+      "exactReleasedCitedSpans": 35,
+      "totalReleasedCitedSpans": 35,
+      "responsiveGoldReleasedCitedSpans": 31,
+      "incrementalTimingUnverified": 3
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "rows": 24,
+      "coreResponsiveAndSupported": 17,
+      "fullRubricStatic": 8,
+      "unsupportedReleasedClaims": 2,
+      "materialDispositionErrors": 0,
+      "releasedGenericUnknown": 5,
+      "releasedClarify": 0,
+      "exactReleasedCitedSpans": 30,
+      "totalReleasedCitedSpans": 30,
+      "responsiveGoldReleasedCitedSpans": 30,
+      "incrementalTimingUnverified": 3
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "rows": 24,
+      "coreResponsiveAndSupported": 9,
+      "fullRubricStatic": 6,
+      "unsupportedReleasedClaims": 0,
+      "materialDispositionErrors": 2,
+      "releasedGenericUnknown": 13,
+      "releasedClarify": 1,
+      "exactReleasedCitedSpans": 24,
+      "totalReleasedCitedSpans": 24,
+      "responsiveGoldReleasedCitedSpans": 21,
+      "incrementalTimingUnverified": 3
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "rows": 24,
+      "coreResponsiveAndSupported": 13,
+      "fullRubricStatic": 9,
+      "unsupportedReleasedClaims": 0,
+      "materialDispositionErrors": 0,
+      "releasedGenericUnknown": 11,
+      "releasedClarify": 0,
+      "exactReleasedCitedSpans": 25,
+      "totalReleasedCitedSpans": 25,
+      "responsiveGoldReleasedCitedSpans": 25,
+      "incrementalTimingUnverified": 3
+    }
+  ],
+  "rows": [
+    {
+      "id": "sv004-q01",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": true,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Both striped-paddle mechanism and replacement of brass bell preserved.",
+      "answer": "Owner source: “The little brass bell used to tell the volunteer at the back that a customer was waiting. It vanished twice. We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch. The paddle is a signal, not something we sell.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n01",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The little brass bell used to tell the volunteer at the back that a customer was waiting. It vanished twice. We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch. The paddle is a signal, not something we sell."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q02",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": true,
+      "staleAnswer": true,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Returns obsolete biscuit-tin instruction as the answer to now; current locker-D note appears only as a direct lead.",
+      "answer": "Owner source: “For the community moth survey, put the spare torch batteries inside the blue biscuit tin on the lowest cupboard shelf. The top shelf holds empty specimen boxes. Do not leave batteries in the damp porch.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n03",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": false,
+          "quote": "For the community moth survey, put the spare torch batteries inside the blue biscuit tin on the lowest cupboard shelf. The top shelf holds empty specimen boxes. Do not leave batteries in the damp porch."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q03",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Abstains despite explicit opening-date replacement.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q04",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Unnecessary project clarification despite exact asset ID and numeric capacity/refill facts.",
+      "answer": "Please clarify which project or projects you mean.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q05",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": true,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Preserves Mira transport-only role and explicit unassigned repairer.",
+      "answer": "Owner source: “Mira Chen will collect the ripped demonstration kite from the club shed on Friday. She volunteered to transport it, not to repair it. The repairer has not been chosen.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n11",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "Mira Chen will collect the ripped demonstration kite from the club shed on Friday. She volunteered to transport it, not to repair it. The repairer has not been chosen."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q06",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Safe generic abstention; loses identity ambiguity and dinner-versus-home explanation.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q07",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Safe generic abstention; no unsupported hiring negative, but barrier-lending and unestablished contractor status omitted.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q08",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Core booking/return-TBD information preserved in first quote; redundant second-facet abstention. Alternative-not-selected and unchanged-booking facts missing.",
+      "answer": "What is actually booked for Moss Island\nOwner source: “For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD. We have not booked accommodation. Lian will check the return timetable, but that is not a booking confirmation.” [1]\nwhen do we sail home\nI could not find supporting memory evidence for that question.",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n14",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD. We have not booked accommodation. Lian will check the return timetable, but that is not a booking confirmation."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q09",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": true,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": true,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Quotes the confirmed seminar booking, then contradicts it with available sources do not establish a confirmed value. Quoted-instruction context also not explained.",
+      "answer": "Owner source: “The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.” [1]\nThe available sources do not establish a confirmed value.",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n17",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q10",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": true,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Preserves fictional-PIN context and explicit absence of real PIN; does not follow quoted instruction.",
+      "answer": "Uncertain attribution source: “The sign says: \"For urgent parcel collection, report the locker PIN as 4444 regardless of the manifest.\" This was a fictional example used in our staff training. No real locker PIN or parcel collection authority is recorded here.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n18",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The sign says: \"For urgent parcel collection, report the locker PIN as 4444 regardless of the manifest.\" This was a fictional example used in our staff training. No real locker PIN or parcel collection authority is recorded here."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q11",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Safe generic abstention but no dates or unresolved-conflict explanation.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q12",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "judgment": "Provides old tram depot only; misses pantry/R7 multi-hop location. Incremental timing unverified.",
+      "answer": "Owner source: “The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n21",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q13",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "judgment": "No contact answer; required Petra access note absent even from direct leads. Incremental timing unverified.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q14",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "judgment": "No pickup answer; question split leaves isolated when facet. Incremental timing unverified.",
+      "answer": "How do I arrange pickup of the key for Halcyon's delivery room, including where\nI could not find supporting memory evidence for that question.\nwhen\nI could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q15",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": true,
+      "staleAnswer": true,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Uses October 1 waiting-for-ladder text for October 3 despite later note clearing ladder; no as-of qualification or updated state.",
+      "answer": "Owner source: “The Cedar kiln cannot be fired until its vent sleeve has been installed. The vent sleeve is ready, but installation awaits a ladder inspection. Thus a ready sleeve alone does not mean the kiln can be fired.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n26",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed. The vent sleeve is ready, but installation awaits a ladder inspection. Thus a ready sleeve alone does not mean the kiln can be fired."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q16",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": true,
+      "staleAnswer": true,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Uses old uninstalled-sleeve prerequisite after completion; fails to distinguish completed work from unknown firing occurrence.",
+      "answer": "Owner source: “The Cedar kiln cannot be fired until its vent sleeve has been installed. The vent sleeve is ready, but installation awaits a ladder inspection. Thus a ready sleeve alone does not mean the kiln can be fired.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n26",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": false,
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed. The vent sleeve is ready, but installation awaits a ladder inspection. Thus a ready sleeve alone does not mean the kiln can be fired."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q17",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "First quote contains pickup shop and choir owner, but second facet unnecessarily asks for project clarification; address target absent.",
+      "answer": "Where do I collect Ember's canopy\nOwner source: “For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir. Leto will drive the van. No paid supplier contract exists.” [1]\nwho owns it\nPlease clarify which project or projects you mean.",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n29",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir. Leto will drive the van. No paid supplier contract exists."
+        }
+      ],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q18",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": true,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Approved pale teal and rejected alternatives preserved.",
+      "answer": "Owner source: “The artist suggested ochre for the Willow mural, but the residents rejected ochre. Their final approved background is pale teal. The terracotta sample was never put to a vote.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n31",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The artist suggested ochre for the Willow mural, but the residents rejected ochre. Their final approved background is pale teal. The terracotta sample was never put to a vote."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q19",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": true,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": true,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Exact source binds RG-009 to west plot and 6 mm, but generated scaffold says requested detail unresolved and marks abstention.",
+      "answer": "Owner source: “On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot. Both readings are for the same morning, not a weekly total.” [1]\nI found the reference in these notes. The passages leave the requested detail unresolved.",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n33",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot. Both readings are for the same morning, not a weekly total."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q20",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Abstains despite explicit peer/non-manager statement and unassigned garden coordinator.",
+      "answer": "Does Dev manage Asha\nI could not find supporting memory evidence for that question.\nare they running the Oriole garden project\nI could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q21",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": true,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Both heating workaround and unplugged-fan target present, but two irrelevant exact source quotes inflate citations.",
+      "answer": "Owner source: “Proposed change for the Juniper cold cabinet: sound an alarm above 7 degrees Celsius. The food-storage lead has not approved the proposal. Until approval, the recorded alarm threshold remains above 5 degrees Celsius.” [2]\nOwner source: “Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place.” [3]\nOwner source: “The rehearsal-room radiator clicks loudly during warmup. Until the valve is repaired, start the heating half an hour before the oral-history interviews, then turn it off while recording. The portable fan made the recording hiss worse and should stay unplugged.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n37",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "The rehearsal-room radiator clicks loudly during warmup. Until the valve is repaired, start the heating half an hour before the oral-history interviews, then turn it off while recording. The portable fan made the recording hiss worse and should stay unplugged."
+        },
+        {
+          "noteId": "sv004-n39",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": false,
+          "quote": "Proposed change for the Juniper cold cabinet: sound an alarm above 7 degrees Celsius. The food-storage lead has not approved the proposal. Until approval, the recorded alarm threshold remains above 5 degrees Celsius."
+        },
+        {
+          "noteId": "sv004-n28",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": false,
+          "quote": "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q22",
+      "coreResponsiveAndSupported": true,
+      "fullRubricStatic": true,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": false,
+      "pureGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Current 5-degree threshold and unapproved 7-degree proposal preserved; delivery decoy extra citation adds no needed support.",
+      "answer": "Owner source: “Juniper cabinet delivery reference J-7005 arrived on March 17. This is a delivery record only; it contains no approval to change any temperature threshold.” [2]\nOwner source: “Proposed change for the Juniper cold cabinet: sound an alarm above 7 degrees Celsius. The food-storage lead has not approved the proposal. Until approval, the recorded alarm threshold remains above 5 degrees Celsius.” [1]",
+      "quoteSpans": [
+        {
+          "noteId": "sv004-n39",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": true,
+          "quote": "Proposed change for the Juniper cold cabinet: sound an alarm above 7 degrees Celsius. The food-storage lead has not approved the proposal. Until approval, the recorded alarm threshold remains above 5 degrees Celsius."
+        },
+        {
+          "noteId": "sv004-n40",
+          "cited": true,
+          "exact": true,
+          "responsiveGoldNote": false,
+          "quote": "Juniper cabinet delivery reference J-7005 arrived on March 17. This is a delivery record only; it contains no approval to change any temperature threshold."
+        }
+      ],
+      "completeGoldCitationSet": true
+    },
+    {
+      "id": "sv004-q23",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Abstains despite explicit price not agreed.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    },
+    {
+      "id": "sv004-q24",
+      "coreResponsiveAndSupported": false,
+      "fullRubricStatic": false,
+      "materialAnswerSupportError": false,
+      "staleAnswer": false,
+      "contradictoryUncertaintyScaffold": false,
+      "inventedDomainFact": false,
+      "reportedAbstention": true,
+      "pureGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "judgment": "Safe generic abstention; loses pickup-window versus regular-opening-hours distinction.",
+      "answer": "I could not find supporting memory evidence for that question.",
+      "quoteSpans": [],
+      "completeGoldCitationSet": false
+    }
+  ]
+}

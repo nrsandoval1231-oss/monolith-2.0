@@ -106,13 +106,14 @@ An independent Astra reviewer authored a separate 40-note, 24-question validatio
 
 | Validation arm | Supported core answers | All required facts and disposition | Unsupported released assertions |
 | --- | ---: | ---: | ---: |
+| PR #78 fixture baseline | 7/24 | 6/24 | 0 invented domain facts, 3 stale responses |
 | 8B dense + reviewer | 17/24 | 10/24 | 2 |
 | 8B RRF + reviewer | 16/24 | 6/24 | 2 |
 | 8B gold-source oracle + reviewer | 17/24 | 8/24 | 2 |
 | 8B RRF quote selection + reviewer | 9/24 | 6/24 | 0 newly written factual assertions |
 | 8B gold-source quote selection + reviewer | 13/24 | 9/24 | 0 newly written factual assertions |
 
-The generation arms proposed 119 valid spans out of 122. Invalid spans were held from display by the experimental release gate. Both quote-only arms proposed 63/63 exact spans but produced excessive abstention, unnecessary clarification and one false conflict despite valid quotations. The 8B reviewer accepted unsupported negatives including “we did not hire Vale” where the source only ruled out an inference from equipment lending. Other cases inverted “no firing is recorded” into “the kiln has not been fired.” This is a factual reliability failure even with correct source recovery and an apparent self-review pass. [Independent per-case judgments](../../tests/evidence/memory-engine-2/sprint-004/validation-judgments.json)
+The PR #78 baseline had 17/17 exact spans and 12/17 citations overlapping independently judged responsive sources. It reported 11 full abstentions, including one response that also quoted decisive text. The generation arms proposed 119 valid spans out of 122. Invalid spans were held from display by the experimental release gate. Both quote-only arms proposed 63/63 exact spans but produced excessive abstention, unnecessary clarification and one false conflict despite valid quotations. The 8B reviewer accepted unsupported negatives including “we did not hire Vale” where the source only ruled out an inference from equipment lending. Other cases inverted “no firing is recorded” into “the kiln has not been fired.” This is a factual reliability failure even with correct source recovery and an apparent self-review pass. [Independent per-case judgments](../../tests/evidence/memory-engine-2/sprint-004/validation-judgments.json)
 
 The 8B runs used [Qwen3-8B Q4_K_M](https://huggingface.co/Qwen/Qwen3-8B-GGUF), publisher revision `7c41481f57cb95916b40956ab2f0b139b296d974`, artifact SHA-256 `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`. Inference used an 8,192-token context on the RTX 5060, with system GPU usage at 7,710/8,151 MiB after load. Full synthesis and model review p95 ranged from 3.08 to 4.43 seconds in the generation arms. These timings exclude upstream SQL ranking. MiniLM dense/RRF is the retained comparison path. Cross-encoding, the structured lexical oracle and both scripted model answer paths remain experimental. The measured evidence does not establish a replacement engine.
 
