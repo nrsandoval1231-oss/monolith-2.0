@@ -452,7 +452,7 @@ export function createApp(
   });
   app.get("/api/captures", async (c) => {
     const q = c.req.query("q") ?? "";
-    if (q.length > 500)
+    if ([...q].length > 500)
       return c.json(
         error("invalid_input", "Search is limited to 500 characters."),
         400,

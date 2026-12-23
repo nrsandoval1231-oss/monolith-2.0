@@ -126,7 +126,7 @@ export function RememberPage({
   useEffect(() => {
     if (initialQuestion && initialQuestion !== initial.current) {
       initial.current = initialQuestion;
-      setQuestion(initialQuestion.slice(0, 500));
+      setQuestion([...initialQuestion].slice(0, 500).join(""));
     }
   }, [initialQuestion]);
 
@@ -190,14 +190,16 @@ export function RememberPage({
   async function ask(value: string, follow = false) {
     const clean = value.trim();
     if (!clean || pending) return;
-    if (follow && context && active && clean.length > 350) {
+    if (follow && context && active && [...clean].length > 350) {
       setError(
         "Use up to 350 characters with retrieval context, or turn context off. Your full question is preserved.",
       );
       return;
     }
     const priorQuestion =
-      follow && context && active ? active.question.slice(0, 350).trim() : null;
+      follow && context && active
+        ? [...active.question].slice(0, 350).join("").trim()
+        : null;
     const id = ++sequence.current;
     clearKeywords();
     setInvalidated(false);
@@ -473,9 +475,10 @@ export function RememberPage({
                   ? "Search notes…"
                   : "Search notes or ask a question…"
               }
-              maxLength={500}
               value={question}
-              onChange={(event) => setQuestion(event.target.value)}
+              onChange={(event) =>
+                setQuestion([...event.target.value].slice(0, 500).join(""))
+              }
               disabled={!!pending}
             />
             {question && (
@@ -644,9 +647,14 @@ export function RememberPage({
                   <input
                     aria-label="Your follow-up question"
                     placeholder="Ask a follow-up…"
-                    maxLength={context ? 350 : 500}
                     value={followUp}
-                    onChange={(event) => setFollowUp(event.target.value)}
+                    onChange={(event) =>
+                      setFollowUp(
+                        [...event.target.value]
+                          .slice(0, context ? 350 : 500)
+                          .join(""),
+                      )
+                    }
                     disabled={!!pending}
                   />
                   <button

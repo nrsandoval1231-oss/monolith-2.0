@@ -4,9 +4,18 @@ import { z } from "zod";
 import type { Session } from "@monolith/contracts";
 import type { IntelligenceServices } from "./intelligence";
 const questionSchema = z.strictObject({
-  question: z.string().trim().min(1).max(500),
+  question: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((value) => [...value].length <= 500),
   // Optional previous question for follow-ups: a separate, weaker signal than the current question.
-  context: z.string().trim().min(1).max(350).optional(),
+  context: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((value) => [...value].length <= 350)
+    .optional(),
   repositoryIds: z
     .array(z.string().regex(/^\d{1,20}$/))
     .max(5)

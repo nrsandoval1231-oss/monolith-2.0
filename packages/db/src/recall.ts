@@ -114,7 +114,7 @@ export { MemoryReviewConflictError as ReviewConflictError };
 export const eligibleSql = `m.is_current AND ${githubEligibleSql} AND m.source_revision=COALESCE((SELECT MAX(x.version) FROM corrections x WHERE x.owner_id=m.owner_id AND x.capture_id=m.capture_id),0)`;
 // memories.review_state is never updated after insert; the owner's latest content
 // decision lives only in memory_reviews, so rejection must be filtered from there.
-export const notRejectedSql = `COALESCE((SELECT r.decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND r.decision IN ('accepted','rejected') ORDER BY r.version DESC LIMIT 1),'')<>'rejected'`;
+export const notRejectedSql = `COALESCE((SELECT r.decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND r.decision IN ('accepted','rejected') ORDER BY r.version DESC LIMIT 1),m.review_state)<>'rejected'`;
 export const sourceJoin = `JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id LEFT JOIN corrections cr ON cr.owner_id=m.owner_id AND cr.capture_id=m.capture_id AND cr.id=m.correction_id LEFT JOIN processing_jobs j ON j.owner_id=m.owner_id AND j.id=m.job_id LEFT JOIN note_revisions nr ON nr.owner_id=m.owner_id AND nr.capture_id=m.capture_id AND nr.version=j.note_version`;
 export const sourceFields = `m.*,${githubEvidenceSql} AS github,c.captured_at,COALESCE(nr.text,c.original_text) AS original_text,COALESCE(j.note_version,0) AS note_version,cr.text AS correction_text,cr.version AS correction_version, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_decision, (SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('active','superseded') ORDER BY version DESC LIMIT 1) AS temporal_decision, (SELECT origin FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1) AS content_origin, (SELECT COALESCE(MAX(version),0) FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id) AS review_version`;
 /** Revalidate source hash and exact span, then expose interpretation and independent human-review state. */
@@ -646,8 +646,8 @@ export class RecallRepository {
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
-      question.length > 2000 ||
-      (context !== undefined && context.trim().length > 350) ||
+      [...question].length > 2000 ||
+      (context !== undefined && [...context.trim()].length > 350) ||
       !Number.isInteger(limit) ||
       limit < 1 ||
       limit > 20
@@ -729,7 +729,8 @@ export class RecallRepository {
             )
           : undefined;
         inheritedScope = scope;
-        const prior = earlier?.slice(0, 350) ?? context;
+        const prior =
+          earlier === undefined ? context : [...earlier].slice(0, 350).join("");
         const available = Math.max(
           1,
           limit -
@@ -911,7 +912,7 @@ export class RecallRepository {
       };
     }
     const hasSources = await this.pool.query(
-      `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
+      `SELECT 1 FROM memories m JOIN captures c ON c.owner_id=m.owner_id AND c.id=m.capture_id WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} AND ($2::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($2))) LIMIT 1`,
       [owner, repositoryIds ?? null],
     );
     const intent = recallEvidenceIntent(q);

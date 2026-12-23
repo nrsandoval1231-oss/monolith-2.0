@@ -192,6 +192,25 @@ test("new routes preserve owner isolation, request validation and origin admissi
   ).toBe(400);
 });
 
+test("recall question and context limits count Unicode code points", async () => {
+  const symbol = "🌱";
+  expect(
+    (
+      await post("/api/recall", {
+        question: symbol.repeat(500),
+        context: symbol.repeat(350),
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (await post("/api/recall", { question: symbol.repeat(501) })).status,
+  ).toBe(400);
+  expect(
+    (await post("/api/recall", { question, context: symbol.repeat(351) }))
+      .status,
+  ).toBe(400);
+});
+
 test("standard export retains embedding metadata without regenerable vector payloads", async () => {
   const captures = await populate();
   const vector = JSON.stringify(Array(4096).fill(0.0123456789));
@@ -252,6 +271,42 @@ test("recall API degrades provider failures and an exhausted model budget to key
     expect(quotaBody.evidence).toHaveLength(2);
     expect(quotaBody.uncertainties.join(" ")).toContain(
       "Semantic matching was unavailable",
+    );
+  } finally {
+    services.model!.embed = originalEmbed;
+  }
+});
+test("only rejected interpretations skip semantic recall while original text stays searchable", async () => {
+  await populate();
+  const { rows } = await pool.query(
+    "SELECT id FROM memories WHERE owner_id=$1",
+    ["alice"],
+  );
+  expect(rows).toHaveLength(3);
+  for (const { id } of rows) {
+    const review = await post("/api/memories/" + id + "/review", {
+      decision: "rejected",
+      expectedVersion: 0,
+      idempotencyKey: crypto.randomUUID(),
+    });
+    expect(review.status).toBe(201);
+  }
+  const originalEmbed = services.model!.embed;
+  let embeddingCalls = 0;
+  services.model!.embed = async (...args) => {
+    embeddingCalls++;
+    return originalEmbed(...args);
+  };
+  try {
+    const response = await post("/api/recall", {
+      question: "Monolith productivity dashboard",
+    });
+    const recall = await response.json();
+    expect(response.status).toBe(200);
+    expect(embeddingCalls).toBe(0);
+    expect(recall.evidence).toEqual([]);
+    expect(recall.directPassages).toEqual(
+      expect.arrayContaining([expect.objectContaining({ quote: sources[0] })]),
     );
   } finally {
     services.model!.embed = originalEmbed;

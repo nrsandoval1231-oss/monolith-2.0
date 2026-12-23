@@ -7,7 +7,13 @@ import type {
   ModelMode,
   MemoryEvidence,
 } from "@monolith/contracts";
-import { eligibleSql, evidence, sourceFields, sourceJoin } from "./recall";
+import {
+  eligibleSql,
+  evidence,
+  notRejectedSql,
+  sourceFields,
+  sourceJoin,
+} from "./recall";
 import {
   type MemoryConnectionRow,
   toMemoryConnection,
@@ -69,7 +75,7 @@ export class GraphRepository {
       const load = async (extra: string, params: unknown[]) =>
         (
           await client.query(
-            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND COALESCE((SELECT decision FROM memory_reviews r WHERE r.owner_id=m.owner_id AND r.memory_id=m.id AND decision IN ('accepted','rejected') ORDER BY version DESC LIMIT 1),m.review_state)<>'rejected' ${extra} AND ($${params.length + 2}::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($${params.length + 2}))) ORDER BY c.captured_at DESC,m.id LIMIT 121`,
+            `SELECT ${sourceFields} FROM memories m ${sourceJoin} WHERE m.owner_id=$1 AND ${eligibleSql} AND ${notRejectedSql} ${extra} AND ($${params.length + 2}::text[] IS NULL OR EXISTS(SELECT 1 FROM github_versions gv WHERE gv.owner_id=m.owner_id AND gv.capture_id=m.capture_id AND gv.repository_id=ANY($${params.length + 2}))) ORDER BY c.captured_at DESC,m.id LIMIT 121`,
             [owner, ...params, options.repositoryIds ?? null],
           )
         ).rows;
