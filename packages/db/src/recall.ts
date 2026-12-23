@@ -5,13 +5,17 @@ import {
   supportsDatedTopic,
   findPriorChangeEvidence,
   findExplicitDateReplacement,
+  withdrawsDatedTopic,
 } from "./recall-temporal-support";
 import {
   matchRelationPassage,
   parseRelationRequest,
+  supportsRecallLink,
   synthesizeDirectRelation,
 } from "./recall-relations";
 import { supportsPossessiveRole } from "./recall-roles";
+import { declaredAliases } from "./recall-aliases";
+import { matchesValueClaim, recallValueIntent } from "./recall-value-support";
 import {
   findRelationshipPath,
   namesRelationshipEndpoint,
@@ -83,7 +87,7 @@ function projectClauses(quote: string): string[] {
 
 function needsAntecedent(question: string): boolean {
   return (
-    reference.test(question) &&
+    reference.test(question.replace(/\b(?:is|was) it that\b/giu, "")) &&
     // A trailing coordinated verb may use the object of the preceding
     // clause within this same request, rather than an earlier conversation.
     !/,[^?]+\band\s+[\p{L}]+\s+it\b/iu.test(question)
@@ -932,6 +936,22 @@ export class RecallRepository {
       const facetQueries = facets
         .map((facet) => recallTerms(facet).join(" OR "))
         .filter(Boolean);
+      const expandGraph =
+        pairedRelation !== undefined && pairedRelation.scope !== "independence";
+      const ownSemanticColumn = priorQuestion ? "semantic_own" : "semantic";
+      const seedGraph =
+        expandGraph ||
+        /\b(?:relate|related|relationship|connect(?:ed|ion)?|overlap|intersect|prerequisite|depend(?:s|ency)?|blocked|before|after)\b/iu.test(
+          q,
+        );
+      const shortlisted = expandGraph
+        ? `SELECT id,bool_or(graph_neighbor) AS graph_neighbor FROM (
+            SELECT id,false AS graph_neighbor FROM channel_seeds
+            UNION ALL SELECT id,true AS graph_neighbor FROM graph_seed
+          ) sources GROUP BY id`
+        : `SELECT id,false AS graph_neighbor FROM (
+            SELECT id FROM channel_seeds UNION SELECT id FROM graph_seed
+          ) sources`;
       const rows = (
         await client.query(
           `WITH scope AS MATERIALIZED (
@@ -940,7 +960,10 @@ export class RecallRepository {
                     ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
                     NOT (numnode(websearch_to_tsquery('english',$2))>0) AS no_own_terms,
                     (e.memory_id IS NULL) AS no_embedding,
-                    CASE WHEN cardinality($11::text[])>0
+                    CASE WHEN cardinality($11::text[])>0 AND EXISTS (
+                           SELECT 1 FROM unnest($11::text[]) AS identifier
+                           WHERE strpos(lower(normalize(m.text,NFKC)),identifier)>0
+                         )
                          THEN ${identifierTokensSql("m.text")} && $11::text[]
                          ELSE false END AS exact_identifier,
                     CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL
@@ -956,7 +979,7 @@ export class RecallRepository {
            ), existing_seed AS (
              SELECT id FROM scope
              ORDER BY keyword + CASE WHEN no_own_terms
-               THEN greatest(semantic,semantic_own)+0.2*context_keyword ELSE semantic_own END DESC,id
+               THEN greatest(semantic,${ownSemanticColumn})+0.2*context_keyword ELSE ${ownSemanticColumn} END DESC,id
              LIMIT 200
            ), facet_seed AS (
              SELECT candidate.id FROM unnest($9::text[]) facet(query)
@@ -970,13 +993,15 @@ export class RecallRepository {
              SELECT id FROM existing_seed
              UNION SELECT id FROM facet_seed
              UNION (SELECT id FROM scope WHERE exact_identifier ORDER BY keyword DESC,id LIMIT 64)
-             UNION (SELECT id FROM scope WHERE semantic_own>=0.55 ORDER BY semantic_own DESC,id LIMIT 60)
+             UNION (SELECT id FROM scope WHERE ${ownSemanticColumn}>=0.55 ORDER BY ${ownSemanticColumn} DESC,id LIMIT 60)
              UNION (SELECT id FROM scope WHERE EXISTS (
                SELECT 1 FROM unnest(scope.entities) entity(label)
                WHERE length(entity.label)>=3 AND lower(entity.label)=ANY($10::text[])
              ) ORDER BY keyword DESC,id LIMIT 48)
-           ), graph_first AS MATERIALIZED (
-             SELECT connected.id FROM (SELECT id FROM existing_seed LIMIT 8) seed
+           ), ${expandGraph ? "graph_first AS MATERIALIZED" : "graph_seed AS"} (
+             ${
+               seedGraph
+                 ? `SELECT connected.id FROM (SELECT id FROM existing_seed LIMIT 8) seed
              CROSS JOIN LATERAL (
                SELECT CASE WHEN edge.from_memory_id=seed.id THEN edge.to_memory_id
                            ELSE edge.from_memory_id END AS id
@@ -985,12 +1010,17 @@ export class RecallRepository {
                  AND (edge.from_memory_id=seed.id OR edge.to_memory_id=seed.id)
                ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,edge.id
                LIMIT 3
-             ) connected
-           ), graph_seed AS (
+             ) connected`
+                 : "SELECT id FROM scope WHERE false"
+             }
+           )
+           ${
+             expandGraph
+               ? `, graph_seed AS (
              SELECT id FROM graph_first
              UNION
              SELECT connected.id FROM (
-               SELECT DISTINCT id FROM graph_first WHERE $12::boolean
+               SELECT DISTINCT id FROM graph_first
              ) seed
              CROSS JOIN LATERAL (
                SELECT CASE WHEN edge.from_memory_id=seed.id THEN edge.to_memory_id
@@ -1002,13 +1032,13 @@ export class RecallRepository {
                ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,edge.id
                LIMIT 2
              ) connected
-           )
+           )`
+               : ""
+           }
            SELECT ${sourceFields},s.keyword,s.context_keyword,s.no_own_terms,
-                  s.no_embedding,s.semantic,s.semantic_own,s.exact_identifier,
-                  (g.id IS NOT NULL) AS graph_neighbor
-           FROM (SELECT id FROM channel_seeds UNION SELECT id FROM graph_seed) candidate
+                  s.no_embedding,s.semantic,s.${ownSemanticColumn} AS semantic_own,candidate.graph_neighbor
+           FROM (${shortlisted}) candidate
            JOIN scope s ON s.id=candidate.id
-           LEFT JOIN graph_seed g ON g.id=candidate.id
            JOIN memories m ON m.id=s.id AND m.owner_id=$1 ${sourceJoin}`,
           [
             owner,
@@ -1018,12 +1048,10 @@ export class RecallRepository {
             this.model?.dimensions ?? 0,
             repositoryIds ?? null,
             contextQuery,
-            ownVector,
+            priorQuestion ? ownVector : null,
             facetQueries,
             [...new Set(recallTerms(q))],
             identifiers,
-            pairedRelation !== undefined &&
-              pairedRelation.scope !== "independence",
           ],
         )
       ).rows;
@@ -1042,7 +1070,10 @@ export class RecallRepository {
         const m = await evidence(row);
         if (m && m.reviewState !== "rejected") {
           readable.push({ row, m });
-          if (m.spanStart > 0) {
+          if (
+            m.spanStart > 0 &&
+            /\b(?:when|date|time|day|year)\b/iu.test(entityQuestion)
+          ) {
             const source =
               m.sourceKind === "correction"
                 ? row.correction_text
@@ -1070,10 +1101,14 @@ export class RecallRepository {
           if (base) shortNames.set(x, base);
         }
       const namesById = new Map<string, string[]>();
+      const aliasOf = declaredAliases(readable.map(({ m }) => m));
       for (const { m } of readable) {
         const names = new Set(m.entities);
-        for (const x of m.entities)
+        for (const x of m.entities) {
           if (shortNames.has(x)) names.add(shortNames.get(x)!);
+          const alias = aliasOf(x);
+          if (alias) names.add(alias);
+        }
         const own = new Set([...names].map((x) => x.toLowerCase()));
         const text = new Set(
           recallTerms(`${m.quote} ${m.subject} ${m.predicate}`).map(recallStem),
@@ -1171,6 +1206,17 @@ export class RecallRepository {
       for (const candidate of candidates)
         candidate.score += (fusedRanks.get(candidate.id) ?? 0) * 0.1;
       candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+      const semanticOrder = [...candidates].sort(
+        (a, b) =>
+          (ownSimilarityById.get(b.id) ?? 0) -
+            (ownSimilarityById.get(a.id) ?? 0) ||
+          b.score - a.score ||
+          a.id.localeCompare(b.id),
+      );
+      const leadingSemantic = semanticOrder[0];
+      const competingSemantic = semanticOrder.find(
+        ({ captureId }) => captureId !== leadingSemantic?.captureId,
+      );
       // Prefer the most specific explicitly named entity over a shorter shared name.
       const matchedEntityLength = (m: MemoryEvidence) =>
         Math.max(
@@ -1194,6 +1240,7 @@ export class RecallRepository {
           .filter(Boolean),
       );
       const activeQuestion = recallTerms(q).length ? q : priorQuestion || q;
+      const valueIntent = recallValueIntent(activeQuestion);
       const activeWords = recallTerms(activeQuestion);
       const queryEntities = new Set(
         candidates
@@ -1226,10 +1273,19 @@ export class RecallRepository {
       const focusTerms = activeWords.filter(
         (word) => !entityTerms.has(word) && (!projectScope || word !== "s"),
       );
-      const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
-        activeQuestion,
+      const dateQuestion =
+        /\b(?:when|date|what day|what time)\b/i.test(activeQuestion) ||
+        /\b(?:what|which) year\b/iu.test(activeQuestion);
+      const yearQuestion = /\b(?:what|which) year\b/iu.test(activeQuestion);
+      const historicalDateQuestion =
+        /\b(?:previous|historical|original|cancelled|canceled|withdrawn)\b/iu.test(
+          activeQuestion,
+        );
+      const dateScopes = [...queryEntities].flatMap((entity) =>
+        [entity, aliasOf(entity)].flatMap((alias) =>
+          alias ? [scopeText(alias)] : [],
+        ),
       );
-      const dateScopes = [...queryEntities].map(scopeText);
       // "When is the Atlas review meeting?": the longer name is the topic, so nothing else need match.
       const dateOfNamedThing =
         dateQuestion &&
@@ -1257,7 +1313,15 @@ export class RecallRepository {
         /\bwhat (?:have i decided|did i decide|decisions? have i made)\b|\blist (?:my )?decisions\b/i.test(
           activeQuestion,
         );
-      const purposeQuestion = /\bwhat does\b.+\bdo\b/i.test(activeQuestion);
+      const purposeTarget =
+        activeQuestion.match(/^what does\s+(.+?)\s+do[?.!]*$/iu)?.[1] ??
+        activeQuestion.match(
+          /^what (?:is|was) (?:the )?(?:main )?(?:purpose|function|mission) of\s+(.+?)[?.!]*$/iu,
+        )?.[1] ??
+        activeQuestion.match(
+          /^what (?:is|was)\s+(.+?)\s+used for[?.!]*$/iu,
+        )?.[1];
+      const purposeQuestion = Boolean(purposeTarget);
       const latestQuestion =
         /\b(?:latest|newest|most recent|currently|current)\b/i.test(
           activeQuestion,
@@ -1313,7 +1377,7 @@ export class RecallRepository {
         /\b(?:mon|tue|wed|thu|fri|sat|sun)(?:day)?[,]?\s+[a-z]+\s+\d{1,2}\b/i.test(
           quote,
         ) ||
-        /\b20\d{2}\b/.test(quote);
+        (yearQuestion && /\b(?:19|20)\d{2}\b/.test(quote));
       const isScheduleQuote = (quote: string) =>
         (/\b(?:mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i.test(
           quote,
@@ -1359,6 +1423,16 @@ export class RecallRepository {
       const termInClause = (term: string, clause: string) =>
         termMatches(term, termsIn(clause));
       const dateClauseInScope = (item: MemoryEvidence, clause: string) => {
+        const secondaryDocument =
+          /\b(?:checklist|manual|wiki|documentation|minutes|runbook|handbook|memo)\b/iu;
+        if (
+          secondaryDocument.test(clause) &&
+          /\b(?:written|published|edited|revised|updated|drafted|circulated|created|printed)\b/iu.test(
+            clause,
+          ) &&
+          !focusTerms.some((term) => secondaryDocument.test(term))
+        )
+          return false;
         if (!dateScopes.length) return true;
         const competitor = (text: string) =>
           item.entities.some((entity) => {
@@ -1545,14 +1619,22 @@ export class RecallRepository {
             (clause) => isDateQuote(clause) || isScheduleQuote(clause),
             {
               assertScope: (clause) => dateClauseInScope(m, clause),
-              allowWithdrawn:
-                /\b(?:previous|historical|original|cancelled|canceled|withdrawn)\b/iu.test(
-                  activeQuestion,
-                ),
+              allowWithdrawn: historicalDateQuestion,
             },
           )
         )
           return false;
+        if (
+          valueIntent &&
+          !matchesValueClaim(
+            valueIntent,
+            m.quote,
+            [...queryEntities],
+            m.entities,
+          )
+        )
+          return false;
+        if (valueIntent?.kind === "actor") return true;
         if (countQuestion && !isNumberQuote(m.quote)) return false;
         if (countQuestion) {
           const genericCountTerms = new Set([
@@ -1823,13 +1905,28 @@ export class RecallRepository {
           /\b(?:database|storage|backend|search|retrieval)\b/i.test(
             activeQuestion,
           );
-        return preferenceParaphrase || focusedDecision;
+        const leadingParaphrase =
+          Boolean(ownVector) &&
+          m.id === leadingSemantic?.id &&
+          !typedQuestion &&
+          !whoRole &&
+          !intent.filter &&
+          !relationQuestion &&
+          !/\b(?:why|confirmed|actual|verified|settled|private|favorite|favourite)\b/iu.test(
+            activeQuestion,
+          ) &&
+          m.attribution === "owner" &&
+          m.temporalState === "current" &&
+          directTerms.some((term) => termInClause(term, m.quote)) &&
+          (ownSimilarityById.get(m.id) ?? 0) >= 0.69 &&
+          (ownSimilarityById.get(m.id) ?? 0) -
+            (ownSimilarityById.get(competingSemantic?.id ?? "") ?? 0) >=
+            0.12;
+        return preferenceParaphrase || focusedDecision || leadingParaphrase;
       };
       let relevant = candidates.filter(sourceSupports);
       if (purposeQuestion && !whoRole) {
-        const requestedPurpose = activeQuestion.match(
-          /^what does\s+(.+?)\s+do[?.!]*$/iu,
-        )?.[1];
+        const requestedPurpose = purposeTarget;
         const directDescriptions = relevant.filter(
           (item) =>
             item.kind === "project" &&
@@ -1922,6 +2019,30 @@ export class RecallRepository {
         )
           selected.push(prior);
       }
+      const withdrawal =
+        dateQuestion && !historicalDateQuestion
+          ? candidates.find(
+              (item) =>
+                item.temporalState === "current" &&
+                item.attribution === "owner" &&
+                (!identifiers.length || identifiersById.has(item.id)) &&
+                selected.every(
+                  (source) => item.capturedAt >= source.capturedAt,
+                ) &&
+                withdrawsDatedTopic(
+                  item.quote,
+                  focusTerms,
+                  termInClause,
+                  (clause) => dateClauseInScope(item, clause),
+                ),
+            )
+          : undefined;
+      if (withdrawal) {
+        selected = [
+          withdrawal,
+          ...selected.filter(({ id }) => id !== withdrawal.id),
+        ].slice(0, limit);
+      }
       const dateReplacement =
         dateQuestion && latestQuestion
           ? findExplicitDateReplacement({
@@ -1970,11 +2091,63 @@ export class RecallRepository {
           if (path) selected = path.evidence;
         }
       }
+      const identifierSourcesOnly =
+        !selected.length &&
+        identifiers.length > 0 &&
+        !pairedRelation &&
+        !identityUnresolved;
+      if (identifierSourcesOnly) {
+        const seen = new Set<string>();
+        selected = candidates
+          .filter((item) => {
+            if (!identifiersById.has(item.id) || seen.has(item.captureId))
+              return false;
+            seen.add(item.captureId);
+            return true;
+          })
+          .slice(0, limit);
+      }
+      const showRelations =
+        !identifierSourcesOnly &&
+        (relationQuestion ||
+          /\b(?:decide|decided|decision|changed|superseded|replaced|overlap)\b/iu.test(
+            q,
+          ));
+      const selectedById = new Map(selected.map((item) => [item.id, item]));
       const relationships =
         path?.links ??
-        (await this.connections(client, owner, selected)).filter(
-          (edge) => (!directRelation && !dateReplacement) || edge.grounded,
-        );
+        (showRelations && selected.length > 1
+          ? (await this.connections(client, owner, selected)).filter((edge) => {
+              if (supportsRecallLink(edge, selectedById)) return true;
+              if (
+                edge.type !== "potential_supersedes" ||
+                edge.status === "rejected" ||
+                directRelation ||
+                dateReplacement
+              )
+                return false;
+              const from = selectedById.get(edge.fromMemoryId);
+              const to = selectedById.get(edge.toMemoryId);
+              return Boolean(
+                from &&
+                to &&
+                from.subject === to.subject &&
+                from.predicate === to.predicate &&
+                [from, to].some(
+                  (item) =>
+                    item.temporalState === "historical" &&
+                    /\b(?:originally|previously|earlier)\b/iu.test(item.quote),
+                ) &&
+                [from, to].some(
+                  (item) =>
+                    item.temporalState === "current" &&
+                    /\b(?:changed|instead|revised|replaced)\b/iu.test(
+                      item.quote,
+                    ),
+                ),
+              );
+            })
+          : []);
       const citedCaptures = new Set(selected.map((memory) => memory.captureId));
       const directPassages = directCandidates
         .filter(
@@ -2059,7 +2232,12 @@ export class RecallRepository {
           -byTime
         );
       });
-      if (latestQuestion && ordered.length > 1 && !dateReplacement)
+      if (
+        latestQuestion &&
+        ordered.length > 1 &&
+        !dateReplacement &&
+        !withdrawal
+      )
         uncertainties.push(
           "Current interpretations are listed before historical or user-marked superseded sources; capture time alone does not establish supersession.",
         );
@@ -2067,10 +2245,13 @@ export class RecallRepository {
         ? ordered
             .map(
               (m) =>
-                `${m.github ? `Repository document (${m.github.repository}, ${m.claimStatus ?? "uncertain"})` : dateReplacement?.replacement === m.id ? "Explicit date replacement" : dateReplacement?.superseded === m.id ? "Explicitly replaced schedule" : m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
+                `${m.github ? `Repository document (${m.github.repository}, ${m.claimStatus ?? "uncertain"})` : withdrawal?.id === m.id ? "Schedule withdrawal" : withdrawal ? "Other dated source" : dateReplacement?.replacement === m.id ? "Explicit date replacement" : dateReplacement?.superseded === m.id ? "Explicitly replaced schedule" : m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
             )
             .join("\n")
         : "I could not find supporting memory evidence for that question.";
+      if (identifierSourcesOnly && selected.length)
+        answer +=
+          "\nI found the reference in these notes. The passages leave the requested detail unresolved.";
       const verificationMissing =
         (selected.some((m) => m.github) ||
           (selected.length === 0 && Boolean(repositoryIds?.length))) &&
@@ -2186,10 +2367,11 @@ export class RecallRepository {
                 ? [index + 1]
                 : [],
             ),
-            supported: selected.length > 0,
-            kind: selected.length
-              ? ("evidence" as const)
-              : ("unknown" as const),
+            supported: selected.length > 0 && !identifierSourcesOnly,
+            kind:
+              selected.length && !identifierSourcesOnly
+                ? ("evidence" as const)
+                : ("unknown" as const),
           },
         ];
       if (consequenceMissing) {
@@ -2215,6 +2397,17 @@ export class RecallRepository {
         });
         answer += `\n${unknown}`;
       }
+      if (withdrawal) {
+        const unknown =
+          "The notes record a withdrawal. They leave the current date unresolved.";
+        parts.push({
+          text: unknown,
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        });
+        answer += `\n${unknown}`;
+      }
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
@@ -2226,7 +2419,9 @@ export class RecallRepository {
         uncertainties,
         missingEvidence:
           !selected.length ||
+          identifierSourcesOnly ||
           uncoveredIdentifiers.length > 0 ||
+          Boolean(withdrawal) ||
           (relationQuestion &&
             namedProjectCount > 2 &&
             !relationships.some((edge) => edge.grounded)) ||

@@ -397,3 +397,59 @@ test("confirmation requires an affirmative current owner statement about the req
     ).missingEvidence,
   ).toBe(true);
 });
+
+test("current date recall distinguishes withdrawal and an event's documentation", async () => {
+  const planned = row(
+    "Quail deployment is scheduled for April 8, 2027.",
+    "Quail",
+    "deployment date",
+    "2027-02-10T12:00:00Z",
+  );
+  const withdrawal = row(
+    "Quail deployment has been canceled.",
+    "Quail",
+    "deployment date",
+    "2027-02-11T12:00:00Z",
+  );
+  const checklist = row(
+    "Quail deployment checklist was written on April 9, 2027.",
+    "Quail",
+    "deployment date",
+    "2027-02-12T12:00:00Z",
+  );
+  const response = await repository([planned, withdrawal, checklist]).recall(
+    "owner",
+    "What is the current Quail deployment date?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence.map(({ id }) => id)).toEqual([
+    withdrawal.id,
+    planned.id,
+  ]);
+  expect(response.answer).toContain("Schedule withdrawal");
+  expect(response.answer).not.toContain(checklist.text);
+});
+
+test("exact identifier navigation retains a verified source with an unknown answer", async () => {
+  const exact = row(
+    "Inventory tag VX-481 belongs to the Quill release.",
+    "Quill",
+    "release identifier",
+    "2027-02-10T12:00:00Z",
+  );
+  const decoy = row(
+    "Inventory tag VX-481A is assigned to the Night release.",
+    "Night",
+    "release identifier",
+    "2027-02-11T12:00:00Z",
+  );
+  const response = await repository([exact, decoy]).recall(
+    "owner",
+    "What is the email address for VX-481?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence.map(({ id }) => id)).toEqual([exact.id]);
+  expect(response.parts).toEqual([
+    expect.objectContaining({ supported: false, citations: [1] }),
+  ]);
+});

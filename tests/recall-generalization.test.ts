@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { MemoryConnection, MemoryEvidence } from "@monolith/contracts";
 import { recallIdentifiers } from "../packages/db/src/recall-identifiers";
 import { supportsPossessiveRole } from "../packages/db/src/recall-roles";
+import { declaredAliases } from "../packages/db/src/recall-aliases";
 import { findRelationshipPath } from "../packages/db/src/recall-graph-paths";
 
 test("identifiers retain internal punctuation and do not match longer identifiers", () => {
@@ -145,4 +146,23 @@ test("the projection endpoints cannot stand in for different named assertions", 
       5,
     ),
   ).toBeUndefined();
+});
+
+test("alternate names require an affirmative owner declaration and unambiguous target", () => {
+  const source = {
+    ...node(
+      "Fox Run",
+      "Fox Run (also known as Quartz Hall) collects incident reports.",
+    ),
+    entities: ["Fox Run", "Quartz Hall"],
+  };
+  const collision = {
+    ...node("Maple Strand", "Maple Strand is also known as Quartz Hall."),
+    entities: ["Maple Strand", "Quartz Hall"],
+  };
+  expect(declaredAliases([source])("Quartz Hall")).toBe("Fox Run");
+  expect(
+    declaredAliases([{ ...source, attribution: "third_party" }])("Quartz Hall"),
+  ).toBeUndefined();
+  expect(declaredAliases([source, collision])("Quartz Hall")).toBeUndefined();
 });

@@ -6,6 +6,7 @@ const dateControls = new Set([
   "s",
   "date",
   "day",
+  "year",
   "time",
   "when",
   "current",
@@ -66,6 +67,21 @@ export function supportsDatedTopic(
       topics.every((term) => termInClause(term, clause)) &&
       (!options?.assertScope ||
         options.assertScope(clause, clauses[index - 1])),
+  );
+}
+
+export function withdrawsDatedTopic(
+  quote: string,
+  focusTerms: readonly string[],
+  termInClause: MatchesTerm,
+  assertScope: (clause: string) => boolean,
+): boolean {
+  const topics = focusTerms.filter((term) => !dateControls.has(term));
+  return assertions(quote).some(
+    (clause) =>
+      withdrawnDate.test(clause) &&
+      topics.every((term) => termInClause(term, clause)) &&
+      assertScope(clause),
   );
 }
 
@@ -308,8 +324,8 @@ export function findExplicitDateReplacement({
               const candidate =
                 dates.length === 1 ? calendarValue(dates[0]![0]) : undefined;
               return (
-              candidate !== undefined &&
-              candidate.year === previous.year &&
+                candidate !== undefined &&
+                candidate.year === previous.year &&
                 candidate.monthIndex === previous.monthIndex &&
                 candidate.day === previous.day
               );
