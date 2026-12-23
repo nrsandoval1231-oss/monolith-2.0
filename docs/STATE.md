@@ -2,6 +2,7 @@
 
 - **Integration base:** `813548470c1380e0f94cf2fb3bd869617e3493a9`, merged PR #77.
 - **Active sprint:** [004 Memory Intelligence Recovery](sprint-004/engineering-report.md) on branch codex/sprint-004-memory-recovery, based on PR #78 head 886eded4901f8d2da33317289b5b864f3968f88b. Promotion is on hold. [Draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) carries the five recall failure corrections, permanent regressions, and the offline benchmark harness. [Verification and acceptance results](sprint-003g/performance.md) govern whether the candidate may be promoted.
+- **Sprint 004 checkpoint:** latest verified runtime `30696be024bb7589aa58d3aced6d60f6d07f968f` passed 625 tests, typecheck, and three builds. The best locally synthesized validation arm reached 10/24 strict with unsupported claims, and the production-parser extraction trial rejected 3/36 notes. The first sealed holdout is preserved with only the baseline complete. The [engineering report](sprint-004/engineering-report.md) retains the exact scope, independent reviews, evidence, and blocking quality gates.
 - **Personal deployment:** [Windows operation](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md) remain the operator references. A live model change or notebook reprocessing requires separate owner authorization.
 
 ## Sprint 003 verification

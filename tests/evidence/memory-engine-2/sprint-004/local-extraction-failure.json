@@ -1,0 +1,61 @@
+{
+  "revision": "386d7ffa617f5524473beac21590b068deb7988b",
+  "extractor": "sprint004-local",
+  "notes": 36,
+  "questions": 20,
+  "worker_states": [
+    {
+      "status": "completed",
+      "notes": 33
+    },
+    {
+      "status": "failed",
+      "notes": 3
+    }
+  ],
+  "processing_failures": [
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    },
+    {
+      "code": "invalid_provenance"
+    }
+  ],
+  "calls": {
+    "extract": 42,
+    "embed": 33
+  },
+  "hashes": {
+    "notes": "ce2f61b5d478a416114d0f4cb03d03c1e07e014a3e20767f6dec966726578a77",
+    "questions": "1e01cfa25d2ee43660ad24572b48e8f6ce7436e02ae7087fe1f48ab664d2be9c",
+    "runner": "fd35c9ffaaa6e659746d9525767068ddc0a1e8ebbc72d4e5aaebf438137913e5",
+    "sprint004Extractor": "c92cba341504366cb75650fbe7c6b4a7dad11d39b504ae559e2a7c69fe820e73",
+    "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+    "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+    "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+    "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+    "localTransport": "d7a9ff6c71305a99792aa27ea983eb574eed52d16dfa5855eeeb2e9b82147cbf",
+    "productionModelAdapter": "c5643fedb8e085cb23fb48e0696365234545b16dfa3bc539b7a905c772b53f94"
+  }
+}

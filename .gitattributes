@@ -1,0 +1,6 @@
+# Preserve recorded public benchmark inputs and evidence byte for byte.
+tests/recall-benchmark/sprint-004-development/*.jsonl -text whitespace=trailing-space,space-before-tab,cr-at-eol
+tests/recall-benchmark/sprint-004-validation/*.jsonl -text whitespace=trailing-space,space-before-tab,cr-at-eol
+tests/evidence/memory-engine-2/sprint-004/*.json -text
+tests/evidence/memory-engine-2/sprint-004/*.jsonl -text
+tests/recall-benchmark/sprint-004-entailment-results.json -text

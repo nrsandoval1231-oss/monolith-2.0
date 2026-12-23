@@ -1,0 +1,1068 @@
+{
+  "revision": "39f84a206b3767282ace611523b079552bf9298f",
+  "result": "pass",
+  "traceOnOffInvalidationResponsesDeepEqual": true,
+  "checks": [
+    "unique request scopes and correct parent IDs",
+    "monotonic elapsed time within each scope",
+    "root elapsed covers child time",
+    "one final root disposition after owner revalidation",
+    "unresolved context terminates at root",
+    "successful compounds and resolved follow-ups emit final root answer"
+  ],
+  "cases": [
+    {
+      "name": "owner-decision invalidation",
+      "root": 1,
+      "scopes": [
+        1,
+        2,
+        3
+      ],
+      "final": {
+        "stage": "abstention",
+        "requestId": 1,
+        "elapsedMs": 20.668899999999894,
+        "captureIds": [],
+        "counts": {
+          "ownerEvidenceInvalidated": 1
+        }
+      },
+      "events": [
+        {
+          "stage": "interpretation",
+          "requestId": 1,
+          "elapsedMs": 0.03559999999993124,
+          "captureIds": [],
+          "counts": {
+            "requests": 2
+          }
+        },
+        {
+          "stage": "interpretation",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 0.004500000000007276,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "embedding",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 1.4634000000000924,
+          "captureIds": [],
+          "counts": {
+            "queryVectorsAvailable": 1,
+            "semanticUnavailable": 0,
+            "identifiers": 0
+          }
+        },
+        {
+          "stage": "shortlist",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.133199999999988,
+          "captureIds": [
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e",
+            "265a9bcb-0547-4378-a747-4fd66af15e3b",
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "556aec1e-4fc9-4e3c-ae68-512bb7141dd6",
+            "af91931c-a8cb-4e64-9b03-fcad7acab5c3",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "validation",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.794300000000021,
+          "captureIds": [
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e",
+            "265a9bcb-0547-4378-a747-4fd66af15e3b",
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "556aec1e-4fc9-4e3c-ae68-512bb7141dd6",
+            "af91931c-a8cb-4e64-9b03-fcad7acab5c3",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "lexical",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.828300000000127,
+          "captureIds": [
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "eb134d59-1bb8-4658-9718-71426b64c75d",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f"
+          ]
+        },
+        {
+          "stage": "semantic",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.835400000000163,
+          "captureIds": [
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "eb134d59-1bb8-4658-9718-71426b64c75d",
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f",
+            "265a9bcb-0547-4378-a747-4fd66af15e3b"
+          ]
+        },
+        {
+          "stage": "ranking",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.8596,
+          "captureIds": [
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "eb134d59-1bb8-4658-9718-71426b64c75d",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f"
+          ],
+          "counts": {
+            "passages": 4
+          }
+        },
+        {
+          "stage": "support_filter",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.96550000000002,
+          "captureIds": [
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "passages": 2
+          }
+        },
+        {
+          "stage": "direct_retrieval",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.572000000000116,
+          "captureIds": [
+            "eb134d59-1bb8-4658-9718-71426b64c75d",
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f"
+          ]
+        },
+        {
+          "stage": "relationship_traversal",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.639499999999998,
+          "captureIds": [],
+          "counts": {
+            "attempted": 0,
+            "returned": 0
+          }
+        },
+        {
+          "stage": "evidence_selection",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.654300000000148,
+          "captureIds": [
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "passages": 2,
+            "unresolvedIdentity": 0,
+            "sourceLeadsOnly": 0
+          }
+        },
+        {
+          "stage": "temporal_resolution",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.670000000000073,
+          "captureIds": [],
+          "counts": {
+            "historicalPassages": 0
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 8.049800000000005,
+          "captureIds": [
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "supportedParts": 1,
+            "totalParts": 1
+          }
+        },
+        {
+          "stage": "interpretation",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 0.004399999999805004,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "embedding",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 4.552599999999984,
+          "captureIds": [],
+          "counts": {
+            "queryVectorsAvailable": 1,
+            "semanticUnavailable": 0,
+            "identifiers": 0
+          }
+        },
+        {
+          "stage": "shortlist",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 8.509199999999964,
+          "captureIds": [
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e",
+            "265a9bcb-0547-4378-a747-4fd66af15e3b",
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "556aec1e-4fc9-4e3c-ae68-512bb7141dd6",
+            "af91931c-a8cb-4e64-9b03-fcad7acab5c3",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "validation",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 9.076199999999972,
+          "captureIds": [
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e",
+            "265a9bcb-0547-4378-a747-4fd66af15e3b",
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "556aec1e-4fc9-4e3c-ae68-512bb7141dd6",
+            "af91931c-a8cb-4e64-9b03-fcad7acab5c3",
+            "b1314857-f39d-42b2-88a3-6bea5e718c8f",
+            "e227af0b-35a0-4b7b-b285-e3c206560dd4",
+            "eb134d59-1bb8-4658-9718-71426b64c75d"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "lexical",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 9.08549999999991,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ]
+        },
+        {
+          "stage": "semantic",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 9.089599999999791,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "5231f02a-1c1e-49a3-8e5c-993cde05d738",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ]
+        },
+        {
+          "stage": "ranking",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 9.10089999999991,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ],
+          "counts": {
+            "passages": 2
+          }
+        },
+        {
+          "stage": "support_filter",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 9.158799999999928,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ],
+          "counts": {
+            "passages": 2
+          }
+        },
+        {
+          "stage": "direct_retrieval",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 10.510099999999966,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ]
+        },
+        {
+          "stage": "relationship_traversal",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 10.553499999999985,
+          "captureIds": [],
+          "counts": {
+            "attempted": 0,
+            "returned": 0
+          }
+        },
+        {
+          "stage": "evidence_selection",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 10.55619999999999,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ],
+          "counts": {
+            "passages": 2,
+            "unresolvedIdentity": 0,
+            "sourceLeadsOnly": 0
+          }
+        },
+        {
+          "stage": "temporal_resolution",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 10.558299999999917,
+          "captureIds": [],
+          "counts": {
+            "historicalPassages": 0
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 10.763299999999845,
+          "captureIds": [
+            "362d796e-b554-4f12-9331-75aa8c2b6410",
+            "0c442c71-5e64-426d-9ea6-a8ebbf56c31e"
+          ],
+          "counts": {
+            "supportedParts": 1,
+            "totalParts": 1
+          }
+        },
+        {
+          "stage": "abstention",
+          "requestId": 1,
+          "elapsedMs": 20.668899999999894,
+          "captureIds": [],
+          "counts": {
+            "ownerEvidenceInvalidated": 1
+          }
+        }
+      ],
+      "response": {
+        "mode": "fixture",
+        "evidence": [],
+        "relationships": [],
+        "uncertainties": [
+          "Supporting evidence changed during retrieval."
+        ],
+        "answer": "A supporting note or owner decision changed during retrieval. Ask again for the current evidence.",
+        "missingEvidence": true
+      }
+    },
+    {
+      "name": "successful compound",
+      "root": 1,
+      "scopes": [
+        1,
+        2,
+        3
+      ],
+      "final": {
+        "stage": "answer",
+        "requestId": 1,
+        "elapsedMs": 17.341300000000047,
+        "captureIds": [
+          "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+          "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+          "29ab50c8-98a3-447e-93c4-6862a24c1606",
+          "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+        ],
+        "counts": {
+          "supportedParts": 2,
+          "totalParts": 2
+        }
+      },
+      "events": [
+        {
+          "stage": "interpretation",
+          "requestId": 1,
+          "elapsedMs": 0.008000000000038199,
+          "captureIds": [],
+          "counts": {
+            "requests": 2
+          }
+        },
+        {
+          "stage": "interpretation",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 0.0014999999998508429,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "embedding",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 1.2729999999999109,
+          "captureIds": [],
+          "counts": {
+            "queryVectorsAvailable": 0,
+            "semanticUnavailable": 0,
+            "identifiers": 0
+          }
+        },
+        {
+          "stage": "shortlist",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 4.632599999999911,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "2b64e990-6862-4e90-9758-af47a9077bdd",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c",
+            "8cb38cb8-abe5-4153-9c0f-6e7eb88424aa",
+            "ab7e6bb6-9008-4573-ac60-a992e765baa1",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "validation",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.295399999999972,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "2b64e990-6862-4e90-9758-af47a9077bdd",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c",
+            "8cb38cb8-abe5-4153-9c0f-6e7eb88424aa",
+            "ab7e6bb6-9008-4573-ac60-a992e765baa1",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "lexical",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.3030999999998585,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ]
+        },
+        {
+          "stage": "semantic",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.304999999999836,
+          "captureIds": []
+        },
+        {
+          "stage": "ranking",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.313899999999876,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ],
+          "counts": {
+            "passages": 4
+          }
+        },
+        {
+          "stage": "support_filter",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 5.401999999999816,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c"
+          ],
+          "counts": {
+            "passages": 2
+          }
+        },
+        {
+          "stage": "direct_retrieval",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.338899999999967,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef"
+          ]
+        },
+        {
+          "stage": "relationship_traversal",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.414099999999962,
+          "captureIds": [],
+          "counts": {
+            "attempted": 0,
+            "returned": 0
+          }
+        },
+        {
+          "stage": "evidence_selection",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.415399999999863,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c"
+          ],
+          "counts": {
+            "passages": 2,
+            "unresolvedIdentity": 0,
+            "sourceLeadsOnly": 0
+          }
+        },
+        {
+          "stage": "temporal_resolution",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.416999999999916,
+          "captureIds": [],
+          "counts": {
+            "historicalPassages": 0
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 2,
+          "parentRequestId": 1,
+          "elapsedMs": 7.722699999999804,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c"
+          ],
+          "counts": {
+            "supportedParts": 1,
+            "totalParts": 1
+          }
+        },
+        {
+          "stage": "interpretation",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 0.005199999999831562,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "embedding",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 1.3572999999998956,
+          "captureIds": [],
+          "counts": {
+            "queryVectorsAvailable": 0,
+            "semanticUnavailable": 0,
+            "identifiers": 0
+          }
+        },
+        {
+          "stage": "shortlist",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 4.889799999999923,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "2b64e990-6862-4e90-9758-af47a9077bdd",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c",
+            "8cb38cb8-abe5-4153-9c0f-6e7eb88424aa",
+            "ab7e6bb6-9008-4573-ac60-a992e765baa1",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "validation",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 5.531099999999924,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "2b64e990-6862-4e90-9758-af47a9077bdd",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c",
+            "8cb38cb8-abe5-4153-9c0f-6e7eb88424aa",
+            "ab7e6bb6-9008-4573-ac60-a992e765baa1",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "lexical",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 5.53449999999998,
+          "captureIds": [
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ]
+        },
+        {
+          "stage": "semantic",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 5.535099999999829,
+          "captureIds": []
+        },
+        {
+          "stage": "ranking",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 5.540399999999863,
+          "captureIds": [
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ],
+          "counts": {
+            "passages": 2
+          }
+        },
+        {
+          "stage": "support_filter",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 5.595100000000002,
+          "captureIds": [
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ],
+          "counts": {
+            "passages": 2
+          }
+        },
+        {
+          "stage": "direct_retrieval",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 6.845199999999977,
+          "captureIds": [
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ]
+        },
+        {
+          "stage": "relationship_traversal",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 6.886399999999867,
+          "captureIds": [],
+          "counts": {
+            "attempted": 0,
+            "returned": 0
+          }
+        },
+        {
+          "stage": "evidence_selection",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 6.887399999999843,
+          "captureIds": [
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ],
+          "counts": {
+            "passages": 2,
+            "unresolvedIdentity": 0,
+            "sourceLeadsOnly": 0
+          }
+        },
+        {
+          "stage": "temporal_resolution",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 6.888500000000022,
+          "captureIds": [],
+          "counts": {
+            "historicalPassages": 0
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 3,
+          "parentRequestId": 1,
+          "elapsedMs": 7.182900000000018,
+          "captureIds": [
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ],
+          "counts": {
+            "supportedParts": 1,
+            "totalParts": 1
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 1,
+          "elapsedMs": 17.341300000000047,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c"
+          ],
+          "counts": {
+            "supportedParts": 2,
+            "totalParts": 2
+          }
+        }
+      ],
+      "response": {
+        "answer": "Which database should Cedar use\nOwner source: “We decided Cedar should use PostgreSQL because durable storage matters.” [1]\nOwner source: “We decided Cedar should use SQLite instead.” [2]\nWhat interface do I prefer\nOwner source: “We decided to keep the interface simple and capture-first.” [4]\nOwner source: “I prefer warm ivory interfaces when designing software.” [3]",
+        "evidenceCount": 4,
+        "missingEvidence": false
+      }
+    },
+    {
+      "name": "resolved follow-up",
+      "root": 4,
+      "scopes": [
+        4,
+        5
+      ],
+      "final": {
+        "stage": "answer",
+        "requestId": 4,
+        "elapsedMs": 12.829099999999926,
+        "captureIds": [
+          "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+          "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+          "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+          "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+        ],
+        "counts": {
+          "supportedParts": 1,
+          "totalParts": 1
+        }
+      },
+      "events": [
+        {
+          "stage": "interpretation",
+          "requestId": 4,
+          "elapsedMs": 0.005100000000084037,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "interpretation",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 0.007700000000113505,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "embedding",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 1.9547000000000025,
+          "captureIds": [],
+          "counts": {
+            "queryVectorsAvailable": 0,
+            "semanticUnavailable": 0,
+            "identifiers": 0
+          }
+        },
+        {
+          "stage": "shortlist",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 5.602300000000014,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "2b64e990-6862-4e90-9758-af47a9077bdd",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c",
+            "8cb38cb8-abe5-4153-9c0f-6e7eb88424aa",
+            "ab7e6bb6-9008-4573-ac60-a992e765baa1",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "validation",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.123399999999947,
+          "captureIds": [
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "29ab50c8-98a3-447e-93c4-6862a24c1606",
+            "2b64e990-6862-4e90-9758-af47a9077bdd",
+            "659c76b4-9ee9-49ad-b5b8-19d0c6ec041c",
+            "8cb38cb8-abe5-4153-9c0f-6e7eb88424aa",
+            "ab7e6bb6-9008-4573-ac60-a992e765baa1",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936"
+          ],
+          "counts": {
+            "passages": 9
+          }
+        },
+        {
+          "stage": "lexical",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.126800000000003,
+          "captureIds": [
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515",
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c"
+          ]
+        },
+        {
+          "stage": "semantic",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.1276000000000295,
+          "captureIds": []
+        },
+        {
+          "stage": "ranking",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.163999999999987,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ],
+          "counts": {
+            "passages": 4
+          }
+        },
+        {
+          "stage": "support_filter",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.492200000000139,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ],
+          "counts": {
+            "passages": 4
+          }
+        },
+        {
+          "stage": "direct_retrieval",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.495599999999968,
+          "captureIds": []
+        },
+        {
+          "stage": "relationship_traversal",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.529899999999998,
+          "captureIds": [],
+          "counts": {
+            "attempted": 0,
+            "returned": 0
+          }
+        },
+        {
+          "stage": "evidence_selection",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.531400000000076,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ],
+          "counts": {
+            "passages": 4,
+            "unresolvedIdentity": 0,
+            "sourceLeadsOnly": 0
+          }
+        },
+        {
+          "stage": "temporal_resolution",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 6.533699999999953,
+          "captureIds": [],
+          "counts": {
+            "historicalPassages": 0
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 5,
+          "parentRequestId": 4,
+          "elapsedMs": 7.024300000000039,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ],
+          "counts": {
+            "supportedParts": 1,
+            "totalParts": 1
+          }
+        },
+        {
+          "stage": "answer",
+          "requestId": 4,
+          "elapsedMs": 12.829099999999926,
+          "captureIds": [
+            "fe0a6620-f425-487a-bb8c-a50aa3e36936",
+            "0fe164bc-8ae7-42f4-88f2-c80d0f08ef8c",
+            "eea46360-cd7e-4dec-baf3-3027d3a0ffef",
+            "1c4ced40-73a0-4ba7-93cd-2181e35d5515"
+          ],
+          "counts": {
+            "supportedParts": 1,
+            "totalParts": 1
+          }
+        }
+      ],
+      "response": {
+        "answer": "Owner source: “Alex Rivera works at Cedar Labs.” [3]\nOwner source: “We decided Cedar should use PostgreSQL because durable storage matters.” [1]\nOwner source: “We decided Cedar should use SQLite instead.” [2]\nOwner source: “My goal is to launch Cedar in June.” [4]",
+        "evidenceCount": 4,
+        "missingEvidence": false
+      }
+    },
+    {
+      "name": "unresolved follow-up",
+      "root": 6,
+      "scopes": [
+        6
+      ],
+      "final": {
+        "stage": "abstention",
+        "requestId": 6,
+        "elapsedMs": 2.5978000000000065,
+        "captureIds": [],
+        "counts": {
+          "unresolvedContext": 1
+        }
+      },
+      "events": [
+        {
+          "stage": "interpretation",
+          "requestId": 6,
+          "elapsedMs": 0.0038999999999305146,
+          "captureIds": [],
+          "counts": {
+            "requests": 1
+          }
+        },
+        {
+          "stage": "abstention",
+          "requestId": 6,
+          "elapsedMs": 2.5978000000000065,
+          "captureIds": [],
+          "counts": {
+            "unresolvedContext": 1
+          }
+        }
+      ],
+      "response": {
+        "answer": "Please clarify which project or projects you mean.",
+        "evidenceCount": 0,
+        "missingEvidence": true
+      }
+    }
+  ]
+}
