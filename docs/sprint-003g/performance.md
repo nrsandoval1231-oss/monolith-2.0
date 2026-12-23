@@ -1,19 +1,23 @@
 # Sprint 003G verification report
 
+The five original recall failures are resolved on the frozen 100-note
+diagnostic. The final blind holdout failed release acceptance. PR #78
+remains in draft.
+
 ## Baseline and frozen development diagnostics
 
 The base is merged PR #77 at `813548470c1380e0f94cf2fb3bd869617e3493a9`.
 Candidate 01 is `5c94445e2943c0ba33eef3f48862343f11c5a52a`.
 Both used disposable PostgreSQL 17.12 with pgvector 1.0.0 locally.
 
-| Unchanged source benchmark | Baseline | Candidate 01 |
-| --- | ---: | ---: |
-| 100-note exact source-set cases | 19/24 | 24/24 |
-| 100-note required sources | 25/28 | 28/28 |
-| 100-note exact citation spans | 27/27 | 28/28 |
-| Corrected fixture exact source-set cases | 25/26 | 25/26 |
-| Corrected fixture required sources | 31/34 | 31/34 |
-| Corrected fixture exact citation spans | 31/31 | 31/31 |
+| Unchanged source benchmark | Baseline | Candidate 01 | Final candidate |
+| --- | ---: | ---: | ---: |
+| 100-note exact source-set cases | 19/24 | 24/24 | 24/24 |
+| 100-note required sources | 25/28 | 28/28 | 28/28 |
+| 100-note exact citation spans | 27/27 | 28/28 | 28/28 |
+| Corrected fixture exact source-set cases | 25/26 | 25/26 | 25/26 |
+| Corrected fixture required sources | 31/34 | 31/34 | 31/34 |
+| Corrected fixture exact citation spans | 31/31 | 31/31 | 31/31 |
 
 The corrected fixture's standalone responsibility-overlap question has an
 unresolved antecedent. The original expected three sources and all expected
@@ -147,3 +151,28 @@ checks completion per identifier and reports contradictions.
 The private scoring receipt SHA-256 is
 `33ef9dc01449202424e4775c5c387828399b2c9598ff6ff4cc7c278c5a0b9f35`.
 It preserves 151 paired failure records, including relationship findings.
+
+## Blind attempt 04 and final verification
+
+The final tested code revision is `b5b263a959e4175ec1037e2b9dfe8e7b33f169b8`.
+The fourth independent holdout used 540 notes and 240 questions. The
+candidate matched baseline on exact identifier evidence and accuracy
+(25/60), vague clues (4/45), multi-note answers (0/45), ordinary accuracy
+(34/195) and unanswerable abstention (12/12). Fully supporting evidence
+fell from 45/221 to 42/221. Both arms missed every date-change answer.
+False abstention on known facts remained 147/213.
+
+All 175 final citations resolved to exact source spans. The evaluator
+found zero fabricated answers and zero unsupported relationship
+suggestions. Baseline emitted 168 unsupported suggestions. Offline p95
+was 170.59 ms compared with 158.60 ms on the paired baseline. The runs
+used identical logical row storage and incurred no provider charges.
+[Paired results, intervals and resources](blind-attempt-04.md)
+
+GitHub Verification passed typecheck, all unit and integration tests, the
+three builds, and the original source benchmarks. The final code also
+passed 14 desktop and mobile Chromium checks, the encrypted restore
+drill at 40/40, and the independent reviewer’s focused PostgreSQL and
+identifier probes. The real HTTP acceptance run verified capture,
+processing, recall, deletion, reprocessing, isolation, export and
+recovery across a PostgreSQL restart. [Independent final review](independent-review-attempt-04.md) · [GitHub Verification](https://github.com/nrsandoval1231-oss/monolith-2.0/actions/runs/51250070522)
