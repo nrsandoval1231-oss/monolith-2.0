@@ -209,10 +209,10 @@ const model = {
     if (reply.done) throw new Error("Offline model closed without a response");
     return { usage, vectors: JSON.parse(reply.value) };
   },
-  async extract(_owner, { originalText }) {
+  async extract(_owner, source) {
+    const { originalText } = source;
     calls.extract++;
-    if (extractorId === "sprint004-rules")
-      return extractSprint004({ originalText });
+    if (extractorId === "sprint004-rules") return extractSprint004(source);
     const bodyOffset = originalText.indexOf("\n\n") + 2;
     const title = originalText.slice(0, bodyOffset - 2);
     const body = originalText.slice(bodyOffset);

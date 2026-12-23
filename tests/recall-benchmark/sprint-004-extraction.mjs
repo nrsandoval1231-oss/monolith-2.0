@@ -18,7 +18,7 @@ const kindPatterns = [
 const uncertainty =
   /\b(?:maybe|perhaps|possibly|might|could|uncertain|not sure|for now|today only|tentative(?:ly)?)\b/iu;
 const historical =
-  /\b(?:used to|formerly|previously|last year|in \d{4}|was|were|had been|no longer)\b/iu;
+  /\b(?:used to|formerly|previously|last year|was|were|had been|no longer)\b/iu;
 const thirdParty =
   /\b(?:said|says|wrote|writes|told|reported|claimed|according to)\b/iu;
 const rationale =
@@ -30,7 +30,11 @@ export function sourceSegments(text) {
   const segments = [];
   let start = 0;
   for (let i = 0; i < points.length; i++) {
-    if (/[.!?;\n]/u.test(points[i])) {
+    const decimalOrVersionDot =
+      points[i] === "." &&
+      /\p{N}/u.test(points[i - 1] ?? "") &&
+      /\p{N}/u.test(points[i + 1] ?? "");
+    if (/[.!?;\n]/u.test(points[i]) && !decimalOrVersionDot) {
       let end = i + 1;
       while (end < points.length && /[.!?;”’"')\]]/u.test(points[end])) end++;
       const raw = points.slice(start, end);
@@ -56,10 +60,18 @@ export function sourceSegments(text) {
 }
 
 /** Local deterministic candidate for comparison; production performs validation and persistence downstream. */
-export function extractSprint004({ originalText }) {
+export function extractSprint004({
+  originalText,
+  capturedAt = "2027-01-01T12:00:00.000Z",
+}) {
   const points = Array.from(originalText);
-  const bodyOffset = originalText.indexOf("\n\n") + 2;
-  const title = bodyOffset >= 2 ? originalText.slice(0, bodyOffset - 2) : "";
+  const headerBreak = originalText.indexOf("\n\n");
+  const bodyOffset =
+    headerBreak < 0
+      ? 0
+      : Array.from(originalText.slice(0, headerBreak + 2)).length;
+  const title = headerBreak < 0 ? "" : originalText.slice(0, headerBreak);
+  const capturedYear = new Date(capturedAt).getUTCFullYear();
   const titleNames = [...(title.match(namePattern) ?? [])];
   const candidates = [];
   for (const segment of sourceSegments(originalText)) {
@@ -74,11 +86,17 @@ export function extractSprint004({ originalText }) {
       .slice(0, 12);
     const kind =
       kindPatterns.find(([, pattern]) => pattern.test(quote))?.[0] ?? "fact";
-    const temporal = uncertainty.test(quote)
-      ? "uncertain"
-      : historical.test(quote)
-        ? "historical"
-        : "current";
+    const yearReferences = [...quote.matchAll(/\bin\s+(\d{4})\b/giu)].map(
+      (match) => Number(match[1]),
+    );
+    const futureYear = yearReferences.some((year) => year > capturedYear);
+    const pastYear = yearReferences.some((year) => year < capturedYear);
+    const temporal =
+      uncertainty.test(quote) || futureYear
+        ? "uncertain"
+        : pastYear || historical.test(quote)
+          ? "historical"
+          : "current";
     const attribution =
       thirdParty.test(quote) || /["“”]/u.test(quote) ? "uncertain" : "owner";
     candidates.push({

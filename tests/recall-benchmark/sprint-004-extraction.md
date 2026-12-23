@@ -76,14 +76,13 @@ for all four notes. This is trace-path verification against that runtime, not
 an additional quality comparison against base `886eded`.
 
 The same traced runtime was exercised with the public 36-note / 20-question
-PR #78 development JSONL. All 36 jobs completed. Every query retained all 36
-notes through shortlist and validation; ranking retained 1–7 candidates (mean
-3.4), so this run showed no ingestion or shortlist miss. Of 14 outputs marked
-`missing_evidence`, 12 first reached zero at `support_filter`; one reached zero
-at `evidence_selection` after two support-filter candidates; and one retained
-two candidates through evidence selection but still reported missing evidence,
-indicating a later partial-answer case. These stage counts locate where this
-run lost candidates; they do not independently judge answer correctness.
+PR #78 development JSONL (notes SHA-256
+`ce2f61b5d478a416114d0f4cb03d03c1e07e014a3e20767f6dec966726578a77`, questions
+SHA-256 `1e01cfa25d2ee43660ad24572b48e8f6ce7436e02ae7087fe1f48ab664d2be9c`).
+The raw ordered trace remains outside the repository. Stage names can repeat
+within one response because composite questions trigger child requests, so
+causal summaries must retain invocation boundaries. No stage-loss summary is
+reported here.
 
 Use the harness as follows from the benchmark worktree:
 

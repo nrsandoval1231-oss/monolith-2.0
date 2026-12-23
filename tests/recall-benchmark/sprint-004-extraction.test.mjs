@@ -4,14 +4,44 @@ import { validateCandidates } from "@monolith/memory";
 import { extractSprint004, sourceSegments } from "./sprint-004-extraction.mjs";
 
 test("segments preserve exact codepoint spans across emoji, punctuation and line breaks", () => {
-  const source = "🌱 Atlas\nNori chose Atlas; Cedar works.";
+  const source =
+    "🌱 Atlas\nNori chose Atlas; Cedar costs 12.50. Use v2.1 after review.";
   const spans = sourceSegments(source);
   assert.deepEqual(
     spans.map(({ start, end }) =>
       Array.from(source).slice(start, end).join(""),
     ),
-    ["🌱 Atlas", "Nori chose Atlas;", "Cedar works."],
+    [
+      "🌱 Atlas",
+      "Nori chose Atlas;",
+      "Cedar costs 12.50.",
+      "Use v2.1 after review.",
+    ],
   );
+});
+
+test("title offsets stay in code points and future years are not historical", () => {
+  const originalText = "🌱 Atlas plan\n\nNori approved Atlas.";
+  const { candidates } = extractSprint004({ originalText });
+  assert.equal(candidates.length, 1);
+  assert.equal(
+    Array.from(originalText)
+      .slice(candidates[0].start, candidates[0].end)
+      .join(""),
+    "Nori approved Atlas.",
+  );
+
+  const future = extractSprint004({
+    originalText: "Atlas timeline\n\nAtlas will launch in 2030.",
+    capturedAt: "2027-01-01T00:00:00.000Z",
+  });
+  assert.equal(future.candidates[0].temporal, "uncertain");
+
+  const past = extractSprint004({
+    originalText: "Atlas timeline\n\nAtlas was approved in 2025.",
+    capturedAt: "2027-01-01T00:00:00.000Z",
+  });
+  assert.equal(past.candidates[0].temporal, "historical");
 });
 
 test("candidate retains negation, uncertainty, attribution and rationale as exact source spans", () => {
