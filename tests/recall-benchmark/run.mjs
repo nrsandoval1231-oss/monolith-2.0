@@ -404,6 +404,8 @@ try {
             trace: traceEvents.map((event) => ({
               stage: event.stage,
               elapsedMs: event.elapsedMs,
+              requestId: event.requestId,
+              parentRequestId: event.parentRequestId,
               noteIds: event.captureIds.map((id) => {
                 const noteId = byCapture.get(id)?.id;
                 if (noteId === undefined)
