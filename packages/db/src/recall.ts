@@ -1,6 +1,11 @@
 import { readDirectPassages } from "./direct-passages";
 import { recallEvidenceIntent } from "./recall-intent";
-import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
+import {
+  asksForIdentifierRecord,
+  identifierTokensSql,
+  recallIdentifiers,
+  statesIdentifierStatus,
+} from "./recall-identifiers";
 import {
   supportsDatedTopic,
   findPriorChangeEvidence,
@@ -1206,17 +1211,6 @@ export class RecallRepository {
       for (const candidate of candidates)
         candidate.score += (fusedRanks.get(candidate.id) ?? 0) * 0.1;
       candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
-      const semanticOrder = [...candidates].sort(
-        (a, b) =>
-          (ownSimilarityById.get(b.id) ?? 0) -
-            (ownSimilarityById.get(a.id) ?? 0) ||
-          b.score - a.score ||
-          a.id.localeCompare(b.id),
-      );
-      const leadingSemantic = semanticOrder[0];
-      const competingSemantic = semanticOrder.find(
-        ({ captureId }) => captureId !== leadingSemantic?.captureId,
-      );
       // Prefer the most specific explicitly named entity over a shorter shared name.
       const matchedEntityLength = (m: MemoryEvidence) =>
         Math.max(
@@ -1271,8 +1265,24 @@ export class RecallRepository {
         for (const term of recallTerms(id)) entityTerms.add(term);
       }
       const focusTerms = activeWords.filter(
-        (word) => !entityTerms.has(word) && (!projectScope || word !== "s"),
+        (word) =>
+          !entityTerms.has(word) &&
+          (!projectScope || word !== "s") &&
+          (!identifiers.length ||
+            !/^(?:record|reference|entry|item|issue|ticket|incident|tag|code|id)$/u.test(
+              word,
+            )),
       );
+      const identifierLookup = asksForIdentifierRecord(
+        activeQuestion,
+        identifiers,
+      );
+      const identifierStatus =
+        identifiers.length > 0 &&
+        focusTerms.length > 0 &&
+        focusTerms.every((term) =>
+          /^(?:status|state|current|latest)$/u.test(term),
+        );
       const dateQuestion =
         /\b(?:when|date|what day|what time)\b/i.test(activeQuestion) ||
         /\b(?:what|which) year\b/iu.test(activeQuestion);
@@ -1506,6 +1516,9 @@ export class RecallRepository {
       const sourceSupports = (m: MemoryEvidence) => {
         if (identifiers.length && !identifiersById.has(m.id)) return false;
         if (pairedRelation) return directRelationMatch(m);
+        if (identifierLookup) return true;
+        if (identifierStatus)
+          return statesIdentifierStatus(m.quote, identifiers);
         if (
           projectScope &&
           !projectScope.some(({ label, anchorEnds }) => {
@@ -1905,24 +1918,7 @@ export class RecallRepository {
           /\b(?:database|storage|backend|search|retrieval)\b/i.test(
             activeQuestion,
           );
-        const leadingParaphrase =
-          Boolean(ownVector) &&
-          m.id === leadingSemantic?.id &&
-          !typedQuestion &&
-          !whoRole &&
-          !intent.filter &&
-          !relationQuestion &&
-          !/\b(?:why|confirmed|actual|verified|settled|private|favorite|favourite)\b/iu.test(
-            activeQuestion,
-          ) &&
-          m.attribution === "owner" &&
-          m.temporalState === "current" &&
-          directTerms.some((term) => termInClause(term, m.quote)) &&
-          (ownSimilarityById.get(m.id) ?? 0) >= 0.69 &&
-          (ownSimilarityById.get(m.id) ?? 0) -
-            (ownSimilarityById.get(competingSemantic?.id ?? "") ?? 0) >=
-            0.12;
-        return preferenceParaphrase || focusedDecision || leadingParaphrase;
+        return preferenceParaphrase || focusedDecision;
       };
       let relevant = candidates.filter(sourceSupports);
       if (purposeQuestion && !whoRole) {
@@ -2109,7 +2105,14 @@ export class RecallRepository {
       }
       const showRelations =
         !identifierSourcesOnly &&
-        (relationQuestion ||
+        (Boolean(repositoryIds?.length) ||
+          relationQuestion ||
+          (queryEntities.size > 0 &&
+            selected.some(({ quote }) =>
+              /\b(?:update|follow[- ]?up|now expected|rescheduled|revised)\b/iu.test(
+                quote,
+              ),
+            )) ||
           /\b(?:decide|decided|decision|changed|superseded|replaced|overlap)\b/iu.test(
             q,
           ));
@@ -2119,6 +2122,16 @@ export class RecallRepository {
         (showRelations && selected.length > 1
           ? (await this.connections(client, owner, selected)).filter((edge) => {
               if (supportsRecallLink(edge, selectedById)) return true;
+              const from = selectedById.get(edge.fromMemoryId);
+              const to = selectedById.get(edge.toMemoryId);
+              if (
+                (edge.type === "potential_conflict" ||
+                  edge.type === "potential_supersedes") &&
+                edge.status !== "rejected" &&
+                from?.github &&
+                from.github.repositoryId === to?.github?.repositoryId
+              )
+                return true;
               if (
                 edge.type !== "potential_supersedes" ||
                 edge.status === "rejected" ||
@@ -2126,8 +2139,6 @@ export class RecallRepository {
                 dateReplacement
               )
                 return false;
-              const from = selectedById.get(edge.fromMemoryId);
-              const to = selectedById.get(edge.toMemoryId);
               return Boolean(
                 from &&
                 to &&

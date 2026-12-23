@@ -303,29 +303,49 @@ export function supportsRecallLink(
   sources: ReadonlyMap<string, MemoryEvidence>,
 ): boolean {
   if (!edge.grounded || edge.status === "rejected") return false;
-  if (edge.type !== "dependency")
-    return (
-      edge.status === "accepted" ||
-      (edge.provenance === "explicit" && explicitLinkTypes.has(edge.type))
-    );
   const from = sources.get(edge.fromMemoryId);
   const to = sources.get(edge.toMemoryId);
   if (
     !from ||
     !to ||
     from.captureId === to.captureId ||
-    edge.direction !== "from_to"
+    from.temporalState === "superseded" ||
+    to.temporalState === "superseded"
   )
     return false;
+  if (edge.type === "temporal_follow_up") {
+    const subject = name(from.subject);
+    const topic = name(from.predicate);
+    return Boolean(
+      subject &&
+      subject === name(to.subject) &&
+      topic &&
+      topic === name(to.predicate) &&
+      [from, to].every((source) => {
+        const quote = ` ${name(source.quote)} `;
+        return quote.includes(` ${subject} `) && quote.includes(` ${topic} `);
+      }) &&
+      from.capturedAt >= to.capturedAt &&
+      /\b(?:update|follow[- ]?up|now|rescheduled|revised|moved|changed)\b/iu.test(
+        from.quote,
+      ),
+    );
+  }
+  if (from.temporalState !== "current" || to.temporalState !== "current")
+    return false;
+  if (edge.type !== "dependency")
+    return (
+      edge.status === "accepted" ||
+      (edge.provenance === "explicit" && explicitLinkTypes.has(edge.type))
+    );
+  if (edge.direction !== "from_to") return false;
   const left = name(from.subject);
   const right = name(to.subject);
   if (!left || !right || left === right) return false;
-  return [from, to].every(
-    ({ quote, temporalState }) =>
-      temporalState === "current" &&
-      matchRelationPassage({ left, right, scope: "dependency" }, quote).some(
-        (claim) => claim.kind === "dependency" && claim.exactEndpoints,
-      ),
+  return [from, to].every(({ quote }) =>
+    matchRelationPassage({ left, right, scope: "dependency" }, quote).some(
+      (claim) => claim.kind === "dependency" && claim.exactEndpoints,
+    ),
   );
 }
 

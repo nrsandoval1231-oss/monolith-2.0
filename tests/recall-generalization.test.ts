@@ -1,6 +1,10 @@
 import { expect, test } from "vitest";
 import type { MemoryConnection, MemoryEvidence } from "@monolith/contracts";
-import { recallIdentifiers } from "../packages/db/src/recall-identifiers";
+import {
+  asksForIdentifierRecord,
+  recallIdentifiers,
+  statesIdentifierStatus,
+} from "../packages/db/src/recall-identifiers";
 import { supportsPossessiveRole } from "../packages/db/src/recall-roles";
 import { declaredAliases } from "../packages/db/src/recall-aliases";
 import { findRelationshipPath } from "../packages/db/src/recall-graph-paths";
@@ -165,4 +169,33 @@ test("alternate names require an affirmative owner declaration and unambiguous t
     declaredAliases([{ ...source, attribution: "third_party" }])("Quartz Hall"),
   ).toBeUndefined();
   expect(declaredAliases([source, collision])("Quartz Hall")).toBeUndefined();
+});
+
+test("record lookup and a specific identifier status require different evidence", () => {
+  const ids = ["px-521"];
+  expect(asksForIdentifierRecord("What did I record under PX-521?", ids)).toBe(
+    true,
+  );
+  expect(
+    asksForIdentifierRecord("What is the shipping cost of PX-521?", ids),
+  ).toBe(false);
+  expect(statesIdentifierStatus("PX-521 status: in progress.", ids)).toBe(true);
+  expect(statesIdentifierStatus("PX-521A is in progress.", ids)).toBe(false);
+  expect(
+    statesIdentifierStatus("PX-521 is closed. That was only a proposal.", ids),
+  ).toBe(false);
+  expect(
+    statesIdentifierStatus("PX-521 references QM-52. QM-52 is closed.", ids),
+  ).toBe(false);
+});
+
+test("an immediately retracted proposed alias cannot bind a current entity", () => {
+  const proposal = {
+    ...node(
+      "Fox Run",
+      "Fox Run is also known as Quartz Hall. That was only a proposed name.",
+    ),
+    entities: ["Fox Run", "Quartz Hall"],
+  };
+  expect(declaredAliases([proposal])("Quartz Hall")).toBeUndefined();
 });

@@ -120,3 +120,11 @@ test("distinguishes the acquired target, purchaser, and seller", () => {
     recallValueIntent("Which team approves the renovation budget?"),
   ).toBeUndefined();
 });
+
+test.each([
+  "If Velvet Ridge budget is $800, we can proceed.",
+  "Velvet Ridge budget is $800. That was only a hypothetical.",
+  "Velvet Ridge budget is $800. Finance revised that number but did not record the new one.",
+])("does not use conditional or retracted amounts in %s", (quoted) => {
+  expect(supports("What is the Velvet Ridge budget?", quoted)).toBe(false);
+});

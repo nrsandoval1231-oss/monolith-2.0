@@ -182,6 +182,10 @@ const amountWords: Record<AmountIntent["field"], string> = {
 };
 const canceledValue =
   /\b(?:no longer|withdrawn|rescinded|cancel(?:led|ed)|not (?:paying|paid|budgeted|charged|priced|valued)|was in error|incorrect)\b/iu;
+const hypotheticalValue =
+  /\b(?:if|unless|assuming|were to|in the event that|contingent on|hypothetical|illustrative only|for example)\b/iu;
+const retractedAmount =
+  /\b(?:(?:this|that|it|the (?:amount|number|figure|value|estimate)) (?:was|is) (?:only |just |merely )?(?:a hypothetical|hypothetical|incorrect|outdated|withdrawn|superseded)|(?:revised|changed|replaced|withdrew|retracted) (?:this|that|the) (?:amount|number|figure|value|estimate))\b/iu;
 const amountConnector = String.raw`(?:\s+(?:is|are|was|were|of|at|to|for|by|set|comes|came|stood|stands|remain(?:s|ed)?|about|around|approximately|roughly|under|over|estimated|proposed|tentatively|previously|originally|confirmed|not|will|be|between|up|now))*\s*[:=]?\s*`;
 
 function includesName(clause: string, name: string): boolean {
@@ -229,7 +233,8 @@ function amountClaim(
   names: readonly string[],
   sourceNames: readonly string[],
 ): boolean {
-  if (canceledValue.test(clause)) return false;
+  if (canceledValue.test(clause) || hypotheticalValue.test(clause))
+    return false;
   const text = normalized(clause);
   const targets = intent.scope ? [intent.scope] : names;
   if (
@@ -313,6 +318,7 @@ export function matchesValueClaim(
     intent.kind === "actor"
       ? actorClaim(intent, clause) &&
         !acquisitionRetracted.test(passages[index + 1] ?? "")
-      : amountClaim(intent, clause, names, sourceNames),
+      : amountClaim(intent, clause, names, sourceNames) &&
+        !retractedAmount.test(passages[index + 1] ?? ""),
   );
 }
