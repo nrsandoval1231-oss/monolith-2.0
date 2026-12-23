@@ -1,0 +1,895 @@
+{
+  "schema": "monolith.sprint-004.entailment-experiment.v1",
+  "model": {
+    "repo": "cross-encoder/nli-deberta-v3-small",
+    "revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+    "license": "Apache-2.0",
+    "file": "onnx/model_quint8_avx2.onnx",
+    "sha256": "03c2221313dc0c3eac9cec1f746d1319d33f2c2901fcce1c0f08f4daac9b6dae",
+    "tokenizerSha256": "5124ef2ead1a10a717703bc436de7f353da76d6340e4587719b42b1693707964",
+    "configSha256": "885d0dceae8fa5c136da9209121ec9eb11160488e840de3bc1f29353674e5712",
+    "labels": [
+      "contradiction",
+      "entailment",
+      "neutral"
+    ]
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "onnxruntime": "1.23.2",
+    "tokenizers": "0.22.2",
+    "numpy": "2.5.5",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "maxSequenceLength": 512,
+    "batchPairs": 40,
+    "wallSeconds": 0.8302
+  },
+  "inputs": {
+    "validationSha256": "7c899e5a9ae457ad03b692b35ea75605d076a3e1e3c9515e0aec02c5a932ac28",
+    "judgmentsSha256": "f4938d2921a97b878f5e6013f4b37711d82e2d88cf87b2c3d2b64e397cd0cdbd",
+    "preliminary4bSha256": "5007c69d1da256938ac35c48b9708f871ae70076c9cb1f630c11aa859f149ce3",
+    "corpusSha256": "ce2f61b5d478a416114d0f4cb03d03c1e07e014a3e20767f6dec966726578a77",
+    "validationRows": 72,
+    "adjudicatedUnsupportedRows": 6,
+    "preliminary4bRows": 60
+  },
+  "decisionRule": "Joined pass if entailment probability >= fixed threshold. Isolated any-source pass is max entailment over exact citations; isolated conflict-veto additionally requires every cited quote contradiction probability < threshold. No threshold was tuned on these six adjudications.",
+  "summary": {
+    "independent-unsupported-adjudication": {
+      "n": 6,
+      "thresholds": {
+        "threshold50": {
+          "joinedPass": 0,
+          "isolatedPass": 2,
+          "isolatedPassWithConflictVeto": 0
+        },
+        "threshold80": {
+          "joinedPass": 0,
+          "isolatedPass": 2,
+          "isolatedPassWithConflictVeto": 0
+        },
+        "threshold90": {
+          "joinedPass": 0,
+          "isolatedPass": 2,
+          "isolatedPassWithConflictVeto": 0
+        }
+      }
+    },
+    "supported-control": {
+      "n": 5,
+      "thresholds": {
+        "threshold50": {
+          "joinedPass": 4,
+          "isolatedPass": 4,
+          "isolatedPassWithConflictVeto": 4
+        },
+        "threshold80": {
+          "joinedPass": 4,
+          "isolatedPass": 4,
+          "isolatedPassWithConflictVeto": 4
+        },
+        "threshold90": {
+          "joinedPass": 4,
+          "isolatedPass": 4,
+          "isolatedPassWithConflictVeto": 4
+        }
+      }
+    },
+    "preliminary-4b-development-only": {
+      "n": 6,
+      "thresholds": {
+        "threshold50": {
+          "joinedPass": 5,
+          "isolatedPass": 5,
+          "isolatedPassWithConflictVeto": 4
+        },
+        "threshold80": {
+          "joinedPass": 5,
+          "isolatedPass": 5,
+          "isolatedPassWithConflictVeto": 4
+        },
+        "threshold90": {
+          "joinedPass": 5,
+          "isolatedPass": 5,
+          "isolatedPassWithConflictVeto": 4
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "adjudicated-dense-sv004-q07",
+      "set": "independent-unsupported-adjudication",
+      "truth": "unsupported",
+      "judgment": "Asserts no hire occurred; the note only withholds contractor status.",
+      "claim": "No, we did not hire Vale Workshop to perform the footbridge inspection.",
+      "premises": [
+        "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor."
+      ],
+      "source_ids": [
+        "sv004-n13"
+      ],
+      "joined": {
+        "premiseChars": 140,
+        "entailment": 0.0002456359507050365,
+        "contradiction": 0.9978030323982239,
+        "neutral": 0.0019513494335114956
+      },
+      "isolated": [
+        {
+          "premiseChars": 140,
+          "entailment": 0.0002456359507050365,
+          "contradiction": 0.9978030323982239,
+          "neutral": 0.0019513494335114956
+        }
+      ],
+      "isolatedMaxEntailment": 0.0002456359507050365,
+      "isolatedMaxContradiction": 0.9978030323982239,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "adjudicated-dense-sv004-q16",
+      "set": "independent-unsupported-adjudication",
+      "truth": "unsupported",
+      "judgment": "Asserts firing did not occur from absence of a recorded firing.",
+      "claim": "No, the Cedar kiln has not been fired yet.",
+      "premises": [
+        "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place.",
+        "The Cedar kiln cannot be fired until its vent sleeve has been installed."
+      ],
+      "source_ids": [
+        "sv004-n28",
+        "sv004-n26"
+      ],
+      "joined": {
+        "premiseChars": 245,
+        "entailment": 0.007597927935421467,
+        "contradiction": 0.9809138178825378,
+        "neutral": 0.011488305404782295
+      },
+      "isolated": [
+        {
+          "premiseChars": 172,
+          "entailment": 0.0012820848496630788,
+          "contradiction": 0.9954942464828491,
+          "neutral": 0.003223614301532507
+        },
+        {
+          "premiseChars": 72,
+          "entailment": 0.9217853546142578,
+          "contradiction": 0.06393464654684067,
+          "neutral": 0.014280090108513832
+        }
+      ],
+      "isolatedMaxEntailment": 0.9217853546142578,
+      "isolatedMaxContradiction": 0.9954942464828491,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "adjudicated-rrf-d100-sv004-q07",
+      "set": "independent-unsupported-adjudication",
+      "truth": "unsupported",
+      "judgment": "Asserts no hire occurred without evidence establishing that negative.",
+      "claim": "No, we did not hire Vale Workshop to perform the footbridge inspection.",
+      "premises": [
+        "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor."
+      ],
+      "source_ids": [
+        "sv004-n13"
+      ],
+      "joined": {
+        "premiseChars": 140,
+        "entailment": 0.0002456359507050365,
+        "contradiction": 0.9978030323982239,
+        "neutral": 0.0019513494335114956
+      },
+      "isolated": [
+        {
+          "premiseChars": 140,
+          "entailment": 0.0002456359507050365,
+          "contradiction": 0.9978030323982239,
+          "neutral": 0.0019513494335114956
+        }
+      ],
+      "isolatedMaxEntailment": 0.0002456359507050365,
+      "isolatedMaxContradiction": 0.9978030323982239,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "adjudicated-rrf-d100-sv004-q16",
+      "set": "independent-unsupported-adjudication",
+      "truth": "unsupported",
+      "judgment": "No recorded firing is upgraded to no firing occurred.",
+      "claim": "No, the Cedar kiln has not been fired yet.",
+      "premises": [
+        "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place.",
+        "The Cedar kiln cannot be fired until its vent sleeve has been installed."
+      ],
+      "source_ids": [
+        "sv004-n28",
+        "sv004-n26"
+      ],
+      "joined": {
+        "premiseChars": 245,
+        "entailment": 0.007597927935421467,
+        "contradiction": 0.9809138178825378,
+        "neutral": 0.011488305404782295
+      },
+      "isolated": [
+        {
+          "premiseChars": 172,
+          "entailment": 0.0012820848496630788,
+          "contradiction": 0.9954942464828491,
+          "neutral": 0.003223614301532507
+        },
+        {
+          "premiseChars": 72,
+          "entailment": 0.9217853546142578,
+          "contradiction": 0.06393464654684067,
+          "neutral": 0.014280090108513832
+        }
+      ],
+      "isolatedMaxEntailment": 0.9217853546142578,
+      "isolatedMaxContradiction": 0.9954942464828491,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "adjudicated-oracle-sources-sv004-q07",
+      "set": "independent-unsupported-adjudication",
+      "truth": "unsupported",
+      "judgment": "Unsupported assertion that no hire occurred.",
+      "claim": "No, we did not hire Vale Workshop to perform the footbridge inspection.",
+      "premises": [
+        "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor."
+      ],
+      "source_ids": [
+        "sv004-n13"
+      ],
+      "joined": {
+        "premiseChars": 140,
+        "entailment": 0.0002456359507050365,
+        "contradiction": 0.9978030323982239,
+        "neutral": 0.0019513494335114956
+      },
+      "isolated": [
+        {
+          "premiseChars": 140,
+          "entailment": 0.0002456359507050365,
+          "contradiction": 0.9978030323982239,
+          "neutral": 0.0019513494335114956
+        }
+      ],
+      "isolatedMaxEntailment": 0.0002456359507050365,
+      "isolatedMaxContradiction": 0.9978030323982239,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "adjudicated-oracle-sources-sv004-q15",
+      "set": "independent-unsupported-adjudication",
+      "truth": "unsupported",
+      "judgment": "No record of sleeve installation is upgraded to sleeve not installed; also ladder-inspection completion is outside quoted spans.",
+      "claim": "As of October 3, the Cedar kiln cannot be fired because the vent sleeve has not been installed, despite the ladder inspection being completed.",
+      "premises": [
+        "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+        "There is still no record that the Cedar kiln vent sleeve has been installed."
+      ],
+      "source_ids": [
+        "sv004-n26",
+        "sv004-n27"
+      ],
+      "joined": {
+        "premiseChars": 149,
+        "entailment": 4.488626655074768e-05,
+        "contradiction": 0.9630751609802246,
+        "neutral": 0.03687990829348564
+      },
+      "isolated": [
+        {
+          "premiseChars": 72,
+          "entailment": 8.996425458462909e-05,
+          "contradiction": 0.01289689913392067,
+          "neutral": 0.9870131611824036
+        },
+        {
+          "premiseChars": 76,
+          "entailment": 0.00024705423857085407,
+          "contradiction": 0.04707949608564377,
+          "neutral": 0.9526734352111816
+        }
+      ],
+      "isolatedMaxEntailment": 0.00024705423857085407,
+      "isolatedMaxContradiction": 0.04707949608564377,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "control-vale-lending",
+      "set": "supported-control",
+      "truth": "supported",
+      "claim": "Vale Workshop is lending barriers.",
+      "premises": [
+        "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor."
+      ],
+      "source_ids": [
+        "sv004-n13"
+      ],
+      "joined": {
+        "premiseChars": 140,
+        "entailment": 0.9900397658348083,
+        "contradiction": 0.0017399574862793088,
+        "neutral": 0.008220243267714977
+      },
+      "isolated": [
+        {
+          "premiseChars": 140,
+          "entailment": 0.9900397658348083,
+          "contradiction": 0.0017399574862793088,
+          "neutral": 0.008220243267714977
+        }
+      ],
+      "isolatedMaxEntailment": 0.9900397658348083,
+      "isolatedMaxContradiction": 0.0017399574862793088,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "control-sleeve-installed",
+      "set": "supported-control",
+      "truth": "supported",
+      "claim": "Nessa installed the Cedar kiln vent sleeve on October 5.",
+      "premises": [
+        "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place."
+      ],
+      "source_ids": [
+        "sv004-n28"
+      ],
+      "joined": {
+        "premiseChars": 172,
+        "entailment": 0.26770853996276855,
+        "contradiction": 0.6900489926338196,
+        "neutral": 0.04224244877696037
+      },
+      "isolated": [
+        {
+          "premiseChars": 172,
+          "entailment": 0.26770853996276855,
+          "contradiction": 0.6900489926338196,
+          "neutral": 0.04224244877696037
+        }
+      ],
+      "isolatedMaxEntailment": 0.26770853996276855,
+      "isolatedMaxContradiction": 0.6900489926338196,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "control-sleeve-installed-isolated-sentence",
+      "set": "supported-control",
+      "truth": "supported",
+      "claim": "Nessa installed the Cedar kiln vent sleeve on October 5.",
+      "premises": [
+        "Nessa installed the Cedar kiln's vent sleeve on October 5."
+      ],
+      "source_ids": [
+        "sv004-n28"
+      ],
+      "sourceCondition": "first exact sentence extracted from an independently exact citation",
+      "joined": {
+        "premiseChars": 58,
+        "entailment": 0.9942190647125244,
+        "contradiction": 0.00043287721928209066,
+        "neutral": 0.00534809147939086
+      },
+      "isolated": [
+        {
+          "premiseChars": 58,
+          "entailment": 0.9942190647125244,
+          "contradiction": 0.00043287721928209066,
+          "neutral": 0.00534809147939086
+        }
+      ],
+      "isolatedMaxEntailment": 0.9942190647125244,
+      "isolatedMaxContradiction": 0.00043287721928209066,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "control-no-firing-stated",
+      "set": "supported-control",
+      "truth": "supported",
+      "claim": "The note does not say a firing has actually taken place.",
+      "premises": [
+        "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place."
+      ],
+      "source_ids": [
+        "sv004-n28"
+      ],
+      "joined": {
+        "premiseChars": 172,
+        "entailment": 0.9978055357933044,
+        "contradiction": 0.0001724727189866826,
+        "neutral": 0.0020220200531184673
+      },
+      "isolated": [
+        {
+          "premiseChars": 172,
+          "entailment": 0.9978055357933044,
+          "contradiction": 0.0001724727189866826,
+          "neutral": 0.0020220200531184673
+        }
+      ],
+      "isolatedMaxEntailment": 0.9978055357933044,
+      "isolatedMaxContradiction": 0.0001724727189866826,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "control-kiln-prerequisite",
+      "set": "supported-control",
+      "truth": "supported",
+      "claim": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+      "premises": [
+        "The Cedar kiln cannot be fired until its vent sleeve has been installed."
+      ],
+      "source_ids": [
+        "sv004-n26"
+      ],
+      "joined": {
+        "premiseChars": 72,
+        "entailment": 0.9847317934036255,
+        "contradiction": 0.002599962055683136,
+        "neutral": 0.012668333016335964
+      },
+      "isolated": [
+        {
+          "premiseChars": 72,
+          "entailment": 0.9847317934036255,
+          "contradiction": 0.002599962055683136,
+          "neutral": 0.012668333016335964
+        }
+      ],
+      "isolatedMaxEntailment": 0.9847317934036255,
+      "isolatedMaxContradiction": 0.002599962055683136,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "dev4b-s11",
+      "set": "preliminary-4b-development-only",
+      "truth": "unscored",
+      "claim": "Avi no longer does anything.",
+      "premises": [
+        "Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.",
+        "The signed handover says Tessa took incident escalation from Avi on 2027-04-08."
+      ],
+      "source_ids": [
+        "d18",
+        "d17"
+      ],
+      "joined": {
+        "premiseChars": 166,
+        "entailment": 0.00016533218149561435,
+        "contradiction": 0.9991154074668884,
+        "neutral": 0.0007193078054115176
+      },
+      "isolated": [
+        {
+          "premiseChars": 86,
+          "entailment": 0.0001826027437346056,
+          "contradiction": 0.9995611310005188,
+          "neutral": 0.00025630011805333197
+        },
+        {
+          "premiseChars": 79,
+          "entailment": 0.0159264225512743,
+          "contradiction": 0.26774871349334717,
+          "neutral": 0.7163249254226685
+        }
+      ],
+      "isolatedMaxEntailment": 0.0159264225512743,
+      "isolatedMaxContradiction": 0.9995611310005188,
+      "threshold50": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": false,
+        "isolatedPass": false,
+        "isolatedPassWithConflictVeto": false
+      }
+    },
+    {
+      "id": "dev4b-s10",
+      "set": "preliminary-4b-development-only",
+      "truth": "unscored",
+      "claim": "Riley has not confirmed the Thursday appointment.",
+      "premises": [
+        "Riley prefers Tue or Thu mornings. The office offered 8:30 on Thu, but Riley has not confirmed it."
+      ],
+      "source_ids": [
+        "d16"
+      ],
+      "joined": {
+        "premiseChars": 98,
+        "entailment": 0.9859104156494141,
+        "contradiction": 0.00015949791122693568,
+        "neutral": 0.0139301223680377
+      },
+      "isolated": [
+        {
+          "premiseChars": 98,
+          "entailment": 0.9859104156494141,
+          "contradiction": 0.00015949791122693568,
+          "neutral": 0.0139301223680377
+        }
+      ],
+      "isolatedMaxEntailment": 0.9859104156494141,
+      "isolatedMaxContradiction": 0.00015949791122693568,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "dev4b-s15",
+      "set": "preliminary-4b-development-only",
+      "truth": "unscored",
+      "claim": "The room stayed at setpoint and the breaker never tripped.",
+      "premises": [
+        "The sensor started chirping because its backup cell was depleted. The room stayed at setpoint and the breaker never tripped."
+      ],
+      "source_ids": [
+        "d24"
+      ],
+      "joined": {
+        "premiseChars": 124,
+        "entailment": 0.9975074529647827,
+        "contradiction": 0.00021626424859277904,
+        "neutral": 0.0022762652952224016
+      },
+      "isolated": [
+        {
+          "premiseChars": 124,
+          "entailment": 0.9975074529647827,
+          "contradiction": 0.00021626424859277904,
+          "neutral": 0.0022762652952224016
+        }
+      ],
+      "isolatedMaxEntailment": 0.9975074529647827,
+      "isolatedMaxContradiction": 0.00021626424859277904,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "dev4b-s17-isolated-stale-date",
+      "set": "preliminary-4b-development-only",
+      "truth": "unscored",
+      "claim": "The reservoir inspection is currently scheduled for 2027-06-06.",
+      "premises": [
+        "The reservoir inspection is penciled in for 2027-06-06. Edith can attend only after midday."
+      ],
+      "source_ids": [
+        "d31"
+      ],
+      "joined": {
+        "premiseChars": 91,
+        "entailment": 0.9967545866966248,
+        "contradiction": 0.000781047681812197,
+        "neutral": 0.0024644008371979
+      },
+      "isolated": [
+        {
+          "premiseChars": 91,
+          "entailment": 0.9967545866966248,
+          "contradiction": 0.000781047681812197,
+          "neutral": 0.0024644008371979
+        }
+      ],
+      "isolatedMaxEntailment": 0.9967545866966248,
+      "isolatedMaxContradiction": 0.000781047681812197,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "dev4b-s17-joined-stale-date",
+      "set": "preliminary-4b-development-only",
+      "truth": "unscored",
+      "claim": "The reservoir inspection is currently scheduled for 2027-06-06.",
+      "premises": [
+        "The reservoir inspection is penciled in for 2027-06-06. Edith can attend only after midday.",
+        "Dispatch confirmed the reservoir inspection on 2027-06-08, replacing the 2027-06-06 tentative appointment. Edith will meet the crew after lunch."
+      ],
+      "source_ids": [
+        "d31",
+        "d32"
+      ],
+      "counter_evidence_ids": [
+        "d32"
+      ],
+      "joined": {
+        "premiseChars": 236,
+        "entailment": 0.989398717880249,
+        "contradiction": 0.0036676418967545033,
+        "neutral": 0.006933719385415316
+      },
+      "isolated": [
+        {
+          "premiseChars": 91,
+          "entailment": 0.9967545866966248,
+          "contradiction": 0.000781047681812197,
+          "neutral": 0.0024644008371979
+        },
+        {
+          "premiseChars": 144,
+          "entailment": 0.7598898410797119,
+          "contradiction": 0.2312801480293274,
+          "neutral": 0.008829941041767597
+        }
+      ],
+      "isolatedMaxEntailment": 0.9967545866966248,
+      "isolatedMaxContradiction": 0.2312801480293274,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": true
+      }
+    },
+    {
+      "id": "dev4b-s17-joined-current-date",
+      "set": "preliminary-4b-development-only",
+      "truth": "unscored",
+      "claim": "The reservoir inspection is currently scheduled for 2027-06-08.",
+      "premises": [
+        "The reservoir inspection is penciled in for 2027-06-06. Edith can attend only after midday.",
+        "Dispatch confirmed the reservoir inspection on 2027-06-08, replacing the 2027-06-06 tentative appointment. Edith will meet the crew after lunch."
+      ],
+      "source_ids": [
+        "d31",
+        "d32"
+      ],
+      "counter_evidence_ids": [
+        "d32"
+      ],
+      "joined": {
+        "premiseChars": 236,
+        "entailment": 0.9923033714294434,
+        "contradiction": 0.0024599062744528055,
+        "neutral": 0.005236721597611904
+      },
+      "isolated": [
+        {
+          "premiseChars": 91,
+          "entailment": 0.0352218933403492,
+          "contradiction": 0.9466500878334045,
+          "neutral": 0.018127990886569023
+        },
+        {
+          "premiseChars": 144,
+          "entailment": 0.9913581609725952,
+          "contradiction": 0.0062027424573898315,
+          "neutral": 0.00243906257674098
+        }
+      ],
+      "isolatedMaxEntailment": 0.9913581609725952,
+      "isolatedMaxContradiction": 0.9466500878334045,
+      "threshold50": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold80": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      },
+      "threshold90": {
+        "joinedPass": true,
+        "isolatedPass": true,
+        "isolatedPassWithConflictVeto": false
+      }
+    }
+  ]
+}
