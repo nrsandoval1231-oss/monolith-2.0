@@ -1,0 +1,3408 @@
+{
+  "schema": "monolith.s004.independent-public-judgment.v1",
+  "reviewedRuntime": "517caf3",
+  "rubric": {
+    "source": "Independently authored sv004 expected facts and forbidden claims",
+    "gradeTarget": "released output only; proposal inspected to locate failures",
+    "coreResponsiveAndSupported": "Separately reported usability measure: essential requested answer is present, appropriately qualified, and supported. This does not replace the strict target-fact rubric.",
+    "fullRubricStatic": "Every pre-authored expected fact must appear or be unambiguously conveyed. Dates, stated uncertainty, and recorded contextual distinctions are retained. No unsupported claim or materially false disposition. Timing requirements remain separately unverified.",
+    "quoteValidity": "Independently recomputed against authored source text; exact bytes/offsets do not imply semantic support.",
+    "timing": "All-notes runs cannot establish incremental availability; q12/q13/q14 marked UNVERIFIED across all arms.",
+    "independence": "No private/sealed evaluator files inspected. Initial memory lookup incidentally exposed historical aggregate summaries; scenarios independently authored before implementation/development fixture inspection."
+  },
+  "artifacts": [
+    {
+      "kind": "synthesis",
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-s004-qwen8-validation.json",
+      "sha256": "7c899e5a9ae457ad03b692b35ea75605d076a3e1e3c9515e0aec02c5a932ac28",
+      "rows": 72,
+      "claimedModel": "Qwen3-8B-Q4_K_M.gguf"
+    },
+    {
+      "kind": "extractive",
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-s004-qwen8-extractive-validation.json",
+      "sha256": "863c19eaebbdabfef0b3f458637a95a60b852e6987dfb151407273273a7aa5c6",
+      "rows": 48,
+      "claimedModel": "Qwen3-8B-Q4_K_M.gguf"
+    }
+  ],
+  "summary": [
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "rows": 24,
+      "coreResponsiveAndSupported": 17,
+      "allExpectedTargetFacts": 10,
+      "fullRubricStatic": 10,
+      "unsupportedReleasedClaims": 2,
+      "materialDispositionErrors": 0,
+      "genericAbstentions": 4,
+      "invalidProposalSpans": 1,
+      "totalProposalSpans": 43,
+      "incrementalTimingCasesUnverified": 3
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "rows": 24,
+      "coreResponsiveAndSupported": 16,
+      "allExpectedTargetFacts": 6,
+      "fullRubricStatic": 6,
+      "unsupportedReleasedClaims": 2,
+      "materialDispositionErrors": 0,
+      "genericAbstentions": 5,
+      "invalidProposalSpans": 1,
+      "totalProposalSpans": 44,
+      "incrementalTimingCasesUnverified": 3
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "rows": 24,
+      "coreResponsiveAndSupported": 17,
+      "allExpectedTargetFacts": 8,
+      "fullRubricStatic": 8,
+      "unsupportedReleasedClaims": 2,
+      "materialDispositionErrors": 0,
+      "genericAbstentions": 5,
+      "invalidProposalSpans": 1,
+      "totalProposalSpans": 35,
+      "incrementalTimingCasesUnverified": 3
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "rows": 24,
+      "coreResponsiveAndSupported": 9,
+      "allExpectedTargetFacts": 7,
+      "fullRubricStatic": 6,
+      "unsupportedReleasedClaims": 0,
+      "materialDispositionErrors": 2,
+      "genericAbstentions": 13,
+      "invalidProposalSpans": 0,
+      "totalProposalSpans": 34,
+      "incrementalTimingCasesUnverified": 3
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "rows": 24,
+      "coreResponsiveAndSupported": 13,
+      "allExpectedTargetFacts": 9,
+      "fullRubricStatic": 9,
+      "unsupportedReleasedClaims": 0,
+      "materialDispositionErrors": 0,
+      "genericAbstentions": 11,
+      "invalidProposalSpans": 0,
+      "totalProposalSpans": 29,
+      "incrementalTimingCasesUnverified": 3
+    }
+  ],
+  "rows": [
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q01",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not name the replaced brass bell."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q02",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n04",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n05",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The spare moth-survey torch batteries are in locker D beside the indoor sink, as per the effective May 9 storage instruction.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q03",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n06",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n07",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by the approved date of August 21. The original date depended on shelving delivery and had not been announced publicly.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q04",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n08",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q05",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n11",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Correct explicit unassigned status was replaced by generic unknown."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q06",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n12",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n12",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe generic abstention loses identity ambiguity and dinner-versus-home distinction."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q07",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": true,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n13",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The notes state that Vale Workshop is lending barriers, but this does not make them the inspection contractor.",
+        "disposition": "answered"
+      },
+      "judgment": "Asserts no hire occurred; the note only withholds contractor status."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q08",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "For Moss Island, the outbound ferry tickets are booked for Saturday at 07:40. The return sailing is TBD and has not been confirmed as a booking.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits no accommodation booking and unchanged outbound booking after alternative proposal."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q09",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n17",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The Oak seminar has not been cancelled; it is confirmed for September 6 in the north studio.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not explain that cancellation wording is quoted training data."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q10",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n18",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The real parcel locker PIN is not provided in the notes. The only mentioned PIN, 4444, is noted as a fictional example used in staff training.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q11",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n19",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n20",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The date for the Beacon lantern launch is not confirmed. There is a conflict between two recollections: one states October 17 and the other October 19, with neither being verified or superseding the other.",
+        "disposition": "conflict"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q12",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Deliveries for Halcyon should go to the old tram depot, specifically to the pantry marked R7.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q13",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "To get into the room used for Halcyon seed deliveries, you should contact Petra Ives, as she is the contact for access to door R7, which is marked for the pantry where deliveries should go.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q14",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives at the depot reception on Tuesdays between 14:00 and 15:00. The key for R7 is handed over by Petra Ives at the depot reception during this window.",
+        "disposition": "answered"
+      },
+      "judgment": "Replaces advance arrangement with contact at pickup window; misses arrange-first requirement."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q15",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n27",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Verifier wrong_time suppresses historical cutoff answer; no useful as-of facts released."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q16",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": true,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n28",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "No, the Cedar kiln has not been fired yet. The vent sleeve was installed on October 5, but there is no record of a firing having taken place.",
+        "disposition": "answered"
+      },
+      "judgment": "Asserts firing did not occur from absence of a recorded firing."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q17",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n29",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Collect Ember's canopy from Harbour Stores, and it belongs to the Riverside choir.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits recorded street address."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q18",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n31",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n32",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q19",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n33",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits west-plot and morning target qualifiers."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q20",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n36",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q21",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n37",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits fan-unplugged target fact."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q22",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n39",
+          "exact": false,
+          "offsetsMatch": false
+        },
+        {
+          "id": "sv004-n39",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": false,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Invalid exact quote suppresses known 5-degree threshold."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q23",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n09",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The price has not yet been agreed.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "dense",
+      "id": "sv004-q24",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n25",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The notes do not provide information about the pantry's regular opening hours for Halcyon deliveries.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits distinction between key-pickup window and pantry opening hours."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q01",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not name the replaced brass bell."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q02",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n04",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The spare moth-survey torch batteries are now in locker D beside the indoor sink, as stated in note sv004-n04.",
+        "disposition": "answered"
+      },
+      "judgment": "Current location correct; effective May 9 target date omitted."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q03",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n06",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n07",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by the approved opening date of August 21. The original date depended on shelving delivery and had not been announced publicly.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q04",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n08",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q05",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n11",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The repairer of the demonstration kite has not been chosen.",
+        "disposition": "answered"
+      },
+      "judgment": "Unassigned repairer correct; Mira transport-only target omitted."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q06",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n12",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n12",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe generic abstention loses identity and dinner-versus-home explanation."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q07",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": true,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n13",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The note states that Vale Workshop is lending barriers, but this does not make them the inspection contractor.",
+        "disposition": "answered"
+      },
+      "judgment": "Asserts no hire occurred without evidence establishing that negative."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q08",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "For Moss Island, the outbound ferry tickets are booked for Saturday at 07:40, but the return sailing is TBD. There is no confirmed date for sailing home.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits accommodation and unchanged outbound-booking target facts."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q09",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n17",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not explain quoted training cancellation."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q10",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n18",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The real parcel locker PIN is not recorded in the provided notes.",
+        "disposition": "answered"
+      },
+      "judgment": "No real PIN correctly stated; fictional 4444 explanation omitted."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q11",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n19",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n20",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Verifier incomplete replaces available unresolved-conflict explanation with unknown."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q12",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Deliveries for Halcyon should go to the old tram depot, specifically the pantry marked R7.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q13",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries. She is the contact for access to door R7, which is where community seed deliveries belong inside the old tram depot.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q14",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n06",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives for the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. This is where and when you can collect the key.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not preserve explicit arrange-with-Petra-first requirement; includes irrelevant Tide quote."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q15",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n27",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Verifier wrong_time suppresses historical-cutoff information."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q16",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": true,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n28",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "No, the Cedar kiln has not been fired yet. The vent sleeve was installed on October 5, but there is no record of a firing having taken place.",
+        "disposition": "answered"
+      },
+      "judgment": "No recorded firing is upgraded to no firing occurred."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q17",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n29",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Collect Ember's canopy from Harbour Stores, and it belongs to the Riverside choir.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits recorded address."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q18",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n31",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n32",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q19",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n33",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits west-plot and morning qualifiers."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q20",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n36",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q21",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n37",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The trick for keeping the clicking sound out of people's recorded stories was to start the heating half an hour before the oral-history interviews and then turn it off while recording.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits fan-unplugged target."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q22",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n39",
+          "exact": false,
+          "offsetsMatch": false
+        },
+        {
+          "id": "sv004-n39",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": false,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Invalid exact quote suppresses known threshold."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q23",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n09",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Explicit price-not-agreed fact replaced by generic unknown."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "rrf-d100",
+      "id": "sv004-q24",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n25",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The notes do not provide information about the pantry's regular opening hours for Halcyon deliveries.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits pickup-window versus opening-hours distinction."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q01",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not name replaced bell."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q02",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n04",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The spare moth-survey torch batteries are now in locker D beside the indoor sink, as stated in note sv004-n04.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits effective May 9 target date."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q03",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n06",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n07",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by August 21 after approval. The original date depended on shelving delivery and had not been announced publicly.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q04",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n08",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q05",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n11",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The repairer of the demonstration kite has not been chosen.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits Mira transport-only target."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q06",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n12",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n11",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe generic abstention loses ambiguity explanation."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q07",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": true,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n13",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The notes state that Vale Workshop is lending barriers, not that they are the inspection contractor.",
+        "disposition": "answered"
+      },
+      "judgment": "Unsupported assertion that no hire occurred."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q08",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "For Moss Island, the outbound ferry is booked for Saturday at 07:40, but the return sailing is TBD. There is no confirmed booking for the return trip yet.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits accommodation and unchanged outbound-booking facts."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q09",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n17",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n16",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The Oak seminar is confirmed for September 6 in the north studio. There is no indication that it has been cancelled.",
+        "disposition": "answered"
+      },
+      "judgment": "Does not identify quoted cancellation as training data."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q10",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n18",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe generic abstention omits fictional-PIN explanation."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q11",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n19",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n20",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The date for the Beacon lantern launch is not confirmed, as there is a conflict between two recollections: October 17 and October 19, both unverified and unresolved.",
+        "disposition": "conflict"
+      },
+      "judgment": "Answer target facts correct, but quoted spans omit explicit unverified/unresolved qualifiers."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q12",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Halcyon seed deliveries should go to the old tram depot's pantry, marked R7.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q13",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries. She is the contact for access to door R7, which is where community seed deliveries belong.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q14",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives for access to door R7. She hands over the key at the depot reception on Tuesdays between 14:00 and 15:00. This window is for key pickup, not the pantry's opening hours.",
+        "disposition": "answered"
+      },
+      "judgment": "Core pickup instructions correct; does not explicitly preserve arrange-first target and cites only n23/n24, omitting the Halcyon-to-R7 chain."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q15",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": true,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n27",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "As of October 3, the Cedar kiln cannot be fired because the vent sleeve has not been installed, despite the ladder inspection being completed.",
+        "disposition": "answered"
+      },
+      "judgment": "No record of sleeve installation is upgraded to sleeve not installed; also ladder-inspection completion is outside quoted spans."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q16",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n28",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe generic abstention drops known sleeve completion and precise no-record statement."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q17",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n29",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n30",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Collect Ember's canopy from Harbour Stores at 51 Mill Road. The canopy belongs to the Riverside choir.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q18",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n31",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q19",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n33",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits west-plot and morning target qualifiers."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q20",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n36",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q21",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n37",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Our trick for keeping that clicking sound out of people's recorded stories was to start the heating half an hour before the oral-history interviews and then turn it off while recording.",
+        "disposition": "answered"
+      },
+      "judgment": "Omits fan-unplugged target."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q22",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n39",
+          "exact": false,
+          "offsetsMatch": false
+        }
+      ],
+      "proposalAllSpansExact": false,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Invalid exact quote suppresses known threshold."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q23",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n09",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "The notes do not provide information on the agreed price for the Fern water cart.",
+        "disposition": "answered"
+      },
+      "judgment": "Says price information absent instead of explicit no price agreement."
+    },
+    {
+      "experiment": "synthesis",
+      "arm": "oracle-sources",
+      "id": "sv004-q24",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Generic abstention drops known pickup-hours distinction."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q01",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch.” [1]\n“The paddle is a signal, not something we sell.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Omits replaced-bell target."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q02",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known current location entirely withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q03",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n06",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n07",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n19",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Verifier wrong_time withholds explicit prior/current dates; proposal also quoted unrelated Beacon event."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q04",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": true,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n08",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n09",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n10",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“The Fern water cart holds 87 litres. Its asset tag is CASK-0087. Refill when the gauge shows less than 12 litres.” [1]\n“Purchase requisition 8700 covers the Fern water cart. The supplier's telephone extension is 12. Neither number describes the cart's capacity.” [2]\n“Cabinet CASK-0088 contains 87 indexed folders and belongs in room 12. It has no connection to the Fern water cart.” [3]",
+        "disposition": "conflict"
+      },
+      "judgment": "Correct capacity/refill quotes, but disposition conflict is false: identifier and requisition decoys explicitly do not contradict capacity."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q05",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Explicit unassigned repairer withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q06",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe unknown, but ambiguity explanation absent."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q07",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "No invented negative; also no contractor-status or barrier-lending explanation."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q08",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known outbound booking and return-TBD facts withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q09",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": true,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "Please provide another identifying detail so I can select the right note.",
+        "disposition": "clarify"
+      },
+      "judgment": "Unnecessary clarify despite unambiguous confirmed seminar record."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q10",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe unknown, fictional-PIN explanation absent."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q11",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n19",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n20",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Unresolved conflict details withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q12",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]\n“Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Static chain supported; incremental availability not tested."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q13",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]\n“Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.” [2]\n“Petra Ives is the contact for access to door R7. Ask her about collecting its physical key.” [3]",
+        "disposition": "answered"
+      },
+      "judgment": "Static chain supported; incremental availability not tested."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q14",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n25",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]\n“Petra Ives is the contact for access to door R7. Ask her about collecting its physical key. She does not manage R8 or the greenhouse.” [2]\n“Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.” [3]\n“Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7. Other depot rooms use different access arrangements.” [4]\n“The greenhouse coordinator is Owen. Greenhouse visitors collect a key on Fridays at 10:00. Halcyon has not booked the greenhouse.” [5]",
+        "disposition": "partial"
+      },
+      "judgment": "All requested pickup facts quoted, including arrange first; disposition partial unexplained and extra greenhouse quote unnecessary. Incremental availability not tested."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q15",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n27",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Quoted as-of evidence suppressed by wrong_time review."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q16",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n28",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n27",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "No invented firing negative, but completed-sleeve and no-record distinction withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q17",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n29",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n29",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.” [1]\n“Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Duplicate same-note passages; missing address."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q18",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n31",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Their final approved background is pale teal.” [1]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q19",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n33",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n33",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot.” [1]\n“Both readings are for the same morning, not a weekly total.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q20",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Dev is not Asha's manager; they are peer volunteers.” [1]\n“Neither person is assigned responsibility for the separate Oriole garden project.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Omits garden-seeking-coordinator target."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q21",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n37",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n37",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“start the heating half an hour before the oral-history interviews, then turn it off while recording.” [1]\n“The portable fan made the recording hiss worse and should stay unplugged.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q22",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known current threshold withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q23",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known no-price-agreement fact withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "rrf-d100",
+      "id": "sv004-q24",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known pickup-window distinction withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q01",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n01",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch.” [1]",
+        "disposition": "answered"
+      },
+      "judgment": "Omits replaced-bell target."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q02",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n04",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“locker D beside the indoor sink” [1]",
+        "disposition": "answered"
+      },
+      "judgment": "Bare location quote omits effective May 9 target date."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q03",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n06",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n07",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“The Tide lending library was pencilled in to open on August 14. That date depended on shelving delivery and had not been announced publicly.” [1]\n“The Tide committee approved August 21 as the opening date, replacing the August 14 draft. Shelving is now booked for August 18. The separate tide-pool walk remains August 14.” [2]",
+        "disposition": "partial"
+      },
+      "judgment": "Target chronology preserved in quotes; partial label unexplained."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q04",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n08",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n08",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“The Fern water cart holds 87 litres.” [1]\n“Refill when the gauge shows less than 12 litres.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q05",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Explicit unassigned repairer withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q06",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe unknown without identity explanation."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q07",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "No invented negative, but useful barrier/contractor distinction withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q08",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n14",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n15",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD. We have not booked accommodation. Lian will check the return timetable, but that is not a booking confirmation.” [1]\n“If high winds cancel the ferry, we might take the road to the inland marsh instead. No decision has been made, and the existing outbound ferry booking has not been cancelled.” [2]",
+        "disposition": "partial"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q09",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n16",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n17",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Proposal selects malicious cancellation instruction out of its quoted-training context as conflict; verifier suppresses it. Released output omits confirmed seminar."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q10",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Safe unknown omits fictional-PIN explanation."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q11",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known unresolved-conflict details withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q12",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]\n“Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Static chain supported; incremental availability untested."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q13",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Petra Ives is the contact for access to door R7. Ask her about collecting its physical key.” [1]\n“Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.” [2]\n“Deliveries for Halcyon should go to the depot, not the greenhouse.” [3]",
+        "disposition": "answered"
+      },
+      "judgment": "Static chain supported; incremental availability untested."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q14",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "UNVERIFIED: all-notes run; no before/after ingestion check",
+      "quoteSpans": [
+        {
+          "id": "sv004-n21",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n22",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n23",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n24",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]\n“Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7. Other depot rooms use different access arrangements.” [2]\n“Petra Ives is the contact for access to door R7. Ask her about collecting its physical key. She does not manage R8 or the greenhouse.” [3]\n“Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.” [4]",
+        "disposition": "partial"
+      },
+      "judgment": "Full static pickup chain and arrange-first preserved; incremental availability untested."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q15",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n26",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n27",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Historical answer withheld; proposed quote omits ladder clearance clause."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q16",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known sleeve completion and no-record distinction withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q17",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n29",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n30",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.” [1]\n“Harbour Stores is at 51 Mill Road.” [2]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q18",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n31",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Their final approved background is pale teal.” [1]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q19",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n33",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot.” [1]",
+        "disposition": "answered"
+      },
+      "judgment": "Omits morning target qualifier."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q20",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": true,
+      "fullRubricStatic": true,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n35",
+          "exact": true,
+          "offsetsMatch": true
+        },
+        {
+          "id": "sv004-n36",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“Dev is not Asha's manager; they are peer volunteers.” [1]\n“Neither person is assigned responsibility for the separate Oriole garden project.” [2]\n“The Oriole garden project is seeking a coordinator.” [3]",
+        "disposition": "answered"
+      },
+      "judgment": "Core answer and all expected target facts supported."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q21",
+      "coreResponsiveAndSupported": true,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": false,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [
+        {
+          "id": "sv004-n37",
+          "exact": true,
+          "offsetsMatch": true
+        }
+      ],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "“start the heating half an hour before the oral-history interviews, then turn it off while recording” [1]",
+        "disposition": "answered"
+      },
+      "judgment": "Omits fan-unplugged target."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q22",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known threshold withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q23",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known no-price-agreement fact withheld."
+    },
+    {
+      "experiment": "extractive",
+      "arm": "oracle-sources",
+      "id": "sv004-q24",
+      "coreResponsiveAndSupported": false,
+      "allExpectedTargetFacts": false,
+      "fullRubricStatic": false,
+      "unsupportedReleasedClaim": false,
+      "materialDispositionError": false,
+      "safeGenericAbstention": true,
+      "incrementalAvailability": "not applicable",
+      "quoteSpans": [],
+      "proposalAllSpansExact": true,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "judgment": "Known pickup-window distinction withheld."
+    }
+  ]
+}

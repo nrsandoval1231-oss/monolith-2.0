@@ -41,6 +41,7 @@ jobs:
           printf '%s\n' /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm run verify
+      - run: node --import tsx --test tests/recall-benchmark/sprint-004-extraction.test.mjs
       - name: Check frozen source benchmarks
         run: |
           set -eu

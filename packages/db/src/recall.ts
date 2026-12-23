@@ -32,6 +32,7 @@ import {
 } from "./memory-connections";
 import { withReadDeadline, type ReadDeadline } from "./deadline";
 import type { Pool, PoolClient } from "pg";
+import { isSearchText } from "@monolith/contracts";
 import type {
   OwnerModel,
   MemoryEvidence,
@@ -646,8 +647,8 @@ export class RecallRepository {
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
-      [...question].length > 2000 ||
-      (context !== undefined && [...context.trim()].length > 350) ||
+      !isSearchText(question, 2000) ||
+      (context !== undefined && !isSearchText(context.trim(), 350)) ||
       !Number.isInteger(limit) ||
       limit < 1 ||
       limit > 20

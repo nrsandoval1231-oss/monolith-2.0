@@ -215,10 +215,10 @@ new suggestion. The runtime role needs `UPDATE (status)` on
 
 Recall combines owner-scoped PostgreSQL full-text search, matching-model/dimension
 cosine similarity, explicit entity matching, optional temporal recency and bounded
-confidence weighting. At most 200 ranked candidates are provenance-checked and
+confidence weighting. The primary shortlist contributes up to 200 candidates. Facet, literal identifier, entity, and bounded relationship channels can add candidates. Eligible passages are provenance-checked and
 at most 20 returned (the API uses eight). This is a small-history implementation;
 large/multilingual histories and approximate vector indexes need measured work.
-No answer or retrieval cache exists. Empty owners abstain before embedding calls.
+No answer or retrieval cache exists. Recall skips embedding when the owner has no eligible interpretations. Keyword search still reads owner-authored text. Questions and follow-up context are bounded by Unicode code points. Citations use half-open code-point offsets in the corresponding source revision.
 
 Answers are concise source quotations with numbered citations, historical context,
 conflict/attribution warnings and missing-evidence statements. There is no free-form

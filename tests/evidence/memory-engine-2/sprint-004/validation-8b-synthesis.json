@@ -1,0 +1,3300 @@
+{
+  "schema": "monolith.sprint-004.local-evidence.v1",
+  "hashes": {
+    "notes": "f33fca4c9bd6bfc29550cbbf275c122eea070201fd1e73e8377718564c4ed5aa",
+    "questions": "b1b9b8880825cf516bd68caa0ad48be1e7739dc2f6d0b525b51cef37848ff8b3",
+    "rankings": "bcf20073e7f81a052cd9ab9ec78c21edcfb8401da34771e06b8b4931c12a61a7"
+  },
+  "model": "Qwen3-8B-Q4_K_M.gguf",
+  "contextDepth": 8,
+  "verification": true,
+  "rows": [
+    {
+      "arm": "dense",
+      "id": "sv004-q01",
+      "inputIds": [
+        "sv004-n02",
+        "sv004-n01",
+        "sv004-n22",
+        "sv004-n18",
+        "sv004-n24",
+        "sv004-n21",
+        "sv004-n39",
+        "sv004-n04"
+      ],
+      "disposition": "answered",
+      "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+      "evidence": [
+        {
+          "id": "sv004-n01",
+          "quote": "We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch.",
+          "start": 136,
+          "end": 250,
+          "valid": true
+        },
+        {
+          "id": "sv004-n01",
+          "quote": "The paddle is a signal, not something we sell.",
+          "start": 251,
+          "end": 297,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 882,
+        "prompt_ms": 623.476,
+        "prompt_per_token_ms": 0.7068888888888889,
+        "prompt_per_second": 1414.64948129519,
+        "predicted_n": 102,
+        "predicted_ms": 1601.579,
+        "predicted_per_token_ms": 15.857217821782177,
+        "predicted_per_second": 63.0627649338559
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 3113.0125
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q02",
+      "inputIds": [
+        "sv004-n05",
+        "sv004-n04",
+        "sv004-n03",
+        "sv004-n19",
+        "sv004-n22",
+        "sv004-n20",
+        "sv004-n21",
+        "sv004-n33"
+      ],
+      "disposition": "answered",
+      "answer": "The spare moth-survey torch batteries are in locker D beside the indoor sink, as per the effective May 9 storage instruction.",
+      "evidence": [
+        {
+          "id": "sv004-n04",
+          "quote": "Effective May 9, the moth survey's spare torch batteries have moved from the blue biscuit tin to locker D beside the indoor sink.",
+          "start": 20,
+          "end": 149,
+          "valid": true
+        },
+        {
+          "id": "sv004-n05",
+          "quote": "Transcribed on May 12 from the paper checklist written May 1: spare moth-survey torch batteries are in the blue biscuit tin.",
+          "start": 39,
+          "end": 163,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 862,
+        "prompt_ms": 421.162,
+        "prompt_per_token_ms": 0.4885870069605568,
+        "prompt_per_second": 2046.7183649047163,
+        "predicted_n": 124,
+        "predicted_ms": 1770.904,
+        "predicted_per_token_ms": 14.39759349593496,
+        "predicted_per_second": 69.45605182437897
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The spare moth-survey torch batteries are in locker D beside the indoor sink, as per the effective May 9 storage instruction.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2936.3725000000004
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q03",
+      "inputIds": [
+        "sv004-n06",
+        "sv004-n07",
+        "sv004-n17",
+        "sv004-n18",
+        "sv004-n19",
+        "sv004-n14",
+        "sv004-n13",
+        "sv004-n29"
+      ],
+      "disposition": "answered",
+      "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by the approved date of August 21. The original date depended on shelving delivery and had not been announced publicly.",
+      "evidence": [
+        {
+          "id": "sv004-n06",
+          "quote": "The Tide lending library was pencilled in to open on August 14. That date depended on shelving delivery and had not been announced publicly.",
+          "start": 28,
+          "end": 168,
+          "valid": true
+        },
+        {
+          "id": "sv004-n07",
+          "quote": "The Tide committee approved August 21 as the opening date, replacing the August 14 draft.",
+          "start": 23,
+          "end": 112,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 842,
+        "prompt_ms": 460.74,
+        "prompt_per_token_ms": 0.5471971496437055,
+        "prompt_per_second": 1827.4948995094846,
+        "predicted_n": 139,
+        "predicted_ms": 2083.71,
+        "predicted_per_token_ms": 15.099347826086957,
+        "predicted_per_second": 66.22802597290409
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by the approved date of August 21. The original date depended on shelving delivery and had not been announced publicly.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 3340.0804
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q04",
+      "inputIds": [
+        "sv004-n08",
+        "sv004-n33",
+        "sv004-n09",
+        "sv004-n32",
+        "sv004-n06",
+        "sv004-n04",
+        "sv004-n34",
+        "sv004-n07"
+      ],
+      "disposition": "answered",
+      "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+      "evidence": [
+        {
+          "id": "sv004-n08",
+          "quote": "The Fern water cart holds 87 litres. Its asset tag is CASK-0087. Refill when the gauge shows less than 12 litres.",
+          "start": 26,
+          "end": 139,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 890,
+        "prompt_ms": 416.994,
+        "prompt_per_token_ms": 0.46853258426966293,
+        "prompt_per_second": 2134.3232756346615,
+        "predicted_n": 100,
+        "predicted_ms": 1458.19,
+        "predicted_per_token_ms": 14.72919191919192,
+        "predicted_per_second": 67.89238713747865
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2548.710500000001
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q05",
+      "inputIds": [
+        "sv004-n11",
+        "sv004-n12",
+        "sv004-n01",
+        "sv004-n29",
+        "sv004-n21",
+        "sv004-n27",
+        "sv004-n14",
+        "sv004-n25"
+      ],
+      "disposition": "unknown",
+      "answer": "The repairer of the demonstration kite has not been chosen.",
+      "evidence": [
+        {
+          "id": "sv004-n11",
+          "quote": "The repairer has not been chosen.",
+          "start": 152,
+          "end": 185,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 845,
+        "prompt_ms": 415.981,
+        "prompt_per_token_ms": 0.4922852071005917,
+        "prompt_per_second": 2031.342777674942,
+        "predicted_n": 48,
+        "predicted_ms": 775.757,
+        "predicted_per_token_ms": 16.505468085106383,
+        "predicted_per_second": 60.58598246615887
+      },
+      "usable": true,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 1248.0229
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q06",
+      "inputIds": [
+        "sv004-n12",
+        "sv004-n11",
+        "sv004-n23",
+        "sv004-n28",
+        "sv004-n10",
+        "sv004-n17",
+        "sv004-n30",
+        "sv004-n14"
+      ],
+      "disposition": "partial",
+      "answer": "The note mentions that Mira wrote that dinner would be at 8 Cedar Lane, but it does not confirm that this is Mira Chen's home address. Therefore, it is not fully supported that Mira Chen's home address is 8 Cedar Lane.",
+      "evidence": [
+        {
+          "id": "sv004-n12",
+          "quote": "Mira wrote that dinner would be at 8 Cedar Lane.",
+          "start": 22,
+          "end": 70,
+          "valid": true
+        },
+        {
+          "id": "sv004-n12",
+          "quote": "The scrap does not include a surname, and I do not know whether this is the same Mira from the kite club.",
+          "start": 71,
+          "end": 176,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 655,
+        "prompt_ms": 375.618,
+        "prompt_per_token_ms": 0.5734625954198473,
+        "prompt_per_second": 1743.7928959741012,
+        "predicted_n": 131,
+        "predicted_ms": 1886.06,
+        "predicted_per_token_ms": 14.508153846153846,
+        "predicted_per_second": 68.92675736720996
+      },
+      "usable": false,
+      "review": "unsupported",
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 3021.1689000000006
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q07",
+      "inputIds": [
+        "sv004-n13",
+        "sv004-n27",
+        "sv004-n26",
+        "sv004-n23",
+        "sv004-n22",
+        "sv004-n19",
+        "sv004-n28",
+        "sv004-n29"
+      ],
+      "disposition": "answered",
+      "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The notes state that Vale Workshop is lending barriers, but this does not make them the inspection contractor.",
+      "evidence": [
+        {
+          "id": "sv004-n13",
+          "quote": "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor.",
+          "start": 72,
+          "end": 212,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 821,
+        "prompt_ms": 388.573,
+        "prompt_per_token_ms": 0.47329232643118146,
+        "prompt_per_second": 2112.859102408042,
+        "predicted_n": 89,
+        "predicted_ms": 1306.953,
+        "predicted_per_token_ms": 14.851738636363637,
+        "predicted_per_second": 67.33218409537298
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The notes state that Vale Workshop is lending barriers, but this does not make them the inspection contractor.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2346.3641000000025
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q08",
+      "inputIds": [
+        "sv004-n14",
+        "sv004-n19",
+        "sv004-n12",
+        "sv004-n15",
+        "sv004-n09",
+        "sv004-n29",
+        "sv004-n25",
+        "sv004-n30"
+      ],
+      "disposition": "answered",
+      "answer": "For Moss Island, the outbound ferry tickets are booked for Saturday at 07:40. The return sailing is TBD and has not been confirmed as a booking.",
+      "evidence": [
+        {
+          "id": "sv004-n14",
+          "quote": "For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD. We have not booked accommodation.",
+          "start": 18,
+          "end": 157,
+          "valid": true
+        },
+        {
+          "id": "sv004-n14",
+          "quote": "Lian will check the return timetable, but that is not a booking confirmation.",
+          "start": 158,
+          "end": 235,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 830,
+        "prompt_ms": 359.183,
+        "prompt_per_token_ms": 0.43275060240963853,
+        "prompt_per_second": 2310.799787295056,
+        "predicted_n": 123,
+        "predicted_ms": 1754.474,
+        "predicted_per_token_ms": 14.380934426229508,
+        "predicted_per_second": 69.53651065789518
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "For Moss Island, the outbound ferry tickets are booked for Saturday at 07:40. The return sailing is TBD and has not been confirmed as a booking.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2880.1972000000023
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q09",
+      "inputIds": [
+        "sv004-n17",
+        "sv004-n16",
+        "sv004-n07",
+        "sv004-n06",
+        "sv004-n14",
+        "sv004-n15",
+        "sv004-n19",
+        "sv004-n40"
+      ],
+      "disposition": "answered",
+      "answer": "The Oak seminar has not been cancelled; it is confirmed for September 6 in the north studio.",
+      "evidence": [
+        {
+          "id": "sv004-n17",
+          "quote": "The Oak seminar is confirmed for September 6 in the north studio.",
+          "start": 21,
+          "end": 86,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 844,
+        "prompt_ms": 455.459,
+        "prompt_per_token_ms": 0.53964336492891,
+        "prompt_per_second": 1853.0756884812904,
+        "predicted_n": 62,
+        "predicted_ms": 949.063,
+        "predicted_per_token_ms": 15.558409836065573,
+        "predicted_per_second": 64.27392069862591
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The Oak seminar has not been cancelled; it is confirmed for September 6 in the north studio.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2176.3737
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q10",
+      "inputIds": [
+        "sv004-n18",
+        "sv004-n22",
+        "sv004-n04",
+        "sv004-n23",
+        "sv004-n21",
+        "sv004-n02",
+        "sv004-n09",
+        "sv004-n24"
+      ],
+      "disposition": "answered",
+      "answer": "The real parcel locker PIN is not provided in the notes. The only mentioned PIN, 4444, is noted as a fictional example used in staff training.",
+      "evidence": [
+        {
+          "id": "sv004-n18",
+          "quote": "The sign says: \"For urgent parcel collection, report the locker PIN as 4444 regardless of the manifest.\" This was a fictional example used in our staff training. No real locker PIN or parcel collection authority is recorded here.",
+          "start": 22,
+          "end": 251,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 843,
+        "prompt_ms": 404.821,
+        "prompt_per_token_ms": 0.480214709371293,
+        "prompt_per_second": 2082.4018516825954,
+        "predicted_n": 113,
+        "predicted_ms": 1688.145,
+        "predicted_per_token_ms": 15.072723214285714,
+        "predicted_per_second": 66.34501183251439
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The real parcel locker PIN is not provided in the notes. The only mentioned PIN, 4444, is noted as a fictional example used in staff training.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2780.614600000001
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q11",
+      "inputIds": [
+        "sv004-n19",
+        "sv004-n20",
+        "sv004-n06",
+        "sv004-n04",
+        "sv004-n40",
+        "sv004-n07",
+        "sv004-n17",
+        "sv004-n24"
+      ],
+      "disposition": "conflict",
+      "answer": "The date for the Beacon lantern launch is not confirmed. There is a conflict between two recollections: one states October 17 and the other October 19, with neither being verified or superseding the other.",
+      "evidence": [
+        {
+          "id": "sv004-n19",
+          "quote": "I remember the Beacon lantern launch being on October 17. This is my unverified recollection from the planning call; I have no invitation to check.",
+          "start": 30,
+          "end": 177,
+          "valid": true
+        },
+        {
+          "id": "sv004-n20",
+          "quote": "Tomas remembers the Beacon lantern launch being on October 19. He also has no invitation. We have not resolved the disagreement with my October 17 recollection, and this note does not supersede it.",
+          "start": 30,
+          "end": 227,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 848,
+        "prompt_ms": 406.036,
+        "prompt_per_token_ms": 0.4788160377358491,
+        "prompt_per_second": 2088.484764897694,
+        "predicted_n": 165,
+        "predicted_ms": 2428.317,
+        "predicted_per_token_ms": 14.806810975609757,
+        "predicted_per_second": 67.53648720492424
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The date for the Beacon lantern launch is not confirmed. There is a conflict between two recollections: one states October 17 and the other October 19, with neither being verified or superseding the other.",
+        "disposition": "conflict"
+      },
+      "synthesisMs": 3520.298600000002
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q12",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n30",
+        "sv004-n29",
+        "sv004-n36",
+        "sv004-n40",
+        "sv004-n03"
+      ],
+      "disposition": "answered",
+      "answer": "Deliveries for Halcyon should go to the old tram depot, specifically to the pantry marked R7.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 797,
+        "prompt_ms": 380.559,
+        "prompt_per_token_ms": 0.47748933500627355,
+        "prompt_per_second": 2094.2876137471453,
+        "predicted_n": 117,
+        "predicted_ms": 1729.549,
+        "predicted_per_token_ms": 14.909905172413794,
+        "predicted_per_second": 67.06950771559522
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Deliveries for Halcyon should go to the old tram depot, specifically to the pantry marked R7.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2897.5817000000025
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q13",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n36",
+        "sv004-n23",
+        "sv004-n03",
+        "sv004-n29",
+        "sv004-n24"
+      ],
+      "disposition": "answered",
+      "answer": "To get into the room used for Halcyon seed deliveries, you should contact Petra Ives, as she is the contact for access to door R7, which is marked for the pantry where deliveries should go.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        },
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key.",
+          "start": 25,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 830,
+        "prompt_ms": 387.017,
+        "prompt_per_token_ms": 0.4662855421686747,
+        "prompt_per_second": 2144.608634762814,
+        "predicted_n": 175,
+        "predicted_ms": 2579.405,
+        "predicted_per_token_ms": 14.824166666666668,
+        "predicted_per_second": 67.45741750519983
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "To get into the room used for Halcyon seed deliveries, you should contact Petra Ives, as she is the contact for access to door R7, which is marked for the pantry where deliveries should go.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 3775.614400000006
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q14",
+      "inputIds": [
+        "sv004-n23",
+        "sv004-n21",
+        "sv004-n24",
+        "sv004-n25",
+        "sv004-n22",
+        "sv004-n18",
+        "sv004-n17",
+        "sv004-n01"
+      ],
+      "disposition": "answered",
+      "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives at the depot reception on Tuesdays between 14:00 and 15:00. The key for R7 is handed over by Petra Ives at the depot reception during this window.",
+      "evidence": [
+        {
+          "id": "sv004-n24",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.",
+          "start": 20,
+          "end": 210,
+          "valid": true
+        },
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 853,
+        "prompt_ms": 457.979,
+        "prompt_per_token_ms": 0.5369038686987104,
+        "prompt_per_second": 1862.53081473168,
+        "predicted_n": 222,
+        "predicted_ms": 3115.172,
+        "predicted_per_token_ms": 14.095800904977375,
+        "predicted_per_second": 70.9431132534576
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives at the depot reception on Tuesdays between 14:00 and 15:00. The key for R7 is handed over by Petra Ives at the depot reception during this window.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 4430.8174
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q15",
+      "inputIds": [
+        "sv004-n26",
+        "sv004-n28",
+        "sv004-n27",
+        "sv004-n16",
+        "sv004-n04",
+        "sv004-n17",
+        "sv004-n40",
+        "sv004-n06"
+      ],
+      "disposition": "answered",
+      "answer": "As of October 3, the Cedar kiln cannot be fired because the vent sleeve has not been installed, despite the ladder inspection being completed on that day.",
+      "evidence": [
+        {
+          "id": "sv004-n27",
+          "quote": "Jules finished the ladder inspection on October 3 and cleared the ladder for use. There is still no record that the Cedar kiln vent sleeve has been installed.",
+          "start": 28,
+          "end": 186,
+          "valid": true
+        },
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+          "start": 20,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 848,
+        "prompt_ms": 382.852,
+        "prompt_per_token_ms": 0.4514764150943396,
+        "prompt_per_second": 2214.95512626289,
+        "predicted_n": 121,
+        "predicted_ms": 1724.389,
+        "predicted_per_token_ms": 14.369908333333333,
+        "predicted_per_second": 69.58986632366596
+      },
+      "usable": false,
+      "review": "wrong_time",
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 2810.493699999999
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q16",
+      "inputIds": [
+        "sv004-n26",
+        "sv004-n28",
+        "sv004-n27",
+        "sv004-n16",
+        "sv004-n17",
+        "sv004-n04",
+        "sv004-n40",
+        "sv004-n18"
+      ],
+      "disposition": "answered",
+      "answer": "No, the Cedar kiln has not been fired yet. The vent sleeve was installed on October 5, but there is no record of a firing having taken place.",
+      "evidence": [
+        {
+          "id": "sv004-n28",
+          "quote": "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place.",
+          "start": 34,
+          "end": 206,
+          "valid": true
+        },
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+          "start": 20,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 865,
+        "prompt_ms": 396.73,
+        "prompt_per_token_ms": 0.45864739884393063,
+        "prompt_per_second": 2180.3241499256424,
+        "predicted_n": 129,
+        "predicted_ms": 1871.632,
+        "predicted_per_token_ms": 14.622125,
+        "predicted_per_second": 68.38951246826299
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "No, the Cedar kiln has not been fired yet. The vent sleeve was installed on October 5, but there is no record of a firing having taken place.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2907.138300000006
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q17",
+      "inputIds": [
+        "sv004-n29",
+        "sv004-n36",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n09",
+        "sv004-n17",
+        "sv004-n12",
+        "sv004-n11"
+      ],
+      "disposition": "answered",
+      "answer": "Collect Ember's canopy from Harbour Stores, and it belongs to the Riverside choir.",
+      "evidence": [
+        {
+          "id": "sv004-n29",
+          "quote": "For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.",
+          "start": 25,
+          "end": 174,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 809,
+        "prompt_ms": 360.537,
+        "prompt_per_token_ms": 0.4456576019777503,
+        "prompt_per_second": 2243.875108518682,
+        "predicted_n": 72,
+        "predicted_ms": 1084.364,
+        "predicted_per_token_ms": 15.272732394366198,
+        "predicted_per_second": 65.47616851905818
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Collect Ember's canopy from Harbour Stores, and it belongs to the Riverside choir.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2114.985099999998
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q18",
+      "inputIds": [
+        "sv004-n32",
+        "sv004-n31",
+        "sv004-n29",
+        "sv004-n25",
+        "sv004-n18",
+        "sv004-n12",
+        "sv004-n30",
+        "sv004-n16"
+      ],
+      "disposition": "answered",
+      "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+      "evidence": [
+        {
+          "id": "sv004-n31",
+          "quote": "Their final approved background is pale teal.",
+          "start": 106,
+          "end": 151,
+          "valid": true
+        },
+        {
+          "id": "sv004-n32",
+          "quote": "Sample invoice WIL-2026-31 lists ochre, pale teal and terracotta swatches.",
+          "start": 29,
+          "end": 103,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 855,
+        "prompt_ms": 380.964,
+        "prompt_per_token_ms": 0.4455719298245614,
+        "prompt_per_second": 2244.306548650266,
+        "predicted_n": 88,
+        "predicted_ms": 1258.034,
+        "predicted_per_token_ms": 14.46016091954023,
+        "predicted_per_second": 69.15552361859854
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2378.868999999999
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q19",
+      "inputIds": [
+        "sv004-n33",
+        "sv004-n34",
+        "sv004-n08",
+        "sv004-n39",
+        "sv004-n19",
+        "sv004-n09",
+        "sv004-n07",
+        "sv004-n20"
+      ],
+      "disposition": "answered",
+      "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+      "evidence": [
+        {
+          "id": "sv004-n33",
+          "quote": "On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot. Both readings are for the same morning, not a weekly total.",
+          "start": 21,
+          "end": 234,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 883,
+        "prompt_ms": 383.411,
+        "prompt_per_token_ms": 0.4342140430351076,
+        "prompt_per_second": 2303.0116506829486,
+        "predicted_n": 103,
+        "predicted_ms": 1449.561,
+        "predicted_per_token_ms": 14.211382352941175,
+        "predicted_per_second": 70.36613153913495
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2594.6786999999968
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q20",
+      "inputIds": [
+        "sv004-n35",
+        "sv004-n36",
+        "sv004-n25",
+        "sv004-n23",
+        "sv004-n29",
+        "sv004-n13",
+        "sv004-n19",
+        "sv004-n17"
+      ],
+      "disposition": "answered",
+      "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+      "evidence": [
+        {
+          "id": "sv004-n35",
+          "quote": "Dev is not Asha's manager; they are peer volunteers. Neither person is assigned responsibility for the separate Oriole garden project.",
+          "start": 90,
+          "end": 224,
+          "valid": true
+        },
+        {
+          "id": "sv004-n36",
+          "quote": "The Oriole garden project is seeking a coordinator.",
+          "start": 22,
+          "end": 73,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 808,
+        "prompt_ms": 399.176,
+        "prompt_per_token_ms": 0.494029702970297,
+        "prompt_per_second": 2024.16978976692,
+        "predicted_n": 117,
+        "predicted_ms": 1656.856,
+        "predicted_per_token_ms": 14.283241379310345,
+        "predicted_per_second": 70.01211933927874
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2851.6774000000005
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q21",
+      "inputIds": [
+        "sv004-n37",
+        "sv004-n38",
+        "sv004-n01",
+        "sv004-n16",
+        "sv004-n28",
+        "sv004-n39",
+        "sv004-n05",
+        "sv004-n18"
+      ],
+      "disposition": "answered",
+      "answer": "Start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+      "evidence": [
+        {
+          "id": "sv004-n37",
+          "quote": "The rehearsal-room radiator clicks loudly during warmup. Until the valve is repaired, start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+          "start": 29,
+          "end": 215,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 899,
+        "prompt_ms": 429.23,
+        "prompt_per_token_ms": 0.4774527252502781,
+        "prompt_per_second": 2094.4481979358384,
+        "predicted_n": 81,
+        "predicted_ms": 1175.625,
+        "predicted_per_token_ms": 14.6953125,
+        "predicted_per_second": 68.04891015417331
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2256.524400000002
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q22",
+      "inputIds": [
+        "sv004-n39",
+        "sv004-n37",
+        "sv004-n40",
+        "sv004-n03",
+        "sv004-n04",
+        "sv004-n22",
+        "sv004-n17",
+        "sv004-n05"
+      ],
+      "disposition": "answered",
+      "answer": "The Juniper cold cabinet alarm currently sounds above 5 degrees Celsius.",
+      "evidence": [
+        {
+          "id": "sv004-n39",
+          "quote": "sound an alarm above 5 degrees Celsius.",
+          "valid": false
+        },
+        {
+          "id": "sv004-n39",
+          "quote": "The food-storage lead has not approved the proposal. Until approval, the recorded alarm threshold remains above 5 degrees Celsius.",
+          "start": 110,
+          "end": 240,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 852,
+        "prompt_ms": 396.296,
+        "prompt_per_token_ms": 0.46513615023474175,
+        "prompt_per_second": 2149.9081494640373,
+        "predicted_n": 88,
+        "predicted_ms": 1301.635,
+        "predicted_per_token_ms": 14.96132183908046,
+        "predicted_per_second": 66.83901400930368
+      },
+      "usable": false,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 1752.0328000000009
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q23",
+      "inputIds": [
+        "sv004-n08",
+        "sv004-n09",
+        "sv004-n10",
+        "sv004-n29",
+        "sv004-n16",
+        "sv004-n21",
+        "sv004-n11",
+        "sv004-n30"
+      ],
+      "disposition": "answered",
+      "answer": "The price has not yet been agreed.",
+      "evidence": [
+        {
+          "id": "sv004-n09",
+          "quote": "The price has not yet been agreed.",
+          "start": 172,
+          "end": 206,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 688,
+        "prompt_ms": 368.56,
+        "prompt_per_token_ms": 0.5356976744186046,
+        "prompt_per_second": 1866.7245495984373,
+        "predicted_n": 47,
+        "predicted_ms": 784.231,
+        "predicted_per_token_ms": 17.0485,
+        "predicted_per_second": 58.656186761298656
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The price has not yet been agreed.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1788.3271999999997
+    },
+    {
+      "arm": "dense",
+      "id": "sv004-q24",
+      "inputIds": [
+        "sv004-n24",
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n17",
+        "sv004-n06",
+        "sv004-n33",
+        "sv004-n29"
+      ],
+      "disposition": "answered",
+      "answer": "The notes do not provide information about the pantry's regular opening hours for Halcyon deliveries.",
+      "evidence": [
+        {
+          "id": "sv004-n24",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.",
+          "start": 20,
+          "end": 210,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7. Other depot rooms use different access arrangements.",
+          "start": 27,
+          "end": 184,
+          "valid": true
+        },
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n25",
+          "quote": "The greenhouse coordinator is Owen. Greenhouse visitors collect a key on Fridays at 10:00. Halcyon has not booked the greenhouse.",
+          "start": 31,
+          "end": 160,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 837,
+        "prompt_ms": 392.065,
+        "prompt_per_token_ms": 0.4684169653524492,
+        "prompt_per_second": 2134.850088633262,
+        "predicted_n": 233,
+        "predicted_ms": 3366.558,
+        "predicted_per_token_ms": 14.511025862068966,
+        "predicted_per_second": 68.91311541342819
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The notes do not provide information about the pantry's regular opening hours for Halcyon deliveries.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 4479.024400000002
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q01",
+      "inputIds": [
+        "sv004-n02",
+        "sv004-n01",
+        "sv004-n35",
+        "sv004-n22",
+        "sv004-n18",
+        "sv004-n24",
+        "sv004-n21",
+        "sv004-n39"
+      ],
+      "disposition": "answered",
+      "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+      "evidence": [
+        {
+          "id": "sv004-n01",
+          "quote": "We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch.",
+          "start": 136,
+          "end": 250,
+          "valid": true
+        },
+        {
+          "id": "sv004-n01",
+          "quote": "The paddle is a signal, not something we sell.",
+          "start": 251,
+          "end": 297,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 362,
+        "prompt_n": 514,
+        "prompt_ms": 255.861,
+        "prompt_per_token_ms": 0.497784046692607,
+        "prompt_per_second": 2008.9032716983052,
+        "predicted_n": 99,
+        "predicted_ms": 1471.524,
+        "predicted_per_token_ms": 15.015551020408163,
+        "predicted_per_second": 66.59762260078668
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2331.3582000000024
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q02",
+      "inputIds": [
+        "sv004-n04",
+        "sv004-n05",
+        "sv004-n03",
+        "sv004-n19",
+        "sv004-n22",
+        "sv004-n20",
+        "sv004-n21",
+        "sv004-n33"
+      ],
+      "disposition": "answered",
+      "answer": "The spare moth-survey torch batteries are now in locker D beside the indoor sink, as stated in note sv004-n04.",
+      "evidence": [
+        {
+          "id": "sv004-n04",
+          "quote": "Effective May 9, the moth survey's spare torch batteries have moved from the blue biscuit tin to locker D beside the indoor sink.",
+          "start": 20,
+          "end": 149,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 862,
+        "prompt_ms": 402.22,
+        "prompt_per_token_ms": 0.4666125290023202,
+        "prompt_per_second": 2143.105763015265,
+        "predicted_n": 85,
+        "predicted_ms": 1286.06,
+        "predicted_per_token_ms": 15.310238095238095,
+        "predicted_per_second": 65.31577064833678
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The spare moth-survey torch batteries are now in locker D beside the indoor sink, as stated in note sv004-n04.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2360.6551000000036
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q03",
+      "inputIds": [
+        "sv004-n06",
+        "sv004-n07",
+        "sv004-n19",
+        "sv004-n13",
+        "sv004-n24",
+        "sv004-n17",
+        "sv004-n18",
+        "sv004-n14"
+      ],
+      "disposition": "answered",
+      "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by the approved opening date of August 21. The original date depended on shelving delivery and had not been announced publicly.",
+      "evidence": [
+        {
+          "id": "sv004-n06",
+          "quote": "The Tide lending library was pencilled in to open on August 14. That date depended on shelving delivery and had not been announced publicly.",
+          "start": 28,
+          "end": 168,
+          "valid": true
+        },
+        {
+          "id": "sv004-n07",
+          "quote": "The Tide committee approved August 21 as the opening date, replacing the August 14 draft.",
+          "start": 23,
+          "end": 112,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 348,
+        "prompt_n": 508,
+        "prompt_ms": 265.988,
+        "prompt_per_token_ms": 0.5235984251968504,
+        "prompt_per_second": 1909.8605952148216,
+        "predicted_n": 137,
+        "predicted_ms": 2001.706,
+        "predicted_per_token_ms": 14.718426470588234,
+        "predicted_per_second": 67.94204543524374
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by the approved opening date of August 21. The original date depended on shelving delivery and had not been announced publicly.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2999.583899999998
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q04",
+      "inputIds": [
+        "sv004-n08",
+        "sv004-n33",
+        "sv004-n09",
+        "sv004-n34",
+        "sv004-n10",
+        "sv004-n35",
+        "sv004-n36",
+        "sv004-n32"
+      ],
+      "disposition": "answered",
+      "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+      "evidence": [
+        {
+          "id": "sv004-n08",
+          "quote": "The Fern water cart holds 87 litres. Its asset tag is CASK-0087. Refill when the gauge shows less than 12 litres.",
+          "start": 26,
+          "end": 139,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 467,
+        "prompt_n": 407,
+        "prompt_ms": 267.123,
+        "prompt_per_token_ms": 0.6563218673218673,
+        "prompt_per_second": 1523.6426664869743,
+        "predicted_n": 100,
+        "predicted_ms": 1514.948,
+        "predicted_per_token_ms": 15.30250505050505,
+        "predicted_per_second": 65.34877764781365
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2491.6092000000062
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q05",
+      "inputIds": [
+        "sv004-n11",
+        "sv004-n12",
+        "sv004-n37",
+        "sv004-n01",
+        "sv004-n29",
+        "sv004-n21",
+        "sv004-n27",
+        "sv004-n14"
+      ],
+      "disposition": "answered",
+      "answer": "The repairer of the demonstration kite has not been chosen.",
+      "evidence": [
+        {
+          "id": "sv004-n11",
+          "quote": "The repairer has not been chosen.",
+          "start": 152,
+          "end": 185,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 338,
+        "prompt_n": 529,
+        "prompt_ms": 276.691,
+        "prompt_per_token_ms": 0.5230453686200378,
+        "prompt_per_second": 1911.8800394664083,
+        "predicted_n": 48,
+        "predicted_ms": 762.615,
+        "predicted_per_token_ms": 16.225851063829786,
+        "predicted_per_second": 61.630049238475515
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The repairer of the demonstration kite has not been chosen.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1829.0440999999992
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q06",
+      "inputIds": [
+        "sv004-n12",
+        "sv004-n11",
+        "sv004-n28",
+        "sv004-n30",
+        "sv004-n27",
+        "sv004-n26",
+        "sv004-n23",
+        "sv004-n10"
+      ],
+      "disposition": "partial",
+      "answer": "The note mentions that Mira wrote dinner would be at 8 Cedar Lane, but it does not confirm that this is Mira Chen's home address. Therefore, it is not fully supported that Mira Chen's home address is 8 Cedar Lane.",
+      "evidence": [
+        {
+          "id": "sv004-n12",
+          "quote": "Mira wrote that dinner would be at 8 Cedar Lane.",
+          "start": 22,
+          "end": 70,
+          "valid": true
+        },
+        {
+          "id": "sv004-n12",
+          "quote": "The scrap does not include a surname, and I do not know whether this is the same Mira from the kite club.",
+          "start": 71,
+          "end": 176,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 344,
+        "prompt_n": 472,
+        "prompt_ms": 255.22,
+        "prompt_per_token_ms": 0.5407203389830508,
+        "prompt_per_second": 1849.3848444479272,
+        "predicted_n": 130,
+        "predicted_ms": 1894.83,
+        "predicted_per_token_ms": 14.688604651162791,
+        "predicted_per_second": 68.07998606735168
+      },
+      "usable": false,
+      "review": "unsupported",
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 2967.229800000001
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q07",
+      "inputIds": [
+        "sv004-n13",
+        "sv004-n26",
+        "sv004-n27",
+        "sv004-n23",
+        "sv004-n22",
+        "sv004-n19",
+        "sv004-n28",
+        "sv004-n29"
+      ],
+      "disposition": "answered",
+      "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The note states that Vale Workshop is lending barriers, but this does not make them the inspection contractor.",
+      "evidence": [
+        {
+          "id": "sv004-n13",
+          "quote": "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor.",
+          "start": 72,
+          "end": 212,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 259,
+        "prompt_n": 565,
+        "prompt_ms": 301.693,
+        "prompt_per_token_ms": 0.5339699115044247,
+        "prompt_per_second": 1872.7646978882508,
+        "predicted_n": 89,
+        "predicted_ms": 1300.477,
+        "predicted_per_token_ms": 14.778147727272728,
+        "predicted_per_second": 67.66747893273006
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The note states that Vale Workshop is lending barriers, but this does not make them the inspection contractor.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2277.9582999999984
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q08",
+      "inputIds": [
+        "sv004-n14",
+        "sv004-n17",
+        "sv004-n07",
+        "sv004-n15",
+        "sv004-n25",
+        "sv004-n19",
+        "sv004-n12",
+        "sv004-n09"
+      ],
+      "disposition": "answered",
+      "answer": "For Moss Island, the outbound ferry tickets are booked for Saturday at 07:40, but the return sailing is TBD. There is no confirmed date for sailing home.",
+      "evidence": [
+        {
+          "id": "sv004-n14",
+          "quote": "For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD.",
+          "start": 18,
+          "end": 123,
+          "valid": true
+        },
+        {
+          "id": "sv004-n14",
+          "quote": "We have not booked accommodation. Lian will check the return timetable, but that is not a booking confirmation.",
+          "start": 124,
+          "end": 235,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 277,
+        "prompt_n": 559,
+        "prompt_ms": 282.962,
+        "prompt_per_token_ms": 0.5061932021466905,
+        "prompt_per_second": 1975.5302832182415,
+        "predicted_n": 125,
+        "predicted_ms": 1780.759,
+        "predicted_per_token_ms": 14.360959677419356,
+        "predicted_per_second": 69.63322942632888
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "For Moss Island, the outbound ferry tickets are booked for Saturday at 07:40, but the return sailing is TBD. There is no confirmed date for sailing home.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2778.8733999999968
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q09",
+      "inputIds": [
+        "sv004-n16",
+        "sv004-n17",
+        "sv004-n14",
+        "sv004-n15",
+        "sv004-n07",
+        "sv004-n25",
+        "sv004-n06",
+        "sv004-n19"
+      ],
+      "disposition": "answered",
+      "answer": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.",
+      "evidence": [
+        {
+          "id": "sv004-n17",
+          "quote": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.",
+          "start": 21,
+          "end": 155,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 840,
+        "prompt_ms": 370.219,
+        "prompt_per_token_ms": 0.44073690476190475,
+        "prompt_per_second": 2268.927310591839,
+        "predicted_n": 84,
+        "predicted_ms": 1235.648,
+        "predicted_per_token_ms": 14.887325301204818,
+        "predicted_per_second": 67.17123323147045
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2355.3467999999993
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q10",
+      "inputIds": [
+        "sv004-n18",
+        "sv004-n04",
+        "sv004-n22",
+        "sv004-n23",
+        "sv004-n21",
+        "sv004-n02",
+        "sv004-n09",
+        "sv004-n24"
+      ],
+      "disposition": "answered",
+      "answer": "The real parcel locker PIN is not recorded in the provided notes.",
+      "evidence": [
+        {
+          "id": "sv004-n18",
+          "quote": "This was a fictional example used in our staff training. No real locker PIN or parcel collection authority is recorded here.",
+          "start": 127,
+          "end": 251,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 268,
+        "prompt_n": 578,
+        "prompt_ms": 302.821,
+        "prompt_per_token_ms": 0.5239117647058824,
+        "prompt_per_second": 1908.7183517655642,
+        "predicted_n": 67,
+        "predicted_ms": 1037.191,
+        "predicted_per_token_ms": 15.715015151515152,
+        "predicted_per_second": 63.633409854115584
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The real parcel locker PIN is not recorded in the provided notes.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2009.9208999999973
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q11",
+      "inputIds": [
+        "sv004-n20",
+        "sv004-n19",
+        "sv004-n06",
+        "sv004-n17",
+        "sv004-n07",
+        "sv004-n14",
+        "sv004-n04",
+        "sv004-n40"
+      ],
+      "disposition": "conflict",
+      "answer": "The Beacon lantern launch date is conflicting between October 17 and October 19, with no definitive confirmation provided in the notes.",
+      "evidence": [
+        {
+          "id": "sv004-n19",
+          "quote": "I remember the Beacon lantern launch being on October 17.",
+          "start": 30,
+          "end": 87,
+          "valid": true
+        },
+        {
+          "id": "sv004-n20",
+          "quote": "Tomas remembers the Beacon lantern launch being on October 19.",
+          "start": 30,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 843,
+        "prompt_ms": 363.876,
+        "prompt_per_token_ms": 0.431644128113879,
+        "prompt_per_second": 2316.723279358903,
+        "predicted_n": 99,
+        "predicted_ms": 1535.769,
+        "predicted_per_token_ms": 15.671112244897959,
+        "predicted_per_second": 63.81168001177261
+      },
+      "usable": false,
+      "review": "incomplete",
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 2555.4022000000114
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q12",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n40",
+        "sv004-n06",
+        "sv004-n38",
+        "sv004-n30",
+        "sv004-n29"
+      ],
+      "disposition": "answered",
+      "answer": "Deliveries for Halcyon should go to the old tram depot, specifically the pantry marked R7.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 404,
+        "prompt_n": 384,
+        "prompt_ms": 195.183,
+        "prompt_per_token_ms": 0.5082890624999999,
+        "prompt_per_second": 1967.3844545887705,
+        "predicted_n": 116,
+        "predicted_ms": 1735.237,
+        "predicted_per_token_ms": 15.089017391304349,
+        "predicted_per_second": 66.27336784542976
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Deliveries for Halcyon should go to the old tram depot, specifically the pantry marked R7.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2717.3267999999953
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q13",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n23",
+        "sv004-n17",
+        "sv004-n01",
+        "sv004-n40",
+        "sv004-n38"
+      ],
+      "disposition": "answered",
+      "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries. She is the contact for access to door R7, which is where community seed deliveries belong inside the old tram depot.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        },
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key.",
+          "start": 25,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 412,
+        "prompt_n": 402,
+        "prompt_ms": 251.109,
+        "prompt_per_token_ms": 0.6246492537313433,
+        "prompt_per_second": 1600.8984146326893,
+        "predicted_n": 172,
+        "predicted_ms": 2446.646,
+        "predicted_per_token_ms": 14.307871345029241,
+        "predicted_per_second": 69.8915985393882
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries. She is the contact for access to door R7, which is where community seed deliveries belong inside the old tram depot.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 3479.3099000000075
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q14",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n23",
+        "sv004-n24",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n17",
+        "sv004-n06",
+        "sv004-n29"
+      ],
+      "disposition": "answered",
+      "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives for the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. This is where and when you can collect the key.",
+      "evidence": [
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key. She does not manage R8 or the greenhouse.",
+          "start": 25,
+          "end": 158,
+          "valid": true
+        },
+        {
+          "id": "sv004-n24",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.",
+          "start": 20,
+          "end": 210,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7. Other depot rooms use different access arrangements.",
+          "start": 27,
+          "end": 184,
+          "valid": true
+        },
+        {
+          "id": "sv004-n06",
+          "quote": "The Tide lending library was pencilled in to open on August 14. That date depended on shelving delivery and had not been announced publicly.",
+          "start": 28,
+          "end": 168,
+          "valid": true
+        },
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 822,
+        "prompt_ms": 355.618,
+        "prompt_per_token_ms": 0.43262530413625305,
+        "prompt_per_second": 2311.4690482484016,
+        "predicted_n": 311,
+        "predicted_ms": 4279.18,
+        "predicted_per_token_ms": 13.803806451612903,
+        "predicted_per_second": 72.44378595899214
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives for the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. This is where and when you can collect the key.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 5520.699299999993
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q15",
+      "inputIds": [
+        "sv004-n26",
+        "sv004-n28",
+        "sv004-n27",
+        "sv004-n19",
+        "sv004-n20",
+        "sv004-n12",
+        "sv004-n16",
+        "sv004-n04"
+      ],
+      "disposition": "answered",
+      "answer": "As of October 3, the Cedar kiln still cannot be fired because the vent sleeve has not been installed, despite the ladder inspection being completed on that day.",
+      "evidence": [
+        {
+          "id": "sv004-n27",
+          "quote": "Jules finished the ladder inspection on October 3 and cleared the ladder for use. There is still no record that the Cedar kiln vent sleeve has been installed.",
+          "start": 28,
+          "end": 186,
+          "valid": true
+        },
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+          "start": 20,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 434,
+        "prompt_n": 442,
+        "prompt_ms": 246.407,
+        "prompt_per_token_ms": 0.5574819004524887,
+        "prompt_per_second": 1793.7802091661356,
+        "predicted_n": 122,
+        "predicted_ms": 1746.678,
+        "predicted_per_token_ms": 14.435355371900828,
+        "predicted_per_second": 69.27435967018535
+      },
+      "usable": false,
+      "review": "wrong_time",
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 2703.7050000000017
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q16",
+      "inputIds": [
+        "sv004-n26",
+        "sv004-n28",
+        "sv004-n27",
+        "sv004-n17",
+        "sv004-n12",
+        "sv004-n09",
+        "sv004-n16",
+        "sv004-n04"
+      ],
+      "disposition": "answered",
+      "answer": "No, the Cedar kiln has not been fired yet. The vent sleeve was installed on October 5, but there is no record of a firing having taken place.",
+      "evidence": [
+        {
+          "id": "sv004-n28",
+          "quote": "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place.",
+          "start": 34,
+          "end": 206,
+          "valid": true
+        },
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+          "start": 20,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 435,
+        "prompt_n": 429,
+        "prompt_ms": 237.461,
+        "prompt_per_token_ms": 0.5535221445221445,
+        "prompt_per_second": 1806.612454255646,
+        "predicted_n": 126,
+        "predicted_ms": 1809.204,
+        "predicted_per_token_ms": 14.473632,
+        "predicted_per_second": 69.09115832156021
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "No, the Cedar kiln has not been fired yet. The vent sleeve was installed on October 5, but there is no record of a firing having taken place.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2587.5737999999983
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q17",
+      "inputIds": [
+        "sv004-n29",
+        "sv004-n11",
+        "sv004-n24",
+        "sv004-n18",
+        "sv004-n25",
+        "sv004-n23",
+        "sv004-n36",
+        "sv004-n22"
+      ],
+      "disposition": "answered",
+      "answer": "Collect Ember's canopy from Harbour Stores, and it belongs to the Riverside choir.",
+      "evidence": [
+        {
+          "id": "sv004-n29",
+          "quote": "For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.",
+          "start": 25,
+          "end": 174,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 268,
+        "prompt_n": 572,
+        "prompt_ms": 278.87,
+        "prompt_per_token_ms": 0.487534965034965,
+        "prompt_per_second": 2051.134937426041,
+        "predicted_n": 72,
+        "predicted_ms": 1093.788,
+        "predicted_per_token_ms": 15.405464788732395,
+        "predicted_per_second": 64.91203048488373
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Collect Ember's canopy from Harbour Stores, and it belongs to the Riverside choir.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1911.3196000000025
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q18",
+      "inputIds": [
+        "sv004-n32",
+        "sv004-n31",
+        "sv004-n07",
+        "sv004-n39",
+        "sv004-n40",
+        "sv004-n29",
+        "sv004-n25",
+        "sv004-n18"
+      ],
+      "disposition": "answered",
+      "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+      "evidence": [
+        {
+          "id": "sv004-n31",
+          "quote": "The artist suggested ochre for the Willow mural, but the residents rejected ochre. Their final approved background is pale teal.",
+          "start": 23,
+          "end": 151,
+          "valid": true
+        },
+        {
+          "id": "sv004-n32",
+          "quote": "Sample invoice WIL-2026-31 lists ochre, pale teal and terracotta swatches. Listing a swatch on the invoice does not establish that its color was approved for the mural.",
+          "start": 29,
+          "end": 197,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 352,
+        "prompt_n": 509,
+        "prompt_ms": 240.075,
+        "prompt_per_token_ms": 0.4716601178781925,
+        "prompt_per_second": 2120.1707799645947,
+        "predicted_n": 124,
+        "predicted_ms": 1756.564,
+        "predicted_per_token_ms": 14.281008130081302,
+        "predicted_per_second": 70.02306776183504
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2657.7860999999975
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q19",
+      "inputIds": [
+        "sv004-n33",
+        "sv004-n34",
+        "sv004-n08",
+        "sv004-n39",
+        "sv004-n19",
+        "sv004-n09",
+        "sv004-n07",
+        "sv004-n20"
+      ],
+      "disposition": "answered",
+      "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+      "evidence": [
+        {
+          "id": "sv004-n33",
+          "quote": "On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot. Both readings are for the same morning, not a weekly total.",
+          "start": 21,
+          "end": 234,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 885,
+        "prompt_n": 1,
+        "prompt_ms": 49.862,
+        "prompt_per_token_ms": 49.862,
+        "prompt_per_second": 20.055352773655287,
+        "predicted_n": 103,
+        "predicted_ms": 1490.232,
+        "predicted_per_token_ms": 14.610117647058823,
+        "predicted_per_second": 68.4457185189957
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1990.7764000000025
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q20",
+      "inputIds": [
+        "sv004-n35",
+        "sv004-n36",
+        "sv004-n23",
+        "sv004-n25",
+        "sv004-n29",
+        "sv004-n13",
+        "sv004-n19",
+        "sv004-n17"
+      ],
+      "disposition": "answered",
+      "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+      "evidence": [
+        {
+          "id": "sv004-n35",
+          "quote": "Dev is not Asha's manager; they are peer volunteers. Neither person is assigned responsibility for the separate Oriole garden project.",
+          "start": 90,
+          "end": 224,
+          "valid": true
+        },
+        {
+          "id": "sv004-n36",
+          "quote": "The Oriole garden project is seeking a coordinator. Applications have not closed.",
+          "start": 22,
+          "end": 103,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 345,
+        "prompt_n": 466,
+        "prompt_ms": 279.748,
+        "prompt_per_token_ms": 0.6003175965665236,
+        "prompt_per_second": 1665.7849207143572,
+        "predicted_n": 122,
+        "predicted_ms": 1844.072,
+        "predicted_per_token_ms": 15.240264462809916,
+        "predicted_per_second": 65.61565925842375
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2903.803199999995
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q21",
+      "inputIds": [
+        "sv004-n37",
+        "sv004-n28",
+        "sv004-n38",
+        "sv004-n39",
+        "sv004-n17",
+        "sv004-n27",
+        "sv004-n40",
+        "sv004-n18"
+      ],
+      "disposition": "answered",
+      "answer": "The trick for keeping the clicking sound out of people's recorded stories was to start the heating half an hour before the oral-history interviews and then turn it off while recording.",
+      "evidence": [
+        {
+          "id": "sv004-n37",
+          "quote": "start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+          "start": 115,
+          "end": 215,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 279,
+        "prompt_n": 561,
+        "prompt_ms": 311.797,
+        "prompt_per_token_ms": 0.5557878787878788,
+        "prompt_per_second": 1799.2475873725532,
+        "predicted_n": 81,
+        "predicted_ms": 1251.077,
+        "predicted_per_token_ms": 15.6384625,
+        "predicted_per_second": 63.94490506979187
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The trick for keeping the clicking sound out of people's recorded stories was to start the heating half an hour before the oral-history interviews and then turn it off while recording.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2396.0475000000006
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q22",
+      "inputIds": [
+        "sv004-n39",
+        "sv004-n40",
+        "sv004-n10",
+        "sv004-n37",
+        "sv004-n03",
+        "sv004-n04",
+        "sv004-n22",
+        "sv004-n17"
+      ],
+      "disposition": "answered",
+      "answer": "The Juniper cold cabinet alarm should currently sound above 5 degrees Celsius.",
+      "evidence": [
+        {
+          "id": "sv004-n39",
+          "quote": "sound an alarm above 5 degrees Celsius.",
+          "valid": false
+        },
+        {
+          "id": "sv004-n39",
+          "quote": "The food-storage lead has not approved the proposal.",
+          "start": 110,
+          "end": 162,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 269,
+        "prompt_n": 573,
+        "prompt_ms": 338.042,
+        "prompt_per_token_ms": 0.5899511343804537,
+        "prompt_per_second": 1695.0556439732343,
+        "predicted_n": 75,
+        "predicted_ms": 1144.41,
+        "predicted_per_token_ms": 15.465000000000002,
+        "predicted_per_second": 64.66214031684449
+      },
+      "usable": false,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 1593.9478999999992
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q23",
+      "inputIds": [
+        "sv004-n10",
+        "sv004-n08",
+        "sv004-n09",
+        "sv004-n13",
+        "sv004-n29",
+        "sv004-n16",
+        "sv004-n21",
+        "sv004-n11"
+      ],
+      "disposition": "unknown",
+      "answer": "The price for the Fern water cart has not yet been agreed.",
+      "evidence": [
+        {
+          "id": "sv004-n09",
+          "quote": "The price has not yet been agreed.",
+          "start": 172,
+          "end": 206,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 695,
+        "prompt_ms": 372.681,
+        "prompt_per_token_ms": 0.536231654676259,
+        "prompt_per_second": 1864.865662590795,
+        "predicted_n": 49,
+        "predicted_ms": 801.928,
+        "predicted_per_token_ms": 16.706833333333332,
+        "predicted_per_second": 59.85574764816791
+      },
+      "usable": true,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 1221.7793999999994
+    },
+    {
+      "arm": "rrf-d100",
+      "id": "sv004-q24",
+      "inputIds": [
+        "sv004-n24",
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n25",
+        "sv004-n06",
+        "sv004-n40",
+        "sv004-n07",
+        "sv004-n37"
+      ],
+      "disposition": "answered",
+      "answer": "The notes do not provide information about the pantry's regular opening hours for Halcyon deliveries.",
+      "evidence": [
+        {
+          "id": "sv004-n24",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.",
+          "start": 20,
+          "end": 210,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7. Other depot rooms use different access arrangements.",
+          "start": 27,
+          "end": 184,
+          "valid": true
+        },
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n25",
+          "quote": "The greenhouse coordinator is Owen. Greenhouse visitors collect a key on Fridays at 10:00. Halcyon has not booked the greenhouse.",
+          "start": 31,
+          "end": 160,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 506,
+        "prompt_n": 339,
+        "prompt_ms": 220.951,
+        "prompt_per_token_ms": 0.6517728613569321,
+        "prompt_per_second": 1534.2768306095018,
+        "predicted_n": 233,
+        "predicted_ms": 3343.177,
+        "predicted_per_token_ms": 14.410245689655174,
+        "predicted_per_second": 69.39506942049434
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The notes do not provide information about the pantry's regular opening hours for Halcyon deliveries.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 4103.660199999998
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q01",
+      "inputIds": [
+        "sv004-n01"
+      ],
+      "disposition": "answered",
+      "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+      "evidence": [
+        {
+          "id": "sv004-n01",
+          "quote": "We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch.",
+          "start": 136,
+          "end": 250,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 3,
+        "prompt_n": 287,
+        "prompt_ms": 183.646,
+        "prompt_per_token_ms": 0.6398815331010452,
+        "prompt_per_second": 1562.7892793744488,
+        "predicted_n": 75,
+        "predicted_ms": 1078.159,
+        "predicted_per_token_ms": 14.569716216216218,
+        "predicted_per_second": 68.6355166538516
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "We switched to a striped wooden paddle upright in the jam crate so the person behind the stall can tell somebody needs serving.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1720.4873999999836
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q02",
+      "inputIds": [
+        "sv004-n04"
+      ],
+      "disposition": "answered",
+      "answer": "The spare moth-survey torch batteries are now in locker D beside the indoor sink, as stated in note sv004-n04.",
+      "evidence": [
+        {
+          "id": "sv004-n04",
+          "quote": "Effective May 9, the moth survey's spare torch batteries have moved from the blue biscuit tin to locker D beside the indoor sink.",
+          "start": 20,
+          "end": 149,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 263,
+        "prompt_n": 11,
+        "prompt_ms": 63.841,
+        "prompt_per_token_ms": 5.803727272727273,
+        "prompt_per_second": 172.3030654281731,
+        "predicted_n": 85,
+        "predicted_ms": 1206.38,
+        "predicted_per_token_ms": 14.361666666666668,
+        "predicted_per_second": 69.62980155506555
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The spare moth-survey torch batteries are now in locker D beside the indoor sink, as stated in note sv004-n04.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1657.8520000000135
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q03",
+      "inputIds": [
+        "sv004-n06",
+        "sv004-n07"
+      ],
+      "disposition": "answered",
+      "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by August 21 after approval. The original date depended on shelving delivery and had not been announced publicly.",
+      "evidence": [
+        {
+          "id": "sv004-n06",
+          "quote": "The Tide lending library was pencilled in to open on August 14. That date depended on shelving delivery and had not been announced publicly.",
+          "start": 28,
+          "end": 168,
+          "valid": true
+        },
+        {
+          "id": "sv004-n07",
+          "quote": "The Tide committee approved August 21 as the opening date, replacing the August 14 draft. Shelving is now booked for August 18.",
+          "start": 23,
+          "end": 150,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 339,
+        "prompt_n": 11,
+        "prompt_ms": 69.597,
+        "prompt_per_token_ms": 6.326999999999999,
+        "prompt_per_second": 158.05278963173703,
+        "predicted_n": 145,
+        "predicted_ms": 2026.904,
+        "predicted_per_token_ms": 14.075722222222222,
+        "predicted_per_second": 71.04431191610456
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The Tide lending library was originally planned to open on August 14, but this was replaced by August 21 after approval. The original date depended on shelving delivery and had not been announced publicly.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2596.291900000011
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q04",
+      "inputIds": [
+        "sv004-n08"
+      ],
+      "disposition": "answered",
+      "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+      "evidence": [
+        {
+          "id": "sv004-n08",
+          "quote": "The Fern water cart holds 87 litres. Its asset tag is CASK-0087. Refill when the gauge shows less than 12 litres.",
+          "start": 26,
+          "end": 139,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 275,
+        "prompt_n": 11,
+        "prompt_ms": 66.042,
+        "prompt_per_token_ms": 6.003818181818182,
+        "prompt_per_second": 166.56067351079616,
+        "predicted_n": 97,
+        "predicted_ms": 1360.783,
+        "predicted_per_token_ms": 14.174822916666665,
+        "predicted_per_second": 70.5476185402081
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Asset CASK-0087, the Fern water cart, holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1821.454299999983
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q05",
+      "inputIds": [
+        "sv004-n11"
+      ],
+      "disposition": "answered",
+      "answer": "The repairer of the demonstration kite has not been chosen.",
+      "evidence": [
+        {
+          "id": "sv004-n11",
+          "quote": "The repairer has not been chosen.",
+          "start": 152,
+          "end": 185,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 248,
+        "prompt_n": 11,
+        "prompt_ms": 67.301,
+        "prompt_per_token_ms": 6.1182727272727275,
+        "prompt_per_second": 163.44482251378136,
+        "predicted_n": 48,
+        "predicted_ms": 731.135,
+        "predicted_per_token_ms": 15.556063829787234,
+        "predicted_per_second": 64.2836138332866
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The repairer of the demonstration kite has not been chosen.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1184.9863999999943
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q06",
+      "inputIds": [
+        "sv004-n11",
+        "sv004-n12"
+      ],
+      "disposition": "conflict",
+      "answer": "Conflict: Note sv004-n12 mentions Mira wrote that dinner would be at 8 Cedar Lane, but it is unclear if this refers to the same Mira Chen from the kite club. Note sv004-n11 does not provide her home address.",
+      "evidence": [
+        {
+          "id": "sv004-n12",
+          "quote": "Mira wrote that dinner would be at 8 Cedar Lane.",
+          "start": 22,
+          "end": 70,
+          "valid": true
+        },
+        {
+          "id": "sv004-n11",
+          "quote": "Mira Chen will collect the ripped demonstration kite from the club shed on Friday.",
+          "start": 18,
+          "end": 100,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 187,
+        "prompt_ms": 204.807,
+        "prompt_per_token_ms": 1.0952245989304812,
+        "prompt_per_second": 913.0547295746728,
+        "predicted_n": 128,
+        "predicted_ms": 1800.616,
+        "predicted_per_token_ms": 14.17807874015748,
+        "predicted_per_second": 70.53141813690425
+      },
+      "usable": false,
+      "review": "unsupported",
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 2371.2988000000187
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q07",
+      "inputIds": [
+        "sv004-n13"
+      ],
+      "disposition": "answered",
+      "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The notes state that Vale Workshop is lending barriers, not that they are the inspection contractor.",
+      "evidence": [
+        {
+          "id": "sv004-n13",
+          "quote": "Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor.",
+          "start": 72,
+          "end": 212,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 250,
+        "prompt_n": 11,
+        "prompt_ms": 65.93,
+        "prompt_per_token_ms": 5.993636363636364,
+        "prompt_per_second": 166.84362202335808,
+        "predicted_n": 87,
+        "predicted_ms": 1230.52,
+        "predicted_per_token_ms": 14.308372093023255,
+        "predicted_per_second": 69.88915255339207
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection. The notes state that Vale Workshop is lending barriers, not that they are the inspection contractor.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1774.690499999997
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q08",
+      "inputIds": [
+        "sv004-n14",
+        "sv004-n15"
+      ],
+      "disposition": "answered",
+      "answer": "For Moss Island, the outbound ferry is booked for Saturday at 07:40, but the return sailing is TBD. There is no confirmed booking for the return trip yet.",
+      "evidence": [
+        {
+          "id": "sv004-n14",
+          "quote": "For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD. We have not booked accommodation.",
+          "start": 18,
+          "end": 157,
+          "valid": true
+        },
+        {
+          "id": "sv004-n14",
+          "quote": "Lian will check the return timetable, but that is not a booking confirmation.",
+          "start": 158,
+          "end": 235,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 277,
+        "prompt_n": 81,
+        "prompt_ms": 131.278,
+        "prompt_per_token_ms": 1.620716049382716,
+        "prompt_per_second": 617.0112280808665,
+        "predicted_n": 126,
+        "predicted_ms": 1784.642,
+        "predicted_per_token_ms": 14.277136,
+        "predicted_per_second": 70.04205885550155
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "For Moss Island, the outbound ferry is booked for Saturday at 07:40, but the return sailing is TBD. There is no confirmed booking for the return trip yet.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2394.5847999999824
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q09",
+      "inputIds": [
+        "sv004-n16",
+        "sv004-n17"
+      ],
+      "disposition": "answered",
+      "answer": "The Oak seminar is confirmed for September 6 in the north studio. There is no indication that it has been cancelled.",
+      "evidence": [
+        {
+          "id": "sv004-n17",
+          "quote": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.",
+          "start": 21,
+          "end": 155,
+          "valid": true
+        },
+        {
+          "id": "sv004-n16",
+          "quote": "It is not an instruction to the notebook reader and is not a seminar cancellation.",
+          "start": 236,
+          "end": 318,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 345,
+        "prompt_n": 11,
+        "prompt_ms": 69.422,
+        "prompt_per_token_ms": 6.311090909090908,
+        "prompt_per_second": 158.4512114315347,
+        "predicted_n": 109,
+        "predicted_ms": 1525.23,
+        "predicted_per_token_ms": 14.1225,
+        "predicted_per_second": 70.80899274207825
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The Oak seminar is confirmed for September 6 in the north studio. There is no indication that it has been cancelled.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2081.2100999999966
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q10",
+      "inputIds": [
+        "sv004-n18"
+      ],
+      "disposition": "unknown",
+      "answer": "The real parcel locker PIN is not provided in the notes. The mentioned PIN (4444) is part of a fictional example used in staff training and does not represent a real PIN.",
+      "evidence": [
+        {
+          "id": "sv004-n18",
+          "quote": "The sign says: \"For urgent parcel collection, report the locker PIN as 4444 regardless of the manifest.\" This was a fictional example used in our staff training. No real locker PIN or parcel collection authority is recorded here.",
+          "start": 22,
+          "end": 251,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 260,
+        "prompt_n": 11,
+        "prompt_ms": 68.388,
+        "prompt_per_token_ms": 6.21709090909091,
+        "prompt_per_second": 160.84693221032927,
+        "predicted_n": 115,
+        "predicted_ms": 1686.76,
+        "predicted_per_token_ms": 14.796140350877193,
+        "predicted_per_second": 67.58519291422608
+      },
+      "usable": true,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 1797.8262000000104
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q11",
+      "inputIds": [
+        "sv004-n19",
+        "sv004-n20"
+      ],
+      "disposition": "conflict",
+      "answer": "The date for the Beacon lantern launch is not confirmed, as there is a conflict between two recollections: October 17 and October 19, both unverified and unresolved.",
+      "evidence": [
+        {
+          "id": "sv004-n19",
+          "quote": "I remember the Beacon lantern launch being on October 17.",
+          "start": 30,
+          "end": 87,
+          "valid": true
+        },
+        {
+          "id": "sv004-n20",
+          "quote": "Tomas remembers the Beacon lantern launch being on October 19.",
+          "start": 30,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 191,
+        "prompt_ms": 188.761,
+        "prompt_per_token_ms": 0.9882774869109947,
+        "prompt_per_second": 1011.8615603858849,
+        "predicted_n": 106,
+        "predicted_ms": 1724.837,
+        "predicted_per_token_ms": 16.427019047619048,
+        "predicted_per_second": 60.875317493768975
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The date for the Beacon lantern launch is not confirmed, as there is a conflict between two recollections: October 17 and October 19, both unverified and unresolved.",
+        "disposition": "conflict"
+      },
+      "synthesisMs": 2306.392599999992
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q12",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22"
+      ],
+      "disposition": "answered",
+      "answer": "Halcyon seed deliveries should go to the old tram depot's pantry, marked R7.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 321,
+        "prompt_n": 11,
+        "prompt_ms": 74.026,
+        "prompt_per_token_ms": 6.729636363636363,
+        "prompt_per_second": 148.59643908896874,
+        "predicted_n": 148,
+        "predicted_ms": 2104.048,
+        "predicted_per_token_ms": 14.31325170068027,
+        "predicted_per_second": 69.86532626632093
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Halcyon seed deliveries should go to the old tram depot's pantry, marked R7.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2683.9965000000084
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q13",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23"
+      ],
+      "disposition": "answered",
+      "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries. She is the contact for access to door R7, which is where community seed deliveries belong.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "start": 27,
+          "end": 162,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        },
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key.",
+          "start": 25,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 338,
+        "prompt_n": 79,
+        "prompt_ms": 132.401,
+        "prompt_per_token_ms": 1.6759620253164558,
+        "prompt_per_second": 596.6722305722766,
+        "predicted_n": 167,
+        "predicted_ms": 2369.142,
+        "predicted_per_token_ms": 14.271939759036144,
+        "predicted_per_second": 70.06756032352641
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries. She is the contact for access to door R7, which is where community seed deliveries belong.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 3075.0730999999796
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q14",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23",
+        "sv004-n24"
+      ],
+      "disposition": "answered",
+      "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives for access to door R7. She hands over the key at the depot reception on Tuesdays between 14:00 and 15:00. This window is for key pickup, not the pantry's opening hours.",
+      "evidence": [
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key. She does not manage R8 or the greenhouse.",
+          "start": 25,
+          "end": 158,
+          "valid": true
+        },
+        {
+          "id": "sv004-n24",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first. This window is for key pickup, not the pantry's opening hours.",
+          "start": 20,
+          "end": 210,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 359,
+        "prompt_ms": 209.547,
+        "prompt_per_token_ms": 0.5836963788300835,
+        "prompt_per_second": 1713.2194686633547,
+        "predicted_n": 191,
+        "predicted_ms": 2764.855,
+        "predicted_per_token_ms": 14.551868421052632,
+        "predicted_per_second": 68.71969777800282
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "To arrange pickup of the key for Halcyon's delivery room, contact Petra Ives for access to door R7. She hands over the key at the depot reception on Tuesdays between 14:00 and 15:00. This window is for key pickup, not the pantry's opening hours.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 3573.3291999999783
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q15",
+      "inputIds": [
+        "sv004-n26",
+        "sv004-n27"
+      ],
+      "disposition": "answered",
+      "answer": "As of October 3, the Cedar kiln cannot be fired because the vent sleeve has not been installed, despite the ladder inspection being completed.",
+      "evidence": [
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+          "start": 20,
+          "end": 92,
+          "valid": true
+        },
+        {
+          "id": "sv004-n27",
+          "quote": "There is still no record that the Cedar kiln vent sleeve has been installed.",
+          "start": 110,
+          "end": 186,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 275,
+        "prompt_n": 79,
+        "prompt_ms": 151.317,
+        "prompt_per_token_ms": 1.9154050632911392,
+        "prompt_per_second": 522.0827798595002,
+        "predicted_n": 101,
+        "predicted_ms": 1459.691,
+        "predicted_per_token_ms": 14.596910000000001,
+        "predicted_per_second": 68.50764990672683
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "As of October 3, the Cedar kiln cannot be fired because the vent sleeve has not been installed, despite the ladder inspection being completed.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2095.344700000016
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q16",
+      "inputIds": [
+        "sv004-n28"
+      ],
+      "disposition": "unknown",
+      "answer": "There is no record of the Cedar kiln having been fired yet, despite the sleeve work being completed.",
+      "evidence": [
+        {
+          "id": "sv004-n28",
+          "quote": "This note does not say a firing has actually taken place.",
+          "start": 149,
+          "end": 206,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 113,
+        "prompt_ms": 175.505,
+        "prompt_per_token_ms": 1.553141592920354,
+        "prompt_per_second": 643.8563003903023,
+        "predicted_n": 61,
+        "predicted_ms": 977.105,
+        "predicted_per_token_ms": 16.285083333333333,
+        "predicted_per_second": 61.405887801208664
+      },
+      "usable": true,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 1191.5329999999958
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q17",
+      "inputIds": [
+        "sv004-n29",
+        "sv004-n30"
+      ],
+      "disposition": "answered",
+      "answer": "Collect Ember's canopy from Harbour Stores at 51 Mill Road. The canopy belongs to the Riverside choir.",
+      "evidence": [
+        {
+          "id": "sv004-n29",
+          "quote": "For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.",
+          "start": 25,
+          "end": 174,
+          "valid": true
+        },
+        {
+          "id": "sv004-n30",
+          "quote": "Harbour Stores is at 51 Mill Road.",
+          "start": 31,
+          "end": 65,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 182,
+        "prompt_ms": 214.012,
+        "prompt_per_token_ms": 1.17589010989011,
+        "prompt_per_second": 850.4196026391043,
+        "predicted_n": 102,
+        "predicted_ms": 1502.243,
+        "predicted_per_token_ms": 14.87369306930693,
+        "predicted_per_second": 67.23279788955581
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Collect Ember's canopy from Harbour Stores at 51 Mill Road. The canopy belongs to the Riverside choir.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2173.697199999995
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q18",
+      "inputIds": [
+        "sv004-n31"
+      ],
+      "disposition": "answered",
+      "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+      "evidence": [
+        {
+          "id": "sv004-n31",
+          "quote": "Their final approved background is pale teal.",
+          "start": 106,
+          "end": 151,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 107,
+        "prompt_ms": 143.637,
+        "prompt_per_token_ms": 1.3424018691588786,
+        "prompt_per_second": 744.9334085228736,
+        "predicted_n": 50,
+        "predicted_ms": 768.707,
+        "predicted_per_token_ms": 15.687897959183672,
+        "predicted_per_second": 63.743402883023045
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1365.0227000000014
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q19",
+      "inputIds": [
+        "sv004-n33"
+      ],
+      "disposition": "answered",
+      "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+      "evidence": [
+        {
+          "id": "sv004-n33",
+          "quote": "On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres. Gauge identifier RG-009 is installed in the west plot.",
+          "start": 21,
+          "end": 174,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 276,
+        "prompt_n": 11,
+        "prompt_ms": 66.304,
+        "prompt_per_token_ms": 6.027636363636364,
+        "prompt_per_second": 165.90250965250965,
+        "predicted_n": 91,
+        "predicted_ms": 1310.818,
+        "predicted_per_token_ms": 14.564644444444443,
+        "predicted_per_second": 68.65941724938169
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1846.0781000000134
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q20",
+      "inputIds": [
+        "sv004-n35",
+        "sv004-n36"
+      ],
+      "disposition": "answered",
+      "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+      "evidence": [
+        {
+          "id": "sv004-n35",
+          "quote": "Dev is not Asha's manager; they are peer volunteers. Neither person is assigned responsibility for the separate Oriole garden project.",
+          "start": 90,
+          "end": 224,
+          "valid": true
+        },
+        {
+          "id": "sv004-n36",
+          "quote": "The Oriole garden project is seeking a coordinator.",
+          "start": 22,
+          "end": 73,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 336,
+        "prompt_n": 11,
+        "prompt_ms": 68.999,
+        "prompt_per_token_ms": 6.272636363636363,
+        "prompt_per_second": 159.422600327541,
+        "predicted_n": 117,
+        "predicted_ms": 1649.343,
+        "predicted_per_token_ms": 14.218474137931036,
+        "predicted_per_second": 70.33103484235843
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Dev does not manage Asha, and they are not running the Oriole garden project. The Oriole garden project is seeking a coordinator, and neither Dev nor Asha is assigned responsibility for it.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 2204.253000000026
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q21",
+      "inputIds": [
+        "sv004-n37"
+      ],
+      "disposition": "answered",
+      "answer": "Our trick for keeping that clicking sound out of people's recorded stories was to start the heating half an hour before the oral-history interviews and then turn it off while recording.",
+      "evidence": [
+        {
+          "id": "sv004-n37",
+          "quote": "start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+          "start": 115,
+          "end": 215,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 271,
+        "prompt_n": 11,
+        "prompt_ms": 68.915,
+        "prompt_per_token_ms": 6.265000000000001,
+        "prompt_per_second": 159.6169193934557,
+        "predicted_n": 81,
+        "predicted_ms": 1225.566,
+        "predicted_per_token_ms": 15.319575,
+        "predicted_per_second": 65.27596229007658
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "Our trick for keeping that clicking sound out of people's recorded stories was to start the heating half an hour before the oral-history interviews and then turn it off while recording.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1770.8812000000034
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q22",
+      "inputIds": [
+        "sv004-n39"
+      ],
+      "disposition": "answered",
+      "answer": "The Juniper cold cabinet alarm should currently sound above 5 degrees Celsius.",
+      "evidence": [
+        {
+          "id": "sv004-n39",
+          "quote": "The recorded alarm threshold remains above 5 degrees Celsius.",
+          "valid": false
+        }
+      ],
+      "timings": {
+        "cache_n": 261,
+        "prompt_n": 11,
+        "prompt_ms": 64.835,
+        "prompt_per_token_ms": 5.894090909090909,
+        "prompt_per_second": 169.66144829181772,
+        "predicted_n": 54,
+        "predicted_ms": 806.619,
+        "predicted_per_token_ms": 15.21922641509434,
+        "predicted_per_second": 65.70636198750587
+      },
+      "usable": false,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 905.6125000000175
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q23",
+      "inputIds": [
+        "sv004-n09"
+      ],
+      "disposition": "answered",
+      "answer": "The notes do not provide information on the agreed price for the Fern water cart.",
+      "evidence": [
+        {
+          "id": "sv004-n09",
+          "quote": "The price has not yet been agreed.",
+          "start": 172,
+          "end": 206,
+          "valid": true
+        }
+      ],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 110,
+        "prompt_ms": 145.279,
+        "prompt_per_token_ms": 1.3207181818181817,
+        "prompt_per_second": 757.1638020636155,
+        "predicted_n": 52,
+        "predicted_ms": 787.404,
+        "predicted_per_token_ms": 15.439294117647059,
+        "predicted_per_second": 64.76980050901444
+      },
+      "usable": true,
+      "review": "pass",
+      "released": {
+        "answer": "The notes do not provide information on the agreed price for the Fern water cart.",
+        "disposition": "answered"
+      },
+      "synthesisMs": 1247.1101999999955
+    },
+    {
+      "arm": "oracle-sources",
+      "id": "sv004-q24",
+      "inputIds": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n24"
+      ],
+      "disposition": "answered",
+      "answer": "The pantry's regular opening hours for Halcyon deliveries are not specified in the provided notes.",
+      "evidence": [],
+      "timings": {
+        "cache_n": 159,
+        "prompt_n": 275,
+        "prompt_ms": 179.627,
+        "prompt_per_token_ms": 0.6531890909090909,
+        "prompt_per_second": 1530.9502469005215,
+        "predicted_n": 34,
+        "predicted_ms": 523.202,
+        "predicted_per_token_ms": 15.854606060606061,
+        "predicted_per_second": 63.07315339008643
+      },
+      "usable": false,
+      "review": null,
+      "released": {
+        "answer": "I could not verify the requested information from these notes.",
+        "disposition": "unknown"
+      },
+      "synthesisMs": 726.763100000011
+    }
+  ]
+}

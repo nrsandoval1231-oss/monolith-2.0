@@ -1,20 +1,20 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import type { Session } from "@monolith/contracts";
+import { isSearchText, type Session } from "@monolith/contracts";
 import type { IntelligenceServices } from "./intelligence";
 const questionSchema = z.strictObject({
   question: z
     .string()
     .trim()
     .min(1)
-    .refine((value) => [...value].length <= 500),
+    .refine((value) => isSearchText(value, 500)),
   // Optional previous question for follow-ups: a separate, weaker signal than the current question.
   context: z
     .string()
     .trim()
     .min(1)
-    .refine((value) => [...value].length <= 350)
+    .refine((value) => isSearchText(value, 350))
     .optional(),
   repositoryIds: z
     .array(z.string().regex(/^\d{1,20}$/))

@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Config } from "@monolith/config";
 import {
   createCaptureSchema,
+  isSearchText,
   collectionIdSchema,
   organizationPatchSchema,
   noteRelationshipReviewSchema,
@@ -452,7 +453,7 @@ export function createApp(
   });
   app.get("/api/captures", async (c) => {
     const q = c.req.query("q") ?? "";
-    if ([...q].length > 500)
+    if (!isSearchText(q, 500))
       return c.json(
         error("invalid_input", "Search is limited to 500 characters."),
         400,

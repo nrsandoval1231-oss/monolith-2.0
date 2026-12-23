@@ -211,6 +211,24 @@ test("recall question and context limits count Unicode code points", async () =>
   ).toBe(400);
 });
 
+test("keyword and recall reject invalid PostgreSQL text before retrieval", async () => {
+  const keyword = await app.request("/api/captures?q=lantern%00");
+  expect(keyword.status).toBe(400);
+  expect((await keyword.json()).error.code).toBe("invalid_input");
+
+  for (const invalidText of ["lantern\u0000", "lantern\uD800"]) {
+    const question = await post("/api/recall", { question: invalidText });
+    expect(question.status).toBe(400);
+    expect((await question.json()).error.code).toBe("invalid_input");
+
+    const followUp = await post("/api/recall", {
+      question: "When?",
+      context: invalidText,
+    });
+    expect(followUp.status).toBe(400);
+  }
+});
+
 test("standard export retains embedding metadata without regenerable vector payloads", async () => {
   const captures = await populate();
   const vector = JSON.stringify(Array(4096).fill(0.0123456789));

@@ -88,3 +88,50 @@ Advance a PostgreSQL lexical and dense shortlist with optional rank fusion. On t
 Warm p95 in milliseconds for MiniLM: query embedding 3.86, lexical SQL 6.49, dense SQL 4.01, local fusion 0.02, and cross-encoding 351.25. Nomic: 27.26, 17.24, 78.98, 0.03 and 370.17 respectively. Preprocessing was 5.09 s for MiniLM and 8.33 s for Nomic. These are per-stage timings from a small corpus. The original PR #78 answer engine p50/p95 was 24.11/43.94 ms end to end with its pinned offline setup on this development corpus.
 
 The [local 4B experiment](https://huggingface.co/Qwen/Qwen3-4B-GGUF) used the publisher’s Apache-2.0 Q4_K_M artifact at `bc640142c66e1fdd12af0bd68f40445458f3869b` (SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`) and [llama.cpp b13665](https://github.com/ggml-org/llama.cpp/releases/tag/b13665), with Vulkan on the loopback interface. In an initial 60-row experiment comparing hybrid, cross-encoder, and perfect source IDs, all inference calls returned. A hybrid result stated a replaced appointment date as current. A perfect-source result asserted a person had no further role before directly contradicting that claim. Valid text spans alone admitted both failures. A subsequent run tests strict span checks plus an additional semantic review pass, then uses a separate validation set.
+
+## Development cycle 2 · Stage attribution and independent public validation
+
+The pinned extractor and pinned MiniLM trace at `559c0f4f32cda0c8b5176200cf3a4ec800eb8c6d` completed all 36 notes and all 20 questions. Each required source survived ingestion, preliminary SQL shortlisting and span validation. Two of the 18 evidence-bearing questions first lost a required source in ranked candidate admission. Nine more first lost a required source at the support filter. Seven retained all required sources through citations. The two empty-gold cases are scored separately. The question-level mapping is in the [source stage receipt](../../tests/evidence/memory-engine-2/sprint-004/source-stage-public.json). This analysis unions per-stage sources across subrequests and uses the final response for selected/cited evidence. It measures source loss and leaves factual answer errors to separate adjudication.
+
+| Required source recovery from ranked candidates | K=1 | K=5 | K=10 | K=20 | K=50 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Required note occurrences | 15/21 | 19/21 | 19/21 | 19/21 | 19/21 |
+| Questions with every required note | 13/18 | 16/18 | 16/18 | 16/18 | 16/18 |
+
+The public reasoning oracle compared whole notes, sentence-level windows, hand-specified gold passages and explicit identity/temporal hints. Exact phrases and expected-term coverage are diagnostics. They are not answer accuracy. The lexical structured oracle missed vague clues and selected distractors. In the initial Qwen source oracle, supplying all gold sources fixed the anemometer dependency case but did not prevent an invented ownership statement. The public empty-gold controls also give the oracle no notes. Abstention in that arm is not a valid analogue of abstention under retrieved distractors. [Reasoning oracle and scoring](../../tests/recall-benchmark/sprint-004-reasoning-evaluation.md)
+
+BGE dense reproduced 97.2% source recall@5 and 94.4% complete@5 on the same dev set. E5 dense reproduced 100% for both. On separate validation, MiniLM dense and MiniLM RRF each reached 97.9% source recall@5 and 95.8% complete@5. Adding the cross-encoder increased MRR@5 from .910 to .931 over RRF, with the same .979 recall and .958 completeness on that validation set. Its separate validation run overlapped with other local tests. The observed timing is descriptive and did not qualify the cross-encoder latency gate.
+
+An independent Astra reviewer authored a separate 40-note, 24-question validation set and reviewed the local 8B synthesis and quote-selection arms. The developer wrote no validation examples. Three incremental availability cases used full-corpus retrieval, so their static answers were graded and as-of execution remained unverified. All 120 model requests completed. The table records the independent reviewer’s static answers, including the distinction between a useful core answer and meeting all predeclared facts.
+
+| Validation arm | Supported core answers | All required facts and disposition | Unsupported released assertions |
+| --- | ---: | ---: | ---: |
+| 8B dense + reviewer | 17/24 | 10/24 | 2 |
+| 8B RRF + reviewer | 16/24 | 6/24 | 2 |
+| 8B gold-source oracle + reviewer | 17/24 | 8/24 | 2 |
+| 8B RRF quote selection + reviewer | 9/24 | 6/24 | 0 newly written factual assertions |
+| 8B gold-source quote selection + reviewer | 13/24 | 9/24 | 0 newly written factual assertions |
+
+The generation arms proposed 119 valid spans out of 122. Invalid spans were held from display by the experimental release gate. Both quote-only arms proposed 63/63 exact spans but produced excessive abstention, unnecessary clarification and one false conflict despite valid quotations. The 8B reviewer accepted unsupported negatives including “we did not hire Vale” where the source only ruled out an inference from equipment lending. Other cases inverted “no firing is recorded” into “the kiln has not been fired.” This is a factual reliability failure even with correct source recovery and an apparent self-review pass. [Independent per-case judgments](../../tests/evidence/memory-engine-2/sprint-004/validation-judgments.json)
+
+The 8B runs used [Qwen3-8B Q4_K_M](https://huggingface.co/Qwen/Qwen3-8B-GGUF), publisher revision `7c41481f57cb95916b40956ab2f0b139b296d974`, artifact SHA-256 `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`. Inference used an 8,192-token context on the RTX 5060, with system GPU usage at 7,710/8,151 MiB after load. Full synthesis and model review p95 ranged from 3.08 to 4.43 seconds in the generation arms. These timings exclude upstream SQL ranking. MiniLM dense/RRF is the retained comparison path. Cross-encoding, the structured lexical oracle and both scripted model answer paths remain experimental. The measured evidence does not establish a replacement engine.
+
+## Engineering hardening evidence
+
+- Recall, keyword search and follow-up limits count Unicode code points. Invalid PostgreSQL text (NUL or unpaired surrogate input) now yields an input error rather than a storage failure. The reviewer reproduced the old behavior before the repair. Valid Unicode source offsets remain evidence-bound.
+- One eligibility predicate now covers stored rejection state and later owner decisions for recall and graph. An owner with only rejected interpretations does not invoke the embedder. Original notes remain searchable independently.
+- The shared database test helper explicitly checks the loopback database URL. Dedicated verification uses disposable databases. GitHub Verification retains both frozen benchmarks and now checks the extraction harness without model downloads.
+- The first WSL verification used an archive exported with Windows CRLF conversion. LF-preserving export restored the shell scripts. The next run passed 617/618 tests. Its one backup failure was a wrong-password negative control against a trust-authenticated test database. The test cluster now requires password authentication for the verification database and rejects the negative credential.
+- Canonical desktop Chromium and Pixel 7 emulation passed 6/6 at `517caf3` after applying migrations to the disposable QA database. The initial run on an empty schema returned storage errors.
+
+## Reproduce the public comparisons
+
+With Node 24, a freshly initialized loopback PostgreSQL/pgvector `*_test` DB, pinned local model files and the isolated Python environment, use [the offline runner instructions](../../tests/recall-benchmark/README.md) and [the retrieval comparison commands](../../tests/recall-benchmark/SPRINT-004.md). Use the published `sprint-004-development` and `sprint-004-validation` JSONL files for public runs only. Configure output paths outside existing receipt directories so runs never overwrite evidence.
+
+```powershell
+node --import tsx tests/recall-benchmark/run.mjs --runtime . --notes $Notes --questions $Questions --model $MiniLM --python $Python --output $Results --trace
+node tests/recall-benchmark/sprint-004-stage-report.mjs $Questions $Results $StageReport
+node tests/recall-benchmark/sprint-004-local-evidence.mjs --notes $Notes --questions $Questions --rankings $Rankings --endpoint http://127.0.0.1:55844/v1/chat/completions --model Qwen3-8B-Q4_K_M.gguf --arm rrf-d100 --verify --output $SynthesisReport
+```
+
+Add `--extractive` for quote selection with the same verification step. The model endpoint must be an offline, loopback-only llama.cpp run with GPU layers enabled. These experiments read synthetic files and exercise model behavior in a benchmark. They do not put model-derived answers into Remember. Reproduce the separate temporal snapshot check with `sprint-004-incremental.mjs` using the validation JSONL and a new output directory.

@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** PostgreSQL text accepts Unicode scalar values other than NUL. */
+export function isSearchText(value: string, maxCodePoints: number): boolean {
+  return (
+    !/[\u0000\uD800-\uDFFF]/u.test(value) && [...value].length <= maxCodePoints
+  );
+}
+
 export const createCaptureSchema = z.strictObject({
   originalText: z
     .string()
