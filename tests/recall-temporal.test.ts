@@ -453,3 +453,72 @@ test("exact identifier navigation retains a verified source with an unknown answ
     expect.objectContaining({ supported: false, citations: [1] }),
   ]);
 });
+
+test("identifier status requires a current state for every requested reference", async () => {
+  const checked = row(
+    "PX-521 is closed. PX-522 was mentioned in the docket.",
+    "Quill",
+    "incident status",
+    "2027-02-10T12:00:00Z",
+  );
+  const outdated = row(
+    "PX-522 was open.",
+    "Quill",
+    "incident status",
+    "2027-02-09T12:00:00Z",
+    "superseded",
+  );
+  const response = await repository([checked, outdated]).recall(
+    "owner",
+    "What are the current statuses of PX-521 and PX-522?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence.map(({ id }) => id)).toEqual([checked.id]);
+  expect(response.parts?.at(-1)?.text).toContain("px-522");
+});
+
+test("independent conflicting identifier status claims remain unresolved", async () => {
+  const closed = row(
+    "PX-521 is closed.",
+    "Quill",
+    "incident status",
+    "2027-02-10T12:00:00Z",
+  );
+  const open = row(
+    "PX-521 is open.",
+    "Quill",
+    "incident status",
+    "2027-02-11T12:00:00Z",
+  );
+  const response = await repository([closed, open]).recall(
+    "owner",
+    "What is the current status of PX-521?",
+  );
+  expect(response.missingEvidence).toBe(true);
+  expect(response.evidence).toHaveLength(2);
+  expect(response.parts?.at(-1)).toMatchObject({
+    supported: false,
+    kind: "unknown",
+  });
+});
+
+test("a postponement clue can retrieve a dated event described as slipping", async () => {
+  const source = row(
+    "Quill deployment slipped because the installation permit is pending.",
+    "Quill",
+    "deployment update",
+    "2027-02-10T12:00:00Z",
+  );
+  const decoy = row(
+    "Quill design review was moved to April 18, 2027.",
+    "Quill",
+    "review update",
+    "2027-02-11T12:00:00Z",
+  );
+  const response = await repository([source, decoy]).recall(
+    "owner",
+    "Why was Quill deployment postponed?",
+  );
+  expect(response.missingEvidence).toBe(false);
+  expect(response.evidence.map(({ id }) => id)).toEqual([source.id]);
+});

@@ -2,9 +2,9 @@ import { readDirectPassages } from "./direct-passages";
 import { recallEvidenceIntent } from "./recall-intent";
 import {
   asksForIdentifierRecord,
+  identifierStatusClaims,
   identifierTokensSql,
   recallIdentifiers,
-  statesIdentifierStatus,
 } from "./recall-identifiers";
 import {
   supportsDatedTopic,
@@ -428,6 +428,19 @@ const recallAliases: Record<string, string[]> = {
     "keeps",
   ],
   evidence: ["evidence", "support", "supports", "supporting", "proof"],
+  delay: [
+    "delay",
+    "delayed",
+    "postpone",
+    "postponed",
+    "defer",
+    "deferred",
+    "slip",
+    "slipped",
+  ],
+  prerequisite: ["prerequisite", "precondition", "dependency", "requirement"],
+  custodian: ["custodian", "caretaker", "maintainer"],
+  expiry: ["expiry", "expiration", "expires", "expiring"],
 };
 const recallAliasStems = new Map<string, ReadonlySet<string>>();
 for (const group of Object.values(recallAliases)) {
@@ -941,6 +954,14 @@ export class RecallRepository {
       const facetQueries = facets
         .map((facet) => recallTerms(facet).join(" OR "))
         .filter(Boolean);
+      const questionStems = new Set(recallTerms(q).map(recallStem));
+      for (const label of ["delay", "prerequisite", "custodian", "expiry"]) {
+        const synonyms = recallAliases[label]!;
+        const tokens = synonyms.filter((term) => !term.includes(" "));
+        if (tokens.some((term) => questionStems.has(recallStem(term)))) {
+          facetQueries.push(tokens.join(" OR "));
+        }
+      }
       const expandGraph =
         pairedRelation !== undefined && pairedRelation.scope !== "independence";
       const ownSemanticColumn = priorQuestion ? "semantic_own" : "semantic";
@@ -1281,8 +1302,16 @@ export class RecallRepository {
         identifiers.length > 0 &&
         focusTerms.length > 0 &&
         focusTerms.every((term) =>
-          /^(?:status|state|current|latest)$/u.test(term),
+          /^(?:status|statuses|state|states|current|latest|previous|historical|original)$/u.test(
+            term,
+          ),
         );
+      const historicalIdentifierStatus =
+        /\b(?:previous|historical|original)\b/iu.test(activeQuestion);
+      const statusClaimsByMemory = new Map<
+        string,
+        ReturnType<typeof identifierStatusClaims>
+      >();
       const dateQuestion =
         /\b(?:when|date|what day|what time)\b/i.test(activeQuestion) ||
         /\b(?:what|which) year\b/iu.test(activeQuestion);
@@ -1517,8 +1546,6 @@ export class RecallRepository {
         if (identifiers.length && !identifiersById.has(m.id)) return false;
         if (pairedRelation) return directRelationMatch(m);
         if (identifierLookup) return true;
-        if (identifierStatus)
-          return statesIdentifierStatus(m.quote, identifiers);
         if (
           projectScope &&
           !projectScope.some(({ label, anchorEnds }) => {
@@ -1593,6 +1620,20 @@ export class RecallRepository {
         const hasEntity =
           projectScope !== undefined || matchedEntityLength(m) > 0;
         if (queryEntities.size > 0 && !hasEntity) return false;
+        if (identifierStatus) {
+          if (
+            m.attribution !== "owner" ||
+            (!historicalIdentifierStatus && m.temporalState !== "current")
+          )
+            return false;
+          const claims = identifierStatusClaims(
+            m.quote,
+            identifiers,
+            historicalIdentifierStatus,
+          );
+          if (claims.length) statusClaimsByMemory.set(m.id, claims);
+          return claims.length > 0;
+        }
         // A relevant role can be cited even when the note gives no consequence
         // of its failure. Keep that limitation explicit in the answer.
         if (intent.consequence) return hasEntity || queryEntities.size === 0;
@@ -2396,7 +2437,13 @@ export class RecallRepository {
       }
       const uncoveredIdentifiers = identifiers.filter(
         (id) =>
-          !selected.some((item) => identifiersById.get(item.id)?.includes(id)),
+          !selected.some((item) =>
+            identifierStatus
+              ? statusClaimsByMemory
+                  .get(item.id)
+                  ?.some(({ identifier }) => identifier === id)
+              : identifiersById.get(item.id)?.includes(id),
+          ),
       );
       if (selected.length && uncoveredIdentifiers.length) {
         const unknown = `I could not find supporting evidence for ${uncoveredIdentifiers.join(", ")}.`;
@@ -2419,6 +2466,28 @@ export class RecallRepository {
         });
         answer += `\n${unknown}`;
       }
+      const disputedStatuses = identifierStatus
+        ? identifiers.filter((identifier) => {
+            const states = new Set(
+              [...statusClaimsByMemory.values()].flatMap((claims) =>
+                claims
+                  .filter((claim) => claim.identifier === identifier)
+                  .map((claim) => claim.state),
+              ),
+            );
+            return states.size > 1;
+          })
+        : [];
+      if (disputedStatuses.length) {
+        const unknown = `The eligible notes give different statuses for ${disputedStatuses.join(", ")}. The requested status remains unresolved.`;
+        parts.push({
+          text: unknown,
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        });
+        answer += `\n${unknown}`;
+      }
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
@@ -2432,6 +2501,7 @@ export class RecallRepository {
           !selected.length ||
           identifierSourcesOnly ||
           uncoveredIdentifiers.length > 0 ||
+          disputedStatuses.length > 0 ||
           Boolean(withdrawal) ||
           (relationQuestion &&
             namedProjectCount > 2 &&

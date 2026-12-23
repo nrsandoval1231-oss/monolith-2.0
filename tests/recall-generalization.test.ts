@@ -3,7 +3,7 @@ import type { MemoryConnection, MemoryEvidence } from "@monolith/contracts";
 import {
   asksForIdentifierRecord,
   recallIdentifiers,
-  statesIdentifierStatus,
+  identifierStatusClaims,
 } from "../packages/db/src/recall-identifiers";
 import { supportsPossessiveRole } from "../packages/db/src/recall-roles";
 import { declaredAliases } from "../packages/db/src/recall-aliases";
@@ -173,6 +173,8 @@ test("alternate names require an affirmative owner declaration and unambiguous t
 
 test("record lookup and a specific identifier status require different evidence", () => {
   const ids = ["px-521"];
+  const statesIdentifierStatus = (quote: string, references: string[]) =>
+    identifierStatusClaims(quote, references).length > 0;
   expect(asksForIdentifierRecord("What did I record under PX-521?", ids)).toBe(
     true,
   );

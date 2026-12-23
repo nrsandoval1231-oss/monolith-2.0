@@ -123,5 +123,27 @@ lookup and explicit status separately, and adds retraction guards.
 
 The content-free aggregate receipt hash is
 `5ffc458876b30d9096e6a013cdd236769bbe9948b20af67b7eba6a239c514935`.
-The evaluator retained the private outcomes with the original signed-off
+The evaluator retained the private outcomes with the original frozen
 answer requirements.
+
+## Blind attempt 03
+
+The third fresh holdout measured 79/190 correct ordinary answers, 38/50
+exact identifier, 31/50 vague and 10/60 multi-hop. All four matched the
+paired baseline. Full unanswerable abstention improved from 23/25 to
+24/25. All 274 cited spans were valid. The evaluator found zero fabricated
+answers and zero unsupported relationship suggestions on the candidate.
+The offline p95 improved from 269.18 to 152.28 ms.
+
+The tested revision restored the 25/26 corrected benchmark and GitHub
+Verification passed. Independent review closed the earlier material
+findings and identified status completion when one identifier lacked a
+supported assertion or when current status was disputed. Candidate 04
+checks completion per identifier and reports contradictions.
+[Paired report and operating resources](blind-attempt-03.md) ·
+[Candidate 03 review](independent-review-attempt-03.md) ·
+[Candidate 03 CI](https://github.com/nrsandoval1231-oss/monolith-2.0/actions/runs/51249039610)
+
+The private scoring receipt SHA-256 is
+`33ef9dc01449202424e4775c5c387828399b2c9598ff6ff4cc7c278c5a0b9f35`.
+It preserves 151 paired failure records, including relationship findings.
