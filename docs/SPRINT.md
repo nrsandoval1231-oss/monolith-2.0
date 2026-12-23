@@ -1,3 +1,7 @@
+# Sprint 004 · Memory intelligence recovery
+
+Start from draft PR #78 at 886eded4901f8d2da33317289b5b864f3968f88b. Keep promotion on hold pending two fresh independent holdouts that pass every applicable gate and independent review of the exact final commit. The [engineering report](sprint-004/engineering-report.md) records the baselines, experiments, and evaluation status. Preserve earlier evidence and use only disposable infrastructure and synthetic data for qualification.
+
 # Sprint 003G · Recall intelligence and generalization
 
 Start from PR #77 at `813548470c1380e0f94cf2fb3bd869617e3493a9`. Reproduce

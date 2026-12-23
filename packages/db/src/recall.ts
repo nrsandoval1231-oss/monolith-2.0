@@ -463,11 +463,33 @@ function shortName(name: string, known: ReadonlySet<string>) {
   }
   return null;
 }
+export type RecallTraceEvent = {
+  stage:
+    | "interpretation"
+    | "embedding"
+    | "shortlist"
+    | "validation"
+    | "lexical"
+    | "semantic"
+    | "ranking"
+    | "support_filter"
+    | "direct_retrieval"
+    | "relationship_traversal"
+    | "evidence_selection"
+    | "temporal_resolution"
+    | "answer"
+    | "abstention";
+  elapsedMs: number;
+  captureIds: string[];
+  counts?: Readonly<Record<string, number>>;
+};
+
 export class RecallRepository {
   constructor(
     private readonly pool: Pool,
     private readonly model: OwnerModel | null,
     private readonly readDeadline?: ReadDeadline,
+    private readonly trace?: (event: RecallTraceEvent) => void,
   ) {}
   /**
    * Return only owner-scoped links whose two endpoints are among the already validated evidence set.
@@ -642,6 +664,21 @@ export class RecallRepository {
     const q = question.trim();
     const priorQuestion = context?.trim() || "";
     const requests = separateRequests ? splitGroundedRequests(q) : [q];
+    const started = this.trace && performance.now();
+    const trace = (
+      stage: RecallTraceEvent["stage"],
+      captureIds: string[],
+      counts?: RecallTraceEvent["counts"],
+    ) => {
+      if (started !== undefined)
+        this.trace?.({
+          stage,
+          elapsedMs: performance.now() - started,
+          captureIds: [...new Set(captureIds)],
+          counts,
+        });
+    };
+    if (this.trace) trace("interpretation", [], { requests: requests.length });
     if (separateRequests && requests.length === 1 && needsAntecedent(q)) {
       const scope = await this.resolveAntecedent(
         owner,
@@ -649,6 +686,8 @@ export class RecallRepository {
         priorQuestion,
         repositoryIds,
       );
+      if (!scope && this.trace)
+        trace("abstention", [], { unresolvedContext: 1 });
       return scope
         ? this.recall(
             owner,
@@ -876,19 +915,28 @@ export class RecallRepository {
       [owner, repositoryIds ?? null],
     );
     const intent = recallEvidenceIntent(q);
-    if (!hasSources.rowCount && !intent.givenName)
+    if (!hasSources.rowCount && !intent.givenName) {
+      const directPassages = repositoryIds
+        ? []
+        : await readDirectPassages(this.pool, owner, q, limit);
+      if (this.trace) {
+        trace(
+          "direct_retrieval",
+          directPassages.map(({ captureId }) => captureId),
+        );
+        trace("abstention", [], { noEligibleMemories: 1 });
+      }
       return {
         mode: this.model?.mode ?? "disabled",
         answer:
           "I could not find supporting memory evidence for that question.",
         evidence: [],
-        directPassages: repositoryIds
-          ? []
-          : await readDirectPassages(this.pool, owner, q, limit),
+        directPassages,
         relationships: [],
         uncertainties: [],
         missingEvidence: true,
       };
+    }
     // Intent words ("decide", "why") steer the decision filter and rationale check below; matching them as
     // keywords would let a generic verb alone pull in an unrelated decision. Keep them only when nothing else
     // remains, so "What have I decided?" still lists decisions.
@@ -947,6 +995,12 @@ export class RecallRepository {
         semanticUnavailable = true;
       }
     }
+    if (this.trace)
+      trace("embedding", [], {
+        queryVectorsAvailable: vector === null ? 0 : priorQuestion ? 2 : 1,
+        semanticUnavailable: Number(semanticUnavailable),
+        identifiers: identifiers.length,
+      });
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
@@ -1081,6 +1135,12 @@ export class RecallRepository {
           ],
         )
       ).rows;
+      if (this.trace)
+        trace(
+          "shortlist",
+          rows.map((row) => row.capture_id),
+          { passages: rows.length },
+        );
       const candidates: MemoryEvidence[] = [];
       const identifiersById = new Map<string, string[]>();
       const ownSimilarityById = new Map<string, number>();
@@ -1203,16 +1263,36 @@ export class RecallRepository {
         )
           candidates.push(m);
       }
+      const lexicalRanking = readable
+        .filter(({ row }) => Number(row.keyword) > 0)
+        .sort(
+          (a, b) =>
+            Number(b.row.keyword) - Number(a.row.keyword) ||
+            a.m.id.localeCompare(b.m.id),
+        )
+        .map(({ m }) => m.id);
+      const denseRanking = ownVector ? semanticRecallRanking(readable) : [];
+      if (this.trace) {
+        trace(
+          "validation",
+          readable.map(({ m }) => m.captureId),
+          { passages: readable.length },
+        );
+        const captureByMemory = new Map(
+          readable.map(({ m }) => [m.id, m.captureId]),
+        );
+        trace(
+          "lexical",
+          lexicalRanking.map((id) => captureByMemory.get(id)!),
+        );
+        trace(
+          "semantic",
+          denseRanking.map((id) => captureByMemory.get(id)!),
+        );
+      }
       const fusedRanks = reciprocalRankFusion([
-        readable
-          .filter(({ row }) => Number(row.keyword) > 0)
-          .sort(
-            (a, b) =>
-              Number(b.row.keyword) - Number(a.row.keyword) ||
-              a.m.id.localeCompare(b.m.id),
-          )
-          .map(({ m }) => m.id),
-        ownVector ? semanticRecallRanking(readable) : [],
+        lexicalRanking,
+        denseRanking,
         ...facets.map((facet) => {
           const terms = new Set(recallTerms(facet).map(recallStem));
           return [...readable]
@@ -1232,6 +1312,12 @@ export class RecallRepository {
       for (const candidate of candidates)
         candidate.score += (fusedRanks.get(candidate.id) ?? 0) * 0.1;
       candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+      if (this.trace)
+        trace(
+          "ranking",
+          candidates.map(({ captureId }) => captureId),
+          { passages: candidates.length },
+        );
       // Prefer the most specific explicitly named entity over a shorter shared name.
       const matchedEntityLength = (m: MemoryEvidence) =>
         Math.max(
@@ -1962,6 +2048,12 @@ export class RecallRepository {
         return preferenceParaphrase || focusedDecision;
       };
       let relevant = candidates.filter(sourceSupports);
+      if (this.trace)
+        trace(
+          "support_filter",
+          relevant.map(({ captureId }) => captureId),
+          { passages: relevant.length },
+        );
       if (purposeQuestion && !whoRole) {
         const requestedPurpose = purposeTarget;
         const directDescriptions = relevant.filter(
@@ -2018,6 +2110,11 @@ export class RecallRepository {
               q,
               intent.givenName ? 30 : limit,
             );
+      if (this.trace)
+        trace(
+          "direct_retrieval",
+          directCandidates.map(({ captureId }) => captureId),
+        );
       const identities = new Set(
         [...relevant, ...directCandidates].flatMap((item) =>
           roleIdentities(item.quote),
@@ -2200,6 +2297,38 @@ export class RecallRepository {
               );
             })
           : []);
+      if (this.trace) {
+        trace(
+          "relationship_traversal",
+          relationships.flatMap(({ evidence }) =>
+            evidence.map(({ captureId }) => captureId),
+          ),
+          {
+            attempted: Number(Boolean(pairedRelation || showRelations)),
+            returned: relationships.length,
+          },
+        );
+        trace(
+          "evidence_selection",
+          selected.map(({ captureId }) => captureId),
+          {
+            passages: selected.length,
+            unresolvedIdentity: Number(identityUnresolved),
+            sourceLeadsOnly: Number(identifierSourcesOnly),
+          },
+        );
+        trace(
+          "temporal_resolution",
+          selected
+            .filter(({ temporalState }) => temporalState === "historical")
+            .map(({ captureId }) => captureId),
+          {
+            historicalPassages: selected.filter(
+              ({ temporalState }) => temporalState === "historical",
+            ).length,
+          },
+        );
+      }
       const citedCaptures = new Set(selected.map((memory) => memory.captureId));
       const directPassages = directCandidates
         .filter(
@@ -2489,6 +2618,16 @@ export class RecallRepository {
         answer += `\n${unknown}`;
       }
       await client.query("COMMIT");
+      if (this.trace) {
+        const supported = parts.filter((part) => part.supported);
+        trace(
+          supported.length ? "answer" : "abstention",
+          supported.flatMap(({ citations }) =>
+            citations.flatMap((index) => selected[index - 1]?.captureId ?? []),
+          ),
+          { supportedParts: supported.length, totalParts: parts.length },
+        );
+      }
       return {
         mode: this.model?.mode ?? "disabled",
         answer: synthesized ? parts.map(({ text }) => text).join("\n") : answer,

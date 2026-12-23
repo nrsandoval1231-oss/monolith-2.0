@@ -1,7 +1,7 @@
 # Monolith engineering state
 
 - **Integration base:** `813548470c1380e0f94cf2fb3bd869617e3493a9`, merged PR #77.
-- **Active sprint:** [003G Recall Intelligence and Generalization](SPRINT.md). [Draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) carries the five recall failure corrections, permanent regressions, and the offline benchmark harness. [Verification and acceptance results](sprint-003g/performance.md) govern whether the candidate may be promoted.
+- **Active sprint:** [004 Memory Intelligence Recovery](sprint-004/engineering-report.md) on branch codex/sprint-004-memory-recovery, based on PR #78 head 886eded4901f8d2da33317289b5b864f3968f88b. Promotion is on hold. [Draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) carries the five recall failure corrections, permanent regressions, and the offline benchmark harness. [Verification and acceptance results](sprint-003g/performance.md) govern whether the candidate may be promoted.
 - **Personal deployment:** [Windows operation](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md) remain the operator references. A live model change or notebook reprocessing requires separate owner authorization.
 
 ## Sprint 003 verification

@@ -1,0 +1,36 @@
+{"id":"d01","title":"West ramp field log","body":"The shutter actuator for loading bay 12 jammed when grit worked under the silicone boot. Ellis replaced the boot; the motor itself passed bench tests.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d02","title":"Bay 12 follow-up","body":"After the rain test, Ellis reinstated loading bay 12 for daytime use. Overnight access remains closed pending the lighting check.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d03","title":"East gate punch list","body":"The east driveway gate also stalled during rain. Its optical sensor bracket was bent; motor and seal were intact.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d04","title":"Wren feeder outage","body":"Operations moved the Wren feeder isolation from 2027-03-05 to 2027-03-12. The recloser crew could not make the original window.","capturedAt":"2027-02-28T14:00:00Z"}
+{"id":"d05","title":"Wren staging note","body":"Layla staged two portable grounds at the Wren yard for the feeder isolation. The grounding trailer stays at the depot.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d06","title":"Robin feeder outage","body":"Robin feeder maintenance was moved to 2027-03-05. Wren and Robin share a yard but have different outage work orders.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d07","title":"Shipping exceptions","body":"Order MS-563/AX is boxed for Tamar Supply. Hold it at the dock until their buyer sends the exemption certificate.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d08","title":"Shipping receipts","body":"Order MS-563/AX2 is with the carrier. It contains the valve insert for Talbot Supply.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d09","title":"Shop lead","body":"Jo Rivera at winter shop, badge S-172, approves the consumables requisitions. She does not approve new tooling.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d10","title":"Recruiting call","body":"Jo Rivera from Basin Recruiting handles the fall apprentice screening. That contact is separate from the shop buyer with the same name.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d11","title":"Wind study prerequisites","body":"The ridge-turbulence analysis depends on corrected anemometer traces from North Mast. The draft packet uses the old trace, labeled illustrative.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d12","title":"North Mast service","body":"Correction of the North Mast traces is blocked until the replacement clock module arrives from Page Instruments.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d13","title":"Coastal mast service","body":"A spare clock module went to Dune Mast, a different station. North Mast remains on order.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d14","title":"Kitchen diary","body":"When the bread turned into heavy bricks, Mara pointed out that the yeast jar had been sitting on a warm windowsill. A new packet from the pantry fixed the next batch.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d15","title":"Pantry list","body":"Keep the rye flour in the metal tin. The glass jar is for coarse salt.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d16","title":"Notes from therapist intake","body":"Riley prefers Tue or Thu mornings. The office offered 8:30 on Thu, but Riley has not confirmed it.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d17","title":"Build handover","body":"The Finch release owner's spreadsheet still names Avi. The signed handover says Tessa took incident escalation from Avi on 2027-04-08.","capturedAt":"2027-04-08T14:00:00Z"}
+{"id":"d18","title":"Avi follow-up","body":"Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d19","title":"Finch dashboard","body":"Finch usage shows 32 active development seats. Production is metered separately.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d20","title":"Courier incident","body":"Courier build artifact RQ-822 was rejected because its manifest excluded the worker bundle. A retry is planned, with no date recorded.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d21","title":"Courier engineering sync","body":"RQ-823 passed the manifest check. This covers the desktop bundle and says nothing about RQ-822.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d22","title":"Maple boiler bids","body":"Bex offered a $9,200 service-only plan and said the controls replacement could be scoped separately. No quote for controls arrived.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d23","title":"Thermal drift results","body":"Test cell 3 used a 3.2 mm spacer at the inlet. A 2.8 mm spacer was proposed for follow-up, pending materials approval.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d24","title":"Cold room alarm","body":"The sensor started chirping because its backup cell was depleted. The room stayed at setpoint and the breaker never tripped.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d25","title":"Archive-room alarm","body":"The archive-room alarm followed a short power outage. The backup cell was tested and remained charged.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d26","title":"Maker club board","body":"Planning to add a second Thursday workshop if the volunteer instructor is free. The existing Tuesday session is booked solid.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d27","title":"Maker club correction","body":"The library reservation for the craft club is Tuesday 6:30 pm, not Tuesday 7:30 pm. The calendar entry has been fixed.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d28","title":"Journal scratchpad","body":"I tried shifting the street trees to the sunny part of the block. That was just a sketch. The permits office made no decision.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d29","title":"Ordering record","body":"Two spare pressure gauges set aside for building services. City pool requested one; nobody has approved a transfer.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d30","title":"Pressure gauge replacement","body":"The pool gauge went back to repair stock after calibration. The one in building services is unaffected.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d31","title":"Vendor visit","body":"The reservoir inspection is penciled in for 2027-06-06. Edith can attend only after midday.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d32","title":"Reservoir dispatch","body":"Dispatch confirmed the reservoir inspection on 2027-06-08, replacing the 2027-06-06 tentative appointment. Edith will meet the crew after lunch.","capturedAt":"2027-06-02T14:00:00Z"}
+{"id":"d33","title":"Rosa’s day book","body":"The little red paper tube with the elastic loop is Mum’s hearing-aid battery stash. Keep it in the small drawer beneath the hall mirror.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d34","title":"Museum supplies","body":"Put the red tape rolls in the drawer under the display desk. The thin elastic goes in the repair tote.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d35","title":"Spare battery list","body":"The TV remote takes two AAAs. The garage door transmitter has a flat coin cell of a different size.","capturedAt":"2027-01-01T12:00:00Z"}
+{"id":"d36","title":"Meter signoff","body":"🪶 Meter ZZ-40/β recorded 824 kWh overnight. The display rebooted at 06:04, after the interval closed.","capturedAt":"2027-01-01T12:00:00Z"}

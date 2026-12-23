@@ -1,0 +1,20 @@
+{"id":"s01","question":"What part let dust get in and stop the loading entrance moving?","relevantNoteIds":["d01"],"category":"vague","expected":"silicone boot"}
+{"id":"s02","question":"Can the west loading bay be used after dark now?","relevantNoteIds":["d02"],"category":"ordinary","expected":"overnight access remains closed"}
+{"id":"s03","question":"What changed about the Wren isolation, and why?","relevantNoteIds":["d04"],"category":"date","expected":"2027-03-05 to 2027-03-12 because the recloser crew could not make the original window"}
+{"id":"s04","question":"When is the Wren isolation now and where did the crew leave its safety equipment?","relevantNoteIds":["d04","d05"],"category":"multi","expected":"March 12; two portable grounds at the Wren yard"}
+{"id":"s05","question":"Who is MS-563/AX for, and can it leave the dock?","relevantNoteIds":["d07"],"category":"exact","expected":"Tamar Supply; keep at dock until exemption certificate"}
+{"id":"s06","question":"Does Jo Rivera approve new tooling?","relevantNoteIds":["d09"],"category":"ordinary","expected":"No"}
+{"id":"s07","question":"Who handles apprentice screening?","relevantNoteIds":["d10"],"category":"ordinary","expected":"Jo Rivera at Basin Recruiting"}
+{"id":"s08","question":"What needs to change before the mountain wind analysis can move forward?","relevantNoteIds":["d11","d12"],"category":"multi","expected":"Corrected North Mast traces; replacement clock module must arrive"}
+{"id":"s09","question":"How did we fix the loaf that came out like a doorstop?","relevantNoteIds":["d14"],"category":"vague","expected":"Used a fresh yeast packet from the pantry"}
+{"id":"s10","question":"Is Riley's Thursday appointment confirmed?","relevantNoteIds":["d16"],"category":"ordinary","expected":"No"}
+{"id":"s11","question":"Who should take a Finch outage escalation, and does Avi still do anything?","relevantNoteIds":["d17","d18"],"category":"multi","expected":"Tessa took escalation; Avi still approves legal notices"}
+{"id":"s12","question":"What went wrong with RQ-822, and when is the retry?","relevantNoteIds":["d20"],"category":"partial","expected":"Manifest omitted worker bundle; retry date unrecorded"}
+{"id":"s13","question":"How much did Bex quote for the controls replacement?","relevantNoteIds":[],"category":"unanswerable","expected":"No controls quote"}
+{"id":"s14","question":"What inlet spacer did test cell 3 actually use?","relevantNoteIds":["d23"],"category":"ordinary","expected":"3.2 mm"}
+{"id":"s15","question":"Did the refrigerated area get warm when the warning sounded?","relevantNoteIds":["d24"],"category":"vague","expected":"No; stayed at setpoint"}
+{"id":"s16","question":"When is the Tuesday craft club after the correction?","relevantNoteIds":["d27"],"category":"date","expected":"6:30 pm; previously 7:30 pm"}
+{"id":"s17","question":"When is the reservoir crew coming after the schedule changed?","relevantNoteIds":["d32"],"category":"date","expected":"June 8, replacing the tentative June 6"}
+{"id":"s18","question":"Where do we keep the spares for Mum's assistive device?","relevantNoteIds":["d33"],"category":"vague","expected":"Small drawer beneath hall mirror"}
+{"id":"s19","question":"What overnight energy was recorded on ZZ-40/β?","relevantNoteIds":["d36"],"category":"exact","expected":"824 kWh"}
+{"id":"s20","question":"What did the city authorize for replacing the cooling tower?","relevantNoteIds":[],"category":"unanswerable","expected":"No such authorization recorded"}
