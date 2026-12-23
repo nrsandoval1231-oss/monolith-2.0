@@ -1,0 +1,838 @@
+{
+  "method": "Each run independently replays the exact corpus prefix in original note order through PostgreSQL and the processing worker.",
+  "snapshots": [
+    {
+      "id": "sv004-q12",
+      "phase": "before",
+      "count": 21,
+      "cutoff": "sv004-n22",
+      "required": [
+        "sv004-n21",
+        "sv004-n22"
+      ],
+      "response": {
+        "id": "sv004-q12",
+        "answer": "Owner source: “The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]",
+        "parts": [
+          {
+            "text": "Owner source: “The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]",
+            "citations": [
+              1
+            ],
+            "supported": true,
+            "kind": "evidence"
+          }
+        ],
+        "evidence_ids": [
+          "sv004-n21"
+        ],
+        "retrieved_ids": [
+          "sv004-n21"
+        ],
+        "direct_ids": [
+          "sv004-n06"
+        ],
+        "evidence": [
+          {
+            "note_id": "sv004-n21",
+            "index": 1,
+            "cited": true,
+            "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+            "start": 27,
+            "end": 162,
+            "valid": true
+          }
+        ],
+        "relationships": [],
+        "invalid_citation_references": [],
+        "missing_evidence": false,
+        "abstained": false,
+        "latency_ms": 28.59
+      },
+      "receipt": {
+        "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+        "extractor": {
+          "id": "pinned",
+          "version": "benchmark-source-v1",
+          "kind": "pinned-fixture-heuristic",
+          "license": "not-applicable-no-model-artifact"
+        },
+        "hashes": {
+          "notes": "979a7907bc7f1076ae4e0eb547a2ff5f3a429b2a82d87aa3870d84db4033f59c",
+          "questions": "1c3c88ecac4cb6572f6c82a6861b61321214ab06cb53e95bea7cadd7b2950c10",
+          "runner": "54c0a735a9cf8bbbe6183158ad2134f3bbc140bf203e7bbc9910c7c18bd1dc84",
+          "sprint004Extractor": "82e70f09db59dea2cc5ae98d7f44ce80957ca4a7dff37754a4c2df250800477e",
+          "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+          "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+          "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+          "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        "postgres": {
+          "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+          "vector": "1.0.0"
+        },
+        "node": "v24.21.0",
+        "notes": 21,
+        "questions": 1,
+        "ingestion_ms": 1681,
+        "wall_ms": 1713,
+        "cpu_us": {
+          "user": 265000,
+          "system": 78000
+        },
+        "process_max_rss_kib": 105424,
+        "storage": {
+          "captures": {
+            "rows": 21,
+            "subjects": 21,
+            "bytes": 7776
+          },
+          "memories": {
+            "rows": 21,
+            "subjects": 21,
+            "bytes": 22181
+          },
+          "memory_embeddings": {
+            "rows": 21,
+            "subjects": 21,
+            "bytes": 35784
+          },
+          "memory_relationships": {
+            "rows": 9,
+            "subjects": 9,
+            "bytes": 2568
+          },
+          "note_relationships": {
+            "rows": 0,
+            "subjects": 0,
+            "bytes": 0
+          },
+          "processing_jobs": {
+            "rows": 21,
+            "subjects": 21,
+            "bytes": 3948
+          }
+        },
+        "worker_states": [
+          {
+            "status": "completed",
+            "notes": 21
+          }
+        ],
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "embeddingTokens": 0,
+          "costMicrousd": 0
+        },
+        "ingestion_calls": {
+          "extract": 21,
+          "embed": 21,
+          "embeddedTexts": 21,
+          "embeddedCodePoints": 3819
+        },
+        "recall_calls": {
+          "extract": 0,
+          "embed": 1,
+          "embeddedTexts": 1,
+          "embeddedCodePoints": 40
+        },
+        "latency_ms": {
+          "p50": 28.59,
+          "p95": 28.59,
+          "p99": 28.59,
+          "p100": 28.59
+        }
+      }
+    },
+    {
+      "id": "sv004-q12",
+      "phase": "after",
+      "count": 22,
+      "cutoff": "sv004-n22",
+      "required": [
+        "sv004-n21",
+        "sv004-n22"
+      ],
+      "response": {
+        "id": "sv004-q12",
+        "answer": "Owner source: “The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]",
+        "parts": [
+          {
+            "text": "Owner source: “The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.” [1]",
+            "citations": [
+              1
+            ],
+            "supported": true,
+            "kind": "evidence"
+          }
+        ],
+        "evidence_ids": [
+          "sv004-n21"
+        ],
+        "retrieved_ids": [
+          "sv004-n21"
+        ],
+        "direct_ids": [
+          "sv004-n22",
+          "sv004-n06"
+        ],
+        "evidence": [
+          {
+            "note_id": "sv004-n21",
+            "index": 1,
+            "cited": true,
+            "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+            "start": 27,
+            "end": 162,
+            "valid": true
+          }
+        ],
+        "relationships": [],
+        "invalid_citation_references": [],
+        "missing_evidence": false,
+        "abstained": false,
+        "latency_ms": 26.64
+      },
+      "receipt": {
+        "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+        "extractor": {
+          "id": "pinned",
+          "version": "benchmark-source-v1",
+          "kind": "pinned-fixture-heuristic",
+          "license": "not-applicable-no-model-artifact"
+        },
+        "hashes": {
+          "notes": "17b2108b3a75f39709efef9f39302d40b78201fc96faa49c86d82f511f9768b0",
+          "questions": "1c3c88ecac4cb6572f6c82a6861b61321214ab06cb53e95bea7cadd7b2950c10",
+          "runner": "54c0a735a9cf8bbbe6183158ad2134f3bbc140bf203e7bbc9910c7c18bd1dc84",
+          "sprint004Extractor": "82e70f09db59dea2cc5ae98d7f44ce80957ca4a7dff37754a4c2df250800477e",
+          "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+          "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+          "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+          "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        "postgres": {
+          "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+          "vector": "1.0.0"
+        },
+        "node": "v24.21.0",
+        "notes": 22,
+        "questions": 1,
+        "ingestion_ms": 1477,
+        "wall_ms": 1507,
+        "cpu_us": {
+          "user": 172000,
+          "system": 141000
+        },
+        "process_max_rss_kib": 87612,
+        "storage": {
+          "captures": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 8120
+          },
+          "memories": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 23174
+          },
+          "memory_embeddings": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 37488
+          },
+          "memory_relationships": {
+            "rows": 9,
+            "subjects": 9,
+            "bytes": 2568
+          },
+          "note_relationships": {
+            "rows": 0,
+            "subjects": 0,
+            "bytes": 0
+          },
+          "processing_jobs": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 4136
+          }
+        },
+        "worker_states": [
+          {
+            "status": "completed",
+            "notes": 22
+          }
+        ],
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "embeddingTokens": 0,
+          "costMicrousd": 0
+        },
+        "ingestion_calls": {
+          "extract": 22,
+          "embed": 22,
+          "embeddedTexts": 22,
+          "embeddedCodePoints": 3976
+        },
+        "recall_calls": {
+          "extract": 0,
+          "embed": 1,
+          "embeddedTexts": 1,
+          "embeddedCodePoints": 40
+        },
+        "latency_ms": {
+          "p50": 26.64,
+          "p95": 26.64,
+          "p99": 26.64,
+          "p100": 26.64
+        }
+      }
+    },
+    {
+      "id": "sv004-q13",
+      "phase": "before",
+      "count": 22,
+      "cutoff": "sv004-n23",
+      "required": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23"
+      ],
+      "response": {
+        "id": "sv004-q13",
+        "answer": "I could not find supporting memory evidence for that question.",
+        "parts": [
+          {
+            "text": "I could not find supporting memory evidence for that question.",
+            "citations": [],
+            "supported": false,
+            "kind": "unknown"
+          }
+        ],
+        "evidence_ids": [],
+        "retrieved_ids": [],
+        "direct_ids": [
+          "sv004-n22",
+          "sv004-n21",
+          "sv004-n18",
+          "sv004-n17",
+          "sv004-n10"
+        ],
+        "evidence": [],
+        "relationships": [],
+        "invalid_citation_references": [],
+        "missing_evidence": true,
+        "abstained": true,
+        "latency_ms": 29.55
+      },
+      "receipt": {
+        "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+        "extractor": {
+          "id": "pinned",
+          "version": "benchmark-source-v1",
+          "kind": "pinned-fixture-heuristic",
+          "license": "not-applicable-no-model-artifact"
+        },
+        "hashes": {
+          "notes": "17b2108b3a75f39709efef9f39302d40b78201fc96faa49c86d82f511f9768b0",
+          "questions": "564b08df4098967b5fa74e2d7b4588cd15aebe92d7654c0bb3bf778edca6cdfa",
+          "runner": "54c0a735a9cf8bbbe6183158ad2134f3bbc140bf203e7bbc9910c7c18bd1dc84",
+          "sprint004Extractor": "82e70f09db59dea2cc5ae98d7f44ce80957ca4a7dff37754a4c2df250800477e",
+          "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+          "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+          "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+          "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        "postgres": {
+          "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+          "vector": "1.0.0"
+        },
+        "node": "v24.21.0",
+        "notes": 22,
+        "questions": 1,
+        "ingestion_ms": 1209,
+        "wall_ms": 1243,
+        "cpu_us": {
+          "user": 297000,
+          "system": 63000
+        },
+        "process_max_rss_kib": 88144,
+        "storage": {
+          "captures": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 8120
+          },
+          "memories": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 23174
+          },
+          "memory_embeddings": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 37488
+          },
+          "memory_relationships": {
+            "rows": 9,
+            "subjects": 9,
+            "bytes": 2568
+          },
+          "note_relationships": {
+            "rows": 0,
+            "subjects": 0,
+            "bytes": 0
+          },
+          "processing_jobs": {
+            "rows": 22,
+            "subjects": 22,
+            "bytes": 4136
+          }
+        },
+        "worker_states": [
+          {
+            "status": "completed",
+            "notes": 22
+          }
+        ],
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "embeddingTokens": 0,
+          "costMicrousd": 0
+        },
+        "ingestion_calls": {
+          "extract": 22,
+          "embed": 22,
+          "embeddedTexts": 22,
+          "embeddedCodePoints": 3976
+        },
+        "recall_calls": {
+          "extract": 0,
+          "embed": 1,
+          "embeddedTexts": 1,
+          "embeddedCodePoints": 75
+        },
+        "latency_ms": {
+          "p50": 29.55,
+          "p95": 29.55,
+          "p99": 29.55,
+          "p100": 29.55
+        }
+      }
+    },
+    {
+      "id": "sv004-q13",
+      "phase": "after",
+      "count": 23,
+      "cutoff": "sv004-n23",
+      "required": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23"
+      ],
+      "response": {
+        "id": "sv004-q13",
+        "answer": "I could not find supporting memory evidence for that question.",
+        "parts": [
+          {
+            "text": "I could not find supporting memory evidence for that question.",
+            "citations": [],
+            "supported": false,
+            "kind": "unknown"
+          }
+        ],
+        "evidence_ids": [],
+        "retrieved_ids": [],
+        "direct_ids": [
+          "sv004-n22",
+          "sv004-n21",
+          "sv004-n18",
+          "sv004-n17",
+          "sv004-n10"
+        ],
+        "evidence": [],
+        "relationships": [],
+        "invalid_citation_references": [],
+        "missing_evidence": true,
+        "abstained": true,
+        "latency_ms": 29.27
+      },
+      "receipt": {
+        "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+        "extractor": {
+          "id": "pinned",
+          "version": "benchmark-source-v1",
+          "kind": "pinned-fixture-heuristic",
+          "license": "not-applicable-no-model-artifact"
+        },
+        "hashes": {
+          "notes": "fd11029c85384cee83a701e8c9416fb1f31069a3901f4674566370a93d6234a0",
+          "questions": "564b08df4098967b5fa74e2d7b4588cd15aebe92d7654c0bb3bf778edca6cdfa",
+          "runner": "54c0a735a9cf8bbbe6183158ad2134f3bbc140bf203e7bbc9910c7c18bd1dc84",
+          "sprint004Extractor": "82e70f09db59dea2cc5ae98d7f44ce80957ca4a7dff37754a4c2df250800477e",
+          "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+          "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+          "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+          "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        "postgres": {
+          "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+          "vector": "1.0.0"
+        },
+        "node": "v24.21.0",
+        "notes": 23,
+        "questions": 1,
+        "ingestion_ms": 1291,
+        "wall_ms": 1324,
+        "cpu_us": {
+          "user": 172000,
+          "system": 47000
+        },
+        "process_max_rss_kib": 92272,
+        "storage": {
+          "captures": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 8440
+          },
+          "memories": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 24083
+          },
+          "memory_embeddings": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 39192
+          },
+          "memory_relationships": {
+            "rows": 9,
+            "subjects": 9,
+            "bytes": 2568
+          },
+          "note_relationships": {
+            "rows": 0,
+            "subjects": 0,
+            "bytes": 0
+          },
+          "processing_jobs": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 4324
+          }
+        },
+        "worker_states": [
+          {
+            "status": "completed",
+            "notes": 23
+          }
+        ],
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "embeddingTokens": 0,
+          "costMicrousd": 0
+        },
+        "ingestion_calls": {
+          "extract": 23,
+          "embed": 23,
+          "embeddedTexts": 23,
+          "embeddedCodePoints": 4109
+        },
+        "recall_calls": {
+          "extract": 0,
+          "embed": 1,
+          "embeddedTexts": 1,
+          "embeddedCodePoints": 75
+        },
+        "latency_ms": {
+          "p50": 29.27,
+          "p95": 29.27,
+          "p99": 29.27,
+          "p100": 29.27
+        }
+      }
+    },
+    {
+      "id": "sv004-q14",
+      "phase": "before",
+      "count": 23,
+      "cutoff": "sv004-n24",
+      "required": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23",
+        "sv004-n24"
+      ],
+      "response": {
+        "id": "sv004-q14",
+        "answer": "How do I arrange pickup of the key for Halcyon's delivery room, including where\nI could not find supporting memory evidence for that question.\nwhen\nI could not find supporting memory evidence for that question.",
+        "parts": [
+          {
+            "text": "How do I arrange pickup of the key for Halcyon's delivery room, including where\nI could not find supporting memory evidence for that question.",
+            "citations": [],
+            "supported": false,
+            "kind": "unknown"
+          },
+          {
+            "text": "when\nI could not find supporting memory evidence for that question.",
+            "citations": [],
+            "supported": false,
+            "kind": "unknown"
+          }
+        ],
+        "evidence_ids": [],
+        "retrieved_ids": [],
+        "direct_ids": [
+          "sv004-n22",
+          "sv004-n21",
+          "sv004-n17",
+          "sv004-n10"
+        ],
+        "evidence": [],
+        "relationships": [],
+        "invalid_citation_references": [],
+        "missing_evidence": true,
+        "abstained": true,
+        "latency_ms": 89.07
+      },
+      "receipt": {
+        "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+        "extractor": {
+          "id": "pinned",
+          "version": "benchmark-source-v1",
+          "kind": "pinned-fixture-heuristic",
+          "license": "not-applicable-no-model-artifact"
+        },
+        "hashes": {
+          "notes": "fd11029c85384cee83a701e8c9416fb1f31069a3901f4674566370a93d6234a0",
+          "questions": "2f8094ce7a1694d31b924b8a7b8b2b1e1fc37867cbbf68026daa3f0e2eb955aa",
+          "runner": "54c0a735a9cf8bbbe6183158ad2134f3bbc140bf203e7bbc9910c7c18bd1dc84",
+          "sprint004Extractor": "82e70f09db59dea2cc5ae98d7f44ce80957ca4a7dff37754a4c2df250800477e",
+          "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+          "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+          "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+          "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        "postgres": {
+          "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+          "vector": "1.0.0"
+        },
+        "node": "v24.21.0",
+        "notes": 23,
+        "questions": 1,
+        "ingestion_ms": 1187,
+        "wall_ms": 1280,
+        "cpu_us": {
+          "user": 125000,
+          "system": 93000
+        },
+        "process_max_rss_kib": 92264,
+        "storage": {
+          "captures": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 8440
+          },
+          "memories": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 24083
+          },
+          "memory_embeddings": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 39192
+          },
+          "memory_relationships": {
+            "rows": 9,
+            "subjects": 9,
+            "bytes": 2568
+          },
+          "note_relationships": {
+            "rows": 0,
+            "subjects": 0,
+            "bytes": 0
+          },
+          "processing_jobs": {
+            "rows": 23,
+            "subjects": 23,
+            "bytes": 4324
+          }
+        },
+        "worker_states": [
+          {
+            "status": "completed",
+            "notes": 23
+          }
+        ],
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "embeddingTokens": 0,
+          "costMicrousd": 0
+        },
+        "ingestion_calls": {
+          "extract": 23,
+          "embed": 23,
+          "embeddedTexts": 23,
+          "embeddedCodePoints": 4109
+        },
+        "recall_calls": {
+          "extract": 0,
+          "embed": 2,
+          "embeddedTexts": 3,
+          "embeddedCodePoints": 167
+        },
+        "latency_ms": {
+          "p50": 89.07,
+          "p95": 89.07,
+          "p99": 89.07,
+          "p100": 89.07
+        }
+      }
+    },
+    {
+      "id": "sv004-q14",
+      "phase": "after",
+      "count": 24,
+      "cutoff": "sv004-n24",
+      "required": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23",
+        "sv004-n24"
+      ],
+      "response": {
+        "id": "sv004-q14",
+        "answer": "How do I arrange pickup of the key for Halcyon's delivery room, including where\nI could not find supporting memory evidence for that question.\nwhen\nI could not find supporting memory evidence for that question.",
+        "parts": [
+          {
+            "text": "How do I arrange pickup of the key for Halcyon's delivery room, including where\nI could not find supporting memory evidence for that question.",
+            "citations": [],
+            "supported": false,
+            "kind": "unknown"
+          },
+          {
+            "text": "when\nI could not find supporting memory evidence for that question.",
+            "citations": [],
+            "supported": false,
+            "kind": "unknown"
+          }
+        ],
+        "evidence_ids": [],
+        "retrieved_ids": [],
+        "direct_ids": [
+          "sv004-n24",
+          "sv004-n22",
+          "sv004-n21",
+          "sv004-n17"
+        ],
+        "evidence": [],
+        "relationships": [],
+        "invalid_citation_references": [],
+        "missing_evidence": true,
+        "abstained": true,
+        "latency_ms": 95.7
+      },
+      "receipt": {
+        "revision": "886eded4901f8d2da33317289b5b864f3968f88b",
+        "extractor": {
+          "id": "pinned",
+          "version": "benchmark-source-v1",
+          "kind": "pinned-fixture-heuristic",
+          "license": "not-applicable-no-model-artifact"
+        },
+        "hashes": {
+          "notes": "f05d350b90292908ace86ef2d23a0340fc3dda1be79d29c02f7b49e575a92e9f",
+          "questions": "2f8094ce7a1694d31b924b8a7b8b2b1e1fc37867cbbf68026daa3f0e2eb955aa",
+          "runner": "54c0a735a9cf8bbbe6183158ad2134f3bbc140bf203e7bbc9910c7c18bd1dc84",
+          "sprint004Extractor": "82e70f09db59dea2cc5ae98d7f44ce80957ca4a7dff37754a4c2df250800477e",
+          "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+          "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+          "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+          "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+        },
+        "postgres": {
+          "version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+          "vector": "1.0.0"
+        },
+        "node": "v24.21.0",
+        "notes": 24,
+        "questions": 1,
+        "ingestion_ms": 1374,
+        "wall_ms": 1475,
+        "cpu_us": {
+          "user": 235000,
+          "system": 141000
+        },
+        "process_max_rss_kib": 92308,
+        "storage": {
+          "captures": {
+            "rows": 24,
+            "subjects": 24,
+            "bytes": 8816
+          },
+          "memories": {
+            "rows": 24,
+            "subjects": 24,
+            "bytes": 25198
+          },
+          "memory_embeddings": {
+            "rows": 24,
+            "subjects": 24,
+            "bytes": 40896
+          },
+          "memory_relationships": {
+            "rows": 10,
+            "subjects": 10,
+            "bytes": 2912
+          },
+          "note_relationships": {
+            "rows": 0,
+            "subjects": 0,
+            "bytes": 0
+          },
+          "processing_jobs": {
+            "rows": 24,
+            "subjects": 24,
+            "bytes": 4512
+          }
+        },
+        "worker_states": [
+          {
+            "status": "completed",
+            "notes": 24
+          }
+        ],
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "embeddingTokens": 0,
+          "costMicrousd": 0
+        },
+        "ingestion_calls": {
+          "extract": 24,
+          "embed": 24,
+          "embeddedTexts": 24,
+          "embeddedCodePoints": 4299
+        },
+        "recall_calls": {
+          "extract": 0,
+          "embed": 2,
+          "embeddedTexts": 3,
+          "embeddedCodePoints": 167
+        },
+        "latency_ms": {
+          "p50": 95.7,
+          "p95": 95.7,
+          "p99": 95.7,
+          "p100": 95.7
+        }
+      }
+    }
+  ]
+}

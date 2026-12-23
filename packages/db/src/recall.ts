@@ -480,12 +480,16 @@ export type RecallTraceEvent = {
     | "temporal_resolution"
     | "answer"
     | "abstention";
+  requestId: number;
+  parentRequestId?: number;
   elapsedMs: number;
   captureIds: string[];
   counts?: Readonly<Record<string, number>>;
 };
 
 export class RecallRepository {
+  private traceSequence = 0;
+
   constructor(
     private readonly pool: Pool,
     private readonly model: OwnerModel | null,
@@ -644,6 +648,7 @@ export class RecallRepository {
     context?: string,
     separateRequests = true,
     projectScope?: ProjectScope[],
+    parentTraceRequestId?: number,
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
@@ -666,18 +671,35 @@ export class RecallRepository {
     const priorQuestion = context?.trim() || "";
     const requests = separateRequests ? splitGroundedRequests(q) : [q];
     const started = this.trace && performance.now();
+    const requestId = this.trace && ++this.traceSequence;
     const trace = (
       stage: RecallTraceEvent["stage"],
       captureIds: string[],
       counts?: RecallTraceEvent["counts"],
     ) => {
-      if (started !== undefined)
+      if (started !== undefined && requestId !== undefined)
         this.trace?.({
           stage,
+          requestId,
+          parentRequestId: parentTraceRequestId,
           elapsedMs: performance.now() - started,
           captureIds: [...new Set(captureIds)],
           counts,
         });
+    };
+    const traceAnswer = (
+      evidence: MemoryEvidence[],
+      parts: NonNullable<RecallResponse["parts"]>,
+    ) => {
+      if (!this.trace) return;
+      const supported = parts.filter((part) => part.supported);
+      trace(
+        supported.length ? "answer" : "abstention",
+        supported.flatMap(({ citations }) =>
+          citations.flatMap((index) => evidence[index - 1]?.captureId ?? []),
+        ),
+        { supportedParts: supported.length, totalParts: parts.length },
+      );
     };
     if (this.trace) trace("interpretation", [], { requests: requests.length });
     if (separateRequests && requests.length === 1 && needsAntecedent(q)) {
@@ -687,19 +709,22 @@ export class RecallRepository {
         priorQuestion,
         repositoryIds,
       );
-      if (!scope && this.trace)
-        trace("abstention", [], { unresolvedContext: 1 });
-      return scope
-        ? this.recall(
-            owner,
-            scopedQuestion(q, scope),
-            limit,
-            repositoryIds,
-            context,
-            false,
-            scope,
-          )
-        : this.clarification();
+      if (!scope) {
+        if (this.trace) trace("abstention", [], { unresolvedContext: 1 });
+        return this.clarification();
+      }
+      const response = await this.recall(
+        owner,
+        scopedQuestion(q, scope),
+        limit,
+        repositoryIds,
+        context,
+        false,
+        scope,
+        requestId,
+      );
+      traceAnswer(response.evidence, response.parts ?? []);
+      return response;
     }
     if (requests.length > 1) {
       const evidence: MemoryEvidence[] = [];
@@ -749,6 +774,7 @@ export class RecallRepository {
                 prior,
                 false,
                 scope,
+                requestId,
               );
         const references = result.evidence.map((item) => {
           const existing = evidence.findIndex(({ id }) => id === item.id);
@@ -880,7 +906,9 @@ export class RecallRepository {
           validation.release();
         }
       }
-      if (!valid)
+      if (!valid) {
+        if (this.trace)
+          trace("abstention", [], { ownerEvidenceInvalidated: 1 });
         return {
           mode: this.model?.mode ?? "disabled",
           evidence: [],
@@ -890,6 +918,8 @@ export class RecallRepository {
             "A supporting note or owner decision changed during retrieval. Ask again for the current evidence.",
           missingEvidence: true,
         };
+      }
+      traceAnswer(evidence, parts);
       const activeDirect = new Set(
         eligibleDirect.map((note) => `${note.id}:${note.note_version}`),
       );
@@ -2620,16 +2650,7 @@ export class RecallRepository {
         answer += `\n${unknown}`;
       }
       await client.query("COMMIT");
-      if (this.trace) {
-        const supported = parts.filter((part) => part.supported);
-        trace(
-          supported.length ? "answer" : "abstention",
-          supported.flatMap(({ citations }) =>
-            citations.flatMap((index) => selected[index - 1]?.captureId ?? []),
-          ),
-          { supportedParts: supported.length, totalParts: parts.length },
-        );
-      }
+      traceAnswer(selected, parts);
       return {
         mode: this.model?.mode ?? "disabled",
         answer: synthesized ? parts.map(({ text }) => text).join("\n") : answer,

@@ -265,21 +265,27 @@ describe("follow-up context is a separate low-weight signal", () => {
     const repo = new RecallRepository(pool, null);
     const earlier = (await repo.recall(owner, cedarQuestion)).evidence[0]!;
     let edited = false;
-    const repository = new RecallRepository(pool, {
-      ...model,
-      async embed(id, texts) {
-        if (!edited && texts.some((text) => /interface/iu.test(text))) {
-          edited = true;
-          const review = await repo.review(owner, earlier.id, {
-            decision: "superseded",
-            expectedVersion: earlier.reviewVersion,
-            idempotencyKey: crypto.randomUUID(),
-          });
-          expect(review).not.toBeNull();
-        }
-        return model.embed(id, texts);
+    const traced: import("@monolith/db/recall").RecallTraceEvent[] = [];
+    const repository = new RecallRepository(
+      pool,
+      {
+        ...model,
+        async embed(id, texts) {
+          if (!edited && texts.some((text) => /interface/iu.test(text))) {
+            edited = true;
+            const review = await repo.review(owner, earlier.id, {
+              decision: "superseded",
+              expectedVersion: earlier.reviewVersion,
+              idempotencyKey: crypto.randomUUID(),
+            });
+            expect(review).not.toBeNull();
+          }
+          return model.embed(id, texts);
+        },
       },
-    });
+      undefined,
+      (event) => traced.push(event),
+    );
     const answer = await repository.recall(
       owner,
       `${cedarQuestion} ${interfaceQuestion}`,
@@ -288,6 +294,19 @@ describe("follow-up context is a separate low-weight signal", () => {
     expect(answer.evidence).toEqual([]);
     expect(answer.missingEvidence).toBe(true);
     expect(answer.answer).toContain("owner decision changed");
+    const requestId = traced[0]?.requestId;
+    expect(
+      traced.some(
+        (event) =>
+          event.parentRequestId === requestId && event.stage === "answer",
+      ),
+    ).toBe(true);
+    expect(traced.at(-1)).toMatchObject({
+      requestId,
+      stage: "abstention",
+      captureIds: [],
+      counts: { ownerEvidenceInvalidated: 1 },
+    });
   });
   it("keeps separate context from adding prior-topic matches or scaffold recency", async () => {
     const { owner } = await seedRetrieval(pool);
