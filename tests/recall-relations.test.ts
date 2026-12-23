@@ -157,3 +157,33 @@ test("sequence evidence alone does not resolve a dependency question", () => {
     facets: [{ citations: [1], supported: true }, { supported: false }],
   });
 });
+
+test("withdrawn or historical assertions do not provide a current dependency", () => {
+  const relation = request("Does Quail depend on Huron?");
+  expect(
+    matchRelationPassage(
+      relation,
+      "Quail depends on Huron. This is no longer true.",
+    ),
+  ).toEqual([]);
+  expect(
+    synthesizeDirectRelation(relation, [
+      {
+        quote: "Quail depends on Huron.",
+        temporalState: "historical",
+      },
+    ])?.partial,
+  ).toBe(true);
+});
+
+test("a one-way denial leaves a symmetric independence question open", () => {
+  const relation = request("Are Quail and Huron independent?");
+  expect(
+    synthesizeDirectRelation(relation, [
+      {
+        quote: "Huron does not depend on Quail.",
+        temporalState: "current",
+      },
+    ])?.partial,
+  ).toBe(true);
+});

@@ -632,9 +632,10 @@ const questions: Array<{
     question: "Why?",
     context: "How did the Marigold volunteer count change?",
     expected: ["M03", "M04"],
-    required: ["M04"],
+    required: ["M03", "M04"],
     expectedQuotes: [
       "Marigold revised decision: invite three volunteers instead of twelve because citation review capacity is limited.",
+      "Marigold pilot is initially planned for twelve volunteers on November 20, 2026.",
     ],
   },
   {

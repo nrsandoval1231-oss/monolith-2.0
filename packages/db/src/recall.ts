@@ -1,5 +1,21 @@
 import { readDirectPassages } from "./direct-passages";
 import { recallEvidenceIntent } from "./recall-intent";
+import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
+import {
+  supportsDatedTopic,
+  findPriorChangeEvidence,
+  findExplicitDateReplacement,
+} from "./recall-temporal-support";
+import {
+  matchRelationPassage,
+  parseRelationRequest,
+  synthesizeDirectRelation,
+} from "./recall-relations";
+import { supportsPossessiveRole } from "./recall-roles";
+import {
+  findRelationshipPath,
+  namesRelationshipEndpoint,
+} from "./recall-graph-paths";
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
 import {
   type MemoryConnectionRow,
@@ -404,6 +420,12 @@ const recallAliases: Record<string, string[]> = {
   ],
   evidence: ["evidence", "support", "supports", "supporting", "proof"],
 };
+const recallAliasStems = new Map<string, ReadonlySet<string>>();
+for (const group of Object.values(recallAliases)) {
+  const stems = new Set(group.map(recallStem));
+  for (const stem of stems)
+    if (!recallAliasStems.has(stem)) recallAliasStems.set(stem, stems);
+}
 /**
  * The short form of a descriptive name ("Atlas pilot" → "Atlas"), or null when the name stands for itself.
  * The short form must be in use as a name of its own, and only lowercase words may follow it: a longer
@@ -864,6 +886,12 @@ export class RecallRepository {
     const keywordQuery = /^why\s*\??$/i.test(q)
       ? contextQuery
       : (contentWords.length ? contentWords : questionWords).join(" OR ");
+    const identifiers = recallIdentifiers(
+      recallTerms(q).length ? q : priorQuestion || q,
+    );
+    const pairedRelation = parseRelationRequest(
+      recallTerms(q).length ? q : priorQuestion || q,
+    );
     let vector: string | null = null;
     // Embedding of the current question alone: the only semantic evidence that may admit a candidate
     // when the question has searchable terms of its own (the combined vector only re-ranks).
@@ -912,6 +940,9 @@ export class RecallRepository {
                     ts_rank_cd(m.search_vector,websearch_to_tsquery('english',$7)) AS context_keyword,
                     NOT (numnode(websearch_to_tsquery('english',$2))>0) AS no_own_terms,
                     (e.memory_id IS NULL) AS no_embedding,
+                    CASE WHEN cardinality($11::text[])>0
+                         THEN ${identifierTokensSql("m.text")} && $11::text[]
+                         ELSE false END AS exact_identifier,
                     CASE WHEN $3::text IS NOT NULL AND e.embedding IS NOT NULL
                          THEN 1-(e.embedding <=> $3::vector) ELSE 0 END AS semantic,
                     CASE WHEN $8::text IS NOT NULL AND e.embedding IS NOT NULL
@@ -938,12 +969,13 @@ export class RecallRepository {
            ), channel_seeds AS (
              SELECT id FROM existing_seed
              UNION SELECT id FROM facet_seed
+             UNION (SELECT id FROM scope WHERE exact_identifier ORDER BY keyword DESC,id LIMIT 64)
              UNION (SELECT id FROM scope WHERE semantic_own>=0.55 ORDER BY semantic_own DESC,id LIMIT 60)
              UNION (SELECT id FROM scope WHERE EXISTS (
                SELECT 1 FROM unnest(scope.entities) entity(label)
                WHERE length(entity.label)>=3 AND lower(entity.label)=ANY($10::text[])
              ) ORDER BY keyword DESC,id LIMIT 48)
-           ), graph_seed AS (
+           ), graph_first AS MATERIALIZED (
              SELECT connected.id FROM (SELECT id FROM existing_seed LIMIT 8) seed
              CROSS JOIN LATERAL (
                SELECT CASE WHEN edge.from_memory_id=seed.id THEN edge.to_memory_id
@@ -954,11 +986,29 @@ export class RecallRepository {
                ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,edge.id
                LIMIT 3
              ) connected
+           ), graph_seed AS (
+             SELECT id FROM graph_first
+             UNION
+             SELECT connected.id FROM (
+               SELECT DISTINCT id FROM graph_first WHERE $12::boolean
+             ) seed
+             CROSS JOIN LATERAL (
+               SELECT CASE WHEN edge.from_memory_id=seed.id THEN edge.to_memory_id
+                           ELSE edge.from_memory_id END AS id
+               FROM memory_connection_projection edge
+               WHERE edge.owner_id=$1 AND edge.grounded AND edge.status<>'rejected'
+                 AND (edge.provenance='explicit' OR edge.status='accepted')
+                 AND (edge.from_memory_id=seed.id OR edge.to_memory_id=seed.id)
+               ORDER BY (edge.status='accepted') DESC,edge.confidence DESC,edge.id
+               LIMIT 2
+             ) connected
            )
            SELECT ${sourceFields},s.keyword,s.context_keyword,s.no_own_terms,
-                  s.no_embedding,s.semantic,s.semantic_own
+                  s.no_embedding,s.semantic,s.semantic_own,s.exact_identifier,
+                  (g.id IS NOT NULL) AS graph_neighbor
            FROM (SELECT id FROM channel_seeds UNION SELECT id FROM graph_seed) candidate
            JOIN scope s ON s.id=candidate.id
+           LEFT JOIN graph_seed g ON g.id=candidate.id
            JOIN memories m ON m.id=s.id AND m.owner_id=$1 ${sourceJoin}`,
           [
             owner,
@@ -971,10 +1021,14 @@ export class RecallRepository {
             ownVector,
             facetQueries,
             [...new Set(recallTerms(q))],
+            identifiers,
+            pairedRelation !== undefined &&
+              pairedRelation.scope !== "independence",
           ],
         )
       ).rows;
       const candidates: MemoryEvidence[] = [];
+      const identifiersById = new Map<string, string[]>();
       const ownSimilarityById = new Map<string, number>();
       // Memories with no embedding row for the API's current model and dimensions.
       const noEmbedding = new Set<string>();
@@ -983,9 +1037,24 @@ export class RecallRepository {
         entityQuestion.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
       );
       const readable: Array<{ row: any; m: MemoryEvidence }> = [];
+      const precedingSourceById = new Map<string, string>();
       for (const row of rows) {
         const m = await evidence(row);
-        if (m && m.reviewState !== "rejected") readable.push({ row, m });
+        if (m && m.reviewState !== "rejected") {
+          readable.push({ row, m });
+          if (m.spanStart > 0) {
+            const source =
+              m.sourceKind === "correction"
+                ? row.correction_text
+                : row.original_text;
+            precedingSourceById.set(
+              m.id,
+              Array.from(source as string)
+                .slice(Math.max(0, m.spanStart - 500), m.spanStart)
+                .join(""),
+            );
+          }
+        }
       }
       // Extraction may call one thing "Atlas" in one note and "Atlas pilot" in another. Matching therefore
       // reads a memory under every name that fits it; the stored entities are returned unchanged.
@@ -1022,6 +1091,9 @@ export class RecallRepository {
       }
       const namesOf = (m: MemoryEvidence) => namesById.get(m.id) ?? m.entities;
       for (const { row, m } of readable) {
+        const literalIds = identifiers.length ? recallIdentifiers(m.quote) : [];
+        const exact = identifiers.filter((id) => literalIds.includes(id));
+        if (exact.length) identifiersById.set(m.id, exact);
         const entity = namesOf(m).some((x) =>
           x
             .toLowerCase()
@@ -1056,10 +1128,12 @@ export class RecallRepository {
           (0.55 * semantic +
             0.25 * keyword +
             0.2 * entity +
+            (exact.length ? 1 : 0) +
             0.05 * contextKeyword +
             recency) *
           confidenceFactor;
         if (
+          exact.length > 0 ||
           keyword > 0 ||
           entity > 0 ||
           semanticOwn >= 0.55 ||
@@ -1146,12 +1220,16 @@ export class RecallRepository {
       const entityTerms = new Set(
         [...queryEntities].flatMap((entity) => recallTerms(entity)),
       );
+      for (const id of identifiers) {
+        for (const term of recallTerms(id)) entityTerms.add(term);
+      }
       const focusTerms = activeWords.filter(
         (word) => !entityTerms.has(word) && (!projectScope || word !== "s"),
       );
       const dateQuestion = /\b(?:when|date|what day|what time)\b/i.test(
         activeQuestion,
       );
+      const dateScopes = [...queryEntities].map(scopeText);
       // "When is the Atlas review meeting?": the longer name is the topic, so nothing else need match.
       const dateOfNamedThing =
         dateQuestion &&
@@ -1243,7 +1321,10 @@ export class RecallRepository {
           /\b(?:mornings?|afternoons?|evenings?|nights?|weekly|daily|every)\b/i.test(
             quote,
           )) ||
-        /\b\d{1,2}:\d{2}\b/i.test(quote);
+        /\b\d{1,2}:\d{2}\b/i.test(quote) ||
+        /\b(?:today|tomorrow|yesterday|(?:this|next|last) (?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/iu.test(
+          quote,
+        );
       const isNumberQuote = (quote: string) =>
         /\d+/.test(quote) ||
         /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/i.test(
@@ -1253,12 +1334,11 @@ export class RecallRepository {
         new Set(recallTerms(value).map(recallStem));
       const termMatches = (term: string, sourceTerms: Set<string>) => {
         const stem = recallStem(term);
-        const aliases = Object.values(recallAliases).find((group) =>
-          group.some((word) => recallStem(word) === stem),
-        );
-        return [term, stem, ...(aliases ?? [])].some((word) =>
-          sourceTerms.has(recallStem(word)),
-        );
+        if (sourceTerms.has(stem)) return true;
+        for (const alias of recallAliasStems.get(stem) ?? []) {
+          if (sourceTerms.has(alias)) return true;
+        }
+        return false;
       };
       const scopedTopic = projectScope
         ? focusTerms.filter(
@@ -1276,7 +1356,78 @@ export class RecallRepository {
             termMatches(term, clauseTerms),
           );
         });
+      const termInClause = (term: string, clause: string) =>
+        termMatches(term, termsIn(clause));
+      const dateClauseInScope = (item: MemoryEvidence, clause: string) => {
+        if (!dateScopes.length) return true;
+        const competitor = (text: string) =>
+          item.entities.some((entity) => {
+            const label = scopeText(entity);
+            return (
+              !dateScopes.some((name) => namesProject(label, name)) &&
+              namesProject(text, label)
+            );
+          });
+        if (dateScopes.some((name) => namesProject(clause, name))) {
+          if (!competitor(clause)) return true;
+          const normalized = scopeText(clause).replace(
+            /^(?:(?:the|for|updated|revised|correction to) )+/u,
+            "",
+          );
+          return dateScopes.some((name) => {
+            const start = ` ${normalized} `.indexOf(` ${name} `);
+            if (start < 0) return false;
+            const before = normalized.slice(0, start).trim().split(" ");
+            const after = normalized
+              .slice(start + name.length)
+              .trim()
+              .replace(/^s /u, "")
+              .split(" ");
+            const verb = /^(?:the|a|an)$/u.test(before.at(-1) ?? "")
+              ? before.at(-2)
+              : before.at(-1);
+            return focusTerms.some(
+              (topic) =>
+                !dateWords.has(topic) &&
+                ((start === 0 && termInClause(topic, after[0] ?? "")) ||
+                  termInClause(topic, verb ?? "")),
+            );
+          });
+        }
+        // A short continuation may omit a subject only when the immediately
+        // preceding assertion names it as its subject.
+        if (
+          !/^(?:the |its )[^.;!?]{0,100}\b(?:date|time|schedule)\b/iu.test(
+            clause,
+          ) ||
+          /\b(?:for|of)\s+[\p{Lu}]/u.test(clause)
+        )
+          return false;
+        const position = item.quote.indexOf(clause);
+        const preceding = (
+          (precedingSourceById.get(item.id) ?? "") +
+          item.quote.slice(0, Math.max(0, position))
+        ).trim();
+        const prior = preceding.match(/[^.!?;\n]+[.!?;]?$/u)?.[0]?.trim() ?? "";
+        const normalized = scopeText(prior);
+        return (
+          !prior.endsWith("?") &&
+          dateScopes.some(
+            (name) =>
+              normalized.startsWith(name + " ") ||
+              normalized.startsWith("the " + name + " "),
+          ) &&
+          !competitor(prior) &&
+          !competitor(clause)
+        );
+      };
+      const directRelationMatch = (item: MemoryEvidence) =>
+        pairedRelation !== undefined &&
+        item.temporalState !== "superseded" &&
+        matchRelationPassage(pairedRelation, item.quote).length > 0;
       const sourceSupports = (m: MemoryEvidence) => {
+        if (identifiers.length && !identifiersById.has(m.id)) return false;
+        if (pairedRelation) return directRelationMatch(m);
         if (
           projectScope &&
           !projectScope.some(({ label, anchorEnds }) => {
@@ -1381,18 +1532,23 @@ export class RecallRepository {
           )
         )
           return false;
-        if (dateQuestion && !isDateQuote(m.quote) && !isScheduleQuote(m.quote))
-          return false;
-        if (dateQuestion) {
-          const dateTopicTerms = focusTerms.filter(
-            (term) => !dateWords.has(term),
-          );
-          if (
-            dateTopicTerms.length &&
-            !dateTopicTerms.some((term) => termMatches(term, sourceTerms))
+        if (
+          dateQuestion &&
+          !supportsDatedTopic(
+            m.quote,
+            focusTerms,
+            termInClause,
+            (clause) => isDateQuote(clause) || isScheduleQuote(clause),
+            {
+              assertScope: (clause) => dateClauseInScope(m, clause),
+              allowWithdrawn:
+                /\b(?:previous|historical|original|cancelled|canceled|withdrawn)\b/iu.test(
+                  activeQuestion,
+                ),
+            },
           )
-            return false;
-        }
+        )
+          return false;
         if (countQuestion && !isNumberQuote(m.quote)) return false;
         if (countQuestion) {
           const genericCountTerms = new Set([
@@ -1422,6 +1578,15 @@ export class RecallRepository {
           const roleAliases = Object.values(recallAliases).find((group) =>
             group.some((role) => recallStem(role) === roleStem),
           ) ?? [whoRole];
+          const affirmative = (m.quote.match(/[^.!?;\n]+[.!?;]?/gu) ?? []).some(
+            (clause) =>
+              !clause.endsWith("?") &&
+              !/\b(?:not|never|no longer|no one|unassigned|TBD|unknown|pending|tentative|undecided|vacant|to be|could|might|would|if|unless)\b/iu.test(
+                clause,
+              ) &&
+              roleAliases.some((role) => termsIn(clause).has(recallStem(role))),
+          );
+          if (!affirmative) return false;
           // A role match is not an answer about an unknown requested subject.
           // Keep the subject words even when no stored entity recognizes them.
           if (queryEntities.size === 0) {
@@ -1503,7 +1668,15 @@ export class RecallRepository {
                 termsIn(m.subject).has(recallStem(word)),
               ),
             ) ||
-            personSubjectRoleFact;
+            personSubjectRoleFact ||
+            supportsPossessiveRole(
+              m.quote,
+              [...queryEntities],
+              whoRole,
+              /\b(?:originally|formerly|previously|used to)\b/iu.test(
+                activeQuestion,
+              ),
+            );
           if (!roleSubjectScoped) return false;
           if (
             !projectPurposeSource &&
@@ -1563,6 +1736,7 @@ export class RecallRepository {
           );
         // The date guard above passed, and the specificity filter below keeps only the thing named.
         if (dateOfNamedThing) return hasEntity;
+        if (identifiersById.has(m.id) && focusTerms.length === 0) return true;
         if (decisionListQuestion && m.kind === "decision") return true;
         if (
           purposeQuestion &&
@@ -1674,6 +1848,7 @@ export class RecallRepository {
         );
         if (directDescriptions.length) relevant = directDescriptions;
       }
+      const changeCandidates = relevant;
       if (!recallTerms(q).length && /^why\s*\??$/i.test(q))
         relevant = relevant.filter(
           (m) =>
@@ -1714,7 +1889,7 @@ export class RecallRepository {
         intent.givenName && identities.size !== 1,
       );
       if (identityUnresolved) relevant = [];
-      const selected =
+      let selected =
         facets.length > 1 || (relationQuestion && namedProjectCount > 2)
           ? [
               ...relevant.filter((m) => {
@@ -1727,7 +1902,75 @@ export class RecallRepository {
               .filter((m, index, ranked) => ranked.indexOf(m) === index)
               .slice(0, limit)
           : relevant.slice(0, limit);
-      const relationships = await this.connections(client, owner, selected);
+      if (selected.length && selected.length < limit) {
+        const prior = findPriorChangeEvidence({
+          question: q,
+          priorQuestion,
+          entities: [...queryEntities],
+          facetTerms: focusTerms,
+          termInClause,
+          rationale: selected,
+          eligible: changeCandidates,
+        });
+        if (
+          prior &&
+          !selected.some(({ captureId }) => captureId === prior.captureId)
+        )
+          selected.push(prior);
+      }
+      const dateReplacement =
+        dateQuestion && latestQuestion
+          ? findExplicitDateReplacement({
+              evidence: selected,
+              entities: [...queryEntities],
+              focusTerms,
+              termInClause,
+            })
+          : undefined;
+      const directRelation =
+        pairedRelation && synthesizeDirectRelation(pairedRelation, selected);
+      let path: ReturnType<typeof findRelationshipPath>;
+      if (
+        pairedRelation &&
+        !selected.length &&
+        pairedRelation.scope !== "independence"
+      ) {
+        const eligible = readable
+          .map(({ m }) => m)
+          .filter(
+            ({ temporalState, attribution }) =>
+              temporalState === "current" && attribution === "owner",
+          )
+          .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+        const left = eligible.filter((item) =>
+          namesRelationshipEndpoint(item, pairedRelation.left),
+        );
+        const right = eligible.filter((item) =>
+          namesRelationshipEndpoint(item, pairedRelation.right),
+        );
+        if (left.length && right.length) {
+          const shortlist = [
+            ...new Map(
+              [
+                ...left.slice(0, 8),
+                ...right.slice(0, 8),
+                ...readable
+                  .filter(({ row }) => row.graph_neighbor)
+                  .map(({ m }) => m),
+                ...candidates.slice(0, 24),
+              ].map((item) => [item.id, item]),
+            ).values(),
+          ].slice(0, 64);
+          const links = await this.connections(client, owner, shortlist);
+          path = findRelationshipPath(pairedRelation, shortlist, links, limit);
+          if (path) selected = path.evidence;
+        }
+      }
+      const relationships =
+        path?.links ??
+        (await this.connections(client, owner, selected)).filter(
+          (edge) => (!directRelation && !dateReplacement) || edge.grounded,
+        );
       const citedCaptures = new Set(selected.map((memory) => memory.captureId));
       const directPassages = directCandidates
         .filter(
@@ -1799,6 +2042,8 @@ export class RecallRepository {
         const byTime =
           a.capturedAt.localeCompare(b.capturedAt) || a.id.localeCompare(b.id);
         if (!latestQuestion) return byTime;
+        if (dateReplacement?.replacement === a.id) return -1;
+        if (dateReplacement?.replacement === b.id) return 1;
         const temporalOrder = {
           current: 0,
           uncertain: 1,
@@ -1810,7 +2055,7 @@ export class RecallRepository {
           -byTime
         );
       });
-      if (latestQuestion && ordered.length > 1)
+      if (latestQuestion && ordered.length > 1 && !dateReplacement)
         uncertainties.push(
           "Current interpretations are listed before historical or user-marked superseded sources; capture time alone does not establish supersession.",
         );
@@ -1818,7 +2063,7 @@ export class RecallRepository {
         ? ordered
             .map(
               (m) =>
-                `${m.github ? `Repository document (${m.github.repository}, ${m.claimStatus ?? "uncertain"})` : m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
+                `${m.github ? `Repository document (${m.github.repository}, ${m.claimStatus ?? "uncertain"})` : dateReplacement?.replacement === m.id ? "Explicit date replacement" : dateReplacement?.superseded === m.id ? "Explicitly replaced schedule" : m.attribution === "uncertain" ? "Uncertain attribution source" : m.attribution === "third_party" ? "Third-party statement" : m.temporalState === "historical" ? "Historical source" : m.temporalState === "superseded" ? "User-marked superseded source" : "Owner source"}: “${m.quote}” [${selected.indexOf(m) + 1}]`,
             )
             .join("\n")
         : "I could not find supporting memory evidence for that question.";
@@ -1915,9 +2160,12 @@ export class RecallRepository {
         /\b(?:but|while|whereas|versus)\b/i.test(q) ||
         q.split("?").filter((part) => part.trim()).length > 1;
       const synthesized =
-        !synthesisBlocked && compoundQuestion
+        (verificationMissing || personalEvidenceMissing || confirmationMissing
+          ? undefined
+          : (directRelation ?? path?.synthesis)) ??
+        (!synthesisBlocked && compoundQuestion
           ? synthesizeGroundedAnswer(q, selected, relationships)
-          : undefined;
+          : undefined);
       if (synthesized?.partial)
         uncertainties.push(
           "Some parts of the question have no supporting passage in the retrieved notes.",
@@ -1949,10 +2197,24 @@ export class RecallRepository {
         });
         answer += `\n${missingConsequence}`;
       }
+      const uncoveredIdentifiers = identifiers.filter(
+        (id) =>
+          !selected.some((item) => identifiersById.get(item.id)?.includes(id)),
+      );
+      if (selected.length && uncoveredIdentifiers.length) {
+        const unknown = `I could not find supporting evidence for ${uncoveredIdentifiers.join(", ")}.`;
+        parts.push({
+          text: unknown,
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        });
+        answer += `\n${unknown}`;
+      }
       await client.query("COMMIT");
       return {
         mode: this.model?.mode ?? "disabled",
-        answer: synthesized?.answer ?? answer,
+        answer: synthesized ? parts.map(({ text }) => text).join("\n") : answer,
         parts,
         evidence: selected,
         directPassages,
@@ -1960,6 +2222,7 @@ export class RecallRepository {
         uncertainties,
         missingEvidence:
           !selected.length ||
+          uncoveredIdentifiers.length > 0 ||
           (relationQuestion &&
             namedProjectCount > 2 &&
             !relationships.some((edge) => edge.grounded)) ||

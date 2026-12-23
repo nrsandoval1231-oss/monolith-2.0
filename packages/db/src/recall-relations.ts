@@ -159,7 +159,7 @@ const clauseRules: ClauseRule[] = [
 const uncertain =
   /\b(?:unless|if|would|could|might|maybe|perhaps|possibly|allegedly|reportedly|tentative(?:ly)?|proposed|considered|unconfirmed|uncertain|undecided|provided that|subject to|but|or|unlike|except)\b/iu;
 const trailingQualification =
-  /^(?:(?:but )?only (?:if|when|after)|(?:this|that|it) (?:assumes|is conditional(?: on)?)|subject to|provided that)\b/iu;
+  /^(?:(?:but )?only (?:if|when|after)|(?:this|that|it) (?:assumes|is conditional(?: on)?|is no longer (?:true|valid|required)|(?:was|is) (?:just |only )?(?:a proposal|tentative|withdrawn|incorrect|cancelled|canceled))|subject to|provided that)\b/iu;
 
 const attachment =
   /^(?:archive|approval|artifact|build|checklist|config|configuration|contract|dashboard|dataset|decision|deliverable|delivery|demo|demonstration|deployment|document|documentation|export|file|funding|guide|handoff|implementation|import|launch|migration|pilot|plan|release|report|review|rollout|runbook|schema|schedule|sign-off|support|test|trial|work)s?$/u;
@@ -256,7 +256,10 @@ const relationLabel: Record<RelationKind, string> = {
  * blanket dependency, and contradictory statements remain unresolved. */
 export function synthesizeDirectRelation(
   request: RelationRequest,
-  evidence: ReadonlyArray<Pick<MemoryEvidence, "quote" | "temporalState">>,
+  evidence: ReadonlyArray<
+    Pick<MemoryEvidence, "quote" | "temporalState"> &
+      Partial<Pick<MemoryEvidence, "attribution">>
+  >,
 ) {
   const supported = evidence.flatMap((source, index) => {
     if (source.temporalState === "superseded") return [];
@@ -266,6 +269,9 @@ export function synthesizeDirectRelation(
     return [
       {
         claims,
+        current:
+          source.temporalState === "current" &&
+          (source.attribution === undefined || source.attribution === "owner"),
         facet: {
           text: `${labels.join(" and ")} evidence (${source.temporalState}): “${source.quote}” [${index + 1}]`,
           citations: [index + 1],
@@ -276,9 +282,24 @@ export function synthesizeDirectRelation(
   });
   if (!supported.length) return undefined;
   const facets = supported.map(({ facet }) => facet);
-  const claims = supported.flatMap((item) => item.claims);
+  const claims = supported
+    .filter(({ current }) => current)
+    .flatMap((item) => item.claims);
   const sequenceOnly =
-    request.scope !== "any" && claims.every(({ kind }) => kind === "sequence");
+    request.scope !== "any" &&
+    claims.length > 0 &&
+    claims.every(({ kind }) => kind === "sequence");
+  const independenceUnresolved =
+    request.scope === "independence" &&
+    claims.length > 0 &&
+    !claims.some(
+      ({ kind, symmetric, exactEndpoints }) =>
+        (kind === "independence" && symmetric) ||
+        (kind === "dependency" && exactEndpoints),
+    ) &&
+    ![request.left, request.right].every((side) =>
+      claims.some(({ kind, from }) => kind === "independence" && from === side),
+    );
   const conflict = claims.some(
     (claim) =>
       claim.kind === "dependency" &&
@@ -303,9 +324,18 @@ export function synthesizeDirectRelation(
       citations: [],
       supported: false,
     });
+  if (!claims.length || independenceUnresolved)
+    facets.push({
+      text: independenceUnresolved
+        ? "The cited passages leave independence unresolved."
+        : "The cited passages do not establish a current owner-attributed relationship.",
+      citations: [],
+      supported: false,
+    });
   return {
     answer: facets.map(({ text }) => text).join("\n"),
     facets,
-    partial: conflict || sequenceOnly,
+    partial:
+      conflict || sequenceOnly || !claims.length || independenceUnresolved,
   };
 }
