@@ -22,8 +22,8 @@ def main():
         options,
         providers=["CPUExecutionProvider"],
     )
-    for line in sys.stdin:
-        batch = tokenizer.encode_batch(json.loads(line))
+    for raw in sys.stdin.buffer:
+        batch = tokenizer.encode_batch(json.loads(raw.decode("utf-8")))
         mask = np.array([item.attention_mask for item in batch], dtype=np.int64)
         inputs = {
             "input_ids": np.array([item.ids for item in batch], dtype=np.int64),

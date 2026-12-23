@@ -47,6 +47,17 @@ characterize the combination of this extractor, the offline model and
 the recall implementation. Exact original spans establish citation
 validity. The evaluator independently grades factual support and abstention.
 
+The pinned fixture remains the default. An optional `--extractor sprint004-rules`
+selects the Sprint 004 deterministic comparison extractor; both modes use the
+same production `ProcessingRepository`, candidate validation, embedding,
+database persistence and `RecallRepository` paths. Each output receipt records
+the extractor ID/version and hashes. `--trace` records stage events with
+capture IDs mapped back to input note IDs, plus content-free ingestion coverage.
+Trace fields are diagnostic and are not part of scorer inputs.
+
+See [Sprint 004 extraction comparison](sprint-004-extraction.md) for scope,
+local model research and the tiny public synthetic smoke comparison.
+
 The earlier frozen diagnostics use their own deterministic embeddings and
 source-set scoring. The corrected launcher also accepts a disposable
 `TEST_DATABASE_URL` on Linux. Pass a new absolute output path to preserve

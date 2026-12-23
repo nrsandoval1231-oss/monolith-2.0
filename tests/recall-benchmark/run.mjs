@@ -8,18 +8,40 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { once } from "node:events";
 import pg from "pg";
+import { extractSprint004 } from "./sprint-004-extraction.mjs";
 
 const { values: options } = parseArgs({
-  options: Object.fromEntries(
-    ["runtime", "notes", "questions", "model", "python", "output"].map(
-      (key) => [key, { type: "string" }],
+  options: {
+    ...Object.fromEntries(
+      [
+        "runtime",
+        "notes",
+        "questions",
+        "model",
+        "python",
+        "output",
+        "extractor",
+      ].map((key) => [key, { type: "string" }]),
     ),
-  ),
+    trace: { type: "boolean" },
+  },
 });
-if (Object.keys(options).length !== 6)
+const requiredOptions = [
+  "runtime",
+  "notes",
+  "questions",
+  "model",
+  "python",
+  "output",
+];
+if (requiredOptions.some((key) => !options[key]))
   throw new Error(
-    "Supply --runtime --notes --questions --model --python --output",
+    "Supply --runtime --notes --questions --model --python --output [--extractor pinned|sprint004-rules]",
   );
+const extractorId = options.extractor ?? "pinned";
+const tracing = options.trace === true;
+if (!["pinned", "sprint004-rules"].includes(extractorId))
+  throw new Error("Unknown extractor; use pinned or sprint004-rules");
 
 const runtime = resolve(options.runtime);
 const revision = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -94,6 +116,9 @@ const hashes = {
   notes: noteHash,
   questions: questionHash,
   runner: await sha256(fileURLToPath(import.meta.url)),
+  sprint004Extractor: await sha256(
+    fileURLToPath(new URL("./sprint-004-extraction.mjs", import.meta.url)),
+  ),
   embedder: await sha256(
     fileURLToPath(new URL("./embed-local.py", import.meta.url)),
   ),
@@ -162,9 +187,15 @@ const kinds = [
 ];
 const model = {
   mode: "fixture",
-  model: "benchmark-source-extractor-v1",
+  model:
+    extractorId === "pinned"
+      ? "benchmark-source-extractor-v1"
+      : "benchmark-sprint004-rules-v1",
   embeddingModel: modelId,
-  version: "benchmark-source-v1",
+  version:
+    extractorId === "pinned"
+      ? "benchmark-source-v1"
+      : "benchmark-sprint004-rules-v1",
   dimensions: 384,
   async embed(_owner, texts) {
     calls.embed++;
@@ -180,6 +211,8 @@ const model = {
   },
   async extract(_owner, { originalText }) {
     calls.extract++;
+    if (extractorId === "sprint004-rules")
+      return extractSprint004({ originalText });
     const bodyOffset = originalText.indexOf("\n\n") + 2;
     const title = originalText.slice(0, bodyOffset - 2);
     const body = originalText.slice(bodyOffset);
@@ -248,7 +281,13 @@ try {
     true,
     true,
   );
-  const recall = new RecallRepository(pool, model);
+  const traceEvents = [];
+  const recall = new RecallRepository(
+    pool,
+    model,
+    undefined,
+    tracing ? (event) => traceEvents.push(event) : undefined,
+  );
   for (const note of notes) {
     const source = note.title.trim() + "\n\n" + note.body;
     const { capture } = await captures.create(owner, {
@@ -298,6 +337,7 @@ try {
     throw new Error("Benchmark did not process every note");
   const beforeRecall = { ...calls };
   for (const question of questions) {
+    traceEvents.length = 0;
     const start = performance.now();
     const result = await recall.recall(
       owner,
@@ -359,6 +399,21 @@ try {
         (index) => !passages[index - 1],
       ),
       missing_evidence: result.missingEvidence,
+      ...(tracing
+        ? {
+            trace: traceEvents.map((event) => ({
+              stage: event.stage,
+              elapsedMs: event.elapsedMs,
+              noteIds: event.captureIds.map((id) => {
+                const noteId = byCapture.get(id)?.id;
+                if (noteId === undefined)
+                  throw new Error("Trace referenced an unmapped capture");
+                return noteId;
+              }),
+              ...(event.counts ? { counts: event.counts } : {}),
+            })),
+          }
+        : {}),
       abstained:
         result.missingEvidence && !result.parts?.some((part) => part.supported),
       latency_ms,
@@ -374,6 +429,15 @@ try {
   ).rows[0];
   const receipt = {
     revision,
+    extractor: {
+      id: extractorId,
+      version: model.version,
+      kind:
+        extractorId === "pinned"
+          ? "pinned-fixture-heuristic"
+          : "experimental-source-rules",
+      license: "not-applicable-no-model-artifact",
+    },
     hashes,
     postgres,
     node: process.version,
@@ -385,6 +449,26 @@ try {
     process_max_rss_kib: process.resourceUsage().maxRSS,
     storage,
     worker_states: workerStates,
+    ...(tracing
+      ? {
+          ingestion_coverage: (
+            await pool.query(
+              `SELECT c.id,
+                 EXISTS(SELECT 1 FROM processing_jobs j WHERE j.owner_id=c.owner_id AND j.capture_id=c.id AND j.status='completed') AS processed,
+                 (SELECT count(*)::int FROM memories m WHERE m.owner_id=c.owner_id AND m.capture_id=c.id) AS memories,
+                 (SELECT count(*)::int FROM memory_embeddings e JOIN memories m ON (m.owner_id,m.id)=(e.owner_id,e.memory_id) WHERE m.owner_id=c.owner_id AND m.capture_id=c.id) AS embeddings
+               FROM captures c WHERE c.owner_id=$1 ORDER BY c.created_at,c.id`,
+              [owner],
+            )
+          ).rows.map((row) => ({
+            note_id: byCapture.get(row.id)?.id ?? null,
+            source: true,
+            processed: row.processed,
+            memories: row.memories,
+            embeddings: row.embeddings,
+          })),
+        }
+      : {}),
     usage,
     ingestion_calls: beforeRecall,
     recall_calls: Object.fromEntries(
