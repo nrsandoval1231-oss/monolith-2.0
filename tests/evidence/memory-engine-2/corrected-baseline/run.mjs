@@ -9,17 +9,27 @@ const database = "monolith_corrected_baseline";
 const fixturePath = new URL("./fixture.json", import.meta.url);
 const resultPath = new URL(process.argv[2] || "./run-result.json", import.meta.url);
 const originalUuid = globalThis.crypto.randomUUID;
-const proc = spawn("docker.exe", ["run", "--rm", "--name", project, "-e", `POSTGRES_PASSWORD=${password}`, "-e", "POSTGRES_USER=monolith", "-e", `POSTGRES_DB=${database}`, "-p", "127.0.0.1::5432", "pgvector/pgvector:pg17"], { stdio: "ignore", windowsHide: true });
 const portScript = String.raw`$rows = docker.exe port ${project} 5432/tcp; if ($rows -notmatch '^127\.0\.0\.1:(\d+)$') { throw 'Disposable database listener did not bind loopback' }; [Console]::WriteLine($Matches[1])`;
 let pool;
+let proc;
 try {
-  let port;
-  for (let attempt = 0; attempt < 50; attempt++) {
-    try { port = Number(execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", portScript], { encoding: "utf8" }).trim()); break; }
-    catch { if (proc.exitCode !== null) throw new Error("Disposable PostgreSQL failed to start"); await new Promise(r => setTimeout(r, 400)); }
+  let connectionString = process.env.TEST_DATABASE_URL;
+  if (connectionString) {
+    const url = new URL(connectionString);
+    if (url.protocol !== "postgresql:" || url.hostname !== "127.0.0.1" ||
+      !/^\/[a-z][a-z0-9_]*_test$/u.test(url.pathname) || url.search || url.hash)
+      throw new Error("Use a disposable PostgreSQL *_test database on 127.0.0.1");
+  } else {
+    proc = spawn("docker.exe", ["run", "--rm", "--name", project, "-e", `POSTGRES_PASSWORD=${password}`, "-e", "POSTGRES_USER=monolith", "-e", `POSTGRES_DB=${database}`, "-p", "127.0.0.1::5432", "pgvector/pgvector:pg17"], { stdio: "ignore", windowsHide: true });
+    let port;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      try { port = Number(execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", portScript], { encoding: "utf8" }).trim()); break; }
+      catch { if (proc.exitCode !== null) throw new Error("Disposable PostgreSQL failed to start"); await new Promise(r => setTimeout(r, 400)); }
+    }
+    if (!port) throw new Error("Could not allocate disposable loopback mapping");
+    connectionString = `postgresql://monolith:${password}@127.0.0.1:${port}/${database}`;
   }
-  if (!port) throw new Error("Could not allocate disposable loopback mapping");
-  pool = new Pool({ connectionString: `postgresql://monolith:${password}@127.0.0.1:${port}/${database}`, connectionTimeoutMillis: 1000, max: 5 });
+  pool = new Pool({ connectionString, connectionTimeoutMillis: 1000, max: 5 });
   let ready = false;
   for (let i = 0; i < 80; i++) { try { await pool.query("select 1"); ready = true; break; } catch { await new Promise(r => setTimeout(r, 250)); } }
   if (!ready) throw new Error("Disposable PostgreSQL failed health check");
@@ -134,5 +144,7 @@ try {
 } finally {
   globalThis.crypto.randomUUID = originalUuid;
   if (pool) { try { await pool.end(); } catch {} }
-  try { execFileSync("docker.exe", ["rm", "--force", "--volumes", project], { stdio: "ignore" }); } catch {}
+  if (proc) {
+    try { execFileSync("docker.exe", ["rm", "--force", "--volumes", project], { stdio: "ignore" }); } catch {}
+  }
 }
