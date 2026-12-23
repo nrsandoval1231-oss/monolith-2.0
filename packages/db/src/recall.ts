@@ -1389,7 +1389,11 @@ export class RecallRepository {
             return focusTerms.some(
               (topic) =>
                 !dateWords.has(topic) &&
-                ((start === 0 && termInClause(topic, after[0] ?? "")) ||
+                ((start === 0 &&
+                  termInClause(topic, after[0] ?? "") &&
+                  /^(?:is|was|will|with|starts|begins|ends|opens|closes|falls|scheduled|takes)$/u.test(
+                    after[1] ?? "",
+                  )) ||
                   termInClause(topic, verb ?? "")),
             );
           });
