@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
+import type { MemoryConnection, MemoryEvidence } from "@monolith/contracts";
 import {
   matchRelationPassage,
   parseRelationRequest,
+  supportsRecallLink,
   synthesizeDirectRelation,
 } from "../packages/db/src/recall-relations";
 
@@ -186,4 +188,111 @@ test("a one-way denial leaves a symmetric independence question open", () => {
       },
     ])?.partial,
   ).toBe(true);
+});
+
+test.each([
+  "Cress requires a signed CSV export from Pine Circuit.",
+  "Cress needs the final release checklist from Pine Circuit.",
+  "Cress relies on Pine Circuit for periodic reconciliation.",
+  "Pine Circuit's signed export gates the Cress launch.",
+])(
+  "grounds scoped dependencies without promoting the project-level inference in %s",
+  (quote) => {
+    const relation = request("What does Cress need from Pine Circuit?");
+    expect(matchRelationPassage(relation, quote)).toEqual([
+      expect.objectContaining({
+        kind: "dependency",
+        exactEndpoints: false,
+        from: "cress",
+        to: "pine circuit",
+      }),
+    ]);
+    const result = synthesizeDirectRelation(relation, [
+      { quote, temporalState: "current" },
+      {
+        quote: "Cress is independent of Pine Circuit.",
+        temporalState: "current",
+      },
+    ]);
+    expect(result?.answer).toContain("Scoped dependency evidence");
+    expect(result?.partial).toBe(false);
+  },
+);
+
+test.each([
+  "Pine Circuit requires a signed CSV export from Cress.",
+  "Cress requires a signed CSV export from Pine Circuit North.",
+  "Cress requires a signed CSV export from Pine Circuit Archive.",
+  "Cress needs a signed export from Pine Circuit if the deal is approved.",
+  "Pine Circuit requires Cress for migration.",
+  "Cress relies on Pine Circuit for guidance, but the agreement is tentative.",
+])(
+  "declines wrong-direction, wrong-entity and conditional deliverables in %s",
+  (quote) => {
+    expect(
+      matchRelationPassage(
+        request("How does Cress rely on Pine Circuit?"),
+        quote,
+      ),
+    ).toEqual([]);
+  },
+);
+
+test("screens a persisted dependency for direction and exact project endpoints", () => {
+  const edge = {
+    type: "dependency",
+    grounded: true,
+    direction: "from_to",
+    status: "suggested",
+    provenance: "explicit",
+    fromMemoryId: "consumer",
+    toMemoryId: "supplier",
+  } as MemoryConnection;
+  const consumer = {
+    captureId: "note-consumer",
+    subject: "Cress",
+    quote: "Cress relies on Pine Circuit.",
+    temporalState: "current",
+  } as MemoryEvidence;
+  const supplier = {
+    captureId: "note-supplier",
+    subject: "Pine Circuit",
+    quote: "Pine Circuit gates Cress.",
+    temporalState: "current",
+  } as MemoryEvidence;
+  const sources = new Map([
+    ["consumer", consumer],
+    ["supplier", supplier],
+  ]);
+  expect(supportsRecallLink(edge, sources)).toBe(true);
+  expect(supportsRecallLink({ ...edge, status: "rejected" }, sources)).toBe(
+    false,
+  );
+  expect(
+    supportsRecallLink(
+      { ...edge, type: "potential_conflict", grounded: undefined },
+      sources,
+    ),
+  ).toBe(false);
+  expect(
+    supportsRecallLink(
+      {
+        ...edge,
+        type: "shared_project",
+        provenance: "inferred",
+        status: "accepted",
+      },
+      sources,
+    ),
+  ).toBe(true);
+  sources.set("supplier", {
+    ...supplier,
+    quote: "Pine Circuit relies on Cress.",
+  });
+  expect(supportsRecallLink(edge, sources)).toBe(false);
+  sources.set("supplier", {
+    ...supplier,
+    quote: "Pine Circuit's export gates the Cress launch.",
+  });
+  expect(supportsRecallLink(edge, sources)).toBe(false);
 });

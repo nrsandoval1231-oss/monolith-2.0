@@ -1,4 +1,4 @@
-import type { MemoryEvidence } from "@monolith/contracts";
+import type { MemoryConnection, MemoryEvidence } from "@monolith/contracts";
 
 type RelationKind = "dependency" | "independence" | "sequence" | "connection";
 
@@ -24,8 +24,14 @@ const requestPatterns: Array<{
 }> = [
   {
     pattern:
-      /^(?:how (?:does|do|did)|does|do|did) (.+?) (?:depend on|rely on|require|need) (.+)$/iu,
+      /^(?:how (?:does|do|did)|does|do|did) (.+?) (?:depend on|rely on|require|need|wait on) (.+)$/iu,
     scope: "dependency",
+  },
+  {
+    pattern:
+      /^(?:how (?:does|do|did)|does|do|did) (.+?) (?:gate|block) (.+)$/iu,
+    scope: "dependency",
+    reverse: true,
   },
   {
     pattern:
@@ -108,6 +114,7 @@ type ClauseRule = {
   symmetric?: boolean;
   exactObject?: boolean;
   list?: boolean;
+  deliverable?: "from" | "for";
 };
 
 const clauseRules: ClauseRule[] = [
@@ -133,12 +140,24 @@ const clauseRules: ClauseRule[] = [
     kind: "independence",
   },
   {
+    pattern: /^(.+?) (?:require[sd]?|need[sd]?) (.+?) from (.+)$/iu,
+    kind: "dependency",
+    deliverable: "from",
+  },
+  {
+    pattern:
+      /^(.+?) (?:depend(?:s|ed)? on|rel(?:y|ies|ied) on) (.+?) for (.+)$/iu,
+    kind: "dependency",
+    deliverable: "for",
+  },
+  {
     pattern:
       /^(.+?) (?:depend(?:s)? on|rel(?:y|ies) on|require(?:s)?|is dependent on|is blocked by|is gated by|cannot proceed without|needs?) (.+)$/iu,
     kind: "dependency",
   },
   {
-    pattern: /^(.+?) (?:is a prerequisite for|must finish before) (.+)$/iu,
+    pattern:
+      /^(.+?) (?:is a prerequisite for|must finish before|gates?|blocks?) (.+)$/iu,
     kind: "dependency",
     reverse: true,
   },
@@ -162,9 +181,21 @@ const trailingQualification =
   /^(?:(?:but )?only (?:if|when|after)|(?:this|that|it) (?:assumes|is conditional(?: on)?|is no longer (?:true|valid|required)|(?:was|is) (?:just |only )?(?:a proposal|tentative|withdrawn|incorrect|cancelled|canceled))|subject to|provided that)\b/iu;
 
 const attachment =
-  /^(?:archive|approval|artifact|build|checklist|config|configuration|contract|dashboard|dataset|decision|deliverable|delivery|demo|demonstration|deployment|document|documentation|export|file|funding|guide|handoff|implementation|import|launch|migration|pilot|plan|release|report|review|rollout|runbook|schema|schedule|sign-off|support|test|trial|work)s?$/u;
+  /^(?:access|advice|archive|approval|artifact|build|certificate|checklist|config|configuration|consent|contract|dashboard|dataset|decision|deliverable|delivery|demo|demonstration|deployment|document|documentation|equipment|estimate|export|feed|feedback|file|funding|guide|handoff|implementation|import|launch|license|migration|payment|pilot|plan|release|report|review|rollout|runbook|schema|schedule|sign-off|signoff|statement|support|test|trial|validation|work)s?$/u;
 const attachmentModifier =
-  /^(?:approved|automatic|complete|completed|current|final|first|json|manual|new|official|production|signed|valid|verified)$/u;
+  /^(?:approved|automatic|complete|completed|csv|current|encryption|final|financial|first|json|manual|monthly|new|official|production|read-only|security|signed|technical|valid|verified|weekly)$/u;
+
+function namesDeliverable(terms: readonly string[]) {
+  return (
+    terms.some((term) => attachment.test(term)) &&
+    terms.every(
+      (term) =>
+        /^(?:a|an|the)$/u.test(term) ||
+        attachment.test(term) ||
+        attachmentModifier.test(term),
+    )
+  );
+}
 
 function bindsEndpoint(value: string, endpoint: string, exact: boolean) {
   const raw = value.trim().replace(/:$/u, "");
@@ -178,16 +209,16 @@ function bindsEndpoint(value: string, endpoint: string, exact: boolean) {
     "",
   );
   if (bare === endpoint) return true;
-  const suffix = bare.startsWith(endpoint + "'s ")
-    ? bare.slice(endpoint.length + 3).split(" ")
-    : bare.startsWith(endpoint + " ")
-      ? bare.slice(endpoint.length + 1).split(" ")
-      : [];
+  if (bare.startsWith(endpoint + "'s "))
+    return namesDeliverable(bare.slice(endpoint.length + 3).split(" "));
+  if (!bare.startsWith(endpoint + " ")) return false;
+  const suffix = bare.slice(endpoint.length + 1).split(" ");
+  const displaySuffix = (
+    raw.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []
+  ).slice(-suffix.length);
   return (
-    suffix.some((term) => attachment.test(term)) &&
-    suffix.every(
-      (term) => attachment.test(term) || attachmentModifier.test(term),
-    )
+    namesDeliverable(suffix) &&
+    displaySuffix.every((term) => !/^\p{Lu}\p{Ll}+$/u.test(term))
   );
 }
 
@@ -211,7 +242,16 @@ export function matchRelationPassage(
       if (request.scope !== "any" && rule.kind === "connection") continue;
       const statement = clause.replaceAll("’", "'").match(rule.pattern);
       if (!statement) continue;
-      const [, subject, object] = statement as [string, string, string];
+      const [, subject, first, second] = statement;
+      const object = rule.deliverable === "from" ? second : first;
+      const artifact = rule.deliverable === "from" ? first : second;
+      if (
+        !subject ||
+        !object ||
+        (rule.deliverable === "from" &&
+          (!artifact || !namesDeliverable(words(artifact))))
+      )
+        continue;
       const objectPhrases = rule.list ? object.split(/,|\band\b/iu) : [object];
       for (const [left, right] of [
         [request.left, request.right],
@@ -236,6 +276,7 @@ export function matchRelationPassage(
           to,
           symmetric: rule.symmetric ?? false,
           exactEndpoints:
+            !rule.deliverable &&
             bindsEndpoint(subject, left, true) &&
             bindsEndpoint(objectPhrase, right, true),
         });
@@ -243,6 +284,49 @@ export function matchRelationPassage(
     }
   }
   return matches;
+}
+
+const explicitLinkTypes = new Set<MemoryConnection["type"]>([
+  "delegation",
+  "independent_verification",
+  "complementary_responsibilities",
+  "supporting_evidence",
+  "shared_entity",
+  "shared_project",
+]);
+
+/** Check an owner-scoped, revision-validated projection before display. A
+ * deliverable assertion can support an answer but cannot prove a graph hop
+ * between whole projects. */
+export function supportsRecallLink(
+  edge: MemoryConnection,
+  sources: ReadonlyMap<string, MemoryEvidence>,
+): boolean {
+  if (!edge.grounded || edge.status === "rejected") return false;
+  if (edge.type !== "dependency")
+    return (
+      edge.status === "accepted" ||
+      (edge.provenance === "explicit" && explicitLinkTypes.has(edge.type))
+    );
+  const from = sources.get(edge.fromMemoryId);
+  const to = sources.get(edge.toMemoryId);
+  if (
+    !from ||
+    !to ||
+    from.captureId === to.captureId ||
+    edge.direction !== "from_to"
+  )
+    return false;
+  const left = name(from.subject);
+  const right = name(to.subject);
+  if (!left || !right || left === right) return false;
+  return [from, to].every(
+    ({ quote, temporalState }) =>
+      temporalState === "current" &&
+      matchRelationPassage({ left, right, scope: "dependency" }, quote).some(
+        (claim) => claim.kind === "dependency" && claim.exactEndpoints,
+      ),
+  );
 }
 
 const relationLabel: Record<RelationKind, string> = {
@@ -265,7 +349,15 @@ export function synthesizeDirectRelation(
     if (source.temporalState === "superseded") return [];
     const claims = matchRelationPassage(request, source.quote);
     if (!claims.length) return [];
-    const labels = [...new Set(claims.map(({ kind }) => relationLabel[kind]))];
+    const labels = [
+      ...new Set(
+        claims.map(({ kind, exactEndpoints }) =>
+          kind === "dependency" && !exactEndpoints
+            ? "Scoped dependency"
+            : relationLabel[kind],
+        ),
+      ),
+    ];
     return [
       {
         claims,
