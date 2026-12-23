@@ -50,7 +50,7 @@ function answerRequest(question: string, evidence: MemoryEvidence[], relationshi
   const askedHistory = /\b(?:historical|previous|earlier|before|used to|was)\b/iu.test(question);
   const askedCurrent = /\b(?:current|currently|latest|now)\b/iu.test(question);
   const ranked = candidates(question, evidence).filter(({ p }) => p.reviewState !== "rejected");
-  const temporal = ranked.filter(({ p }) => askedHistory ? p.temporalState === "historical" || p.temporalState === "superseded" : askedCurrent ? p.temporalState === "current" : p.temporalState !== "uncertain" && p.temporalState !== "superseded");
+  const temporal = ranked.filter(({ p }) => askedHistory ? p.temporalState === "historical" || p.temporalState === "superseded" : askedCurrent ? p.temporalState === "current" : p.temporalState !== "superseded");
 
   if (relationships.length) {
     const names = evidence.flatMap((p) => [p.subject, ...p.entities]).filter((x) => has(question, x));
