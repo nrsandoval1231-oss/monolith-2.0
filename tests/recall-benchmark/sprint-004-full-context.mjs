@@ -203,7 +203,7 @@ const directInstruction = [
   "Keep the response to one or two sentences.",
 ].join(" ");
 
-async function callModel(system, payload, schema, maxTokens) {
+async function callModel(system, payload, schema, defaultMaxTokens) {
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -214,7 +214,7 @@ async function callModel(system, payload, schema, maxTokens) {
       stream: false,
       temperature: 0,
       seed: 42,
-      max_tokens: maxTokensOverride ?? maxTokens,
+      max_tokens: maxTokens ?? defaultMaxTokens,
       ...(!options["reasoning-effort"]
         ? { chat_template_kwargs: { enable_thinking: false } }
         : {}),
@@ -260,9 +260,11 @@ function validateEvidence(items, allowedIds) {
   });
 }
 
-const maxTokensOverride = maxTokens;
 const arms = options.arm ?? ["direct", "evidence-first"];
-if (arms.some((arm) => !["direct", "evidence-first"].includes(arm)))
+if (
+  new Set(arms).size !== arms.length ||
+  arms.some((arm) => !["direct", "evidence-first"].includes(arm))
+)
   throw new Error("Arms must be direct or evidence-first");
 const rows = [];
 for (const arm of arms)
@@ -287,7 +289,7 @@ for (const arm of arms)
       if (arm === "direct") {
         const direct = await callModel(
           directInstruction,
-          { question, notes: inputNotes },
+          { notes: inputNotes, question },
           directFormat,
           720,
         );
@@ -307,7 +309,7 @@ for (const arm of arms)
       } else {
         const selection = await callModel(
           selectionInstruction,
-          { question, notes: inputNotes },
+          { notes: inputNotes, question },
           citationFormat,
           500,
         );
@@ -395,12 +397,20 @@ const report = {
   ),
   labels_sent_to_model: false,
   model: options.model,
+  inference: {
+    reasoning_effort: options["reasoning-effort"] ?? null,
+    max_tokens_override: maxTokens,
+    timeout_ms: timeoutMs,
+    temperature: 0,
+    seed: 42,
+  },
   context: rankedByQuestion
     ? { kind: "ranked", arm: options["rank-arm"], depth }
     : { kind: "full" },
   hashes: {
     notes: sha256(notesText),
     questions: sha256(questionsText),
+    runner: sha256(await readFile(new URL(import.meta.url))),
     ...(rankingsHash ? { rankings: rankingsHash } : {}),
   },
   notes: notes.length,

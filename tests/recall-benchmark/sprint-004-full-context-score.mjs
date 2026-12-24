@@ -31,7 +31,9 @@ const report = JSON.parse(reportText);
 if (
   report.schema !== "monolith.sprint-004.full-context.v1" ||
   report.hashes.notes !== hash(notesText) ||
-  report.hashes.questions !== hash(questionsText)
+  report.hashes.questions !== hash(questionsText) ||
+  !Array.isArray(report.rows) ||
+  !report.rows.length
 )
   throw new Error("Report does not match the supplied public inputs");
 
@@ -41,16 +43,23 @@ function exactSpan(item) {
     !note ||
     typeof item.quote !== "string" ||
     !Number.isInteger(item.start) ||
-    !Number.isInteger(item.end)
+    !Number.isInteger(item.end) ||
+    item.start < 0 ||
+    item.end <= item.start
   )
     return false;
+  const source = [...(note.title.trim() + "\n\n" + note.body)];
   return (
-    [...(note.title.trim() + "\n\n" + note.body)]
-      .slice(item.start, item.end)
-      .join("") === item.quote && item.end > item.start
+    item.end <= source.length &&
+    source.slice(item.start, item.end).join("") === item.quote
   );
 }
 function score(rows) {
+  if (
+    rows.length !== questions.size ||
+    new Set(rows.map(({ id }) => id)).size !== questions.size
+  )
+    throw new Error("Every question must have exactly one result per arm");
   let required = 0,
     found = 0,
     cited = 0,
