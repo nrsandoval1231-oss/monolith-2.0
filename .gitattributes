@@ -4,3 +4,6 @@ tests/recall-benchmark/sprint-004-validation/*.jsonl -text whitespace=trailing-s
 tests/evidence/memory-engine-2/sprint-004/*.json -text
 tests/evidence/memory-engine-2/sprint-004/*.jsonl -text
 tests/recall-benchmark/sprint-004-entailment-results.json -text
+tests/recall-benchmark/architecture-recovery-development/*.jsonl -text
+tests/evidence/memory-engine-2/architecture-recovery/*.json -text
+tests/evidence/memory-engine-2/architecture-recovery/*.jsonl -text

@@ -29,8 +29,8 @@ def main():
     )
     required = {item.name for item in session.get_inputs()}
     output_name = "logits" if args.profile == "reranker" else "last_hidden_state"
-    for line in sys.stdin:
-        batch = json.loads(line)
+    for raw in sys.stdin.buffer:
+        batch = json.loads(raw.decode("utf-8"))
         if args.profile == "reranker":
             batch = [(pair["query"], pair["passage"]) for pair in batch]
         if not batch:
