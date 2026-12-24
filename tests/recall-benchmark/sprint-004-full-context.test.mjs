@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -163,5 +163,180 @@ test("full-context arms redact labels and check exact Unicode citation offsets",
     server.close();
     await once(server, "close");
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("indexed claims reconstruct Unicode spans and reject malformed or out of scope citations", async () => {
+  const requests = [];
+  const server = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const payload = JSON.parse(
+      JSON.parse(Buffer.concat(chunks).toString("utf8")).messages[1].content,
+    );
+    requests.push(payload);
+    const first = payload.notes[0].sentences.find(({ text }) =>
+      text.startsWith("The room"),
+    ).id;
+    const q = payload.question.question;
+    const result =
+      q === "valid"
+        ? {
+            claims: [{ text: "The room prefers tea.", cite_ids: [first] }],
+            counterevidence_ids: [],
+            disposition: "answered",
+          }
+        : q === "limit"
+          ? { claims: [], counterevidence_ids: [first], disposition: "unknown" }
+          : q === "scope"
+            ? {
+                claims: [{ text: "Coffee", cite_ids: ["n2@7:31"] }],
+                counterevidence_ids: [],
+                disposition: "answered",
+              }
+            : q === "uncited"
+              ? {
+                  claims: [{ text: "Tea", cite_ids: [] }],
+                  counterevidence_ids: [],
+                  disposition: "answered",
+                }
+              : {
+                  claims: null,
+                  counterevidence_ids: [],
+                  disposition: "answered",
+                };
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(
+      JSON.stringify({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { content: JSON.stringify(result) },
+          },
+        ],
+      }),
+    );
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const dir = await mkdtemp(join(tmpdir(), "monolith-indexed-"));
+  try {
+    const notes = join(dir, "notes.jsonl");
+    const questions = join(dir, "questions.jsonl");
+    const rankings = join(dir, "rankings.json");
+    const output = join(dir, "report.json");
+    const notesText =
+      [
+        {
+          id: "n1",
+          title: "Garden",
+          body: "📌\nThe room prefers tea. Then it rests.",
+          capturedAt: "2027-01-01T00:00:00Z",
+        },
+        { id: "n2", title: "Other", body: "The room prefers coffee." },
+      ]
+        .map(JSON.stringify)
+        .join("\n") + "\n";
+    const ids = ["valid", "limit", "scope", "uncited", "malformed"];
+    const questionsText =
+      ids
+        .map((id) =>
+          JSON.stringify({
+            id,
+            question: id,
+            expected: "secret label",
+            relevantNoteIds: ["n1"],
+          }),
+        )
+        .join("\n") + "\n";
+    const hash = (text) => createHash("sha256").update(text).digest("hex");
+    await writeFile(notes, notesText);
+    await writeFile(questions, questionsText);
+    await writeFile(
+      rankings,
+      JSON.stringify({
+        schema: "monolith.sprint-004.retrieval.v1",
+        corpus: {
+          notesSha256: hash(notesText),
+          questionsSha256: hash(questionsText),
+        },
+        rows: ids.map((questionId) => ({
+          config: "dense",
+          questionId,
+          ranked: ["n1"],
+        })),
+      }),
+    );
+    const child = spawn(
+      process.execPath,
+      [
+        runner,
+        "--notes",
+        notes,
+        "--questions",
+        questions,
+        "--endpoint",
+        `http://127.0.0.1:${server.address().port}/v1/chat/completions`,
+        "--output",
+        output,
+        "--arm",
+        "indexed",
+        "--rankings",
+        rankings,
+        "--rank-arm",
+        "dense",
+        "--depth",
+        "1",
+      ],
+      { stdio: "ignore" },
+    );
+    assert.equal((await once(child, "close"))[0], 0);
+    const report = JSON.parse(await readFile(output, "utf8"));
+    assert.equal(report.errors, 3);
+    assert.deepEqual(report.rows[0].evidence[0], {
+      id: "n1",
+      sentence_id: "n1@10:31",
+      quote: "The room prefers tea.",
+      start: 10,
+      end: 31,
+      valid: true,
+    });
+    assert.equal(report.rows[1].disposition, "unknown");
+    assert.equal(report.rows[1].evidence[0].sentence_id, "n1@10:31");
+    assert.match(report.rows[2].error, /out-of-scope/u);
+    assert.match(report.rows[3].error, /out-of-scope/u);
+    assert.match(report.rows[4].error, /Invalid indexed response/u);
+    assert.ok(
+      requests.every(({ notes }) => notes.length === 1 && notes[0].id === "n1"),
+    );
+    assert.equal(requests[0].notes[0].capturedAt, "2027-01-01T00:00:00Z");
+    assert.equal(JSON.stringify(requests).includes("secret label"), false);
+    const score = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(
+            new URL("./sprint-004-full-context-score.mjs", import.meta.url),
+          ),
+          "--notes",
+          notes,
+          "--questions",
+          questions,
+          "--report",
+          output,
+        ],
+        { encoding: "utf8" },
+      ),
+    );
+    assert.deepEqual(score.arms.indexed.indexed_links, {
+      claims: 1,
+      claims_with_exact_links: 1,
+      counterevidence_links: 1,
+      invalid_counterevidence_links: 0,
+    });
+  } finally {
+    server.close();
+    await once(server, "close");
+    await rm(dir, { recursive: true, force: true });
   }
 });

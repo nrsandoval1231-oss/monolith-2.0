@@ -77,6 +77,15 @@ function score(rows) {
     partial_without_text: 0,
     conflict_without_text: 0,
   };
+  const indexed =
+    rows[0]?.arm === "indexed"
+      ? {
+          claims: 0,
+          claims_with_exact_links: 0,
+          counterevidence_links: 0,
+          invalid_counterevidence_links: 0,
+        }
+      : null;
   for (const row of rows) {
     const question = questions.get(row.id);
     if (!question) throw new Error("Unknown question in report: " + row.id);
@@ -85,6 +94,29 @@ function score(rows) {
       throw new Error("Invalid public source labels: " + row.id);
     const evidence = row.evidence ?? [];
     const checked = evidence.filter(exactSpan);
+    if (indexed && !row.error) {
+      const exactIds = new Set(
+        checked
+          .filter(
+            (item) =>
+              item.sentence_id === `${item.id}@${item.start}:${item.end}`,
+          )
+          .map(({ sentence_id }) => sentence_id),
+      );
+      for (const claim of row.claims ?? []) {
+        indexed.claims++;
+        if (
+          Array.isArray(claim.cite_ids) &&
+          claim.cite_ids.length &&
+          claim.cite_ids.every((id) => exactIds.has(id))
+        )
+          indexed.claims_with_exact_links++;
+      }
+      for (const id of row.counterevidence_ids ?? []) {
+        indexed.counterevidence_links++;
+        if (!exactIds.has(id)) indexed.invalid_counterevidence_links++;
+      }
+    }
     const ids = new Set(checked.map(({ id }) => id));
     const hits = gold.filter((id) => ids.has(id)).length;
     required += gold.length;
@@ -125,6 +157,7 @@ function score(rows) {
     empty_gold_abstention: `${emptyCorrect}/${empty}`,
     dispositions,
     text_flags: textFlags,
+    ...(indexed ? { indexed_links: indexed } : {}),
     latency_ms: { p50: p(0.5), p95: p(0.95), max: times.at(-1) ?? null },
   };
 }
