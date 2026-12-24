@@ -3,7 +3,7 @@
 A private, capture-first personal memory application. The first working slice
 keeps original text reliably and supports opt-in, source-grounded memory processing.
 Generated interpretations remain unreviewed until you review them.
-Canonical product direction lives in [docs/PRD.md](docs/PRD.md).
+Read the [product requirements](docs/PRD.md) and start with the [builder instructions](AGENTS.md), [current state](STATE.md), [authorized mission](MISSION.md) and [engineering memory](MEMORY.md).
 
 ## Run locally
 
@@ -70,34 +70,7 @@ resources are required by these commands. The Worker build is a dry run only.
 
 ## Working scope
 
-- Authenticated text creation, immutable originals, timestamps and audit receipt.
-- Transactional, owner-scoped idempotency; conflicting payloads return 409.
-- Owner-scoped list/detail and paginated basic keyword search.
-- Mobile/desktop capture UI, local draft recovery and safe ambiguous-save retry.
-- Opt-in durable PostgreSQL processing, source-validated candidates and embeddings.
-- Hybrid vector/full-text/entity recall with exact citations and missing-evidence handling.
-- Suggested relationships/conflicts and inspectable human interpretation reviews.
-- Versioned user interpretations with inspectable history and immutable originals.
-- Confirmed individual deletion, derivative cascades, safe retries and content-free audit.
-- Consistent owner-scoped JSON export with documented size/time budgets.
-- Optional read-only GitHub App documentation adapter with versioned evidence, manual sync, project profiles and source-scoped recall; disabled until configured and gated for content import.
-- PostgreSQL migrations including pgvector and initial artifact, processing and
-  interpretation contracts, with owner-preserving foreign keys.
-
-The canonical UI adds Home capture, session-only Remember conversations and a bounded
-3D Explore projection with an accessible list. The standalone approved brand artwork
-is still an asset gate; reference fidelity is not certified. See
-[canonical UI](docs/MONOLITH_UI_CANONICAL.md) and
-[verification evidence](tests/evidence/canonical-ui/README.md).
-
-**Not implemented:** image/audio capture, R2 integration/cleanup, other connected ingestion,
-proactive behavior or unconstrained conversational synthesis.
-Image, Speak and Add File remain unavailable. Model extraction and semantic quality are verified
-only with deterministic fixtures, not a live provider or a real personal-data pilot.
-Disabled mode performs no model calls. No automatic model interpretation is a
-verified user fact.
-Production authentication and managed infrastructure require operator setup and
-live verification; no production sign-in or deployment has been exercised.
+[STATE](STATE.md) records verified capabilities, gaps and the next executable action. The [architecture](docs/ARCHITECTURE.md) describes the capture, search, processing and storage boundaries. The [canonical UI guide](docs/MONOLITH_UI_CANONICAL.md) covers Home, Remember and Explore. The [historical working-scope inventory](https://github.com/nrsandoval1231-oss/monolith-2.0/blob/813548470c1380e0f94cf2fb3bd869617e3493a9/README.md#working-scope) remains available for earlier pilot and asset gates.
 
 ## Privacy and lifecycle in this slice
 

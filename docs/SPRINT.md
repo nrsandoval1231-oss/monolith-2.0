@@ -1,8 +1,6 @@
 # Sprint 003 · Memory Engine 2.0 and model upgrade
 
-Start from verified main `d96eeb5db5986170bbe26e8f537314e5d99194d1`. Develop
-against disposable PostgreSQL/pgvector and synthetic notes. The personal
-installation and its stored notes are outside the sprint.
+The sprint began from verified main `d96eeb5db5986170bbe26e8f537314e5d99194d1`. [Root STATE](../STATE.md) records the current integrated revision and follow-up. This file retains engineering acceptance and prior deliveries. Develop against disposable PostgreSQL/pgvector and synthetic notes. The personal installation and its stored notes remain outside the sprint.
 
 | Review branch | Acceptance scope |
 | --- | --- |
@@ -15,7 +13,7 @@ installation and its stored notes are outside the sprint.
 | 003F | Dry-run inventory and budget, resume interrupted work, preserve decisions and handle deletion and rollback without touching the personal notebook. |
 
 The [PRD](PRD.md#91-memory-evaluation-contract) holds the thresholds. Record
-tested commits, denominators, misses and limitations in [STATE](STATE.md).
+tested commits, denominators, misses and limitations in [root STATE](../STATE.md), linking detailed receipts.
 Owner review is required for live quality evaluation and deployment.
 
 ## Previous delivery
