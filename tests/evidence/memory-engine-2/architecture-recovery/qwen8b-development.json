@@ -1,0 +1,1650 @@
+{
+  "schema": "monolith.sprint-004.full-context.v1",
+  "methods": [
+    "single-call full-context answer with exact citations",
+    "all-notes evidence selection followed by evidence-only answer synthesis"
+  ],
+  "labels_sent_to_model": false,
+  "model": "Qwen3-8B-Q4_K_M.gguf",
+  "hashes": {
+    "notes": "ce2f61b5d478a416114d0f4cb03d03c1e07e014a3e20767f6dec966726578a77",
+    "questions": "1e01cfa25d2ee43660ad24572b48e8f6ce7436e02ae7087fe1f48ab664d2be9c"
+  },
+  "notes": 36,
+  "questions": 40,
+  "errors": 0,
+  "exact_citations": 76,
+  "invalid_citations": 0,
+  "latency_ms": {
+    "p50": 11102.87,
+    "p95": 21660,
+    "max": 25641.97
+  },
+  "rows": [
+    {
+      "arm": "direct",
+      "id": "s01",
+      "input_note_count": 36,
+      "disposition": "partial",
+      "answer": "The silicone boot let dust get in and stop the loading entrance moving, as noted in note d01: 'The shutter actuator for loading bay 12 jammed when grit worked under the silicone boot.'",
+      "evidence": [
+        {
+          "id": "d01",
+          "quote": "The shutter actuator for loading bay 12 jammed when grit worked under the silicone boot.",
+          "start": 21,
+          "end": 109,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 0,
+        "prompt_n": 2561,
+        "prompt_ms": 2922.53,
+        "prompt_per_token_ms": 1.1411675126903553,
+        "prompt_per_second": 876.2955384546949,
+        "predicted_n": 90,
+        "predicted_ms": 7493.603,
+        "predicted_per_token_ms": 84.19778651685394,
+        "predicted_per_second": 11.876796782535717
+      },
+      "latency_ms": 10563.62
+    },
+    {
+      "arm": "direct",
+      "id": "s02",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The west loading bay can be used for daytime use, but overnight access remains closed pending the lighting check.",
+      "evidence": [
+        {
+          "id": "d02",
+          "quote": "After the rain test, Ellis reinstated loading bay 12 for daytime use. Overnight access remains closed pending the lighting check.",
+          "start": 18,
+          "end": 147,
+          "valid": true
+        },
+        {
+          "id": "d01",
+          "quote": "The shutter actuator for loading bay 12 jammed when grit worked under the silicone boot. Ellis replaced the boot; the motor itself passed bench tests.",
+          "start": 21,
+          "end": 171,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2406,
+        "prompt_ms": 2754.624,
+        "prompt_per_token_ms": 1.1448977556109725,
+        "prompt_per_second": 873.4404405102111,
+        "predicted_n": 115,
+        "predicted_ms": 10137.875,
+        "predicted_per_token_ms": 88.92872807017544,
+        "predicted_per_second": 11.2449601124496
+      },
+      "latency_ms": 13105.99
+    },
+    {
+      "arm": "direct",
+      "id": "s03",
+      "input_note_count": 36,
+      "disposition": "partial",
+      "answer": "The Wren isolation changed from 2027-03-05 to 2027-03-12 because the recloser crew could not make the original window.",
+      "evidence": [
+        {
+          "id": "d04",
+          "quote": "Operations moved the Wren feeder isolation from 2027-03-05 to 2027-03-12. The recloser crew could not make the original window.",
+          "start": 20,
+          "end": 147,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2406,
+        "prompt_ms": 2796.488,
+        "prompt_per_token_ms": 1.1622975893599334,
+        "prompt_per_second": 860.3648576357202,
+        "predicted_n": 111,
+        "predicted_ms": 9083.324,
+        "predicted_per_token_ms": 82.57567272727273,
+        "predicted_per_second": 12.110104186529071
+      },
+      "latency_ms": 12083.12
+    },
+    {
+      "arm": "direct",
+      "id": "s04",
+      "input_note_count": 36,
+      "disposition": "partial",
+      "answer": "The Wren isolation is now scheduled for 2027-03-12. The crew left its safety equipment at the Wren yard.",
+      "evidence": [
+        {
+          "id": "d04",
+          "quote": "Operations moved the Wren feeder isolation from 2027-03-05 to 2027-03-12. The recloser crew could not make the original window.",
+          "start": 20,
+          "end": 147,
+          "valid": true
+        },
+        {
+          "id": "d05",
+          "quote": "Layla staged two portable grounds at the Wren yard for the feeder isolation. The grounding trailer stays at the depot.",
+          "start": 19,
+          "end": 137,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2412,
+        "prompt_ms": 2547.006,
+        "prompt_per_token_ms": 1.0559726368159204,
+        "prompt_per_second": 946.9942355848397,
+        "predicted_n": 135,
+        "predicted_ms": 11122.093,
+        "predicted_per_token_ms": 83.00069402985075,
+        "predicted_per_second": 12.048092027282994
+      },
+      "latency_ms": 13824.47
+    },
+    {
+      "arm": "direct",
+      "id": "s05",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "Order MS-563/AX is for Tamar Supply, and it is held at the dock until their buyer sends the exemption certificate. There is no direct information about whether it can leave the dock.",
+      "evidence": [
+        {
+          "id": "d07",
+          "quote": "Order MS-563/AX is boxed for Tamar Supply. Hold it at the dock until their buyer sends the exemption certificate.",
+          "start": 21,
+          "end": 134,
+          "valid": true
+        },
+        {
+          "id": "d08",
+          "quote": "Order MS-563/AX2 is with the carrier. It contains the valve insert for Talbot Supply.",
+          "start": 19,
+          "end": 104,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2413,
+        "prompt_ms": 2657.725,
+        "prompt_per_token_ms": 1.101419394944053,
+        "prompt_per_second": 907.9193671279007,
+        "predicted_n": 130,
+        "predicted_ms": 10644.899,
+        "predicted_per_token_ms": 82.5185968992248,
+        "predicted_per_second": 12.118480410194593
+      },
+      "latency_ms": 13494.16
+    },
+    {
+      "arm": "direct",
+      "id": "s06",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "Jo Rivera does not approve new tooling.",
+      "evidence": [
+        {
+          "id": "d09",
+          "quote": "Jo Rivera at winter shop, badge S-172, approves the consumables requisitions. She does not approve new tooling.",
+          "start": 11,
+          "end": 122,
+          "valid": true
+        },
+        {
+          "id": "d10",
+          "quote": "Jo Rivera from Basin Recruiting handles the fall apprentice screening. That contact is separate from the shop buyer with the same name.",
+          "start": 17,
+          "end": 152,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2403,
+        "prompt_ms": 2479.93,
+        "prompt_per_token_ms": 1.032014148980441,
+        "prompt_per_second": 968.9789631158945,
+        "predicted_n": 97,
+        "predicted_ms": 7953.496,
+        "predicted_per_token_ms": 82.84891666666667,
+        "predicted_per_second": 12.070163862532903
+      },
+      "latency_ms": 10560.94
+    },
+    {
+      "arm": "direct",
+      "id": "s07",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "Jo Rivera from Basin Recruiting handles the fall apprentice screening.",
+      "evidence": [
+        {
+          "id": "d10",
+          "quote": "Jo Rivera from Basin Recruiting handles the fall apprentice screening.",
+          "start": 17,
+          "end": 87,
+          "valid": true
+        },
+        {
+          "id": "d10",
+          "quote": "That contact is separate from the shop buyer with the same name.",
+          "start": 88,
+          "end": 152,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2400,
+        "prompt_ms": 2528.206,
+        "prompt_per_token_ms": 1.0534191666666668,
+        "prompt_per_second": 949.2897335106395,
+        "predicted_n": 73,
+        "predicted_ms": 5842.408,
+        "predicted_per_token_ms": 81.14455555555556,
+        "predicted_per_second": 12.323685713151152
+      },
+      "latency_ms": 8503.38
+    },
+    {
+      "arm": "direct",
+      "id": "s08",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The mountain wind analysis cannot move forward until the replacement clock module arrives from Page Instruments to correct the North Mast traces, as the ridge-turbulence analysis depends on corrected anemometer traces from North Mast.",
+      "evidence": [
+        {
+          "id": "d11",
+          "quote": "The ridge-turbulence analysis depends on corrected anemometer traces from North Mast. The draft packet uses the old trace, labeled illustrative.",
+          "start": 26,
+          "end": 170,
+          "valid": true
+        },
+        {
+          "id": "d12",
+          "quote": "Correction of the North Mast traces is blocked until the replacement clock module arrives from Page Instruments.",
+          "start": 20,
+          "end": 132,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2408,
+        "prompt_ms": 2493.626,
+        "prompt_per_token_ms": 1.035558970099668,
+        "prompt_per_second": 965.6620519676968,
+        "predicted_n": 124,
+        "predicted_ms": 10007.5,
+        "predicted_per_token_ms": 81.36178861788618,
+        "predicted_per_second": 12.290781913564826
+      },
+      "latency_ms": 12631.83
+    },
+    {
+      "arm": "direct",
+      "id": "s09",
+      "input_note_count": 36,
+      "disposition": "clarify",
+      "answer": "The loaf that came out like a doorstop was fixed by using a new packet of yeast from the pantry, as the yeast jar had been sitting on a warm windowsill.",
+      "evidence": [
+        {
+          "id": "d14",
+          "quote": "When the bread turned into heavy bricks, Mara pointed out that the yeast jar had been sitting on a warm windowsill. A new packet from the pantry fixed the next batch.",
+          "start": 15,
+          "end": 181,
+          "valid": true
+        },
+        {
+          "id": "d15",
+          "quote": "Keep the rye flour in the metal tin. The glass jar is for coarse salt.",
+          "start": 13,
+          "end": 83,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2409,
+        "prompt_ms": 2572.021,
+        "prompt_per_token_ms": 1.0676716479867165,
+        "prompt_per_second": 936.6175470573529,
+        "predicted_n": 121,
+        "predicted_ms": 9601.225,
+        "predicted_per_token_ms": 80.01020833333334,
+        "predicted_per_second": 12.49840515142599
+      },
+      "latency_ms": 12341.13
+    },
+    {
+      "arm": "direct",
+      "id": "s10",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The confirmation status of Riley's Thursday appointment is unknown. The note states Riley prefers Tue or Thu mornings, and the office offered 8:30 on Thu, but Riley has not confirmed it.",
+      "evidence": [
+        {
+          "id": "d16",
+          "quote": "Riley prefers Tue or Thu mornings. The office offered 8:30 on Thu, but Riley has not confirmed it.",
+          "start": 29,
+          "end": 127,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2402,
+        "prompt_ms": 2486.233,
+        "prompt_per_token_ms": 1.0350678601165697,
+        "prompt_per_second": 966.120230887451,
+        "predicted_n": 92,
+        "predicted_ms": 7366.789,
+        "predicted_per_token_ms": 80.95372527472527,
+        "predicted_per_second": 12.352736042799652
+      },
+      "latency_ms": 10001.32
+    },
+    {
+      "arm": "direct",
+      "id": "s11",
+      "input_note_count": 36,
+      "disposition": "partial",
+      "answer": "Tessa takes Finch outage escalation, and Avi still approves legal notices for Finch.",
+      "evidence": [
+        {
+          "id": "d17",
+          "quote": "The signed handover says Tessa took incident escalation from Avi on 2027-04-08.",
+          "start": 71,
+          "end": 150,
+          "valid": true
+        },
+        {
+          "id": "d18",
+          "quote": "Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.",
+          "start": 15,
+          "end": 101,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2411,
+        "prompt_ms": 2504.057,
+        "prompt_per_token_ms": 1.0385968477810037,
+        "prompt_per_second": 962.8375072931647,
+        "predicted_n": 97,
+        "predicted_ms": 7727.49,
+        "predicted_per_token_ms": 80.4946875,
+        "predicted_per_second": 12.423180101171273
+      },
+      "latency_ms": 10389.76
+    },
+    {
+      "arm": "direct",
+      "id": "s12",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "Courier build artifact RQ-822 was rejected because its manifest excluded the worker bundle. A retry is planned, with no date recorded.",
+      "evidence": [
+        {
+          "id": "d20",
+          "quote": "Courier build artifact RQ-822 was rejected because its manifest excluded the worker bundle. A retry is planned, with no date recorded.",
+          "start": 18,
+          "end": 152,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2412,
+        "prompt_ms": 2479.317,
+        "prompt_per_token_ms": 1.0279092039800994,
+        "prompt_per_second": 972.8485707959087,
+        "predicted_n": 85,
+        "predicted_ms": 6769.985,
+        "predicted_per_token_ms": 80.59505952380952,
+        "predicted_per_second": 12.407708436577039
+      },
+      "latency_ms": 9412.04
+    },
+    {
+      "arm": "direct",
+      "id": "s13",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The notes do not provide information about how much Bex quoted for the controls replacement.",
+      "evidence": [
+        {
+          "id": "d22",
+          "quote": "Bex offered a $9,200 service-only plan and said the controls replacement could be scoped separately. No quote for controls arrived.",
+          "start": 19,
+          "end": 150,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2406,
+        "prompt_ms": 2482.463,
+        "prompt_per_token_ms": 1.0317801330008314,
+        "prompt_per_second": 969.1987352883003,
+        "predicted_n": 74,
+        "predicted_ms": 5922.378,
+        "predicted_per_token_ms": 81.12846575342465,
+        "predicted_per_second": 12.326129807992668
+      },
+      "latency_ms": 8574.47
+    },
+    {
+      "arm": "direct",
+      "id": "s14",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "Test cell 3 used a 3.2 mm spacer at the inlet, as noted in note d23.",
+      "evidence": [
+        {
+          "id": "d23",
+          "quote": "Test cell 3 used a 3.2 mm spacer at the inlet. A 2.8 mm spacer was proposed for follow-up, pending materials approval.",
+          "start": 23,
+          "end": 141,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2406,
+        "prompt_ms": 2524.337,
+        "prompt_per_token_ms": 1.0491841230257688,
+        "prompt_per_second": 953.1215523125478,
+        "predicted_n": 84,
+        "predicted_ms": 6626.786,
+        "predicted_per_token_ms": 79.84079518072289,
+        "predicted_per_second": 12.524925355971959
+      },
+      "latency_ms": 9308.38
+    },
+    {
+      "arm": "direct",
+      "id": "s15",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "unknown",
+      "evidence": [
+        {
+          "id": "d14",
+          "quote": "When the bread turned into heavy bricks, Mara pointed out that the yeast jar had been sitting on a warm windowsill.",
+          "start": 15,
+          "end": 130,
+          "valid": true
+        },
+        {
+          "id": "d15",
+          "quote": "Keep the rye flour in the metal tin. The glass jar is for coarse salt.",
+          "start": 13,
+          "end": 83,
+          "valid": true
+        },
+        {
+          "id": "d24",
+          "quote": "The sensor started chirping because its backup cell was depleted. The room stayed at setpoint and the breaker never tripped.",
+          "start": 17,
+          "end": 141,
+          "valid": true
+        },
+        {
+          "id": "d25",
+          "quote": "The archive-room alarm followed a short power outage. The backup cell was tested and remained charged.",
+          "start": 20,
+          "end": 122,
+          "valid": true
+        },
+        {
+          "id": "d36",
+          "quote": "🪶 Meter ZZ-40/β recorded 824 kWh overnight. The display rebooted at 06:04, after the interval closed.",
+          "start": 15,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 5,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2407,
+        "prompt_ms": 2544.074,
+        "prompt_per_token_ms": 1.0569480681346075,
+        "prompt_per_second": 946.1202779478898,
+        "predicted_n": 185,
+        "predicted_ms": 14635.322,
+        "predicted_per_token_ms": 79.53979347826088,
+        "predicted_per_second": 12.572323314785967
+      },
+      "latency_ms": 17339.45
+    },
+    {
+      "arm": "direct",
+      "id": "s16",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The Tuesday craft club is scheduled for Tuesday 6:30 pm after the correction, as noted in note d27.",
+      "evidence": [
+        {
+          "id": "d27",
+          "quote": "The library reservation for the craft club is Tuesday 6:30 pm, not Tuesday 7:30 pm. The calendar entry has been fixed.",
+          "start": 23,
+          "end": 141,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2405,
+        "prompt_ms": 2485.719,
+        "prompt_per_token_ms": 1.0335629937629938,
+        "prompt_per_second": 967.5269006673723,
+        "predicted_n": 85,
+        "predicted_ms": 6725,
+        "predicted_per_token_ms": 80.05952380952381,
+        "predicted_per_second": 12.490706319702603
+      },
+      "latency_ms": 9410.53
+    },
+    {
+      "arm": "direct",
+      "id": "s17",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The reservoir crew is coming on 2027-06-08, as confirmed by dispatch, replacing the tentative appointment on 2027-06-06.",
+      "evidence": [
+        {
+          "id": "d32",
+          "quote": "Dispatch confirmed the reservoir inspection on 2027-06-08, replacing the 2027-06-06 tentative appointment. Edith will meet the crew after lunch.",
+          "start": 20,
+          "end": 164,
+          "valid": true
+        },
+        {
+          "id": "d31",
+          "quote": "The reservoir inspection is penciled in for 2027-06-06. Edith can attend only after midday.",
+          "start": 14,
+          "end": 105,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 156,
+        "prompt_n": 2403,
+        "prompt_ms": 2529.842,
+        "prompt_per_token_ms": 1.0527848522679983,
+        "prompt_per_second": 949.8616909672619,
+        "predicted_n": 148,
+        "predicted_ms": 11657.095,
+        "predicted_per_token_ms": 79.29996598639455,
+        "predicted_per_second": 12.610345888062163
+      },
+      "latency_ms": 14320.73
+    },
+    {
+      "arm": "direct",
+      "id": "s18",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The spares for Mum's assistive device are kept in the small drawer beneath the hall mirror, as noted in note d33.",
+      "evidence": [
+        {
+          "id": "d33",
+          "quote": "The little red paper tube with the elastic loop is Mum’s hearing-aid battery stash. Keep it in the small drawer beneath the hall mirror.",
+          "start": 17,
+          "end": 153,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2409,
+        "prompt_ms": 2569.798,
+        "prompt_per_token_ms": 1.0667488584474885,
+        "prompt_per_second": 937.4277666960595,
+        "predicted_n": 84,
+        "predicted_ms": 6661.795,
+        "predicted_per_token_ms": 80.26259036144579,
+        "predicted_per_second": 12.459104490606512
+      },
+      "latency_ms": 9375.28
+    },
+    {
+      "arm": "direct",
+      "id": "s19",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The meter ZZ-40/β recorded 824 kWh overnight.",
+      "evidence": [
+        {
+          "id": "d36",
+          "quote": "🪶 Meter ZZ-40/β recorded 824 kWh overnight. The display rebooted at 06:04, after the interval closed.",
+          "start": 15,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 153,
+        "prompt_n": 2408,
+        "prompt_ms": 2524.244,
+        "prompt_per_token_ms": 1.0482740863787376,
+        "prompt_per_second": 953.9489843295655,
+        "predicted_n": 78,
+        "predicted_ms": 6220.866,
+        "predicted_per_token_ms": 80.79046753246753,
+        "predicted_per_second": 12.377697896080706
+      },
+      "latency_ms": 8905.6
+    },
+    {
+      "arm": "direct",
+      "id": "s20",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The question cannot be answered with the provided notes.",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 154,
+        "prompt_n": 2405,
+        "prompt_ms": 2480.262,
+        "prompt_per_token_ms": 1.031293970893971,
+        "prompt_per_second": 969.6556250912201,
+        "predicted_n": 28,
+        "predicted_ms": 2294.497,
+        "predicted_per_token_ms": 84.98137037037037,
+        "predicted_per_second": 11.767284943061595
+      },
+      "latency_ms": 4933.2
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s01",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "unknown",
+      "evidence": [
+        {
+          "id": "d01",
+          "quote": "The shutter actuator for loading bay 12 jammed when grit worked under the silicone boot.",
+          "start": 21,
+          "end": 109,
+          "valid": true
+        },
+        {
+          "id": "d03",
+          "quote": "The east driveway gate also stalled during rain. Its optical sensor bracket was bent; motor and seal were intact.",
+          "start": 22,
+          "end": 135,
+          "valid": true
+        },
+        {
+          "id": "d04",
+          "quote": "Operations moved the Wren feeder isolation from 2027-03-05 to 2027-03-12. The recloser crew could not make the original window.",
+          "start": 20,
+          "end": 147,
+          "valid": true
+        },
+        {
+          "id": "d05",
+          "quote": "Layla staged two portable grounds at the Wren yard for the feeder isolation. The grounding trailer stays at the depot.",
+          "start": 19,
+          "end": 137,
+          "valid": true
+        },
+        {
+          "id": "d06",
+          "quote": "Robin feeder maintenance was moved to 2027-03-05. Wren and Robin share a yard but have different outage work orders.",
+          "start": 21,
+          "end": 137,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 5,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2549,
+        "prompt_ms": 2526.622,
+        "prompt_per_token_ms": 0.9912208709297763,
+        "prompt_per_second": 1008.8568848050877,
+        "predicted_n": 202,
+        "predicted_ms": 15970.867,
+        "predicted_per_token_ms": 79.45704975124379,
+        "predicted_per_second": 12.585415682191831
+      },
+      "answer_timings": {
+        "cache_n": 3,
+        "prompt_n": 342,
+        "prompt_ms": 482.905,
+        "prompt_per_token_ms": 1.412002923976608,
+        "prompt_per_second": 708.2138308777089,
+        "predicted_n": 15,
+        "predicted_ms": 1199.494,
+        "predicted_per_token_ms": 85.67814285714284,
+        "predicted_per_second": 11.671588186351913
+      },
+      "latency_ms": 20517.85
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s02",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The evidence does not provide information about the west loading bay's availability after dark.",
+      "evidence": [
+        {
+          "id": "d02",
+          "quote": "After the rain test, Ellis reinstated loading bay 12 for daytime use. Overnight access remains closed pending the lighting check.",
+          "start": 18,
+          "end": 147,
+          "valid": true
+        },
+        {
+          "id": "d06",
+          "quote": "Robin feeder maintenance was moved to 2027-03-05. Wren and Robin share a yard but have different outage work orders.",
+          "start": 21,
+          "end": 137,
+          "valid": true
+        },
+        {
+          "id": "d17",
+          "quote": "The Finch release owner's spreadsheet still names Avi. The signed handover says Tessa took incident escalation from Avi on 2027-04-08.",
+          "start": 16,
+          "end": 150,
+          "valid": true
+        },
+        {
+          "id": "d18",
+          "quote": "Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.",
+          "start": 15,
+          "end": 101,
+          "valid": true
+        },
+        {
+          "id": "d36",
+          "quote": "🪶 Meter ZZ-40/β recorded 824 kWh overnight. The display rebooted at 06:04, after the interval closed.",
+          "start": 15,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 5,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2547,
+        "prompt_ms": 2508.192,
+        "prompt_per_token_ms": 0.9847632508833922,
+        "prompt_per_second": 1015.4724997129407,
+        "predicted_n": 208,
+        "predicted_ms": 16249.067,
+        "predicted_per_token_ms": 78.49790821256038,
+        "predicted_per_second": 12.739192964125264
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 218,
+        "prompt_ms": 325.766,
+        "prompt_per_token_ms": 1.4943394495412845,
+        "prompt_per_second": 669.1919967092944,
+        "predicted_n": 30,
+        "predicted_ms": 2313.438,
+        "predicted_per_token_ms": 79.77372413793104,
+        "predicted_per_second": 12.535455888595243
+      },
+      "latency_ms": 21660
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s03",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The Wren isolation changed dates from 2027-03-05 to 2027-03-12 because the recloser crew could not make the original window. The reason for the change is not explicitly stated in the evidence.",
+      "evidence": [
+        {
+          "id": "d04",
+          "quote": "Operations moved the Wren feeder isolation from 2027-03-05 to 2027-03-12. The recloser crew could not make the original window.",
+          "start": 20,
+          "end": 147,
+          "valid": true
+        },
+        {
+          "id": "d05",
+          "quote": "Layla staged two portable grounds at the Wren yard for the feeder isolation. The grounding trailer stays at the depot.",
+          "start": 19,
+          "end": 137,
+          "valid": true
+        },
+        {
+          "id": "d06",
+          "quote": "Robin feeder maintenance was moved to 2027-03-05. Wren and Robin share a yard but have different outage work orders.",
+          "start": 21,
+          "end": 137,
+          "valid": true
+        },
+        {
+          "id": "d17",
+          "quote": "The Finch release owner's spreadsheet still names Avi. The signed handover says Tessa took incident escalation from Avi on 2027-04-08.",
+          "start": 16,
+          "end": 150,
+          "valid": true
+        },
+        {
+          "id": "d18",
+          "quote": "Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.",
+          "start": 15,
+          "end": 101,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 5,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2547,
+        "prompt_ms": 2549.791,
+        "prompt_per_token_ms": 1.0010957989791913,
+        "prompt_per_second": 998.9054004818433,
+        "predicted_n": 215,
+        "predicted_ms": 16933.915,
+        "predicted_per_token_ms": 79.13044392523365,
+        "predicted_per_second": 12.637361177258772
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 225,
+        "prompt_ms": 323.761,
+        "prompt_per_token_ms": 1.4389377777777779,
+        "prompt_per_second": 694.9570825392805,
+        "predicted_n": 69,
+        "predicted_ms": 5616.485,
+        "predicted_per_token_ms": 82.59536764705882,
+        "predicted_per_second": 12.107216524213989
+      },
+      "latency_ms": 25641.97
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s04",
+      "input_note_count": 36,
+      "disposition": "answered",
+      "answer": "The Wren isolation is now from 2027-03-05 to 2027-03-12. The crew left its safety equipment at the Wren yard.",
+      "evidence": [
+        {
+          "id": "d04",
+          "quote": "Operations moved the Wren feeder isolation from 2027-03-05 to 2027-03-12. The recloser crew could not make the original window.",
+          "start": 20,
+          "end": 147,
+          "valid": true
+        },
+        {
+          "id": "d05",
+          "quote": "Layla staged two portable grounds at the Wren yard for the feeder isolation. The grounding trailer stays at the depot.",
+          "start": 19,
+          "end": 137,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2553,
+        "prompt_ms": 2682.131,
+        "prompt_per_token_ms": 1.0505801018409713,
+        "prompt_per_second": 951.8550734471955,
+        "predicted_n": 101,
+        "predicted_ms": 8525.449,
+        "predicted_per_token_ms": 85.25449,
+        "predicted_per_second": 11.729587497385767
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 117,
+        "prompt_ms": 302.452,
+        "prompt_per_token_ms": 2.585059829059829,
+        "prompt_per_second": 386.838242101226,
+        "predicted_n": 56,
+        "predicted_ms": 4531.68,
+        "predicted_per_token_ms": 82.39418181818182,
+        "predicted_per_second": 12.136779295978533
+      },
+      "latency_ms": 16315
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s05",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "MS-563/AX is for Tamar Supply, and it cannot leave the dock until their buyer sends the exemption certificate.",
+      "evidence": [
+        {
+          "id": "d07",
+          "quote": "Order MS-563/AX is boxed for Tamar Supply. Hold it at the dock until their buyer sends the exemption certificate.",
+          "start": 21,
+          "end": 134,
+          "valid": true
+        },
+        {
+          "id": "d08",
+          "quote": "Order MS-563/AX2 is with the carrier. It contains the valve insert for Talbot Supply.",
+          "start": 19,
+          "end": 104,
+          "valid": true
+        },
+        {
+          "id": "d17",
+          "quote": "The Finch release owner's spreadsheet still names Avi. The signed handover says Tessa took incident escalation from Avi on 2027-04-08.",
+          "start": 16,
+          "end": 150,
+          "valid": true
+        },
+        {
+          "id": "d18",
+          "quote": "Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.",
+          "start": 15,
+          "end": 101,
+          "valid": true
+        },
+        {
+          "id": "d25",
+          "quote": "The archive-room alarm followed a short power outage. The backup cell was tested and remained charged.",
+          "start": 20,
+          "end": 122,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 5,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2554,
+        "prompt_ms": 2548.219,
+        "prompt_per_token_ms": 0.9977364917776038,
+        "prompt_per_second": 1002.2686433151939,
+        "predicted_n": 186,
+        "predicted_ms": 14804.385,
+        "predicted_per_token_ms": 80.0237027027027,
+        "predicted_per_second": 12.496297549678694
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 203,
+        "prompt_ms": 342.719,
+        "prompt_per_token_ms": 1.6882709359605912,
+        "prompt_per_second": 592.3219897350308,
+        "predicted_n": 38,
+        "predicted_ms": 3013.183,
+        "predicted_per_token_ms": 81.43737837837838,
+        "predicted_per_second": 12.279373672292722
+      },
+      "latency_ms": 20887.29
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s06",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2544,
+        "prompt_ms": 2543.574,
+        "prompt_per_token_ms": 0.9998325471698114,
+        "prompt_per_second": 1000.1674808753353,
+        "predicted_n": 15,
+        "predicted_ms": 1195.179,
+        "predicted_per_token_ms": 85.36992857142857,
+        "predicted_per_second": 11.713726563134058
+      },
+      "answer_timings": null,
+      "latency_ms": 3761.69
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s07",
+      "input_note_count": 36,
+      "disposition": "answered",
+      "answer": "Jo Rivera from Basin Recruiting handles the fall apprentice screening.",
+      "evidence": [
+        {
+          "id": "d10",
+          "quote": "Jo Rivera from Basin Recruiting handles the fall apprentice screening.",
+          "start": 17,
+          "end": 87,
+          "valid": true
+        },
+        {
+          "id": "d10",
+          "quote": "That contact is separate from the shop buyer with the same name.",
+          "start": 88,
+          "end": 152,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 144,
+        "prompt_n": 2400,
+        "prompt_ms": 2575.138,
+        "prompt_per_token_ms": 1.0729741666666666,
+        "prompt_per_second": 931.9888875858304,
+        "predicted_n": 58,
+        "predicted_ms": 4669.419,
+        "predicted_per_token_ms": 81.91963157894736,
+        "predicted_per_second": 12.207086149261826
+      },
+      "answer_timings": {
+        "cache_n": 132,
+        "prompt_n": 61,
+        "prompt_ms": 268.603,
+        "prompt_per_token_ms": 4.403327868852459,
+        "prompt_per_second": 227.10096313146167,
+        "predicted_n": 27,
+        "predicted_ms": 2161.991,
+        "predicted_per_token_ms": 83.1535,
+        "predicted_per_second": 12.025952004425552
+      },
+      "latency_ms": 10026.08
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s08",
+      "input_note_count": 36,
+      "disposition": "conflict",
+      "answer": "The replacement clock module for North Mast has not arrived, and a spare clock module was sent to Dune Mast instead, so the correction of the North Mast traces is blocked, preventing the ridge-turbulence analysis from moving forward.",
+      "evidence": [
+        {
+          "id": "d11",
+          "quote": "The ridge-turbulence analysis depends on corrected anemometer traces from North Mast. The draft packet uses the old trace, labeled illustrative.",
+          "start": 26,
+          "end": 170,
+          "valid": true
+        },
+        {
+          "id": "d12",
+          "quote": "Correction of the North Mast traces is blocked until the replacement clock module arrives from Page Instruments.",
+          "start": 20,
+          "end": 132,
+          "valid": true
+        },
+        {
+          "id": "d13",
+          "quote": "A spare clock module went to Dune Mast, a different station. North Mast remains on order.",
+          "start": 22,
+          "end": 111,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2549,
+        "prompt_ms": 2587.174,
+        "prompt_per_token_ms": 1.014976069046685,
+        "prompt_per_second": 985.2449042855254,
+        "predicted_n": 109,
+        "predicted_ms": 8823.188,
+        "predicted_per_token_ms": 81.69618518518519,
+        "predicted_per_second": 12.24047362472612
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 121,
+        "prompt_ms": 290.282,
+        "prompt_per_token_ms": 2.3990247933884294,
+        "prompt_per_second": 416.8360421934533,
+        "predicted_n": 64,
+        "predicted_ms": 5132.286,
+        "predicted_per_token_ms": 81.46485714285714,
+        "predicted_per_second": 12.275231738839183
+      },
+      "latency_ms": 17013.68
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s09",
+      "input_note_count": 36,
+      "disposition": "answered",
+      "answer": "A new packet from the pantry fixed the next batch.",
+      "evidence": [
+        {
+          "id": "d14",
+          "quote": "When the bread turned into heavy bricks, Mara pointed out that the yeast jar had been sitting on a warm windowsill. A new packet from the pantry fixed the next batch.",
+          "start": 15,
+          "end": 181,
+          "valid": true
+        },
+        {
+          "id": "d15",
+          "quote": "Keep the rye flour in the metal tin. The glass jar is for coarse salt.",
+          "start": 13,
+          "end": 83,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2550,
+        "prompt_ms": 2595.412,
+        "prompt_per_token_ms": 1.0178086274509803,
+        "prompt_per_second": 982.5029706266289,
+        "predicted_n": 86,
+        "predicted_ms": 7026.389,
+        "predicted_per_token_ms": 82.6634,
+        "predicted_per_second": 12.097252230128449
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 99,
+        "prompt_ms": 282.516,
+        "prompt_per_token_ms": 2.85369696969697,
+        "prompt_per_second": 350.4226309306375,
+        "predicted_n": 23,
+        "predicted_ms": 1816.299,
+        "predicted_per_token_ms": 82.55904545454545,
+        "predicted_per_second": 12.112543144052824
+      },
+      "latency_ms": 11964.7
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s10",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2543,
+        "prompt_ms": 2638.928,
+        "prompt_per_token_ms": 1.0377223751474636,
+        "prompt_per_second": 963.6488756040332,
+        "predicted_n": 15,
+        "predicted_ms": 1213.473,
+        "predicted_per_token_ms": 86.67664285714285,
+        "predicted_per_second": 11.537133500292136
+      },
+      "answer_timings": null,
+      "latency_ms": 3875.49
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s11",
+      "input_note_count": 36,
+      "disposition": "conflict",
+      "answer": "Tessa should take a Finch outage escalation, and Avi still approves legal notices for Finch, but it is unclear if Avi does anything else.",
+      "evidence": [
+        {
+          "id": "d17",
+          "quote": "The signed handover says Tessa took incident escalation from Avi on 2027-04-08.",
+          "start": 71,
+          "end": 150,
+          "valid": true
+        },
+        {
+          "id": "d18",
+          "quote": "Avi still approves legal notices for Finch. Incident escalations go straight to Tessa.",
+          "start": 15,
+          "end": 101,
+          "valid": true
+        },
+        {
+          "id": "d19",
+          "quote": "Finch usage shows 32 active development seats. Production is metered separately.",
+          "start": 17,
+          "end": 97,
+          "valid": true
+        },
+        {
+          "id": "d20",
+          "quote": "Courier build artifact RQ-822 was rejected because its manifest excluded the worker bundle. A retry is planned, with no date recorded.",
+          "start": 18,
+          "end": 152,
+          "valid": true
+        },
+        {
+          "id": "d21",
+          "quote": "RQ-823 passed the manifest check. This covers the desktop bundle and says nothing about RQ-822.",
+          "start": 26,
+          "end": 121,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 5,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 144,
+        "prompt_n": 2411,
+        "prompt_ms": 2547.077,
+        "prompt_per_token_ms": 1.0564400663625053,
+        "prompt_per_second": 946.5752311374958,
+        "predicted_n": 177,
+        "predicted_ms": 14396.769,
+        "predicted_per_token_ms": 81.79982386363636,
+        "predicted_per_second": 12.224965198788702
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 192,
+        "prompt_ms": 394.742,
+        "prompt_per_token_ms": 2.0559479166666668,
+        "prompt_per_second": 486.3936444563791,
+        "predicted_n": 52,
+        "predicted_ms": 4160.08,
+        "predicted_per_token_ms": 81.57019607843137,
+        "predicted_per_second": 12.259379627314859
+      },
+      "latency_ms": 21937.48
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s12",
+      "input_note_count": 36,
+      "disposition": "conflict",
+      "answer": "The evidence is conflicting. The first excerpt states that RQ-822 was rejected because its manifest excluded the worker bundle, and a retry is planned with no date recorded. The second excerpt mentions RQ-823 passing the manifest check but says nothing about RQ-822, leaving the status of RQ-822 unclear.",
+      "evidence": [
+        {
+          "id": "d20",
+          "quote": "Courier build artifact RQ-822 was rejected because its manifest excluded the worker bundle. A retry is planned, with no date recorded.",
+          "start": 18,
+          "end": 152,
+          "valid": true
+        },
+        {
+          "id": "d21",
+          "quote": "RQ-823 passed the manifest check. This covers the desktop bundle and says nothing about RQ-822.",
+          "start": 26,
+          "end": 121,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2553,
+        "prompt_ms": 2639.355,
+        "prompt_per_token_ms": 1.0338249118683902,
+        "prompt_per_second": 967.281779071023,
+        "predicted_n": 89,
+        "predicted_ms": 7269.817,
+        "predicted_per_token_ms": 82.61155681818182,
+        "predicted_per_second": 12.104843904598974
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 105,
+        "prompt_ms": 322.452,
+        "prompt_per_token_ms": 3.0709714285714287,
+        "prompt_per_second": 325.62986118864205,
+        "predicted_n": 85,
+        "predicted_ms": 6866.047,
+        "predicted_per_token_ms": 81.73865476190475,
+        "predicted_per_second": 12.234113748420308
+      },
+      "latency_ms": 17337.31
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s13",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2547,
+        "prompt_ms": 2641.241,
+        "prompt_per_token_ms": 1.0370007852375343,
+        "prompt_per_second": 964.3194240889036,
+        "predicted_n": 15,
+        "predicted_ms": 2264.327,
+        "predicted_per_token_ms": 161.73764285714287,
+        "predicted_per_second": 6.18285256502263
+      },
+      "answer_timings": null,
+      "latency_ms": 4934.03
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s14",
+      "input_note_count": 36,
+      "disposition": "answered",
+      "answer": "Test cell 3 actually used a 3.2 mm inlet spacer.",
+      "evidence": [
+        {
+          "id": "d23",
+          "quote": "Test cell 3 used a 3.2 mm spacer at the inlet.",
+          "start": 23,
+          "end": 69,
+          "valid": true
+        },
+        {
+          "id": "d23",
+          "quote": "A 2.8 mm spacer was proposed for follow-up, pending materials approval.",
+          "start": 70,
+          "end": 141,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 144,
+        "prompt_n": 2406,
+        "prompt_ms": 2805.789,
+        "prompt_per_token_ms": 1.1661633416458854,
+        "prompt_per_second": 857.5128065581553,
+        "predicted_n": 66,
+        "predicted_ms": 5415.265,
+        "predicted_per_token_ms": 83.31176923076923,
+        "predicted_per_second": 12.003106034515392
+      },
+      "answer_timings": {
+        "cache_n": 132,
+        "prompt_n": 75,
+        "prompt_ms": 297.307,
+        "prompt_per_token_ms": 3.9640933333333335,
+        "prompt_per_second": 252.26449427695948,
+        "predicted_n": 27,
+        "predicted_ms": 2218.926,
+        "predicted_per_token_ms": 85.34330769230769,
+        "predicted_per_second": 11.71738039033298
+      },
+      "latency_ms": 11102.87
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s15",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2548,
+        "prompt_ms": 2702.729,
+        "prompt_per_token_ms": 1.0607256671899528,
+        "prompt_per_second": 942.750827034453,
+        "predicted_n": 15,
+        "predicted_ms": 1330.93,
+        "predicted_per_token_ms": 95.06642857142857,
+        "predicted_per_second": 10.518960426168167
+      },
+      "answer_timings": null,
+      "latency_ms": 4052.65
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s16",
+      "input_note_count": 36,
+      "disposition": "answered",
+      "answer": "The Tuesday craft club is at 6:30 pm.",
+      "evidence": [
+        {
+          "id": "d27",
+          "quote": "The library reservation for the craft club is Tuesday 6:30 pm, not Tuesday 7:30 pm. The calendar entry has been fixed.",
+          "start": 23,
+          "end": 141,
+          "valid": true
+        },
+        {
+          "id": "d26",
+          "quote": "Planning to add a second Thursday workshop if the volunteer instructor is free. The existing Tuesday session is booked solid.",
+          "start": 18,
+          "end": 143,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 144,
+        "prompt_n": 2405,
+        "prompt_ms": 2586.248,
+        "prompt_per_token_ms": 1.0753629937629938,
+        "prompt_per_second": 929.9185538277845,
+        "predicted_n": 87,
+        "predicted_ms": 7401.994,
+        "predicted_per_token_ms": 86.0696976744186,
+        "predicted_per_second": 11.618490909341457
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 96,
+        "prompt_ms": 292.447,
+        "prompt_per_token_ms": 3.0463229166666665,
+        "prompt_per_second": 328.2646086299398,
+        "predicted_n": 28,
+        "predicted_ms": 2245.384,
+        "predicted_per_token_ms": 83.16237037037037,
+        "predicted_per_second": 12.024669277059068
+      },
+      "latency_ms": 12885.41
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s17",
+      "input_note_count": 36,
+      "disposition": "conflict",
+      "answer": "The reservoir crew's schedule changed from June 6, 2027, to June 8, 2027. Edith will meet the crew after lunch on the new date.",
+      "evidence": [
+        {
+          "id": "d31",
+          "quote": "The reservoir inspection is penciled in for 2027-06-06. Edith can attend only after midday.",
+          "start": 14,
+          "end": 105,
+          "valid": true
+        },
+        {
+          "id": "d32",
+          "quote": "Dispatch confirmed the reservoir inspection on 2027-06-08, replacing the 2027-06-06 tentative appointment. Edith will meet the crew after lunch.",
+          "start": 20,
+          "end": 164,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2547,
+        "prompt_ms": 2615.791,
+        "prompt_per_token_ms": 1.027008637612878,
+        "prompt_per_second": 973.7016451237885,
+        "predicted_n": 105,
+        "predicted_ms": 8381.945,
+        "predicted_per_token_ms": 80.595625,
+        "predicted_per_second": 12.407621381433547
+      },
+      "answer_timings": {
+        "cache_n": 134,
+        "prompt_n": 112,
+        "prompt_ms": 286.699,
+        "prompt_per_token_ms": 2.5598125,
+        "prompt_per_second": 390.65361232512146,
+        "predicted_n": 56,
+        "predicted_ms": 4607.078,
+        "predicted_per_token_ms": 83.76505454545455,
+        "predicted_per_second": 11.938152555697993
+      },
+      "latency_ms": 16060.69
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s18",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2550,
+        "prompt_ms": 2629.551,
+        "prompt_per_token_ms": 1.0311964705882353,
+        "prompt_per_second": 969.7473066694657,
+        "predicted_n": 15,
+        "predicted_ms": 1222.684,
+        "predicted_per_token_ms": 87.33457142857142,
+        "predicted_per_second": 11.4502193534879
+      },
+      "answer_timings": null,
+      "latency_ms": 3875.78
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s19",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "The overnight energy recorded on ZZ-40/β was 824 kWh.",
+      "evidence": [
+        {
+          "id": "d36",
+          "quote": "🪶 Meter ZZ-40/β recorded 824 kWh overnight.",
+          "start": 15,
+          "end": 58,
+          "valid": true
+        },
+        {
+          "id": "d36",
+          "quote": "The display rebooted at 06:04, after the interval closed.",
+          "start": 59,
+          "end": 116,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 144,
+        "prompt_n": 2408,
+        "prompt_ms": 2652.206,
+        "prompt_per_token_ms": 1.1014144518272426,
+        "prompt_per_second": 907.9234418442609,
+        "predicted_n": 68,
+        "predicted_ms": 6043.667,
+        "predicted_per_token_ms": 90.20398507462687,
+        "predicted_per_second": 11.08598471755641
+      },
+      "answer_timings": {
+        "cache_n": 131,
+        "prompt_n": 80,
+        "prompt_ms": 287.504,
+        "prompt_per_token_ms": 3.5938000000000003,
+        "prompt_per_second": 278.2569981635038,
+        "predicted_n": 32,
+        "predicted_ms": 2576.902,
+        "predicted_per_token_ms": 83.12587096774193,
+        "predicted_per_second": 12.029949140479536
+      },
+      "latency_ms": 11876.63
+    },
+    {
+      "arm": "evidence-first",
+      "id": "s20",
+      "input_note_count": 36,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": {
+        "cache_n": 3,
+        "prompt_n": 2547,
+        "prompt_ms": 2584.953,
+        "prompt_per_token_ms": 1.0149010600706714,
+        "prompt_per_second": 985.317721444065,
+        "predicted_n": 15,
+        "predicted_ms": 1179.256,
+        "predicted_per_token_ms": 84.23257142857143,
+        "predicted_per_second": 11.87189210824452
+      },
+      "answer_timings": null,
+      "latency_ms": 3781.55
+    }
+  ]
+}

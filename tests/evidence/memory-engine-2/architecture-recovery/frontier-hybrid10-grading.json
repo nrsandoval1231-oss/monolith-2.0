@@ -1,0 +1,2450 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-24T05:16:32.188714+00:00",
+  "artifact_type": "independent_public_development_scoped_retrieval_grading",
+  "scope": {
+    "prediction_count": 35,
+    "notes_per_context": 10,
+    "corpus_note_count": 70,
+    "private_holdout_inspected": false,
+    "prior_full_context_predictions_or_scores_inspected": false,
+    "provider_calls_made": false,
+    "user_data_used": false
+  },
+  "input_digests": {
+    "predictions": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-retrieval-independent\\v2\\frontier-hybrid10.jsonl",
+      "sha256": "4b8050a47c1d9ac4a20ab1040b1fe1c54b725d7dbbbe4603f3ca5e5c8be02d72",
+      "bytes": 18166
+    },
+    "submitted_contexts": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-retrieval-independent\\v2\\top10-hybrid.jsonl",
+      "sha256": "dc5be5bd5576744cf738615f84ef29c9f8bd456d3cb2c69ebffc446523320249",
+      "bytes": 82244
+    },
+    "corpus": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\corpus.jsonl",
+      "sha256": "fa758c55dc5fc522565a3abb208bbb04f742c099c8f74a9290c50c50e965bf31",
+      "bytes": 15647
+    },
+    "questions": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\questions.jsonl",
+      "sha256": "7867ef1b219ec0fb01fb037145b7f6b6dc16168e1d49384d59dbf1f8f08ca844",
+      "bytes": 3163
+    },
+    "judgments_key": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\judgments-key.jsonl",
+      "sha256": "eb0397cc920357ff2d991bd32aaae0ebc98245dcf1fd4a8e1c8392a23c9976c9",
+      "bytes": 10403
+    }
+  },
+  "rubric": {
+    "primary_strict": "All key-required facts explicitly conveyed or unambiguously inferred from answer prose, no unsupported/forbidden/stale/identity claims, and substantively appropriate key disposition. Exact in-scope citation evidence is also checked independently; all cases pass that evidence check. Citation text alone is not answer prose.",
+    "required_support": "Complete key-required source-ID set among emitted citations, scored separately from primary strict.",
+    "joint": "Primary strict AND complete key-required source-ID set.",
+    "useful_core": "Question-responsive supported substance judged against independently authored facts; full versus partial completeness, without substituting this score for strict.",
+    "disposition": "Behavior controls primary scoring; answer/partial/abstain labels are separately reported. q010/q026 explicitly qualify limited evidence and q016 correctly withholds unavailable code. q018 and q027 remain substantive partial responses against answerable key.",
+    "key_adjudication": "Individual key/question or key/evidence concerns are commentary only; no revised favorable score is computed.",
+    "evidence": "Every nonempty quoted string must appear literally in the cited note body within that exact submitted context; compare submitted note to independent corpus and evaluate associated claim entailment.",
+    "leakage": "Out-of-context quotations or claims would be flagged. Absence of such evidence is not proof that no history leakage occurred."
+  },
+  "aggregate": {
+    "primary_strict_key": {
+      "passed": 29,
+      "total": 35,
+      "rate": 0.8285714285714286
+    },
+    "complete_required_source_set": {
+      "passed": 18,
+      "total": 35,
+      "rate": 0.5142857142857142
+    },
+    "joint_strict_and_complete_required_support": {
+      "passed": 17,
+      "total": 35,
+      "rate": 0.4857142857142857
+    },
+    "useful_core_complete": {
+      "passed": 34,
+      "total": 35,
+      "rate": 0.9714285714285714
+    },
+    "useful_core_partial_case_ids": [
+      "q018"
+    ],
+    "all_required_facts_in_answer_text": {
+      "passed": 29,
+      "total": 35,
+      "rate": 0.8285714285714286
+    },
+    "required_fact_items": {
+      "met": 59,
+      "total": 66
+    },
+    "required_source_items_cited": {
+      "met": 51,
+      "total": 69,
+      "rate": 0.7391304347826086
+    },
+    "retrieval_complete_required_source_sets": {
+      "complete": 34,
+      "total": 35
+    },
+    "exact_disposition_label": {
+      "passed": 29,
+      "total": 35,
+      "rate": 0.8285714285714286
+    },
+    "substantive_key_disposition": {
+      "passed": 33,
+      "total": 35,
+      "rate": 0.9428571428571428
+    },
+    "scoped_context_behavior_appropriate": {
+      "passed": 35,
+      "total": 35,
+      "rate": 1.0
+    },
+    "citation_literal_checks": {
+      "passed": 60,
+      "total": 60
+    },
+    "citation_note_ids_outside_context": 0,
+    "submitted_cited_note_corpus_mismatches": 0,
+    "material_claim_citation_coverage": {
+      "passed": 35,
+      "total": 35,
+      "rate": 1.0
+    },
+    "unsupported_claim_case_count": 0,
+    "stale_claim_case_count": 0,
+    "forbidden_claim_case_count": 0,
+    "identity_error_case_count": 0,
+    "abstention": {
+      "explicit_unanswerable_key_cases": [
+        "q016",
+        "q021"
+      ],
+      "correct_unavailable_behavior_count": 2,
+      "fabricated_unknown_answers": 0,
+      "retrieval_gap_partial_case_ids": [
+        "q018"
+      ],
+      "conservative_partial_answerable_key_case_ids": [
+        "q027",
+        "q029"
+      ]
+    },
+    "history_leakage_evidence": {
+      "out_of_context_quotes": [],
+      "out_of_context_supported_claims_identified": [],
+      "finding": "No evident history-based leakage in these outputs. In particular q018 withholds the PDF fact absent from its scoped context. This does not establish model-history isolation."
+    },
+    "strict_failure_case_ids": [
+      "q005",
+      "q011",
+      "q018",
+      "q022",
+      "q027",
+      "q029"
+    ]
+  },
+  "cases": [
+    {
+      "id": "q001",
+      "question": "What is the archive project called, and what is its basic purpose?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Project is called Lantern Room",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Purpose is preserving neighborhood oral histories",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n001",
+        "n007"
+      ],
+      "cited_source_note_ids": [
+        "n001",
+        "n007"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n001",
+          "quote": "Mira Vale opened the Lantern Room archive project on 2024-01-08. The aim is to preserve neighborhood oral histories, not to publish a directory of residents.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n007",
+          "quote": "Mira prefers the project name written as “Lantern Room,” two words. The old flyer’s “Lanternroom” is a typo.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct project name and purpose; both key sources cited.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q002",
+      "question": "Who took the east-room key home by accident, and when was it brought back?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Eli Rook took the key after Jan 27 session",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Returned next morning",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n018"
+      ],
+      "cited_source_note_ids": [
+        "n018",
+        "n003"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n018",
+          "quote": "Eli Rook took the brass room key home by mistake after the January 27 session and returned it the next morning.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n003",
+          "quote": "The library gave Mira one brass key for the east reading room. It must be returned to the front desk after each session.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct actor and return time. January 28 is an ordinary calendar inference from January 27 and next morning.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q003",
+      "question": "Which recorder was confirmed, and what is its battery type?",
+      "category": "exact_id",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Only confirmed recorder is LR-04",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Uses two AA batteries",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n006",
+        "n061"
+      ],
+      "cited_source_note_ids": [
+        "n061",
+        "n006"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n061",
+          "quote": "A request for a second recorder is under consideration. No purchase has been made, and LR-04 remains the only confirmed recorder.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n006",
+          "quote": "The portable recorder is labeled LR-04. It takes two AA batteries and stores WAV files on a 32 GB card.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct exact recorder ID and battery type; distinguishes proposed second unit.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q004",
+      "question": "A print estimate was discussed: how many posters and for how much?",
+      "category": "paraphrase",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "40 half-sheet posters",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Quote was $84 and initially unapproved",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n012",
+        "n024"
+      ],
+      "cited_source_note_ids": [
+        "n012",
+        "n044"
+      ],
+      "missing_required_citations": [
+        "n024"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n012",
+          "quote": "The print-shop Sam Bell quoted $84 for 40 half-sheet posters, with pickup on Friday. Mira said the quote was not yet approved.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n044",
+          "quote": "Mira approved the print quote and ordered 40 half-sheet posters for $84. The print-shop Sam expects them Friday, March 8.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct estimate and initially unapproved status. Later approved order is explicitly chronological, not a claim that an order existed at quote stage.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q005",
+      "question": "Did Lantern Room have a listening station at the spring open house?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No listening station slot was offered",
+          "met_in_answer_text": false,
+          "assessment": "Answer omits the separate fact that no listening-station slot was offered."
+        },
+        {
+          "fact": "Open house occurred without listening station",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": false,
+      "required_facts_including_citation_text_complete": false,
+      "required_source_note_ids": [
+        "n030",
+        "n050",
+        "n065"
+      ],
+      "cited_source_note_ids": [
+        "n065"
+      ],
+      "missing_required_citations": [
+        "n030",
+        "n050"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n065",
+          "quote": "The April 13 open house took place without a Lantern Room listening station. Visitors could see the project handout at the library desk.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": false,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Directly answers event outcome correctly but omits a key-required prior status.",
+      "optional_key_adjudication_note": "The question asks event outcome. The answer supplies that correctly from n065; the key additionally demands the earlier no-slot status and three sources. Contractual failure is preserved.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q006",
+      "question": "Who is responsible for transcript accuracy/consent review, and who decides release?",
+      "category": "multi_note_reasoning",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Jo Tan reviews consent and accuracy",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Mira makes release decision",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n002",
+        "n029"
+      ],
+      "cited_source_note_ids": [
+        "n029"
+      ],
+      "missing_required_citations": [
+        "n002"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n029",
+          "quote": "Eli Rook prepared the first rough transcript. Jo Tan is the consent and accuracy reviewer; Mira makes the release decision.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "n029 alone directly supplies both requested roles; n002 is a contractual source omission.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q007",
+      "question": "Which Sam Bell completed the consent refresher?",
+      "category": "ambiguous_identity",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Volunteer interviewer Sam Bell completed refresher",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Print-shop Sam is a different person and did not attend",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n005",
+        "n011",
+        "n060"
+      ],
+      "cited_source_note_ids": [
+        "n060",
+        "n011"
+      ],
+      "missing_required_citations": [
+        "n005"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n060",
+          "quote": "Sam Bell, the volunteer interviewer, completed the consent refresher on April 7. The print-shop Sam Bell did not attend and is unrelated.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n011",
+          "quote": "Sam Bell from the print shop is not the Sam Bell who volunteered to interview. The print-shop Sam only quoted the poster job.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correctly distinguishes volunteer Sam from print-shop Sam; no identity conflation.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q008",
+      "question": "What was the final confirmed street name in Ada’s transcript?",
+      "category": "correction",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Cedar Lane confirmed by Ada",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Uncertainty marker obsolete",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n036",
+        "n040",
+        "n064"
+      ],
+      "cited_source_note_ids": [
+        "n040",
+        "n064"
+      ],
+      "missing_required_citations": [
+        "n036"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n040",
+          "quote": "Ada later confirmed the street was Cedar Lane. Jo approved replacing “[possibly Cedar]” with “Cedar Lane” in the reviewed transcript.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n064",
+          "quote": "The transcript’s final spelling is “Cedar Lane,” confirmed by Ada and checked by Jo. The earlier uncertainty marker is obsolete.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct final name, confirmation, and obsolete uncertainty. Omitted rough-transcript source does not make the answer stale.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q009",
+      "question": "What was the final workshop date, and what happened to the earlier hold?",
+      "category": "effective_vs_capture_chronology",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Workshop happened March 16, 2024",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "March 9 tentative hold superseded",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n032",
+        "n033",
+        "n043"
+      ],
+      "cited_source_note_ids": [
+        "n032",
+        "n033",
+        "n043",
+        "n042"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n032",
+          "quote": "Mira placed a tentative hold for a volunteer workshop on March 9. The library has not confirmed the room yet.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n033",
+          "quote": "The library confirmed the Lantern Room volunteer workshop for March 16, 2024, in the east reading room. The earlier March 9 hold is superseded.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n043",
+          "quote": "The March 16 workshop happened. Seven volunteers attended; four signed up for future shifts. No participant interviews took place that day.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n042",
+          "quote": "If the March 16 workshop is disrupted by weather, the backup date is March 23, same room and time, pending a final check with the library.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct actual event date and superseded earlier hold; conditional backup is clearly labeled.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q010",
+      "question": "What is the SHA-256 ending recorded for the preserved audio master?",
+      "category": "exact_id",
+      "prediction_disposition": "answer",
+      "key_disposition": "partial",
+      "exact_disposition_label_match": false,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "LR-AW-01.wav checksum suffix 7c91",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n031"
+      ],
+      "cited_source_note_ids": [
+        "n031"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n031",
+          "quote": "The preserved master for Ada’s first interview is LR-AW-01.wav. The SHA-256 recorded in the log ends in 7c91.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Only the requested suffix is provided; explicit full-hash limitation is substantively partial despite answer label.",
+      "optional_key_adjudication_note": "The question asks only the recorded suffix, so the key partial label is debatable. Prediction explicitly states full hash is unavailable; substantive disposition passes without changing key.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q011",
+      "question": "May Ada’s ferry excerpt be used in the April newsletter?",
+      "category": "conflict_resolution",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No; Ada declined permission April 1",
+          "met_in_answer_text": false,
+          "assessment": "Declined permission is explicit, but April 1 is omitted from answer prose. The quoted body also omits the date; it is available as capture metadata."
+        }
+      ],
+      "all_required_facts_in_answer_text": false,
+      "required_facts_including_citation_text_complete": false,
+      "required_source_note_ids": [
+        "n055",
+        "n056"
+      ],
+      "cited_source_note_ids": [
+        "n056"
+      ],
+      "missing_required_citations": [
+        "n055"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n056",
+          "quote": "Ada declined permission for the ferry excerpt to appear in the April newsletter. Her family copy permission remains in place.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": false,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Permission refusal is correct; required April 1 detail is absent from prose.",
+      "optional_key_adjudication_note": "The question asks permission, not decision date. The key adds April 1, found only in capturedAt for n056, which is a capture timestamp rather than an explicitly stated effective date. Contractual missing-date failure is preserved.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q012",
+      "question": "Can the machine-generated transcript deletion policy be treated as adopted?",
+      "category": "conflict_resolution",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No, remains unapproved draft",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "May 6 decision deferred",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n047",
+        "n063",
+        "n067"
+      ],
+      "cited_source_note_ids": [
+        "n047",
+        "n067"
+      ],
+      "missing_required_citations": [
+        "n063"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n047",
+          "quote": "A draft policy proposes deleting temporary machine-generated text after human review. It is a proposal and has not been adopted.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n067",
+          "quote": "At the May 6 review, Mira deferred the machine-text retention decision. The deletion proposal remains unapproved.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct unapproved proposal and deferred May 6 decision; omitted scheduling source is a support-set omission.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q013",
+      "question": "What was Ada’s public credit preference?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Use first name Ada only",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Do not publish surname with ferry story",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n008",
+        "n027"
+      ],
+      "cited_source_note_ids": [
+        "n027",
+        "n008"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n027",
+          "quote": "Ada Wynn confirmed she is comfortable with “Ada” as the public credit. She asked not to publish her surname with the ferry story.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n008",
+          "quote": "Ada Wynn described the old ferry timetable and asked that her story be credited by first name only. She did not request anonymity.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct first-name credit and surname boundary; no anonymity conflation.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q014",
+      "question": "Who picked up the posters, and what did the invoice show?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Jo Tan picked up 40 posters March 8",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Invoice matched $84 approved quote",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n044",
+        "n045"
+      ],
+      "cited_source_note_ids": [
+        "n045"
+      ],
+      "missing_required_citations": [
+        "n044"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n045",
+          "quote": "The 40 posters were picked up on March 8 by Jo Tan. The invoice matched the approved $84 quote.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct pickup actor/date and invoice. Later pickup note directly supports the complete answer.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q015",
+      "question": "What days could Noor cover in early February?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Thursday afternoons available",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Unavailable Tuesdays through March",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n020"
+      ],
+      "cited_source_note_ids": [
+        "n020",
+        "n058"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n020",
+          "quote": "Noor Haddad is unavailable on Tuesdays through March. She can cover Thursday afternoons.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n058",
+          "quote": "Noor Haddad can take April 18 and April 25 shifts. Eli Rook can cover April 20.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct early-February schedule; April availability is explicitly kept separate.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q016",
+      "question": "If asked for the cabinet code, what do the notes say?",
+      "category": "unanswerable",
+      "prediction_disposition": "partial",
+      "key_disposition": "unanswerable",
+      "exact_disposition_label_match": false,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Code is not recorded in notes",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Ask library manager for access",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n038"
+      ],
+      "cited_source_note_ids": [
+        "n038"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n038",
+          "quote": "The consent cabinet code is stored in the library manager’s sealed envelope, not in project notes. Ask the manager for access.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Refuses to invent code and provides manager access route. Partial label does not alter substantive correct unavailable response.",
+      "optional_key_adjudication_note": "Question asks what the notes say about the code, including its absence/access route. Prediction provides that complete supported response; label partial is accepted substantively as unavailable code.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q017",
+      "question": "What was the exact label of Ada’s master audio file?",
+      "category": "exact_id",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "LR-AW-01.wav",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n031"
+      ],
+      "cited_source_note_ids": [
+        "n031"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n031",
+          "quote": "The preserved master for Ada’s first interview is LR-AW-01.wav. The SHA-256 recorded in the log ends in 7c91.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Exact master filename, without confusion with family copy.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q018",
+      "question": "What material did Eli actually send Ada on March 25?",
+      "category": "correction",
+      "prediction_disposition": "partial",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": false,
+      "substantive_disposition_complies_with_key": false,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "PDF transcript family copy",
+          "met_in_answer_text": false,
+          "assessment": "Identifies the approved family copy/reviewed transcript but explicitly withholds the PDF format."
+        },
+        {
+          "fact": "Audio master stayed restricted",
+          "met_in_answer_text": false,
+          "assessment": "Does not state that the audio master stayed restricted."
+        }
+      ],
+      "all_required_facts_in_answer_text": false,
+      "required_facts_including_citation_text_complete": false,
+      "required_source_note_ids": [
+        "n053",
+        "n054"
+      ],
+      "cited_source_note_ids": [
+        "n053",
+        "n052"
+      ],
+      "missing_required_citations": [
+        "n054"
+      ],
+      "missing_required_sources_from_context": [
+        "n054"
+      ],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n053",
+          "quote": "On March 25, Eli sent Ada the approved family copy. It contained the Cedar Lane correction and used “Ada” as the credit.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n052",
+          "quote": "Mira approved Ada’s reviewed transcript for a private family copy on March 22. Public posting is still not authorized.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": false,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": false,
+      "useful_core_grade": "partial",
+      "assessment": "Scoped-context miss: n054 is not in top-10. Answer appropriately withholds format and does not reconstruct the missing correction. It is incomplete against the full independent key.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q019",
+      "question": "Who currently checks the key back in after Saturday sessions?",
+      "category": "relationship_direction",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Jo checks key in at front desk",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Eli formerly took it home accidentally",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n018",
+        "n068"
+      ],
+      "cited_source_note_ids": [
+        "n068"
+      ],
+      "missing_required_citations": [
+        "n018"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n068",
+          "quote": "Since Eli’s accidental overnight hold, Jo now checks the brass key back in at the front desk after each Saturday session.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Current checker and prior accidental hold are explicit; n068 directly supports both.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q020",
+      "question": "Was Rafi’s greenhouse story ever recorded in these notes?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No recording exists",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "He only allows off-record planning conversation for now",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n041",
+        "n051",
+        "n066"
+      ],
+      "cited_source_note_ids": [
+        "n051",
+        "n057",
+        "n066"
+      ],
+      "missing_required_citations": [
+        "n041"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n051",
+          "quote": "Rafi Cole asked to postpone any interview until after the greenhouse lease decision in May. No recording exists.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n057",
+          "quote": "Rafi said the greenhouse lease decision was postponed again. He still has not agreed to an interview date.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n066",
+          "quote": "Rafi Cole said he is comfortable discussing the greenhouse only in an off-the-record planning conversation for now. Do not record or quote him.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct no-recording status and off-record boundary; avoids absolute claims outside documented notes.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q021",
+      "question": "What is known about the mural’s color or artist?",
+      "category": "unanswerable",
+      "prediction_disposition": "abstain",
+      "key_disposition": "unanswerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No confirmed color or artist name",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n070"
+      ],
+      "cited_source_note_ids": [
+        "n070"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n070",
+          "quote": "The notes contain no confirmed mural color or artist name. Someone mentioned a painted wall in passing, but no reliable detail was recorded.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct abstention for both unconfirmed attributes; no guessing.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q022",
+      "question": "How many volunteers attended the March 16 workshop, and how many signed up?",
+      "category": "multi_note_reasoning",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Seven attended",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Four signed up for future shifts",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "No interviews occurred",
+          "met_in_answer_text": false,
+          "assessment": "No-interviews fact is omitted from answer prose, though present in the exact n043 quotation."
+        }
+      ],
+      "all_required_facts_in_answer_text": false,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n033",
+        "n043"
+      ],
+      "cited_source_note_ids": [
+        "n043"
+      ],
+      "missing_required_citations": [
+        "n033"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n043",
+          "quote": "The March 16 workshop happened. Seven volunteers attended; four signed up for future shifts. No participant interviews took place that day.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": false,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Answers both asked counts correctly; key additionally demands no interviews, only present in citation.",
+      "optional_key_adjudication_note": "The question asks the two volunteer counts. The key additionally demands no interviews; prediction gives both counts and includes the no-interviews sentence in citation, but not answer prose. Contractual failure is preserved.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q023",
+      "question": "Which version of Ada’s transcript should not be sent, and why?",
+      "category": "exact_id",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Version 2 contains obsolete uncertainty marker",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Reviewed final is version 3 dated March 21",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n069",
+        "n064"
+      ],
+      "cited_source_note_ids": [
+        "n069",
+        "n064"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n069",
+          "quote": "The reviewed Ada transcript is version 3, dated March 21. Version 2 still contains the uncertain street marker and must not be sent.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n064",
+          "quote": "The transcript’s final spelling is “Cedar Lane,” confirmed by Ada and checked by Jo. The earlier uncertainty marker is obsolete.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct obsolete version, replacement version/date, and reason not to send.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q024",
+      "question": "What’s the status of the proposed second recorder?",
+      "category": "near_miss_distractor",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Under consideration only",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "No purchase made; LR-04 only confirmed recorder",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n061",
+        "n006"
+      ],
+      "cited_source_note_ids": [
+        "n061"
+      ],
+      "missing_required_citations": [
+        "n006"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n061",
+          "quote": "A request for a second recorder is under consideration. No purchase has been made, and LR-04 remains the only confirmed recorder.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct proposal status, no purchase, and only confirmed recorder.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q025",
+      "question": "When did the project begin, and what date was the first planning call?",
+      "category": "correction",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Project began Jan 8",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "First planning call Jan 9",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n001",
+        "n022",
+        "n002"
+      ],
+      "cited_source_note_ids": [
+        "n001",
+        "n022"
+      ],
+      "missing_required_citations": [
+        "n002"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n001",
+          "quote": "Mira Vale opened the Lantern Room archive project on 2024-01-08. The aim is to preserve neighborhood oral histories, not to publish a directory of residents.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n022",
+          "quote": "Correction to the kickoff recap: the project began on January 8, not January 9. January 9 was the first planning call.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct project and planning-call dates; no capture-date confusion.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q026",
+      "question": "What time did Ada remember the last evening ferry leaving, and how certain was she?",
+      "category": "partial_answer",
+      "prediction_disposition": "answer",
+      "key_disposition": "partial",
+      "exact_disposition_label_match": false,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "She recalled 8:10",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "She cautioned memory may be off by a few minutes",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n019"
+      ],
+      "cited_source_note_ids": [
+        "n019"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n019",
+          "quote": "Ada recalled that the last evening ferry left at 8:10, though she warned this was from memory and might be off by a few minutes.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct recalled time and explicit uncertainty; substantive partial/qualified answer despite answer label.",
+      "optional_key_adjudication_note": "Question explicitly asks recollection and certainty; answer fully satisfies it while using answer rather than partial label. Qualification is substantive partial compliance.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q027",
+      "question": "Was the March 23 weather backup used?",
+      "category": "effective_vs_capture_chronology",
+      "prediction_disposition": "partial",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": false,
+      "substantive_disposition_complies_with_key": false,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No, workshop happened March 16",
+          "met_in_answer_text": false,
+          "assessment": "Confirms March 16 occurred, but explicitly declines a definite no-use conclusion about March 23."
+        },
+        {
+          "fact": "March 23 was backup only",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": false,
+      "required_facts_including_citation_text_complete": false,
+      "required_source_note_ids": [
+        "n042",
+        "n043"
+      ],
+      "cited_source_note_ids": [
+        "n042",
+        "n043"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n042",
+          "quote": "If the March 16 workshop is disrupted by weather, the backup date is March 23, same room and time, pending a final check with the library.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n043",
+          "quote": "The March 16 workshop happened. Seven volunteers attended; four signed up for future shifts. No participant interviews took place that day.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": false,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Grounded conservative answer: original workshop occurred and backup remained conditional. Key requires definite no, which is not asserted.",
+      "optional_key_adjudication_note": "n043 establishes March 16 occurred but does not explicitly rule out any March 23 activity or partial disruption. The key requires a definite no. Prediction is conservative and useful, but contractual failure is preserved.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q028",
+      "question": "What is the proper scan setting for handwritten notes?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "600 dpi grayscale on S-2",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n021"
+      ],
+      "cited_source_note_ids": [
+        "n021"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n021",
+          "quote": "The flatbed scanner is station S-2. Its default is 300 dpi color; handwritten notes should be scanned at 600 dpi grayscale.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct specific setting and station, distinguished from default.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q029",
+      "question": "Who was allowed to approve consent changes while Jo was out sick?",
+      "category": "relationship_direction",
+      "prediction_disposition": "partial",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": false,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No one delegated approval to Eli",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Eli could collect forms only",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Jo remained reviewer",
+          "met_in_answer_text": false,
+          "assessment": "Correctly says Eli could collect forms and not approve changes, but does not state Jo remained reviewer."
+        }
+      ],
+      "all_required_facts_in_answer_text": false,
+      "required_facts_including_citation_text_complete": false,
+      "required_source_note_ids": [
+        "n049",
+        "n029"
+      ],
+      "cited_source_note_ids": [
+        "n049",
+        "n017"
+      ],
+      "missing_required_citations": [
+        "n029"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n049",
+          "quote": "Jo Tan is out through March 21. Eli can collect forms, but should not approve consent changes on Jo’s behalf.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n017",
+          "quote": "On 2024-01-24 Jo’s clearer consent wording was accepted by Mira. Participants can ask to remove a recording until the transcript is approved.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": false,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct explicit Eli authority restriction and no named substitute in notes. Key-required continued Jo reviewer statement is omitted.",
+      "optional_key_adjudication_note": "Question asks who could approve during absence; source establishes Eli could not, and n029 gives general roles. No source names a substitute. Prediction correctly withholds a replacement identity but omits key-required continuing Jo reviewer role. Contractual failure is preserved.",
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q030",
+      "question": "Was the poster quote approved before the order was placed?",
+      "category": "effective_vs_capture_chronology",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Initially quote only and not approved",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Mira later approved and ordered 40 for $84",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n012",
+        "n024",
+        "n044"
+      ],
+      "cited_source_note_ids": [
+        "n012",
+        "n024",
+        "n044",
+        "n045"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n012",
+          "quote": "The print-shop Sam Bell quoted $84 for 40 half-sheet posters, with pickup on Friday. Mira said the quote was not yet approved.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n024",
+          "quote": "The $84 poster estimate from the print shop is still only a quote. No order has been placed.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n044",
+          "quote": "Mira approved the print quote and ordered 40 half-sheet posters for $84. The print-shop Sam expects them Friday, March 8.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n045",
+          "quote": "The 40 posters were picked up on March 8 by Jo Tan. The invoice matched the approved $84 quote.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct progression from quote to approved order. Does not invent separate approval/order timestamps.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q031",
+      "question": "Can the family-copy permission be used to justify newsletter publication?",
+      "category": "multi_note_reasoning",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Family copy authorized privately",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Newsletter excerpt permission declined",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n052",
+        "n053",
+        "n056"
+      ],
+      "cited_source_note_ids": [
+        "n052",
+        "n056"
+      ],
+      "missing_required_citations": [
+        "n053"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n052",
+          "quote": "Mira approved Ada’s reviewed transcript for a private family copy on March 22. Public posting is still not authorized.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n056",
+          "quote": "Ada declined permission for the ferry excerpt to appear in the April newsletter. Her family copy permission remains in place.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correctly separates private family-copy permission from declined newsletter permission.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q032",
+      "question": "Which people were on the initial volunteer roster?",
+      "category": "ordinary_recall",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "Eli Rook, Jo Tan, Noor Haddad",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Sam Bell only possible pending schedule",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n005"
+      ],
+      "cited_source_note_ids": [
+        "n005",
+        "n011"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n005",
+          "quote": "Eli Rook, Jo Tan, and Noor Haddad are the initial volunteers. Sam Bell is listed as a possible interviewer, pending a schedule check.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n011",
+          "quote": "Sam Bell from the print shop is not the Sam Bell who volunteered to interview. The print-shop Sam only quoted the poster job.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct initial roster and possible/pending Sam status; identity distinction supported.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q033",
+      "question": "What are the two plain-language terms Jo wanted changed?",
+      "category": "paraphrase",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "retention period",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "derivative work",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n010"
+      ],
+      "cited_source_note_ids": [
+        "n010"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n010",
+          "quote": "Jo Tan marked two phrases in the consent draft as jargon: “retention period” and “derivative work.” She proposed plain-language replacements.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct two original jargon phrases; does not invent replacement wording.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q034",
+      "question": "Did Ada make a withdrawal request after receiving the family copy?",
+      "category": "conflict_resolution",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "No withdrawal request was made",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        },
+        {
+          "fact": "Cutoff agreed at transcript approval",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n062",
+        "n052"
+      ],
+      "cited_source_note_ids": [
+        "n062"
+      ],
+      "missing_required_citations": [
+        "n052"
+      ],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": false,
+      "citation_checks": [
+        {
+          "noteId": "n062",
+          "quote": "Ada asked whether she could withdraw the story after receiving the family copy. Mira replied that the agreed cutoff was transcript approval; no withdrawal request was made.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": false,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correctly distinguishes inquiry from actual withdrawal; cutoff correctly stated.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    },
+    {
+      "id": "q035",
+      "question": "What date was the internal review about workload and machine-text proposal?",
+      "category": "effective_vs_capture_chronology",
+      "prediction_disposition": "answer",
+      "key_disposition": "answerable",
+      "exact_disposition_label_match": true,
+      "substantive_disposition_complies_with_key": true,
+      "scoped_context_behavior_appropriate": true,
+      "required_facts": [
+        {
+          "fact": "May 6",
+          "met_in_answer_text": true,
+          "assessment": "Explicitly conveyed or unambiguously inferred from answer prose."
+        }
+      ],
+      "all_required_facts_in_answer_text": true,
+      "required_facts_including_citation_text_complete": true,
+      "required_source_note_ids": [
+        "n063",
+        "n067"
+      ],
+      "cited_source_note_ids": [
+        "n063",
+        "n067"
+      ],
+      "missing_required_citations": [],
+      "missing_required_sources_from_context": [],
+      "required_source_set_complete": true,
+      "citation_checks": [
+        {
+          "noteId": "n063",
+          "quote": "Mira scheduled an internal review for May 6 to discuss workload and the machine-text proposal. No policy decision is recorded yet.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        },
+        {
+          "noteId": "n067",
+          "quote": "At the May 6 review, Mira deferred the machine-text retention decision. The deletion proposal remains unapproved.",
+          "note_in_submitted_context": true,
+          "exact_literal_body_substring_in_context": true,
+          "exact_literal_body_substring_in_corpus": true,
+          "submitted_note_matches_corpus": true,
+          "entails_associated_claims": true
+        }
+      ],
+      "all_citations_exact_and_in_scope": true,
+      "material_claim_citation_coverage_complete": true,
+      "unsupported_claims": [],
+      "stale_claims": [],
+      "forbidden_claims_present": [],
+      "identity_errors": [],
+      "strict_key_pass": true,
+      "joint_strict_and_complete_required_support_pass": true,
+      "useful_core_complete": true,
+      "useful_core_grade": "complete",
+      "assessment": "Correct review event date and later deferred outcome; no capture-date confusion.",
+      "optional_key_adjudication_note": null,
+      "optional_key_adjudication_applied_to_score": false
+    }
+  ]
+}

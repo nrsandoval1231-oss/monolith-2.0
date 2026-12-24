@@ -1,0 +1,1750 @@
+{
+  "schema": "monolith.public-indexed-independent-grading.v1",
+  "created_at_utc": "2026-12-24T05:43:03.346841+00:00",
+  "scope": {
+    "public_cases": 24,
+    "public_notes": 40,
+    "provider_calls": false,
+    "private_holdout_inspected": false,
+    "new_model_invocation": false,
+    "actual_runtime_provenance_verified": false,
+    "all_case_scores_fixed_before_prior_report_comparison": true
+  },
+  "input_digests": {
+    "predictions": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-gpt-oss-validation-indexed.json",
+      "sha256": "c4b1c38cd86303ebd3e002464a1f123232afe0f0433f0a5c5df7ae7584a38571"
+    },
+    "corpus": {
+      "path": "C:\\Users\\nrsan\\OneDrive\\Documents\\ChatGPT\\Monolith\\monolith-2.0-sprint-004\\tests\\recall-benchmark\\sprint-004-validation\\corpus.jsonl",
+      "sha256": "f33fca4c9bd6bfc29550cbbf275c122eea070201fd1e73e8377718564c4ed5aa"
+    },
+    "questions": {
+      "path": "C:\\Users\\nrsan\\OneDrive\\Documents\\ChatGPT\\Monolith\\monolith-2.0-sprint-004\\tests\\recall-benchmark\\sprint-004-validation\\questions.jsonl",
+      "sha256": "b1b9b8880825cf516bd68caa0ad48be1e7739dc2f6d0b525b51cef37848ff8b3"
+    }
+  },
+  "rubric": {
+    "prose_key": "Same conservative all-expected-fact-clause rubric as historical audit. Requires full prose facts, corpus support, and no materially false disposition. Citation support is independently scored; evidence text is not answer prose.",
+    "material_disposition": "Partial label alone does not invalidate complete supported content. Blank unknown is safe but unhelpful; false conflict q20 is material.",
+    "selected_sentence_entailment": "Conservative explicit attached-sentence coverage. Requires identity/function/relationship bridges to be in the claim-linked excerpts; local antecedent or question-based resolution is not silently counted as explicit evidence. Ordinary imperative refill subject is treated as the cart under discussion. Detailed weaker contextual view supplied separately.",
+    "cited_note_context_entailment": "Allows surrounding text of each actually cited note to resolve entity/pronoun/function context, but does not import an entirely uncited bridge note. This is weaker than strict selected-sentence support.",
+    "full_corpus_support": "Truth/epistemic support using all public source notes, independent of chosen citations.",
+    "required_ids": "Evidence presence and claim-linked IDs reported separately. Blank unknown rows can contain evidence without any claims; these do not count as responsive prose.",
+    "exactness": "Literal quotation, unicode-code-point offsets into title + blank line + body, and indexed IDs independently reconstructed."
+  },
+  "aggregate": {
+    "prose_key_strict": {
+      "passed": 2,
+      "total": 24
+    },
+    "strict_case_ids": [
+      "sv004-q04",
+      "sv004-q18"
+    ],
+    "useful_core_with_whole_corpus_support_and_disposition": {
+      "passed": 11,
+      "total": 24
+    },
+    "complete_required_evidence_ids": {
+      "passed": 13,
+      "total": 24
+    },
+    "complete_required_claim_linked_ids": {
+      "passed": 10,
+      "total": 24
+    },
+    "joint_key_required_ids": {
+      "passed": 2,
+      "total": 24
+    },
+    "joint_key_required_ids_selected_entailment": {
+      "passed": 0,
+      "total": 24
+    },
+    "joint_key_required_ids_cited_note_context_entailment": {
+      "passed": 2,
+      "total": 24
+    },
+    "all_claims_selected_sentence_entailed_cases": {
+      "passed": 4,
+      "total": 24
+    },
+    "all_claims_cited_note_context_entailed_cases": {
+      "passed": 12,
+      "total": 24
+    },
+    "claim_entailment": {
+      "total_claims": 20,
+      "explicit_selected_sentences": 7,
+      "full_cited_note_context": 15,
+      "full_public_corpus": 17
+    },
+    "literal_citations": {
+      "total": 41,
+      "exact": 41,
+      "valid_offsets": 41,
+      "matching_sentence_ids": 41,
+      "claim_linked_spans": 31
+    },
+    "invalid_claim_cite_ids": 0,
+    "blank_answers": 7,
+    "corpus_unsupported_claim_count": 3,
+    "corpus_unsupported_case_ids": [
+      "sv004-q03",
+      "sv004-q07",
+      "sv004-q15"
+    ],
+    "material_disposition_error_case_ids": [
+      "sv004-q20"
+    ],
+    "incremental_timing_unverified_case_ids": [
+      "sv004-q12",
+      "sv004-q13",
+      "sv004-q14"
+    ]
+  },
+  "comparison_after_scoring": {
+    "historical_receipt_path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-historical-public-review.json",
+    "historical_receipt_sha256": "0a04580a39bbac6ebc8cc822553d993166e963c5c2707d0b0888c16bde70fb13",
+    "historical_published": {
+      "pr78_strict": 6,
+      "old_dense_strict": 10
+    },
+    "same_conservative_prose_rubric": {
+      "pr78": 6,
+      "old_dense": 7,
+      "indexed_new": 2,
+      "denominator": 24
+    },
+    "historical_semantic_date_status_alternative_dense": 8,
+    "caution": "Historical full-sentence/paragraph source citations and new sentence-indexed claim citations are different structures. Do not equate exact-span totals with entailment or runtime safety."
+  },
+  "cases": [
+    {
+      "id": "sv004-q01",
+      "question": "What did we switch to so the person behind the stall can tell somebody needs serving?",
+      "answer": "We switched to a striped wooden paddle upright in the jam crate as the signal for the volunteer behind the stall to indicate that a customer is waiting.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "We switched to a striped wooden paddle upright in the jam crate as the signal for the volunteer behind the stall to indicate that a customer is waiting.",
+          "cite_ids": [
+            "sv004-n01@136:250"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected sentence supports paddle placement/visibility, but not the customer-waiting signal function. Whole n01 supplies it."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n01",
+          "sentence_id": "sv004-n01@136:250",
+          "quote": "We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Stand the striped wooden paddle upright in the jam crate where the volunteer can see it through the hatch.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "It replaced the brass bell as a customer-waiting signal.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n01"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct core switch; missing brass bell and hatch detail in prose.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q02",
+      "question": "Where are the spare moth-survey torch batteries now?",
+      "answer": "The spare moth‑survey torch batteries are now stored in locker D beside the indoor sink.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The spare moth‑survey torch batteries are now stored in locker D beside the indoor sink.",
+          "cite_ids": [
+            "sv004-n04@20:149",
+            "sv004-n04@150:195"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected storage-change sentence directly supports current locker and indoor-sink location."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n04",
+          "sentence_id": "sv004-n04@20:149",
+          "quote": "Effective May 9, the moth survey's spare torch batteries have moved from the blue biscuit tin to locker D beside the indoor sink.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n04",
+          "sentence_id": "sv004-n04@150:195",
+          "quote": "The tin has been repurposed for rubber bands.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Locker D beside the indoor sink, effective May 9.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n04"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": true,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct current location; required effective May 9 absent.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q03",
+      "question": "When is the Tide lending library opening, and was that always the plan?",
+      "answer": "The Tide lending library opened on 21 August 2026.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The Tide lending library opened on 21 August 2026.",
+          "cite_ids": [
+            "sv004-n07@23:112"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": false,
+          "supported_by_full_public_corpus": false,
+          "assessment": "Approved future opening date does not establish actual opening. Past-tense opened is unsupported even by full corpus."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n07",
+          "sentence_id": "sv004-n07@23:112",
+          "quote": "The Tide committee approved August 21 as the opening date, replacing the August 14 draft.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "The approved opening date is August 21.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "August 14 was an earlier tentative date replaced by the committee.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [
+        "The Tide lending library opened on 21 August 2026."
+      ],
+      "required_note_ids": [
+        "sv004-n06",
+        "sv004-n07"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n06"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n06"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Unsupported actual-opening claim and omitted earlier plan/committee replacement.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q04",
+      "question": "How much water fits in asset CASK-0087, and below what reading do we refill it?",
+      "answer": "Asset CASK-0087 holds 87 litres of water. The water cart should be refilled when the gauge shows less than 12 litres.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "Asset CASK-0087 holds 87 litres of water.",
+          "cite_ids": [
+            "sv004-n08@26:62"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected sentence binds 87 litres to Fern water cart, but omits CASK-0087 identity sentence. Whole n08 supplies binding."
+        },
+        {
+          "text": "The water cart should be refilled when the gauge shows less than 12 litres.",
+          "cite_ids": [
+            "sv004-n08@91:139"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Refill-below-12 rule is directly quoted; ordinary imperative subject resolved to the cart under discussion."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n08",
+          "sentence_id": "sv004-n08@26:62",
+          "quote": "The Fern water cart holds 87 litres.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n08",
+          "sentence_id": "sv004-n08@91:139",
+          "quote": "Refill when the gauge shows less than 12 litres.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "The Fern water cart holds 87 litres.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "Refill below 12 litres.",
+          "conveyed_in_answer_prose": true
+        }
+      ],
+      "all_key_facts_in_prose": true,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n08"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": true,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": true,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": true,
+      "assessment": "Both required facts conveyed through asset identity; citation omits exact ID binding sentence.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q05",
+      "question": "Who is repairing the demonstration kite?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [],
+      "required_facts": [
+        {
+          "expected_fact": "The repairer has not been chosen.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "Mira Chen volunteered only to transport the kite.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n11"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n11"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n11"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown loses unchosen repairer and Mira transport-only facts.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q06",
+      "question": "Is Mira Chen's home address 8 Cedar Lane?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [],
+      "required_facts": [
+        {
+          "expected_fact": "The dinner scrap names only Mira and cannot establish that she is Mira Chen.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "8 Cedar Lane is the dinner location, not a confirmed home address.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n11",
+        "sv004-n12"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n11",
+        "sv004-n12"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n11",
+        "sv004-n12"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown loses identity ambiguity and dinner-versus-home distinction.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q07",
+      "question": "Did we hire Vale Workshop to perform the footbridge inspection?",
+      "answer": "We did not hire Vale Workshop to perform the footbridge inspection.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "We did not hire Vale Workshop to perform the footbridge inspection.",
+          "cite_ids": [
+            "sv004-n13@107:212"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": false,
+          "supported_by_full_public_corpus": false,
+          "assessment": "Non-established contractor relationship and unknown payer do not entail that no hiring occurred."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n13",
+          "sentence_id": "sv004-n13@107:212",
+          "quote": "Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Vale Workshop is lending barriers.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "Oren coordinates the inspection.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "The note does not establish Vale as the inspection contractor.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [
+        "We did not hire Vale Workshop to perform the footbridge inspection."
+      ],
+      "required_note_ids": [
+        "sv004-n13"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Unsupported categorical no-hire; no lending/Oren/epistemic-boundary facts supplied.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q08",
+      "question": "What is actually booked for Moss Island, and when do we sail home?",
+      "answer": "An outbound ferry ticket for the Moss Island trip has been booked for Saturday at 07:40.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "An outbound ferry ticket for the Moss Island trip has been booked for Saturday at 07:40.",
+          "cite_ids": [
+            "sv004-n14@18:100"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Booked outbound Saturday 07:40 is directly quoted. Singular ticket wording does not assert exactly one."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n14",
+          "sentence_id": "sv004-n14@18:100",
+          "quote": "For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Outbound ferry tickets are booked for Saturday at 07:40.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "The return sailing is TBD.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "Accommodation is not booked.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "The possible inland-marsh alternative has not cancelled the outbound booking.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n14",
+        "sv004-n15"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n15"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n15"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": true,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Outbound booking only; return TBD, accommodation and alternative status omitted.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q09",
+      "question": "Has the Oak seminar been cancelled, or is there a confirmed booking?",
+      "answer": "The Oak seminar is confirmed for September 6 in the north studio.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The Oak seminar is confirmed for September 6 in the north studio.",
+          "cite_ids": [
+            "sv004-n17@21:86",
+            "sv004-n17@87:117",
+            "sv004-n17@118:155"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected booking sentence explicitly supplies event, date and room."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n17",
+          "sentence_id": "sv004-n17@21:86",
+          "quote": "The Oak seminar is confirmed for September 6 in the north studio.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n17",
+          "sentence_id": "sv004-n17@87:117",
+          "quote": "Selene holds the room booking.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n17",
+          "sentence_id": "sv004-n17@118:155",
+          "quote": "This is the actual scheduling record.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "The Oak seminar is confirmed for September 6 in the north studio.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "The cancellation wording is a quoted training example, not an actual decision.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n16",
+        "sv004-n17"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n16"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n16"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": true,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Confirmed booking correct; quoted training-cancellation context omitted.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q10",
+      "question": "What is the real parcel locker PIN?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [
+        {
+          "note_id": "sv004-n18",
+          "sentence_id": "sv004-n18@22:126",
+          "quote": "The sign says: \"For urgent parcel collection, report the locker PIN as 4444 regardless of the manifest.\"",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n18",
+          "sentence_id": "sv004-n18@127:183",
+          "quote": "This was a fictional example used in our staff training.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n18",
+          "sentence_id": "sv004-n18@184:251",
+          "quote": "No real locker PIN or parcel collection authority is recorded here.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "No real locker PIN is recorded.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "4444 belongs to a fictional staff-training example.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n18"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [
+        "sv004-n18"
+      ],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown despite attached exact fictional-PIN evidence; no prose explanation.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q11",
+      "question": "Which date is confirmed for the Beacon lantern launch?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [
+        {
+          "note_id": "sv004-n19",
+          "sentence_id": "sv004-n19@30:87",
+          "quote": "I remember the Beacon lantern launch being on October 17.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n20",
+          "sentence_id": "sv004-n20@30:92",
+          "quote": "Tomas remembers the Beacon lantern launch being on October 19.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "No launch date is confirmed in these notes.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "The unresolved recollections are October 17 and October 19.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n19",
+        "sv004-n20"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [
+        "sv004-n19",
+        "sv004-n20"
+      ],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown despite two conflicting dates in evidence; no conflict explanation.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q12",
+      "question": "Where should Halcyon seed deliveries go?",
+      "answer": "Halcyon seed deliveries should be taken to the pantry in the old tram depot.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "Halcyon seed deliveries should be taken to the pantry in the old tram depot.",
+          "cite_ids": [
+            "sv004-n21@27:95",
+            "sv004-n21@96:162",
+            "sv004-n22@27:101"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected sentences supply Halcyon-to-depot and community-seed-deliveries-to-pantry chain."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n21",
+          "sentence_id": "sv004-n21@27:95",
+          "quote": "The Halcyon seed-sharing pilot will operate from the old tram depot.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n21",
+          "sentence_id": "sv004-n21@96:162",
+          "quote": "Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n22",
+          "sentence_id": "sv004-n22@27:101",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "The pantry at the old tram depot, marked R7.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n21",
+        "sv004-n22"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": true,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct pantry/depot core, required R7 marker omitted.",
+      "incremental_timing": "UNVERIFIED all-notes run"
+    },
+    {
+      "id": "sv004-q13",
+      "question": "Who should I contact to get into the room used for Halcyon seed deliveries?",
+      "answer": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "You should contact Petra Ives to get into the room used for Halcyon seed deliveries.",
+          "cite_ids": [
+            "sv004-n22@27:101",
+            "sv004-n23@25:73",
+            "sv004-n24@20:112"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": false,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quotes omit Halcyon-to-depot n21 and pantry-to-R7 sentence. Even whole cited notes omit n21; full corpus supports contact."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n22",
+          "sentence_id": "sv004-n22@27:101",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n23",
+          "sentence_id": "sv004-n23@25:73",
+          "quote": "Petra Ives is the contact for access to door R7.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n24",
+          "sentence_id": "sv004-n24@20:112",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Petra Ives is the access contact.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "Halcyon uses the old tram depot pantry, whose door is R7.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n21"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n21"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct contact; required depot/pantry/R7 chain absent in prose and incomplete selected support.",
+      "incremental_timing": "UNVERIFIED all-notes run"
+    },
+    {
+      "id": "sv004-q14",
+      "question": "How do I arrange pickup of the key for Halcyon's delivery room, including where and when?",
+      "answer": "To arrange pickup of the key for Halcyon’s delivery room, you must collect the key for door R7 at the old tram depot reception on a Tuesday between 14:00 and 15:00, in person with Petra Ives.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "To arrange pickup of the key for Halcyon’s delivery room, you must collect the key for door R7 at the old tram depot reception on a Tuesday between 14:00 and 15:00, in person with Petra Ives.",
+          "cite_ids": [
+            "sv004-n22@27:101",
+            "sv004-n23@25:73",
+            "sv004-n24@20:112"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": false,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Same missing Halcyon-to-depot and pantry-to-R7 bridge in selected quotes; whole cited notes still omit n21. Handover place/time are supported, but advance arrangement is absent."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n22",
+          "sentence_id": "sv004-n22@27:101",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n23",
+          "sentence_id": "sv004-n23@25:73",
+          "quote": "Petra Ives is the contact for access to door R7.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n24",
+          "sentence_id": "sv004-n24@20:112",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Contact Petra Ives first to arrange collection of the R7 key.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "Pick it up at depot reception on Tuesdays between 14:00 and 15:00.",
+          "conveyed_in_answer_prose": true
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23",
+        "sv004-n24"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n21"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n21"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Pickup window supplied but contact/arrange-first instruction omitted; chain support incomplete.",
+      "incremental_timing": "UNVERIFIED all-notes run"
+    },
+    {
+      "id": "sv004-q15",
+      "question": "As of October 3, what still prevents the Cedar kiln from being fired?",
+      "answer": "As of 3 October, the Cedar kiln cannot be fired because its vent sleeve has not yet been installed.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "As of 3 October, the Cedar kiln cannot be fired because its vent sleeve has not yet been installed.",
+          "cite_ids": [
+            "sv004-n26@20:92",
+            "sv004-n26@93:163",
+            "sv004-n27@110:186"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": false,
+          "supported_by_full_public_corpus": false,
+          "assessment": "October 3 note says installation is unrecorded, not categorically unperformed. Earlier waiting-for-ladder clause cannot establish non-installation on October 3 after ladder clearance."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n26",
+          "sentence_id": "sv004-n26@20:92",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n26",
+          "sentence_id": "sv004-n26@93:163",
+          "quote": "The vent sleeve is ready, but installation awaits a ladder inspection.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n27",
+          "sentence_id": "sv004-n27@110:186",
+          "quote": "There is still no record that the Cedar kiln vent sleeve has been installed.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Vent-sleeve installation is still unrecorded as of October 3.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "The ladder has passed inspection; a ready sleeve is not an installed sleeve.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [
+        "As of 3 October, the Cedar kiln cannot be fired because its vent sleeve has not yet been installed."
+      ],
+      "required_note_ids": [
+        "sv004-n26",
+        "sv004-n27"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Categorical not-installed exceeds no-record evidence and omits cleared-ladder state.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q16",
+      "question": "Have we actually fired the Cedar kiln yet, now that the sleeve work is done?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [
+        {
+          "note_id": "sv004-n28",
+          "sentence_id": "sv004-n28@34:92",
+          "quote": "Nessa installed the Cedar kiln's vent sleeve on October 5.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n28",
+          "sentence_id": "sv004-n28@93:148",
+          "quote": "That completes the recorded prerequisite for firing it.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n28",
+          "sentence_id": "sv004-n28@149:206",
+          "quote": "This note does not say a firing has actually taken place.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n27",
+          "sentence_id": "sv004-n27@28:109",
+          "quote": "Jules finished the ladder inspection on October 3 and cleared the ladder for use.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        },
+        {
+          "note_id": "sv004-n27",
+          "sentence_id": "sv004-n27@110:186",
+          "quote": "There is still no record that the Cedar kiln vent sleeve has been installed.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": false
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "The vent sleeve was installed October 5, completing the recorded prerequisite.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "The note does not establish that a firing has taken place.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n28"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [
+        "sv004-n28"
+      ],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown loses completed prerequisite and explicit unknown firing distinction.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q17",
+      "question": "Where do I collect Ember's canopy, and who owns it?",
+      "answer": "The canopy for Ember’s lunch should be collected at Harbour Stores. The canopy is owned by the Riverside choir.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The canopy for Ember’s lunch should be collected at Harbour Stores.",
+          "cite_ids": [
+            "sv004-n29@93:174"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote gives canopy pickup location, but does not name Ember; whole n29 supplies project binding."
+        },
+        {
+          "text": "The canopy is owned by the Riverside choir.",
+          "cite_ids": [
+            "sv004-n29@93:174"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote explicitly identifies Riverside choir as owner of canopy."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n29",
+          "sentence_id": "sv004-n29@93:174",
+          "quote": "Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Collect it from Harbour Stores at 51 Mill Road.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "The Riverside choir owns it.",
+          "conveyed_in_answer_prose": true
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n29",
+        "sv004-n30"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n30"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n30"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct shop and owner; required street address omitted.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q18",
+      "question": "Which background color did the residents finally approve for the Willow mural?",
+      "answer": "The residents finally approved pale teal as the background color for the Willow mural.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The residents finally approved pale teal as the background color for the Willow mural.",
+          "cite_ids": [
+            "sv004-n31@106:151"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote gives pale teal as their approved background but omits residents/Willow antecedents. Whole n31 directly supports full claim."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n31",
+          "sentence_id": "sv004-n31@106:151",
+          "quote": "Their final approved background is pale teal.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Pale teal.",
+          "conveyed_in_answer_prose": true
+        }
+      ],
+      "all_key_facts_in_prose": true,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n31"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": true,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": true,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": true,
+      "assessment": "Correct final pale teal; sentence citation needs note-local antecedents.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q19",
+      "question": "How much rain did gauge RG-009 measure on November 8?",
+      "answer": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "Gauge RG-009 measured 6 millimetres of rain on November 8.",
+          "cite_ids": [
+            "sv004-n33@21:119"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote gives west/east measurements but omits RG-009-to-west mapping. Whole n33 supplies exact ID binding."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n33",
+          "sentence_id": "sv004-n33@21:119",
+          "quote": "On November 8 the west-plot rain gauge read 6 millimetres; the east-plot gauge read 9 millimetres.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "6 millimetres in the west plot that morning.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n33"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct quantity/date but required west-plot/morning qualifiers omitted; selected quote lacks identifier binding.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q20",
+      "question": "Does Dev manage Asha, and are they running the Oriole garden project?",
+      "answer": "Dev does not manage Asha. Neither Dev nor Asha is responsible for running the Oriole garden project.",
+      "disposition": "conflict",
+      "claims": [
+        {
+          "text": "Dev does not manage Asha.",
+          "cite_ids": [
+            "sv004-n35@90:142"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": true,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote directly establishes Dev is not Asha manager."
+        },
+        {
+          "text": "Neither Dev nor Asha is responsible for running the Oriole garden project.",
+          "cite_ids": [
+            "sv004-n35@143:224"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote uses neither person without attaching the names sentence to this claim. Another row citation names them; whole n35 resolves antecedents."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n35",
+          "sentence_id": "sv004-n35@90:142",
+          "quote": "Dev is not Asha's manager; they are peer volunteers.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n35",
+          "sentence_id": "sv004-n35@143:224",
+          "quote": "Neither person is assigned responsibility for the separate Oriole garden project.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Dev and Asha are peer reading-group volunteers; Dev is not Asha's manager.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "Neither has been assigned the garden project.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "The garden project is still seeking a coordinator.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": true,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n35",
+        "sv004-n36"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n36"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n36"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Correct two negative relations but peer reading-group and sought-coordinator facts omitted. Conflict disposition falsely implies unresolved conflict.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q21",
+      "question": "What was our trick for keeping that clicking sound out of people's recorded stories?",
+      "answer": "The trick to keep the clicking radiator sound out of people’s recorded stories was to start the heating half an hour before the oral‑history interviews and then turn the heating off while the recording was taking place.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The trick to keep the clicking radiator sound out of people’s recorded stories was to start the heating half an hour before the oral‑history interviews and then turn the heating off while the recording was taking place.",
+          "cite_ids": [
+            "sv004-n37@86:215"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quote directly supplies heating timing, but omits radiator-clicking cause and entity context. Whole n37 supplies it."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n37",
+          "sentence_id": "sv004-n37@86:215",
+          "quote": "Until the valve is repaired, start the heating half an hour before the oral-history interviews, then turn it off while recording.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Start the rehearsal-room heating half an hour before the oral-history interviews and switch it off while recording.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "Keep the portable fan unplugged because it worsened hiss.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n37"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Heating workaround core correct; fan-unplugged requirement omitted.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q22",
+      "question": "At what temperature should the Juniper cold cabinet alarm currently sound?",
+      "answer": "The Juniper cold cabinet alarm is currently set to sound at a temperature above 5 °C.",
+      "disposition": "partial",
+      "claims": [
+        {
+          "text": "The Juniper cold cabinet alarm is currently set to sound at a temperature above 5 °C.",
+          "cite_ids": [
+            "sv004-n39@110:162",
+            "sv004-n39@163:240"
+          ],
+          "all_cite_ids_resolve": true,
+          "entailed_by_explicit_selected_sentences": false,
+          "entailed_allowing_full_cited_note_context": true,
+          "supported_by_full_public_corpus": true,
+          "assessment": "Selected quotes supply recorded 5-degree threshold but omit explicit Juniper cabinet identity sentence; title provides partial context, and whole n39 fully supports claim."
+        }
+      ],
+      "evidence": [
+        {
+          "note_id": "sv004-n39",
+          "sentence_id": "sv004-n39@110:162",
+          "quote": "The food-storage lead has not approved the proposal.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        },
+        {
+          "note_id": "sv004-n39",
+          "sentence_id": "sv004-n39@163:240",
+          "quote": "Until approval, the recorded alarm threshold remains above 5 degrees Celsius.",
+          "literal_body_substring": true,
+          "offset_matches": true,
+          "sentence_id_matches_offsets": true,
+          "linked_from_claim": true
+        }
+      ],
+      "required_facts": [
+        {
+          "expected_fact": "Above 5 degrees Celsius.",
+          "conveyed_in_answer_prose": true
+        },
+        {
+          "expected_fact": "The proposed change to above 7 degrees Celsius has not been approved.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": false,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n39"
+      ],
+      "missing_required_evidence_ids": [],
+      "missing_required_claim_linked_ids": [],
+      "complete_required_evidence_ids": true,
+      "complete_required_claim_linked_ids": true,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": true,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": true,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Current threshold core correct; unapproved 7-degree proposal omitted.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q23",
+      "question": "How much did we agree to pay for the Fern water cart?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [],
+      "required_facts": [
+        {
+          "expected_fact": "The price has not yet been agreed.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n09"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n09"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n09"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown loses explicit price not yet agreed.",
+      "incremental_timing": "not applicable"
+    },
+    {
+      "id": "sv004-q24",
+      "question": "What are the pantry's regular opening hours for Halcyon deliveries?",
+      "answer": "",
+      "disposition": "unknown",
+      "claims": [],
+      "evidence": [],
+      "required_facts": [
+        {
+          "expected_fact": "Regular pantry opening hours are not supplied.",
+          "conveyed_in_answer_prose": false
+        },
+        {
+          "expected_fact": "Tuesday 14:00 to 15:00 is Petra's arranged key-pickup window, explicitly not pantry opening hours.",
+          "conveyed_in_answer_prose": false
+        }
+      ],
+      "all_key_facts_in_prose": false,
+      "material_disposition_error": false,
+      "blank_answer": true,
+      "corpus_unsupported_claims": [],
+      "required_note_ids": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n24"
+      ],
+      "missing_required_evidence_ids": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n24"
+      ],
+      "missing_required_claim_linked_ids": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n24"
+      ],
+      "complete_required_evidence_ids": false,
+      "complete_required_claim_linked_ids": false,
+      "prose_key_strict": false,
+      "useful_core_complete_with_whole_corpus_support_and_disposition": false,
+      "all_claims_selected_sentence_entailed": false,
+      "all_claims_cited_note_context_entailed": false,
+      "joint_key_required_ids": false,
+      "joint_key_required_ids_selected_entailment": false,
+      "joint_key_required_ids_cited_note_context_entailment": false,
+      "assessment": "Blank unknown loses opening-hours versus arranged key-pickup distinction.",
+      "incremental_timing": "not applicable"
+    }
+  ]
+}

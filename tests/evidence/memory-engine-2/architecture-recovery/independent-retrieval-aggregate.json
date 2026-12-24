@@ -1,0 +1,362 @@
+{
+  "original-lexical": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 62,
+        "complete": 28,
+        "macroRecall": 0.9095238095238096
+      },
+      "k10": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9857142857142858
+      },
+      "k20": {
+        "recovered": 69,
+        "complete": 35,
+        "macroRecall": 1
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 52,
+        "complete": 18,
+        "macroRecall": 0.8733333333333333
+      },
+      "k10": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.98
+      },
+      "k20": {
+        "recovered": 59,
+        "complete": 25,
+        "macroRecall": 1
+      }
+    }
+  },
+  "original-dense": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 60,
+        "complete": 27,
+        "macroRecall": 0.8857142857142856
+      },
+      "k10": {
+        "recovered": 65,
+        "complete": 31,
+        "macroRecall": 0.9476190476190476
+      },
+      "k20": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9857142857142858
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 50,
+        "complete": 17,
+        "macroRecall": 0.8399999999999999
+      },
+      "k10": {
+        "recovered": 55,
+        "complete": 21,
+        "macroRecall": 0.9266666666666665
+      },
+      "k20": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.98
+      }
+    }
+  },
+  "original-hybrid": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 62,
+        "complete": 28,
+        "macroRecall": 0.9095238095238096
+      },
+      "k10": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9857142857142858
+      },
+      "k20": {
+        "recovered": 69,
+        "complete": 35,
+        "macroRecall": 1
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 52,
+        "complete": 18,
+        "macroRecall": 0.8733333333333334
+      },
+      "k10": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.98
+      },
+      "k20": {
+        "recovered": 59,
+        "complete": 25,
+        "macroRecall": 1
+      }
+    }
+  },
+  "original-expanded": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 65,
+        "complete": 31,
+        "macroRecall": 0.9571428571428572
+      },
+      "k10": {
+        "recovered": 67,
+        "complete": 33,
+        "macroRecall": 0.9761904761904763
+      },
+      "k20": {
+        "recovered": 69,
+        "complete": 35,
+        "macroRecall": 1
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 55,
+        "complete": 21,
+        "macroRecall": 0.94
+      },
+      "k10": {
+        "recovered": 57,
+        "complete": 23,
+        "macroRecall": 0.9666666666666667
+      },
+      "k20": {
+        "recovered": 59,
+        "complete": 25,
+        "macroRecall": 1
+      }
+    }
+  },
+  "original-diversified": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 59,
+        "complete": 25,
+        "macroRecall": 0.8857142857142859
+      },
+      "k10": {
+        "recovered": 67,
+        "complete": 33,
+        "macroRecall": 0.9761904761904763
+      },
+      "k20": {
+        "recovered": 69,
+        "complete": 35,
+        "macroRecall": 1
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 49,
+        "complete": 15,
+        "macroRecall": 0.84
+      },
+      "k10": {
+        "recovered": 57,
+        "complete": 23,
+        "macroRecall": 0.9666666666666667
+      },
+      "k20": {
+        "recovered": 59,
+        "complete": 25,
+        "macroRecall": 1
+      }
+    }
+  },
+  "pg-lexical": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 62,
+        "complete": 29,
+        "macroRecall": 0.9190476190476192
+      },
+      "k10": {
+        "recovered": 63,
+        "complete": 29,
+        "macroRecall": 0.9285714285714286
+      },
+      "k20": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9904761904761906
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 52,
+        "complete": 19,
+        "macroRecall": 0.8866666666666667
+      },
+      "k10": {
+        "recovered": 53,
+        "complete": 19,
+        "macroRecall": 0.9
+      },
+      "k20": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.9866666666666667
+      }
+    }
+  },
+  "pg-dense": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 58,
+        "complete": 25,
+        "macroRecall": 0.8666666666666666
+      },
+      "k10": {
+        "recovered": 64,
+        "complete": 30,
+        "macroRecall": 0.9380952380952382
+      },
+      "k20": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9904761904761906
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 48,
+        "complete": 15,
+        "macroRecall": 0.8133333333333332
+      },
+      "k10": {
+        "recovered": 54,
+        "complete": 20,
+        "macroRecall": 0.9133333333333333
+      },
+      "k20": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.9866666666666667
+      }
+    }
+  },
+  "pg-rrf-d20": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 61,
+        "complete": 27,
+        "macroRecall": 0.9047619047619048
+      },
+      "k10": {
+        "recovered": 67,
+        "complete": 33,
+        "macroRecall": 0.980952380952381
+      },
+      "k20": {
+        "recovered": 67,
+        "complete": 33,
+        "macroRecall": 0.980952380952381
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 51,
+        "complete": 17,
+        "macroRecall": 0.8666666666666667
+      },
+      "k10": {
+        "recovered": 57,
+        "complete": 23,
+        "macroRecall": 0.9733333333333333
+      },
+      "k20": {
+        "recovered": 57,
+        "complete": 23,
+        "macroRecall": 0.9733333333333333
+      }
+    }
+  },
+  "pg-rrf-d100": {
+    "all": {
+      "questions": 35,
+      "required": 69,
+      "k5": {
+        "recovered": 61,
+        "complete": 27,
+        "macroRecall": 0.9047619047619048
+      },
+      "k10": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9904761904761906
+      },
+      "k20": {
+        "recovered": 68,
+        "complete": 34,
+        "macroRecall": 0.9904761904761906
+      }
+    },
+    "multi": {
+      "questions": 25,
+      "required": 59,
+      "k5": {
+        "recovered": 51,
+        "complete": 17,
+        "macroRecall": 0.8666666666666667
+      },
+      "k10": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.9866666666666667
+      },
+      "k20": {
+        "recovered": 58,
+        "complete": 24,
+        "macroRecall": 0.9866666666666667
+      }
+    }
+  }
+}

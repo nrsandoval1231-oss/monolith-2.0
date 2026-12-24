@@ -1,0 +1,1700 @@
+{
+  "schema": "monolith.sprint-004.full-context.v1",
+  "methods": [
+    "structured claims with host reconstructed sentence citations"
+  ],
+  "labels_sent_to_model": false,
+  "model": "gpt-oss-20b-MXFP4.gguf",
+  "inference": {
+    "reasoning_effort": "low",
+    "max_tokens_override": 1600,
+    "timeout_ms": 150000,
+    "temperature": 0,
+    "seed": 42
+  },
+  "context": {
+    "kind": "ranked",
+    "arm": "hybrid",
+    "depth": 20
+  },
+  "sentence_index": {
+    "segmenter": "Intl.Segmenter/en/sentence",
+    "icu": "78.3",
+    "offsets": "unicode-code-points"
+  },
+  "hashes": {
+    "notes": "fa758c55dc5fc522565a3abb208bbb04f742c099c8f74a9290c50c50e965bf31",
+    "questions": "7867ef1b219ec0fb01fb037145b7f6b6dc16168e1d49384d59dbf1f8f08ca844",
+    "runner": "c218e5ad5692dddde5a6d9941c454bd1b14878b1529c6f61b9bf0650f474b9ae",
+    "rankings": "547d1edac83a66aa9b063419d3caf930ae636c0e25270772e41e54f7245fa6d2"
+  },
+  "notes": 70,
+  "questions": 35,
+  "runs": 35,
+  "errors": 0,
+  "exact_citations": 56,
+  "invalid_citations": 0,
+  "latency_ms": {
+    "p50": 10139.58,
+    "p95": 15544.12,
+    "max": 17265.65
+  },
+  "rows": [
+    {
+      "arm": "indexed",
+      "id": "q001",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The archive project is called “Lantern Room.” Its basic purpose is to preserve neighborhood oral histories, not to publish a directory of residents.",
+      "evidence": [
+        {
+          "id": "n001",
+          "sentence_id": "n001@22:86",
+          "quote": "Mira Vale opened the Lantern Room archive project on 2024-01-08.",
+          "start": 22,
+          "end": 86,
+          "valid": true
+        },
+        {
+          "id": "n007",
+          "sentence_id": "n007@20:87",
+          "quote": "Mira prefers the project name written as “Lantern Room,” two words.",
+          "start": 20,
+          "end": 87,
+          "valid": true
+        },
+        {
+          "id": "n001",
+          "sentence_id": "n001@87:179",
+          "quote": "The aim is to preserve neighborhood oral histories, not to publish a directory of residents.",
+          "start": 87,
+          "end": 179,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The archive project is called “Lantern Room.”",
+          "cite_ids": [
+            "n001@22:86",
+            "n007@20:87"
+          ]
+        },
+        {
+          "text": "Its basic purpose is to preserve neighborhood oral histories, not to publish a directory of residents.",
+          "cite_ids": [
+            "n001@87:179"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 0,
+        "prompt_n": 2039,
+        "prompt_ms": 5963.717,
+        "prompt_per_token_ms": 2.924824423737126,
+        "prompt_per_second": 341.90086484653784,
+        "predicted_n": 155,
+        "predicted_ms": 8469.974,
+        "predicted_per_token_ms": 54.99983116883117,
+        "predicted_per_second": 18.181873993946144
+      },
+      "latency_ms": 14911.06
+    },
+    {
+      "arm": "indexed",
+      "id": "q002",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Eli Rook took the east‑room brass key home by mistake after the January 27 session and returned it the next morning.",
+      "evidence": [
+        {
+          "id": "n018",
+          "sentence_id": "n018@19:130",
+          "quote": "Eli Rook took the brass room key home by mistake after the January 27 session and returned it the next morning.",
+          "start": 19,
+          "end": 130,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Eli Rook took the east‑room brass key home by mistake after the January 27 session and returned it the next morning.",
+          "cite_ids": [
+            "n018@19:130"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1758,
+        "prompt_ms": 3101.481,
+        "prompt_per_token_ms": 1.7642098976109217,
+        "prompt_per_second": 566.8259776539014,
+        "predicted_n": 140,
+        "predicted_ms": 6962.493,
+        "predicted_per_token_ms": 50.08987769784173,
+        "predicted_per_second": 19.964113428911165
+      },
+      "latency_ms": 10132.26
+    },
+    {
+      "arm": "indexed",
+      "id": "q003",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The recorder that was confirmed is LR‑04. LR‑04 uses two AA batteries.",
+      "evidence": [
+        {
+          "id": "n061",
+          "sentence_id": "n061@79:152",
+          "quote": "No purchase has been made, and LR-04 remains the only confirmed recorder.",
+          "start": 79,
+          "end": 152,
+          "valid": true
+        },
+        {
+          "id": "n016",
+          "sentence_id": "n016@16:47",
+          "quote": "LR-04 passed a ten-minute test.",
+          "start": 16,
+          "end": 47,
+          "valid": true
+        },
+        {
+          "id": "n006",
+          "sentence_id": "n006@61:124",
+          "quote": "It takes two AA batteries and stores WAV files on a 32 GB card.",
+          "start": 61,
+          "end": 124,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The recorder that was confirmed is LR‑04.",
+          "cite_ids": [
+            "n061@79:152",
+            "n016@16:47"
+          ]
+        },
+        {
+          "text": "LR‑04 uses two AA batteries.",
+          "cite_ids": [
+            "n006@61:124"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1810,
+        "prompt_ms": 3108.089,
+        "prompt_per_token_ms": 1.7171762430939226,
+        "prompt_per_second": 582.3514062821238,
+        "predicted_n": 123,
+        "predicted_ms": 5195.546,
+        "predicted_per_token_ms": 42.58644262295082,
+        "predicted_per_second": 23.48165139910223
+      },
+      "latency_ms": 8360
+    },
+    {
+      "arm": "indexed",
+      "id": "q004",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The print‑shop estimate discussed 40 half‑sheet posters for $84.",
+      "evidence": [
+        {
+          "id": "n012",
+          "sentence_id": "n012@17:101",
+          "quote": "The print-shop Sam Bell quoted $84 for 40 half-sheet posters, with pickup on Friday.",
+          "start": 17,
+          "end": 101,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The print‑shop estimate discussed 40 half‑sheet posters for $84.",
+          "cite_ids": [
+            "n012@17:101"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1797,
+        "prompt_ms": 3163.453,
+        "prompt_per_token_ms": 1.7604079020589871,
+        "prompt_per_second": 568.0501654363128,
+        "predicted_n": 170,
+        "predicted_ms": 8207.871,
+        "predicted_per_token_ms": 48.567284023668634,
+        "predicted_per_second": 20.58999221600827
+      },
+      "latency_ms": 11409.17
+    },
+    {
+      "arm": "indexed",
+      "id": "q005",
+      "input_note_count": 20,
+      "disposition": "conflict",
+      "answer": "Lantern Room did not have a listening station at the spring open house.",
+      "evidence": [
+        {
+          "id": "n050",
+          "sentence_id": "n050@78:137",
+          "quote": "Lantern Room has not been offered a listening station slot.",
+          "start": 78,
+          "end": 137,
+          "valid": true
+        },
+        {
+          "id": "n065",
+          "sentence_id": "n065@22:98",
+          "quote": "The April 13 open house took place without a Lantern Room listening station.",
+          "start": 22,
+          "end": 98,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Lantern Room did not have a listening station at the spring open house.",
+          "cite_ids": [
+            "n050@78:137",
+            "n065@22:98"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1773,
+        "prompt_ms": 3296.688,
+        "prompt_per_token_ms": 1.8593840947546532,
+        "prompt_per_second": 537.8124954499789,
+        "predicted_n": 125,
+        "predicted_ms": 7093.878,
+        "predicted_per_token_ms": 57.208693548387096,
+        "predicted_per_second": 17.479860803921355
+      },
+      "latency_ms": 10559.65
+    },
+    {
+      "arm": "indexed",
+      "id": "q006",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Jo Tan is responsible for reviewing transcript accuracy and consent limits. Mira is responsible for deciding whether a transcript is released.",
+      "evidence": [
+        {
+          "id": "n029",
+          "sentence_id": "n029@71:148",
+          "quote": "Jo Tan is the consent and accuracy reviewer; Mira makes the release decision.",
+          "start": 71,
+          "end": 148,
+          "valid": true
+        },
+        {
+          "id": "n023",
+          "sentence_id": "n023@108:174",
+          "quote": "Jo is to check names and consent limits before anything is shared.",
+          "start": 108,
+          "end": 174,
+          "valid": true
+        },
+        {
+          "id": "n052",
+          "sentence_id": "n052@26:104",
+          "quote": "Mira approved Ada’s reviewed transcript for a private family copy on March 22.",
+          "start": 26,
+          "end": 104,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Jo Tan is responsible for reviewing transcript accuracy and consent limits.",
+          "cite_ids": [
+            "n029@71:148",
+            "n023@108:174"
+          ]
+        },
+        {
+          "text": "Mira is responsible for deciding whether a transcript is released.",
+          "cite_ids": [
+            "n029@71:148",
+            "n052@26:104"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1803,
+        "prompt_ms": 3445.069,
+        "prompt_per_token_ms": 1.9107426511369938,
+        "prompt_per_second": 523.3567165127897,
+        "predicted_n": 130,
+        "predicted_ms": 6634.241,
+        "predicted_per_token_ms": 51.42822480620155,
+        "predicted_per_second": 19.444575498538565
+      },
+      "latency_ms": 10139.58
+    },
+    {
+      "arm": "indexed",
+      "id": "q007",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The volunteer interviewer Sam Bell completed the consent refresher on April 7.",
+      "evidence": [
+        {
+          "id": "n060",
+          "sentence_id": "n060@17:97",
+          "quote": "Sam Bell, the volunteer interviewer, completed the consent refresher on April 7.",
+          "start": 17,
+          "end": 97,
+          "valid": true
+        },
+        {
+          "id": "n060",
+          "sentence_id": "n060@98:154",
+          "quote": "The print-shop Sam Bell did not attend and is unrelated.",
+          "start": 98,
+          "end": 154,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The volunteer interviewer Sam Bell completed the consent refresher on April 7.",
+          "cite_ids": [
+            "n060@17:97"
+          ]
+        }
+      ],
+      "counterevidence_ids": [
+        "n060@98:154"
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1797,
+        "prompt_ms": 3140.982,
+        "prompt_per_token_ms": 1.7479031719532554,
+        "prompt_per_second": 572.114071331832,
+        "predicted_n": 156,
+        "predicted_ms": 11365.088,
+        "predicted_per_token_ms": 73.32314838709678,
+        "predicted_per_second": 13.638257794396313
+      },
+      "latency_ms": 14536.45
+    },
+    {
+      "arm": "indexed",
+      "id": "q008",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The final confirmed street name in Ada’s transcript is “Cedar Lane.”",
+      "evidence": [
+        {
+          "id": "n040",
+          "sentence_id": "n040@21:67",
+          "quote": "Ada later confirmed the street was Cedar Lane.",
+          "start": 21,
+          "end": 67,
+          "valid": true
+        },
+        {
+          "id": "n064",
+          "sentence_id": "n064@21:105",
+          "quote": "The transcript’s final spelling is “Cedar Lane,” confirmed by Ada and checked by Jo.",
+          "start": 21,
+          "end": 105,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The final confirmed street name in Ada’s transcript is “Cedar Lane.”",
+          "cite_ids": [
+            "n040@21:67",
+            "n064@21:105"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1772,
+        "prompt_ms": 3764.894,
+        "prompt_per_token_ms": 2.124658013544018,
+        "prompt_per_second": 470.66398150917394,
+        "predicted_n": 115,
+        "predicted_ms": 6170.323,
+        "predicted_per_token_ms": 54.1256403508772,
+        "predicted_per_second": 18.47553199403013
+      },
+      "latency_ms": 9975.12
+    },
+    {
+      "arm": "indexed",
+      "id": "q009",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The final Lantern Room volunteer workshop was held on March 16, 2024. The earlier tentative hold for March 9 was superseded by the confirmed March 16 date.",
+      "evidence": [
+        {
+          "id": "n033",
+          "sentence_id": "n033@23:126",
+          "quote": "The library confirmed the Lantern Room volunteer workshop for March 16, 2024, in the east reading room.",
+          "start": 23,
+          "end": 126,
+          "valid": true
+        },
+        {
+          "id": "n033",
+          "sentence_id": "n033@127:166",
+          "quote": "The earlier March 9 hold is superseded.",
+          "start": 127,
+          "end": 166,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The final Lantern Room volunteer workshop was held on March 16, 2024.",
+          "cite_ids": [
+            "n033@23:126"
+          ]
+        },
+        {
+          "text": "The earlier tentative hold for March 9 was superseded by the confirmed March 16 date.",
+          "cite_ids": [
+            "n033@127:166"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1774,
+        "prompt_ms": 3392.377,
+        "prompt_per_token_ms": 1.9122756482525367,
+        "prompt_per_second": 522.9371617600284,
+        "predicted_n": 147,
+        "predicted_ms": 8874.446,
+        "predicted_per_token_ms": 60.78387671232877,
+        "predicted_per_second": 16.45173118412124
+      },
+      "latency_ms": 12295.5
+    },
+    {
+      "arm": "indexed",
+      "id": "q010",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The SHA‑256 checksum recorded for the preserved audio master ends in 7c91.",
+      "evidence": [
+        {
+          "id": "n031",
+          "sentence_id": "n031@84:129",
+          "quote": "The SHA-256 recorded in the log ends in 7c91.",
+          "start": 84,
+          "end": 129,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The SHA‑256 checksum recorded for the preserved audio master ends in 7c91.",
+          "cite_ids": [
+            "n031@84:129"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1792,
+        "prompt_ms": 4017.202,
+        "prompt_per_token_ms": 2.2417421875000003,
+        "prompt_per_second": 446.08162596752663,
+        "predicted_n": 119,
+        "predicted_ms": 8343.748,
+        "predicted_per_token_ms": 70.70972881355932,
+        "predicted_per_second": 14.142325487298994
+      },
+      "latency_ms": 12394.57
+    },
+    {
+      "arm": "indexed",
+      "id": "q011",
+      "input_note_count": 20,
+      "disposition": "conflict",
+      "answer": "Ada’s ferry excerpt cannot be used in the April newsletter.",
+      "evidence": [
+        {
+          "id": "n056",
+          "sentence_id": "n056@32:112",
+          "quote": "Ada declined permission for the ferry excerpt to appear in the April newsletter.",
+          "start": 32,
+          "end": 112,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Ada’s ferry excerpt cannot be used in the April newsletter.",
+          "cite_ids": [
+            "n056@32:112"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1759,
+        "prompt_ms": 3446.557,
+        "prompt_per_token_ms": 1.9593843092666285,
+        "prompt_per_second": 510.36440134313756,
+        "predicted_n": 139,
+        "predicted_ms": 8553.081,
+        "predicted_per_token_ms": 61.978847826086955,
+        "predicted_per_second": 16.13453678271023
+      },
+      "latency_ms": 12031.02
+    },
+    {
+      "arm": "indexed",
+      "id": "q012",
+      "input_note_count": 20,
+      "disposition": "conflict",
+      "answer": "The machine‑generated transcript deletion policy has not been adopted.",
+      "evidence": [
+        {
+          "id": "n047",
+          "sentence_id": "n047@31:116",
+          "quote": "A draft policy proposes deleting temporary machine-generated text after human review.",
+          "start": 31,
+          "end": 116,
+          "valid": true
+        },
+        {
+          "id": "n047",
+          "sentence_id": "n047@117:159",
+          "quote": "It is a proposal and has not been adopted.",
+          "start": 117,
+          "end": 159,
+          "valid": true
+        },
+        {
+          "id": "n067",
+          "sentence_id": "n067@94:135",
+          "quote": "The deletion proposal remains unapproved.",
+          "start": 94,
+          "end": 135,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The machine‑generated transcript deletion policy has not been adopted.",
+          "cite_ids": [
+            "n047@31:116",
+            "n047@117:159",
+            "n067@94:135"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1792,
+        "prompt_ms": 3109.218,
+        "prompt_per_token_ms": 1.7350546875,
+        "prompt_per_second": 576.350709406674,
+        "predicted_n": 143,
+        "predicted_ms": 7283.629,
+        "predicted_per_token_ms": 51.29316197183098,
+        "predicted_per_second": 19.495776075360233
+      },
+      "latency_ms": 10423.68
+    },
+    {
+      "arm": "indexed",
+      "id": "q013",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Ada’s public credit preference is to be credited by first name only, specifically “Ada.”",
+      "evidence": [
+        {
+          "id": "n027",
+          "sentence_id": "n027@23:93",
+          "quote": "Ada Wynn confirmed she is comfortable with “Ada” as the public credit.",
+          "start": 23,
+          "end": 93,
+          "valid": true
+        },
+        {
+          "id": "n008",
+          "sentence_id": "n008@25:124",
+          "quote": "Ada Wynn described the old ferry timetable and asked that her story be credited by first name only.",
+          "start": 25,
+          "end": 124,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Ada’s public credit preference is to be credited by first name only, specifically “Ada.”",
+          "cite_ids": [
+            "n027@23:93",
+            "n008@25:124"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1775,
+        "prompt_ms": 3121.524,
+        "prompt_per_token_ms": 1.758605070422535,
+        "prompt_per_second": 568.6325013038503,
+        "predicted_n": 111,
+        "predicted_ms": 7193.051,
+        "predicted_per_token_ms": 65.39137272727272,
+        "predicted_per_second": 15.292537200139412
+      },
+      "latency_ms": 10339.41
+    },
+    {
+      "arm": "indexed",
+      "id": "q014",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Jo Tan picked up the 40 posters on March 8, 2024. The invoice matched the approved $84 quote for the posters.",
+      "evidence": [
+        {
+          "id": "n045",
+          "sentence_id": "n045@15:66",
+          "quote": "The 40 posters were picked up on March 8 by Jo Tan.",
+          "start": 15,
+          "end": 66,
+          "valid": true
+        },
+        {
+          "id": "n045",
+          "sentence_id": "n045@67:110",
+          "quote": "The invoice matched the approved $84 quote.",
+          "start": 67,
+          "end": 110,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Jo Tan picked up the 40 posters on March 8, 2024.",
+          "cite_ids": [
+            "n045@15:66"
+          ]
+        },
+        {
+          "text": "The invoice matched the approved $84 quote for the posters.",
+          "cite_ids": [
+            "n045@67:110"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1787,
+        "prompt_ms": 3183.614,
+        "prompt_per_token_ms": 1.781541130386122,
+        "prompt_per_second": 561.3117670672386,
+        "predicted_n": 113,
+        "predicted_ms": 6311.091,
+        "predicted_per_token_ms": 56.34902678571429,
+        "predicted_per_second": 17.746535424699154
+      },
+      "latency_ms": 9520.33
+    },
+    {
+      "arm": "indexed",
+      "id": "q015",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Noor Haddad could cover Thursday afternoons in early February.",
+      "evidence": [
+        {
+          "id": "n020",
+          "sentence_id": "n020@71:105",
+          "quote": "She can cover Thursday afternoons.",
+          "start": 71,
+          "end": 105,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Noor Haddad could cover Thursday afternoons in early February.",
+          "cite_ids": [
+            "n020@71:105"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1767,
+        "prompt_ms": 3204.852,
+        "prompt_per_token_ms": 1.8137249575551782,
+        "prompt_per_second": 551.3515132680075,
+        "predicted_n": 209,
+        "predicted_ms": 12314.497,
+        "predicted_per_token_ms": 59.2043125,
+        "predicted_per_second": 16.890661469973153
+      },
+      "latency_ms": 15544.12
+    },
+    {
+      "arm": "indexed",
+      "id": "q016",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The cabinet code is stored in the library manager’s sealed envelope, not in project notes.",
+      "evidence": [
+        {
+          "id": "n038",
+          "sentence_id": "n038@21:119",
+          "quote": "The consent cabinet code is stored in the library manager’s sealed envelope, not in project notes.",
+          "start": 21,
+          "end": 119,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The cabinet code is stored in the library manager’s sealed envelope, not in project notes.",
+          "cite_ids": [
+            "n038@21:119"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1786,
+        "prompt_ms": 3135.237,
+        "prompt_per_token_ms": 1.7554518477043672,
+        "prompt_per_second": 569.653904952002,
+        "predicted_n": 89,
+        "predicted_ms": 4618.924,
+        "predicted_per_token_ms": 52.48777272727273,
+        "predicted_per_second": 19.05205627977425
+      },
+      "latency_ms": 7790.23
+    },
+    {
+      "arm": "indexed",
+      "id": "q017",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The exact label of Ada’s master audio file is LR-AW-01.wav.",
+      "evidence": [
+        {
+          "id": "n031",
+          "sentence_id": "n031@20:83",
+          "quote": "The preserved master for Ada’s first interview is LR-AW-01.wav.",
+          "start": 20,
+          "end": 83,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The exact label of Ada’s master audio file is LR-AW-01.wav.",
+          "cite_ids": [
+            "n031@20:83"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1782,
+        "prompt_ms": 3185.907,
+        "prompt_per_token_ms": 1.7878265993265994,
+        "prompt_per_second": 559.338361100936,
+        "predicted_n": 116,
+        "predicted_ms": 5905.425,
+        "predicted_per_token_ms": 51.35152173913043,
+        "predicted_per_second": 19.473619595541386
+      },
+      "latency_ms": 9115.09
+    },
+    {
+      "arm": "indexed",
+      "id": "q018",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Eli sent Ada a family copy of the transcript on March 25, 2024.",
+      "evidence": [
+        {
+          "id": "n053",
+          "sentence_id": "n053@11:62",
+          "quote": "On March 25, Eli sent Ada the approved family copy.",
+          "start": 11,
+          "end": 62,
+          "valid": true
+        },
+        {
+          "id": "n053",
+          "sentence_id": "n053@63:131",
+          "quote": "It contained the Cedar Lane correction and used “Ada” as the credit.",
+          "start": 63,
+          "end": 131,
+          "valid": true
+        },
+        {
+          "id": "n054",
+          "sentence_id": "n054@27:97",
+          "quote": "The family copy sent March 25 was a PDF transcript, not an audio file.",
+          "start": 27,
+          "end": 97,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Eli sent Ada a family copy of the transcript on March 25, 2024.",
+          "cite_ids": [
+            "n053@11:62",
+            "n053@63:131",
+            "n054@27:97"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1743,
+        "prompt_ms": 3285.859,
+        "prompt_per_token_ms": 1.885174411933448,
+        "prompt_per_second": 530.4548977908061,
+        "predicted_n": 137,
+        "predicted_ms": 7789.028,
+        "predicted_per_token_ms": 57.27226470588236,
+        "predicted_per_second": 17.460458480827132
+      },
+      "latency_ms": 11106.11
+    },
+    {
+      "arm": "indexed",
+      "id": "q019",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Jo checks the brass key back in at the front desk after each Saturday session.",
+      "evidence": [
+        {
+          "id": "n068",
+          "sentence_id": "n068@20:141",
+          "quote": "Since Eli’s accidental overnight hold, Jo now checks the brass key back in at the front desk after each Saturday session.",
+          "start": 20,
+          "end": 141,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Jo checks the brass key back in at the front desk after each Saturday session.",
+          "cite_ids": [
+            "n068@20:141"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1744,
+        "prompt_ms": 3224.741,
+        "prompt_per_token_ms": 1.8490487385321102,
+        "prompt_per_second": 540.8186269843067,
+        "predicted_n": 109,
+        "predicted_ms": 6131.24,
+        "predicted_per_token_ms": 56.77074074074074,
+        "predicted_per_second": 17.614707628473194
+      },
+      "latency_ms": 9383.45
+    },
+    {
+      "arm": "indexed",
+      "id": "q020",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "No recording of Rafi Cole’s greenhouse story exists in the supplied notes.",
+      "evidence": [
+        {
+          "id": "n051",
+          "sentence_id": "n051@108:128",
+          "quote": "No recording exists.",
+          "start": 108,
+          "end": 128,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "No recording of Rafi Cole’s greenhouse story exists in the supplied notes.",
+          "cite_ids": [
+            "n051@108:128"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1805,
+        "prompt_ms": 4333.122,
+        "prompt_per_token_ms": 2.4006216066482,
+        "prompt_per_second": 416.55877678957575,
+        "predicted_n": 124,
+        "predicted_ms": 9593.678,
+        "predicted_per_token_ms": 77.99738211382113,
+        "predicted_per_second": 12.820943125253942
+      },
+      "latency_ms": 13951.85
+    },
+    {
+      "arm": "indexed",
+      "id": "q021",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "No confirmed mural color or artist is known.",
+      "evidence": [
+        {
+          "id": "n070",
+          "sentence_id": "n070@22:80",
+          "quote": "The notes contain no confirmed mural color or artist name.",
+          "start": 22,
+          "end": 80,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "No confirmed mural color or artist is known.",
+          "cite_ids": [
+            "n070@22:80"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1807,
+        "prompt_ms": 3489.43,
+        "prompt_per_token_ms": 1.9310625345877144,
+        "prompt_per_second": 517.8496201385327,
+        "predicted_n": 97,
+        "predicted_ms": 6038.101,
+        "predicted_per_token_ms": 62.89688541666666,
+        "predicted_per_second": 15.899038455964881
+      },
+      "latency_ms": 9558.15
+    },
+    {
+      "arm": "indexed",
+      "id": "q022",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Seven volunteers attended the March 16 workshop. Four volunteers signed up for future shifts at the March 16 workshop.",
+      "evidence": [
+        {
+          "id": "n043",
+          "sentence_id": "n043@53:113",
+          "quote": "Seven volunteers attended; four signed up for future shifts.",
+          "start": 53,
+          "end": 113,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Seven volunteers attended the March 16 workshop.",
+          "cite_ids": [
+            "n043@53:113"
+          ]
+        },
+        {
+          "text": "Four volunteers signed up for future shifts at the March 16 workshop.",
+          "cite_ids": [
+            "n043@53:113"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1786,
+        "prompt_ms": 4556.8,
+        "prompt_per_token_ms": 2.5513997760358342,
+        "prompt_per_second": 391.94171348314603,
+        "predicted_n": 122,
+        "predicted_ms": 7567.435,
+        "predicted_per_token_ms": 62.54078512396695,
+        "predicted_per_second": 15.989565817215476
+      },
+      "latency_ms": 12158.45
+    },
+    {
+      "arm": "indexed",
+      "id": "q023",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Ada’s transcript version 2 should not be sent.",
+      "evidence": [
+        {
+          "id": "n069",
+          "sentence_id": "n069@84:158",
+          "quote": "Version 2 still contains the uncertain street marker and must not be sent.",
+          "start": 84,
+          "end": 158,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Ada’s transcript version 2 should not be sent.",
+          "cite_ids": [
+            "n069@84:158"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1813,
+        "prompt_ms": 3633.657,
+        "prompt_per_token_ms": 2.004223386651958,
+        "prompt_per_second": 498.9463782630006,
+        "predicted_n": 90,
+        "predicted_ms": 5255.637,
+        "predicted_per_token_ms": 59.052101123595506,
+        "predicted_per_second": 16.93419846157564
+      },
+      "latency_ms": 8924.12
+    },
+    {
+      "arm": "indexed",
+      "id": "q024",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "A request for a second recorder is currently under consideration and has not yet been purchased; LR‑04 remains the only confirmed recorder.",
+      "evidence": [
+        {
+          "id": "n061",
+          "sentence_id": "n061@23:78",
+          "quote": "A request for a second recorder is under consideration.",
+          "start": 23,
+          "end": 78,
+          "valid": true
+        },
+        {
+          "id": "n061",
+          "sentence_id": "n061@79:152",
+          "quote": "No purchase has been made, and LR-04 remains the only confirmed recorder.",
+          "start": 79,
+          "end": 152,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "A request for a second recorder is currently under consideration and has not yet been purchased; LR‑04 remains the only confirmed recorder.",
+          "cite_ids": [
+            "n061@23:78",
+            "n061@79:152"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1785,
+        "prompt_ms": 3264.47,
+        "prompt_per_token_ms": 1.8288347338935573,
+        "prompt_per_second": 546.7962640183553,
+        "predicted_n": 112,
+        "predicted_ms": 6847.214,
+        "predicted_per_token_ms": 61.68661261261261,
+        "predicted_per_second": 16.21097281317628
+      },
+      "latency_ms": 10137.74
+    },
+    {
+      "arm": "indexed",
+      "id": "q025",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The Lantern Room archive project began on 2024‑01‑08. The first planning call for the project took place on 2024‑01‑09.",
+      "evidence": [
+        {
+          "id": "n001",
+          "sentence_id": "n001@22:86",
+          "quote": "Mira Vale opened the Lantern Room archive project on 2024-01-08.",
+          "start": 22,
+          "end": 86,
+          "valid": true
+        },
+        {
+          "id": "n002",
+          "sentence_id": "n002@21:69",
+          "quote": "Eli Rook offered to coordinate volunteer shifts.",
+          "start": 21,
+          "end": 69,
+          "valid": true
+        },
+        {
+          "id": "n022",
+          "sentence_id": "n022@99:137",
+          "quote": "January 9 was the first planning call.",
+          "start": 99,
+          "end": 137,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The Lantern Room archive project began on 2024‑01‑08.",
+          "cite_ids": [
+            "n001@22:86"
+          ]
+        },
+        {
+          "text": "The first planning call for the project took place on 2024‑01‑09.",
+          "cite_ids": [
+            "n002@21:69",
+            "n022@99:137"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 3,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1814,
+        "prompt_ms": 3179.309,
+        "prompt_per_token_ms": 1.7526510474090409,
+        "prompt_per_second": 570.5642326681677,
+        "predicted_n": 136,
+        "predicted_ms": 7733.405,
+        "predicted_per_token_ms": 57.28448148148148,
+        "predicted_per_second": 17.456734775949275
+      },
+      "latency_ms": 10939.38
+    },
+    {
+      "arm": "indexed",
+      "id": "q026",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Ada recalled that the last evening ferry left at 8:10, though she warned this was from memory and might be off by a few minutes.",
+      "evidence": [
+        {
+          "id": "n019",
+          "sentence_id": "n019@20:148",
+          "quote": "Ada recalled that the last evening ferry left at 8:10, though she warned this was from memory and might be off by a few minutes.",
+          "start": 20,
+          "end": 148,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Ada recalled that the last evening ferry left at 8:10, though she warned this was from memory and might be off by a few minutes.",
+          "cite_ids": [
+            "n019@20:148"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1761,
+        "prompt_ms": 3148.764,
+        "prompt_per_token_ms": 1.788054514480409,
+        "prompt_per_second": 559.267064791137,
+        "predicted_n": 132,
+        "predicted_ms": 6906.613,
+        "predicted_per_token_ms": 52.72223664122138,
+        "predicted_per_second": 18.967328848452922
+      },
+      "latency_ms": 10084.06
+    },
+    {
+      "arm": "indexed",
+      "id": "q027",
+      "input_note_count": 20,
+      "disposition": "unknown",
+      "answer": "",
+      "evidence": [],
+      "claims": [],
+      "counterevidence_ids": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1755,
+        "prompt_ms": 3281.01,
+        "prompt_per_token_ms": 1.8695213675213675,
+        "prompt_per_second": 534.8962666983641,
+        "predicted_n": 68,
+        "predicted_ms": 3813.951,
+        "predicted_per_token_ms": 56.92464179104478,
+        "predicted_per_second": 17.567084632183267
+      },
+      "latency_ms": 7122.22
+    },
+    {
+      "arm": "indexed",
+      "id": "q028",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Handwritten notes should be scanned at 600 dpi grayscale.",
+      "evidence": [
+        {
+          "id": "n021",
+          "sentence_id": "n021@54:141",
+          "quote": "Its default is 300 dpi color; handwritten notes should be scanned at 600 dpi grayscale.",
+          "start": 54,
+          "end": 141,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Handwritten notes should be scanned at 600 dpi grayscale.",
+          "cite_ids": [
+            "n021@54:141"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1778,
+        "prompt_ms": 3166.579,
+        "prompt_per_token_ms": 1.7809780652418448,
+        "prompt_per_second": 561.489228596539,
+        "predicted_n": 91,
+        "predicted_ms": 4938.262,
+        "predicted_per_token_ms": 54.86957777777778,
+        "predicted_per_second": 18.225035447693948
+      },
+      "latency_ms": 8130.19
+    },
+    {
+      "arm": "indexed",
+      "id": "q029",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "No person was authorized to approve consent changes while Jo Tan was out sick.",
+      "evidence": [
+        {
+          "id": "n049",
+          "sentence_id": "n049@45:122",
+          "quote": "Eli can collect forms, but should not approve consent changes on Jo’s behalf.",
+          "start": 45,
+          "end": 122,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "No person was authorized to approve consent changes while Jo Tan was out sick.",
+          "cite_ids": [
+            "n049@45:122"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1780,
+        "prompt_ms": 3156.931,
+        "prompt_per_token_ms": 1.7735567415730338,
+        "prompt_per_second": 563.8387408530626,
+        "predicted_n": 169,
+        "predicted_ms": 9545.241,
+        "predicted_per_token_ms": 56.81691071428571,
+        "predicted_per_second": 17.600393745951518
+      },
+      "latency_ms": 12729.98
+    },
+    {
+      "arm": "indexed",
+      "id": "q030",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The poster quote was approved before the order was placed.",
+      "evidence": [
+        {
+          "id": "n012",
+          "sentence_id": "n012@102:143",
+          "quote": "Mira said the quote was not yet approved.",
+          "start": 102,
+          "end": 143,
+          "valid": true
+        },
+        {
+          "id": "n044",
+          "sentence_id": "n044@21:93",
+          "quote": "Mira approved the print quote and ordered 40 half-sheet posters for $84.",
+          "start": 21,
+          "end": 93,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The poster quote was approved before the order was placed.",
+          "cite_ids": [
+            "n012@102:143",
+            "n044@21:93"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1767,
+        "prompt_ms": 3082.213,
+        "prompt_per_token_ms": 1.7443197509903794,
+        "prompt_per_second": 573.289386554401,
+        "predicted_n": 117,
+        "predicted_ms": 6885.922,
+        "predicted_per_token_ms": 59.361396551724134,
+        "predicted_per_second": 16.845964854089257
+      },
+      "latency_ms": 9997.16
+    },
+    {
+      "arm": "indexed",
+      "id": "q031",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The family‑copy permission does not justify publishing the ferry excerpt in the newsletter.",
+      "evidence": [
+        {
+          "id": "n056",
+          "sentence_id": "n056@32:112",
+          "quote": "Ada declined permission for the ferry excerpt to appear in the April newsletter.",
+          "start": 32,
+          "end": 112,
+          "valid": true
+        },
+        {
+          "id": "n055",
+          "sentence_id": "n055@88:151",
+          "quote": "This was a suggestion; Ada has not given newsletter permission.",
+          "start": 88,
+          "end": 151,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The family‑copy permission does not justify publishing the ferry excerpt in the newsletter.",
+          "cite_ids": [
+            "n056@32:112",
+            "n055@88:151"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1767,
+        "prompt_ms": 3044.484,
+        "prompt_per_token_ms": 1.7229677419354839,
+        "prompt_per_second": 580.39391896952,
+        "predicted_n": 279,
+        "predicted_ms": 14191.902,
+        "predicted_per_token_ms": 51.05000719424461,
+        "predicted_per_second": 19.588635829080555
+      },
+      "latency_ms": 17265.65
+    },
+    {
+      "arm": "indexed",
+      "id": "q032",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The initial volunteer roster consisted of Eli Rook, Jo Tan, and Noor Haddad.",
+      "evidence": [
+        {
+          "id": "n005",
+          "sentence_id": "n005@18:79",
+          "quote": "Eli Rook, Jo Tan, and Noor Haddad are the initial volunteers.",
+          "start": 18,
+          "end": 79,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The initial volunteer roster consisted of Eli Rook, Jo Tan, and Noor Haddad.",
+          "cite_ids": [
+            "n005@18:79"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1778,
+        "prompt_ms": 3042.984,
+        "prompt_per_token_ms": 1.7114645669291337,
+        "prompt_per_second": 584.2948894900533,
+        "predicted_n": 91,
+        "predicted_ms": 5248.774,
+        "predicted_per_token_ms": 58.31971111111112,
+        "predicted_per_second": 17.146861343239394
+      },
+      "latency_ms": 8322.56
+    },
+    {
+      "arm": "indexed",
+      "id": "q033",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "Jo Tan wanted the terms “retention period” and “derivative work” replaced with plain‑language alternatives.",
+      "evidence": [
+        {
+          "id": "n010",
+          "sentence_id": "n010@19:118",
+          "quote": "Jo Tan marked two phrases in the consent draft as jargon: “retention period” and “derivative work.”",
+          "start": 19,
+          "end": 118,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Jo Tan wanted the terms “retention period” and “derivative work” replaced with plain‑language alternatives.",
+          "cite_ids": [
+            "n010@19:118"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1779,
+        "prompt_ms": 3126.552,
+        "prompt_per_token_ms": 1.7574772344013492,
+        "prompt_per_second": 568.9974131247457,
+        "predicted_n": 104,
+        "predicted_ms": 5823.04,
+        "predicted_per_token_ms": 56.53436893203884,
+        "predicted_per_second": 17.68835522338847
+      },
+      "latency_ms": 8992.72
+    },
+    {
+      "arm": "indexed",
+      "id": "q034",
+      "input_note_count": 20,
+      "disposition": "conflict",
+      "answer": "Ada did not make a withdrawal request after receiving the family copy.",
+      "evidence": [
+        {
+          "id": "n062",
+          "sentence_id": "n062@103:195",
+          "quote": "Mira replied that the agreed cutoff was transcript approval; no withdrawal request was made.",
+          "start": 103,
+          "end": 195,
+          "valid": true
+        },
+        {
+          "id": "n062",
+          "sentence_id": "n062@23:102",
+          "quote": "Ada asked whether she could withdraw the story after receiving the family copy.",
+          "start": 23,
+          "end": 102,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "Ada did not make a withdrawal request after receiving the family copy.",
+          "cite_ids": [
+            "n062@103:195"
+          ]
+        }
+      ],
+      "counterevidence_ids": [
+        "n062@23:102"
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1754,
+        "prompt_ms": 3085.573,
+        "prompt_per_token_ms": 1.7591636259977195,
+        "prompt_per_second": 568.4519536565817,
+        "predicted_n": 129,
+        "predicted_ms": 7135.488,
+        "predicted_per_token_ms": 55.746,
+        "predicted_per_second": 17.938506798694075
+      },
+      "latency_ms": 10246.06
+    },
+    {
+      "arm": "indexed",
+      "id": "q035",
+      "input_note_count": 20,
+      "disposition": "partial",
+      "answer": "The internal review about workload and the machine‑text proposal was scheduled for May 6, 2024.",
+      "evidence": [
+        {
+          "id": "n063",
+          "sentence_id": "n063@20:114",
+          "quote": "Mira scheduled an internal review for May 6 to discuss workload and the machine-text proposal.",
+          "start": 20,
+          "end": 114,
+          "valid": true
+        }
+      ],
+      "claims": [
+        {
+          "text": "The internal review about workload and the machine‑text proposal was scheduled for May 6, 2024.",
+          "cite_ids": [
+            "n063@20:114"
+          ]
+        }
+      ],
+      "counterevidence_ids": [],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 242,
+        "prompt_n": 1785,
+        "prompt_ms": 3172.232,
+        "prompt_per_token_ms": 1.7771607843137254,
+        "prompt_per_second": 562.6952883647855,
+        "predicted_n": 97,
+        "predicted_ms": 5439.436,
+        "predicted_per_token_ms": 56.66079166666666,
+        "predicted_per_second": 17.64888859800906
+      },
+      "latency_ms": 8636.83
+    }
+  ]
+}

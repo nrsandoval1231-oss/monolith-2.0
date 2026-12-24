@@ -1,0 +1,826 @@
+{
+  "revision": "f5a0e2d19d238480996eb90bbf8f8a8a73257afa",
+  "hashes": {
+    "notes": "f33fca4c9bd6bfc29550cbbf275c122eea070201fd1e73e8377718564c4ed5aa",
+    "questions": "b1b9b8880825cf516bd68caa0ad48be1e7739dc2f6d0b525b51cef37848ff8b3",
+    "runner": "dc7074c7cbeb121fcd3e3647862b2b07d58f72905be9b348f58d174fa9e45773",
+    "sprint004Extractor": "eaca7aaa75d7c237e8ba9d383ef205f6e6ade13776c28804e3d4957b452388a7",
+    "embedder": "2b22d5baa9252f09dab4ac1092f4e4c619b51a422e4e48dfa87ebed5d122702e",
+    "runtimeLockfile": "f25f399929cf82ef5a36ab974052547cf7485050f46d3b07bedafc8abcfcac18",
+    "model": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+    "tokenizer": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+  },
+  "aggregate": {
+    "questions": 24,
+    "applicable": 24,
+    "required": 40,
+    "earliest_failure": {
+      "ingestion": 0,
+      "shortlist": 1,
+      "validation": 0,
+      "ranking": 1,
+      "support_filter": 12,
+      "evidence_selection": 4,
+      "citations": 0,
+      "none": 6
+    },
+    "required_source_recall_at_k": {
+      "1": {
+        "recovered": 20,
+        "required": 40,
+        "complete": 8
+      },
+      "5": {
+        "recovered": 36,
+        "required": 40,
+        "complete": 20
+      },
+      "10": {
+        "recovered": 38,
+        "required": 40,
+        "complete": 22
+      },
+      "20": {
+        "recovered": 38,
+        "required": 40,
+        "complete": 22
+      },
+      "50": {
+        "recovered": 38,
+        "required": 40,
+        "complete": 22
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "sv004-q01",
+      "expected": [
+        "sv004-n01"
+      ],
+      "first_source_loss": null,
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n01"
+      ],
+      "direct": [
+        "sv004-n02",
+        "sv004-n35"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q02",
+      "expected": [
+        "sv004-n04"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n03"
+      ],
+      "direct": [
+        "sv004-n05",
+        "sv004-n04"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 0,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q03",
+      "expected": [
+        "sv004-n06",
+        "sv004-n07"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n06",
+        "sv004-n07",
+        "sv004-n13",
+        "sv004-n19",
+        "sv004-n14"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q04",
+      "expected": [
+        "sv004-n08"
+      ],
+      "first_source_loss": "shortlist",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": false,
+        "validation": false,
+        "ranking": false,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [],
+      "reported_missing": true,
+      "atK": {
+        "1": 0,
+        "5": 0,
+        "10": 0,
+        "20": 0,
+        "50": 0
+      }
+    },
+    {
+      "id": "sv004-q05",
+      "expected": [
+        "sv004-n11"
+      ],
+      "first_source_loss": null,
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n11"
+      ],
+      "direct": [
+        "sv004-n37",
+        "sv004-n12"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q06",
+      "expected": [
+        "sv004-n11",
+        "sv004-n12"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n12",
+        "sv004-n28",
+        "sv004-n26",
+        "sv004-n30",
+        "sv004-n11"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q07",
+      "expected": [
+        "sv004-n13"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n13",
+        "sv004-n27",
+        "sv004-n26",
+        "sv004-n16"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q08",
+      "expected": [
+        "sv004-n14",
+        "sv004-n15"
+      ],
+      "first_source_loss": "evidence_selection",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n14"
+      ],
+      "direct": [
+        "sv004-n17",
+        "sv004-n15",
+        "sv004-n28",
+        "sv004-n14"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q09",
+      "expected": [
+        "sv004-n16",
+        "sv004-n17"
+      ],
+      "first_source_loss": "evidence_selection",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n17"
+      ],
+      "direct": [
+        "sv004-n16",
+        "sv004-n14",
+        "sv004-n15",
+        "sv004-n07"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q10",
+      "expected": [
+        "sv004-n18"
+      ],
+      "first_source_loss": null,
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n18"
+      ],
+      "direct": [
+        "sv004-n04"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q11",
+      "expected": [
+        "sv004-n19",
+        "sv004-n20"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n20",
+        "sv004-n19",
+        "sv004-n17",
+        "sv004-n14",
+        "sv004-n07"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q12",
+      "expected": [
+        "sv004-n21",
+        "sv004-n22"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n21"
+      ],
+      "direct": [
+        "sv004-n40",
+        "sv004-n22",
+        "sv004-n06",
+        "sv004-n25"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q13",
+      "expected": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n22",
+        "sv004-n21",
+        "sv004-n40",
+        "sv004-n37",
+        "sv004-n38"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 3,
+        "20": 3,
+        "50": 3
+      }
+    },
+    {
+      "id": "sv004-q14",
+      "expected": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n23",
+        "sv004-n24"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n24",
+        "sv004-n22",
+        "sv004-n21",
+        "sv004-n40"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 3,
+        "10": 4,
+        "20": 4,
+        "50": 4
+      }
+    },
+    {
+      "id": "sv004-q15",
+      "expected": [
+        "sv004-n26",
+        "sv004-n27"
+      ],
+      "first_source_loss": "evidence_selection",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n26"
+      ],
+      "direct": [
+        "sv004-n28",
+        "sv004-n27",
+        "sv004-n20",
+        "sv004-n19"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q16",
+      "expected": [
+        "sv004-n28"
+      ],
+      "first_source_loss": "evidence_selection",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n26"
+      ],
+      "direct": [
+        "sv004-n28",
+        "sv004-n27",
+        "sv004-n17",
+        "sv004-n09"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 0,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q17",
+      "expected": [
+        "sv004-n29",
+        "sv004-n30"
+      ],
+      "first_source_loss": "ranking",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": false,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [
+        "sv004-n29"
+      ],
+      "direct": [
+        "sv004-n18",
+        "sv004-n11",
+        "sv004-n25"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q18",
+      "expected": [
+        "sv004-n31"
+      ],
+      "first_source_loss": null,
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n31"
+      ],
+      "direct": [
+        "sv004-n32",
+        "sv004-n07",
+        "sv004-n39",
+        "sv004-n40"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q19",
+      "expected": [
+        "sv004-n33"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n33"
+      ],
+      "direct": [],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q20",
+      "expected": [
+        "sv004-n35",
+        "sv004-n36"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n35",
+        "sv004-n23"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 2,
+        "10": 2,
+        "20": 2,
+        "50": 2
+      }
+    },
+    {
+      "id": "sv004-q21",
+      "expected": [
+        "sv004-n37"
+      ],
+      "first_source_loss": null,
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n37",
+        "sv004-n39",
+        "sv004-n28"
+      ],
+      "direct": [
+        "sv004-n38",
+        "sv004-n27"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q22",
+      "expected": [
+        "sv004-n39"
+      ],
+      "first_source_loss": null,
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": true,
+        "evidence_selection": true,
+        "citations": true
+      },
+      "cited": [
+        "sv004-n39",
+        "sv004-n40"
+      ],
+      "direct": [
+        "sv004-n10"
+      ],
+      "reported_missing": false,
+      "atK": {
+        "1": 1,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q23",
+      "expected": [
+        "sv004-n09"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n09",
+        "sv004-n08",
+        "sv004-n10",
+        "sv004-n13"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 0,
+        "5": 1,
+        "10": 1,
+        "20": 1,
+        "50": 1
+      }
+    },
+    {
+      "id": "sv004-q24",
+      "expected": [
+        "sv004-n21",
+        "sv004-n22",
+        "sv004-n24"
+      ],
+      "first_source_loss": "support_filter",
+      "complete_at_stage": {
+        "ingestion": true,
+        "shortlist": true,
+        "validation": true,
+        "ranking": true,
+        "support_filter": false,
+        "evidence_selection": false,
+        "citations": false
+      },
+      "cited": [],
+      "direct": [
+        "sv004-n21",
+        "sv004-n06",
+        "sv004-n40",
+        "sv004-n24",
+        "sv004-n22"
+      ],
+      "reported_missing": true,
+      "atK": {
+        "1": 1,
+        "5": 3,
+        "10": 3,
+        "20": 3,
+        "50": 3
+      }
+    }
+  ]
+}

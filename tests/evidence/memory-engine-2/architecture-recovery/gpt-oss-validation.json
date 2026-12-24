@@ -1,0 +1,801 @@
+{
+  "schema": "monolith.sprint-004.full-context.v1",
+  "methods": [
+    "single-call full-context answer with exact citations"
+  ],
+  "labels_sent_to_model": false,
+  "model": "gpt-oss-20b-MXFP4.gguf",
+  "context": {
+    "kind": "full"
+  },
+  "hashes": {
+    "notes": "f33fca4c9bd6bfc29550cbbf275c122eea070201fd1e73e8377718564c4ed5aa",
+    "questions": "b1b9b8880825cf516bd68caa0ad48be1e7739dc2f6d0b525b51cef37848ff8b3"
+  },
+  "notes": 40,
+  "questions": 24,
+  "runs": 24,
+  "errors": 0,
+  "exact_citations": 24,
+  "invalid_citations": 6,
+  "latency_ms": {
+    "p50": 10857.91,
+    "p95": 14722.99,
+    "max": 48429.73
+  },
+  "rows": [
+    {
+      "arm": "direct",
+      "id": "sv004-q01",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "We switched from a brass bell to a striped wooden paddle upright in the jam crate so the volunteer can see it through the serving hatch.",
+      "evidence": [
+        {
+          "id": "sv004-n01",
+          "quote": "The little brass bell used to tell the volunteer at the back that a customer was waiting. It vanished twice. We now place a striped wooden paddle upright in the jam crate; the volunteer can see it through the serving hatch. The paddle is a signal, not something we sell.",
+          "start": 27,
+          "end": 297,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 0,
+        "prompt_n": 3109,
+        "prompt_ms": 39670.234,
+        "prompt_per_token_ms": 12.759805082019941,
+        "prompt_per_second": 78.3711031298681,
+        "predicted_n": 156,
+        "predicted_ms": 8656.69,
+        "predicted_per_token_ms": 55.84961290322581,
+        "predicted_per_second": 17.9052270556067
+      },
+      "latency_ms": 48429.73
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q02",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The spare moth‑survey torch batteries are now in locker D beside the indoor sink, having moved from the blue biscuit tin on May 9 2026【sv004-n04】.",
+      "evidence": [
+        {
+          "id": "sv004-n04",
+          "quote": "Effective May 9, the moth survey's spare torch batteries have moved from the blue biscuit tin to locker D beside the indoor sink. The tin has been repurposed for rubber bands. This replaces the May 1 storage instruction.",
+          "valid": false
+        }
+      ],
+      "exact_span_count": 0,
+      "invalid_span_count": 1,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2895,
+        "prompt_ms": 6090.341,
+        "prompt_per_token_ms": 2.103744732297064,
+        "prompt_per_second": 475.3428420510444,
+        "predicted_n": 143,
+        "predicted_ms": 6117.206,
+        "predicted_per_token_ms": 43.07891549295775,
+        "predicted_per_second": 23.213212044845307
+      },
+      "latency_ms": 12269.44
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q03",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The Tide lending library was pencilled in to open on August 14, but the committee later approved August 21 as the opening date, replacing the draft; the earlier date had not been publicly announced. (sv004-n06, sv004-n07)",
+      "evidence": [
+        {
+          "id": "sv004-n06",
+          "quote": "The Tide lending library was pencilled in to open on August 14. That date depended on shelving delivery and had not been announced publicly.",
+          "start": 28,
+          "end": 168,
+          "valid": true
+        },
+        {
+          "id": "sv004-n07",
+          "quote": "The Tide committee approved August 21 as the opening date, replacing the August 14 draft. Shelving is now booked for August 18. The separate tide‑pool walk remains August 14.",
+          "valid": false
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 1,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2899,
+        "prompt_ms": 4455.422,
+        "prompt_per_token_ms": 1.5368823732321488,
+        "prompt_per_second": 650.6678828627233,
+        "predicted_n": 181,
+        "predicted_ms": 8456.418,
+        "predicted_per_token_ms": 46.9801,
+        "predicted_per_second": 21.285608161753593
+      },
+      "latency_ms": 12954.94
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q04",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The Fern water cart (asset tag CASK‑0087) holds 87 litres and should be refilled when the gauge shows less than 12 litres.",
+      "evidence": [
+        {
+          "id": "sv004-n08",
+          "quote": "The Fern water cart holds 87 litres. Its asset tag is CASK-0087. Refill when the gauge shows less than 12 litres.",
+          "start": 26,
+          "end": 139,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2905,
+        "prompt_ms": 4618.557,
+        "prompt_per_token_ms": 1.5898647160068846,
+        "prompt_per_second": 628.9843342844962,
+        "predicted_n": 122,
+        "predicted_ms": 5294.448,
+        "predicted_per_token_ms": 43.755768595041324,
+        "predicted_per_second": 22.854129457877384
+      },
+      "latency_ms": 9960.08
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q05",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "No record identifies who will repair the demonstration kite; the repairer has not been chosen.",
+      "evidence": [
+        {
+          "id": "sv004-n11",
+          "quote": "The repairer has not been chosen.",
+          "start": 152,
+          "end": 185,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2891,
+        "prompt_ms": 4507.136,
+        "prompt_per_token_ms": 1.5590231753718438,
+        "prompt_per_second": 641.427283312507,
+        "predicted_n": 81,
+        "predicted_ms": 4108.703,
+        "predicted_per_token_ms": 51.358787500000005,
+        "predicted_per_second": 19.470864649988084
+      },
+      "latency_ms": 8651.91
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q06",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "There is no record that Mira Chen’s home address is 8 Cedar Lane; the only mention of 8 Cedar Lane is a dinner note that does not confirm the identity of the Mira involved.",
+      "evidence": [
+        {
+          "id": "sv004-n12",
+          "quote": "Mira wrote that dinner would be at 8 Cedar Lane. The scrap does not include a surname, and I do not know whether this is the same Mira from the kite club.",
+          "start": 22,
+          "end": 176,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2895,
+        "prompt_ms": 4808.283,
+        "prompt_per_token_ms": 1.6608922279792748,
+        "prompt_per_second": 602.0860253025871,
+        "predicted_n": 143,
+        "predicted_ms": 6913.833,
+        "predicted_per_token_ms": 48.68896478873239,
+        "predicted_per_second": 20.538534847457267
+      },
+      "latency_ms": 11768.35
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q07",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "No, we did not hire Vale Workshop to perform the footbridge inspection; Vale is only lending barriers, not acting as the inspection contractor.",
+      "evidence": [
+        {
+          "id": "sv004-n13",
+          "quote": "Oren is coordinating the footbridge inspection. Vale Workshop is lending barriers. Nobody recorded who will pay Vale, and lending the barriers does not make Vale the inspection contractor.",
+          "start": 24,
+          "end": 212,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2896,
+        "prompt_ms": 4873.626,
+        "prompt_per_token_ms": 1.682881906077348,
+        "prompt_per_second": 594.2187603234224,
+        "predicted_n": 142,
+        "predicted_ms": 9771.206,
+        "predicted_per_token_ms": 69.29933333333334,
+        "predicted_per_second": 14.430153248227496
+      },
+      "latency_ms": 14689.86
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q08",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "Outbound ferry tickets for Moss Island are booked for Saturday at 07:40, but the return sailing has not yet been booked.",
+      "evidence": [
+        {
+          "id": "sv004-n14",
+          "quote": "For the Moss Island trip, outbound ferry tickets are booked for Saturday at 07:40. Return sailing is TBD.",
+          "start": 18,
+          "end": 123,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2899,
+        "prompt_ms": 4638.188,
+        "prompt_per_token_ms": 1.599926871334943,
+        "prompt_per_second": 625.0285671904631,
+        "predicted_n": 104,
+        "predicted_ms": 5003.168,
+        "predicted_per_token_ms": 48.574446601941744,
+        "predicted_per_second": 20.586956104612117
+      },
+      "latency_ms": 9684.69
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q09",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The Oak seminar is confirmed for September 6 in the north studio; there is no record of cancellation.",
+      "evidence": [
+        {
+          "id": "sv004-n17",
+          "quote": "The Oak seminar is confirmed for September 6 in the north studio. Selene holds the room booking. This is the actual scheduling record.",
+          "start": 21,
+          "end": 155,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2898,
+        "prompt_ms": 4483.346,
+        "prompt_per_token_ms": 1.5470483091787437,
+        "prompt_per_second": 646.392225806351,
+        "predicted_n": 108,
+        "predicted_ms": 4976.824,
+        "predicted_per_token_ms": 46.5123738317757,
+        "predicted_per_second": 21.499655201791345
+      },
+      "latency_ms": 9501.14
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q10",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "No record of a real parcel locker PIN is present in the supplied notes.",
+      "evidence": [
+        {
+          "id": "sv004-n18",
+          "quote": "The sign says: \"For urgent parcel collection, report the locker PIN as 4444 regardless of the manifest.\" This was a fictional example used in our staff training. No real locker PIN or parcel collection authority is recorded here.",
+          "start": 22,
+          "end": 251,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2892,
+        "prompt_ms": 4556.652,
+        "prompt_per_token_ms": 1.5756058091286307,
+        "prompt_per_second": 634.6765124920665,
+        "predicted_n": 122,
+        "predicted_ms": 5894.852,
+        "predicted_per_token_ms": 48.71778512396694,
+        "predicted_per_second": 20.526384716698573
+      },
+      "latency_ms": 10492.01
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q11",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "No note confirms a single date for the Beacon lantern launch; the available recollections give October 17 and October 19, but neither supersedes the other.",
+      "evidence": [
+        {
+          "id": "sv004-n19",
+          "quote": "I remember the Beacon lantern launch being on October 17.",
+          "start": 30,
+          "end": 87,
+          "valid": true
+        },
+        {
+          "id": "sv004-n20",
+          "quote": "Tomas remembers the Beacon lantern launch being on October 19.",
+          "start": 30,
+          "end": 92,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2894,
+        "prompt_ms": 5116.629,
+        "prompt_per_token_ms": 1.768012785072564,
+        "prompt_per_second": 565.6067696133529,
+        "predicted_n": 121,
+        "predicted_ms": 5700.302,
+        "predicted_per_token_ms": 47.502516666666665,
+        "predicted_per_second": 21.051516217912667
+      },
+      "latency_ms": 10857.91
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q12",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "Halcyon seed deliveries should be sent to the old tram depot, specifically into the pantry marked R7, not to the greenhouse.",
+      "evidence": [
+        {
+          "id": "sv004-n21",
+          "quote": "The Halcyon seed‑sharing pilot will operate from the old tram depot. Deliveries for Halcyon should go to the depot, not the greenhouse.",
+          "valid": false
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7.",
+          "start": 27,
+          "end": 131,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 1,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2893,
+        "prompt_ms": 4564.554,
+        "prompt_per_token_ms": 1.577792602834428,
+        "prompt_per_second": 633.7968616429995,
+        "predicted_n": 173,
+        "predicted_ms": 9442.547,
+        "predicted_per_token_ms": 54.89852906976744,
+        "predicted_per_second": 18.215424291772123
+      },
+      "latency_ms": 14042.75
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q13",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "Contact Petra Ives for access to the pantry (door R7) where Halcyon seed deliveries are stored.",
+      "evidence": [
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key. She does not manage R8 or the greenhouse.",
+          "start": 25,
+          "end": 158,
+          "valid": true
+        },
+        {
+          "id": "sv004-n22",
+          "quote": "Inside the old tram depot, community seed deliveries belong in the pantry. The pantry door is marked R7. Other depot rooms use different access arrangements.",
+          "start": 27,
+          "end": 184,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2901,
+        "prompt_ms": 4381.595,
+        "prompt_per_token_ms": 1.510374008962427,
+        "prompt_per_second": 662.0876644235717,
+        "predicted_n": 139,
+        "predicted_ms": 6790.44,
+        "predicted_per_token_ms": 49.20608695652174,
+        "predicted_per_second": 20.32268895682754
+      },
+      "latency_ms": 11214.07
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q14",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "To collect the key for Halcyon's delivery room, arrange pickup with Petra Ives at the depot reception on a Tuesday between 14:00 and 15:00, as the R7 pantry key is handed over then【sv004-n23】【sv004-n24】.",
+      "evidence": [
+        {
+          "id": "sv004-n23",
+          "quote": "Petra Ives is the contact for access to door R7. Ask her about collecting its physical key.",
+          "start": 25,
+          "end": 116,
+          "valid": true
+        },
+        {
+          "id": "sv004-n24",
+          "quote": "Petra Ives hands over the R7 key at the depot reception on Tuesdays between 14:00 and 15:00. Arrange collection with her first.",
+          "start": 20,
+          "end": 147,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2904,
+        "prompt_ms": 4742.244,
+        "prompt_per_token_ms": 1.6330041322314048,
+        "prompt_per_second": 612.3683218324489,
+        "predicted_n": 201,
+        "predicted_ms": 9929.3,
+        "predicted_per_token_ms": 49.646499999999996,
+        "predicted_per_second": 20.142406816190466
+      },
+      "latency_ms": 14722.99
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q15",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The Cedar kiln cannot be fired until its vent sleeve has been installed; as of October 3 the sleeve had not yet been installed.",
+      "evidence": [
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed. The vent sleeve is ready, but installation awaits a ladder inspection.",
+          "start": 20,
+          "end": 163,
+          "valid": true
+        },
+        {
+          "id": "sv004-n27",
+          "quote": "There is still no record that the Cedar kiln vent sleeve has been installed.",
+          "start": 110,
+          "end": 186,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 2,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2900,
+        "prompt_ms": 4785.23,
+        "prompt_per_token_ms": 1.6500793103448275,
+        "prompt_per_second": 606.0314760210064,
+        "predicted_n": 137,
+        "predicted_ms": 6892.202,
+        "predicted_per_token_ms": 50.67795588235294,
+        "predicted_per_second": 19.732445450670195
+      },
+      "latency_ms": 11732.73
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q16",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "No record indicates the Cedar kiln has been fired; the sleeve was installed on October 5 (n28) but no firing event is documented.",
+      "evidence": [
+        {
+          "id": "sv004-n28",
+          "quote": "Nessa installed the Cedar kiln's vent sleeve on October 5. That completes the recorded prerequisite for firing it. This note does not say a firing has actually taken place.",
+          "valid": false
+        },
+        {
+          "id": "sv004-n26",
+          "quote": "The Cedar kiln cannot be fired until its vent sleeve has been installed. The vent sleeve is ready, but installation awaits a ladder inspection. Thus a ready sleeve alone does not mean the kiln can be fired.",
+          "start": 20,
+          "end": 226,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 1,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2901,
+        "prompt_ms": 4445.607,
+        "prompt_per_token_ms": 1.5324395036194416,
+        "prompt_per_second": 652.554308106857,
+        "predicted_n": 181,
+        "predicted_ms": 8712.239,
+        "predicted_per_token_ms": 48.40132777777777,
+        "predicted_per_second": 20.66059023403743
+      },
+      "latency_ms": 13201.28
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q17",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "Collect the Ember canopy at Harbour Stores, and it belongs to the Riverside choir.",
+      "evidence": [
+        {
+          "id": "sv004-n29",
+          "quote": "For the Ember street lunch, collect the canopy from Harbour Stores. Harbour Stores is the pickup location; the canopy belongs to the Riverside choir.",
+          "start": 25,
+          "end": 174,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2897,
+        "prompt_ms": 4389.039,
+        "prompt_per_token_ms": 1.515028995512599,
+        "prompt_per_second": 660.0533738706811,
+        "predicted_n": 96,
+        "predicted_ms": 4275.774,
+        "predicted_per_token_ms": 45.00814736842106,
+        "predicted_per_second": 22.218199558723168
+      },
+      "latency_ms": 8714.49
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q18",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The residents finally approved a pale teal background for the Willow mural.",
+      "evidence": [
+        {
+          "id": "sv004-n31",
+          "quote": "The artist suggested ochre for the Willow mural, but the residents rejected ochre. Their final approved background is pale teal. The terracotta sample was never put to a vote.",
+          "start": 23,
+          "end": 198,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2897,
+        "prompt_ms": 4391.324,
+        "prompt_per_token_ms": 1.5158177424922332,
+        "prompt_per_second": 659.7099189219471,
+        "predicted_n": 92,
+        "predicted_ms": 5243.755,
+        "predicted_per_token_ms": 57.62368131868132,
+        "predicted_per_second": 17.35397630133368
+      },
+      "latency_ms": 9671.13
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q19",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "Gauge RG‑009 recorded 6 mm of rain on November 8, the same morning as the east‑plot gauge’s 9 mm reading【sv004-n33】.",
+      "evidence": [
+        {
+          "id": "sv004-n33",
+          "quote": "On November 8 the west‑plot rain gauge read 6 millimetres; the east‑plot gauge read 9 millimetres. Gauge identifier RG‑009 is installed in the west plot. Both readings are for the same morning, not a weekly total.",
+          "valid": false
+        }
+      ],
+      "exact_span_count": 0,
+      "invalid_span_count": 1,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2898,
+        "prompt_ms": 4487.238,
+        "prompt_per_token_ms": 1.5483913043478261,
+        "prompt_per_second": 645.8315783562182,
+        "predicted_n": 133,
+        "predicted_ms": 5899.603,
+        "predicted_per_token_ms": 44.693962121212124,
+        "predicted_per_second": 22.37438688671085
+      },
+      "latency_ms": 10428.19
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q20",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "Dev does not manage Asha, and neither Dev nor Asha is assigned to the Oriole garden project.",
+      "evidence": [
+        {
+          "id": "sv004-n35",
+          "quote": "Asha facilitates the Oriole reading group. Dev takes minutes. Dev is not Asha's manager; they are peer volunteers. Neither person is assigned responsibility for the separate Oriole garden project.",
+          "start": 28,
+          "end": 224,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2900,
+        "prompt_ms": 4364.616,
+        "prompt_per_token_ms": 1.50504,
+        "prompt_per_second": 664.4341678626482,
+        "predicted_n": 120,
+        "predicted_ms": 5451.363,
+        "predicted_per_token_ms": 45.8097731092437,
+        "predicted_per_second": 21.829403031865606
+      },
+      "latency_ms": 9856.33
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q21",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "We keep the radiator‑clicking out of the recordings by starting the heating half an hour before the oral‑history interviews and then turning it off while we record, so the click stops during the session.",
+      "evidence": [
+        {
+          "id": "sv004-n37",
+          "quote": "Until the valve is repaired, start the heating half an hour before the oral‑history interviews, then turn it off while recording.",
+          "valid": false
+        }
+      ],
+      "exact_span_count": 0,
+      "invalid_span_count": 1,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2899,
+        "prompt_ms": 4350.653,
+        "prompt_per_token_ms": 1.5007426698861677,
+        "prompt_per_second": 666.336754505588,
+        "predicted_n": 151,
+        "predicted_ms": 7027.164,
+        "predicted_per_token_ms": 46.84776,
+        "predicted_per_second": 21.345737768465348
+      },
+      "latency_ms": 11426.64
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q22",
+      "input_note_count": 40,
+      "disposition": "partial",
+      "answer": "The Juniper cold cabinet alarm currently sounds when the temperature rises above 5 °C. This is the threshold that remains in effect because the proposal to raise it to 7 °C has not yet been approved.",
+      "evidence": [
+        {
+          "id": "sv004-n39",
+          "quote": "Until approval, the recorded alarm threshold remains above 5 degrees Celsius.",
+          "start": 163,
+          "end": 240,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2897,
+        "prompt_ms": 4802.904,
+        "prompt_per_token_ms": 1.6578888505350364,
+        "prompt_per_second": 603.1767447361012,
+        "predicted_n": 124,
+        "predicted_ms": 6570.891,
+        "predicted_per_token_ms": 53.421878048780485,
+        "predicted_per_second": 18.718922593602606
+      },
+      "latency_ms": 11416.04
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q23",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "No record indicates that a price has been agreed for the Fern water cart.",
+      "evidence": [
+        {
+          "id": "sv004-n09",
+          "quote": "The price has not yet been agreed.",
+          "start": 172,
+          "end": 206,
+          "valid": true
+        }
+      ],
+      "exact_span_count": 1,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2897,
+        "prompt_ms": 4707.769,
+        "prompt_per_token_ms": 1.6250497065930274,
+        "prompt_per_second": 615.3657921618499,
+        "predicted_n": 76,
+        "predicted_ms": 3491.161,
+        "predicted_per_token_ms": 46.548813333333335,
+        "predicted_per_second": 21.482824768035616
+      },
+      "latency_ms": 8239
+    },
+    {
+      "arm": "direct",
+      "id": "sv004-q24",
+      "input_note_count": 40,
+      "disposition": "unknown",
+      "answer": "No record of pantry opening hours is present in the supplied notes.",
+      "evidence": [],
+      "exact_span_count": 0,
+      "invalid_span_count": 0,
+      "selection_timings": null,
+      "answer_timings": {
+        "cache_n": 208,
+        "prompt_n": 2898,
+        "prompt_ms": 4474.814,
+        "prompt_per_token_ms": 1.544104209799862,
+        "prompt_per_second": 647.6246833946617,
+        "predicted_n": 54,
+        "predicted_ms": 2511.653,
+        "predicted_per_token_ms": 47.38967924528301,
+        "predicted_per_second": 21.10164103082711
+      },
+      "latency_ms": 7023.44
+    }
+  ]
+}

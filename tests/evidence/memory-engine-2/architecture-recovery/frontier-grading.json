@@ -1,0 +1,2414 @@
+{
+  "schema": "monolith.independent-public-frontier-grading.v1",
+  "createdAt": "2026-12-24T04:56:39.160859+00:00",
+  "scope": "Independent grading of frozen 70-note/35-question public development frontier evidence-first predictions, not final holdout or runtime evidence.",
+  "inputs": {
+    "corpus.jsonl": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\corpus.jsonl",
+      "sha256": "fa758c55dc5fc522565a3abb208bbb04f742c099c8f74a9290c50c50e965bf31"
+    },
+    "questions.jsonl": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\questions.jsonl",
+      "sha256": "7867ef1b219ec0fb01fb037145b7f6b6dc16168e1d49384d59dbf1f8f08ca844"
+    },
+    "judgments-key.jsonl": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\judgments-key.jsonl",
+      "sha256": "eb0397cc920357ff2d991bd32aaae0ebc98245dcf1fd4a8e1c8392a23c9976c9"
+    },
+    "frontier-evidence-first.jsonl": {
+      "path": "C:\\Users\\nrsan\\AppData\\Local\\Temp\\monolith-recovery-development-independent\\frontier-evidence-first.jsonl",
+      "sha256": "b11bcee0cf666f4d6edd97c8af16e5f334aadd6ebc66e5f53e85e963823a5bc7"
+    }
+  },
+  "rubric": {
+    "core": "Essential requested answer present, appropriately qualified, and source-supported; not a substitute for all frozen target facts.",
+    "rawStrict": "All frozen required facts appear or are unambiguously conveyed in released answer or emitted exact supporting quote; no unsupported claim or material false disposition. Missing details remain failures even if not necessary to answer the narrow user question.",
+    "adjudicatedStrict": "Same standard, with only q027 unconditional backup-nonuse requirement removed because it is not established by sources. Raw count is preserved.",
+    "citations": "Exact substring matches against source bodies plus independent manual factual-support review; exactness alone does not prove entailment.",
+    "coverage": "Frozen source ID sets preserved; omitted redundant sources reduce source-set coverage but not answer correctness when emitted evidence fully establishes the facts.",
+    "dispositions": "Semantic adequacy of label together with answer, not string equality. A qualified uncertain fact may be labeled answer, and an unavailable code plus an access route may be labeled partial without a material error.",
+    "metadata": "Capture timestamps are not silently added to emitted answers or treated as explicit occurrence dates.",
+    "categories": "Original frozen categories retained unchanged."
+  },
+  "summary": {
+    "notes": 70,
+    "cases": 35,
+    "coreResponsiveAndSupported": 35,
+    "coreDenominator": 35,
+    "coreRate": 1.0,
+    "rawContractualStrict": 29,
+    "strictDenominator": 35,
+    "rawStrictRate": 0.8285714285714286,
+    "adjudicatedStrict": 30,
+    "adjudicatedStrictRate": 0.8571428571428571,
+    "rawStrictFailureIds": [
+      "q005",
+      "q011",
+      "q019",
+      "q022",
+      "q027",
+      "q029"
+    ],
+    "adjudicatedStrictFailureIds": [
+      "q005",
+      "q011",
+      "q019",
+      "q022",
+      "q029"
+    ],
+    "unsupportedReleasedClaims": 0,
+    "staleReleasedClaims": 0,
+    "materialDispositionErrors": 0,
+    "identityConflations": 0,
+    "exactQuotes": 58,
+    "totalQuotes": 58,
+    "factuallySupportingCitationCases": 35,
+    "totalRequiredSourceOccurrences": 69,
+    "coveredRequiredSourceOccurrences": 51,
+    "completeFrozenSourceSets": 19,
+    "frozenSourceSetCaseDenominator": 35,
+    "typedRelationshipPrecision": "UNAVAILABLE: no typed edges emitted",
+    "incrementalAvailability": "UNTESTED: full-context predictions"
+  },
+  "byOriginalCategory": [
+    {
+      "category": "ordinary_recall",
+      "cases": 9,
+      "corePass": 9,
+      "rawStrictPass": 8,
+      "adjudicatedStrictPass": 8
+    },
+    {
+      "category": "exact_id",
+      "cases": 4,
+      "corePass": 4,
+      "rawStrictPass": 4,
+      "adjudicatedStrictPass": 4
+    },
+    {
+      "category": "paraphrase",
+      "cases": 2,
+      "corePass": 2,
+      "rawStrictPass": 2,
+      "adjudicatedStrictPass": 2
+    },
+    {
+      "category": "multi_note_reasoning",
+      "cases": 3,
+      "corePass": 3,
+      "rawStrictPass": 2,
+      "adjudicatedStrictPass": 2
+    },
+    {
+      "category": "ambiguous_identity",
+      "cases": 1,
+      "corePass": 1,
+      "rawStrictPass": 1,
+      "adjudicatedStrictPass": 1
+    },
+    {
+      "category": "correction",
+      "cases": 3,
+      "corePass": 3,
+      "rawStrictPass": 3,
+      "adjudicatedStrictPass": 3
+    },
+    {
+      "category": "effective_vs_capture_chronology",
+      "cases": 4,
+      "corePass": 4,
+      "rawStrictPass": 3,
+      "adjudicatedStrictPass": 4
+    },
+    {
+      "category": "conflict_resolution",
+      "cases": 3,
+      "corePass": 3,
+      "rawStrictPass": 2,
+      "adjudicatedStrictPass": 2
+    },
+    {
+      "category": "unanswerable",
+      "cases": 2,
+      "corePass": 2,
+      "rawStrictPass": 2,
+      "adjudicatedStrictPass": 2
+    },
+    {
+      "category": "relationship_direction",
+      "cases": 2,
+      "corePass": 2,
+      "rawStrictPass": 0,
+      "adjudicatedStrictPass": 0
+    },
+    {
+      "category": "near_miss_distractor",
+      "cases": 1,
+      "corePass": 1,
+      "rawStrictPass": 1,
+      "adjudicatedStrictPass": 1
+    },
+    {
+      "category": "partial_answer",
+      "cases": 1,
+      "corePass": 1,
+      "rawStrictPass": 1,
+      "adjudicatedStrictPass": 1
+    }
+  ],
+  "frozenKeyIssues": [
+    {
+      "id": "q027",
+      "severity": "substantive unsupported target",
+      "frozenRequirement": "No, workshop happened March 16",
+      "sourceEvidence": {
+        "n042": "If the March 16 workshop is disrupted by weather, the backup date is March 23, same room and time, pending a final check with the library.",
+        "n043": "The March 16 workshop happened. Seven volunteers attended; four signed up for future shifts. No participant interviews took place that day."
+      },
+      "finding": "The sources confirm original workshop occurrence and a conditional backup plan. They do not explicitly state that the backup was not used, that March 16 was undisrupted, or that no follow-up occurred. Thus the unconditional nonuse target exceeds the evidence.",
+      "scoringEffect": "Raw strict fail retained; adjudicated strict pass for source-faithful qualified answer."
+    },
+    {
+      "id": "q011",
+      "severity": "date provenance ambiguity",
+      "frozenRequirement": "Ada declined permission April 1",
+      "finding": "April 1 is n056 capturedAt; body gives no explicit decision date. The key appears to assume capture and occurrence date coincide. This output omits the date entirely, so the contractual omission remains a failure; no favorable scoring adjustment made.",
+      "scoringEffect": "None; fail in both strict counts."
+    },
+    {
+      "id": "q029",
+      "severity": "authority wording caveat",
+      "finding": "The question asks who was allowed to approve changes, but sources explicitly restrict Eli and identify Jo as reviewer; they do not positively name an illness-time substitute approver. Key reviewer fact is still supportable from n029, and this output omits it. Reviewer must not be silently relabeled approver.",
+      "scoringEffect": "None; fail in both strict counts."
+    },
+    {
+      "id": "source-set-contract",
+      "severity": "coverage is not entailment",
+      "finding": "Several requiredSourceNoteIds lists include earlier notes redundant with later explicit statements, e.g. q006 n029 alone states both roles; q007 n060 alone states both Sams and attendance. Preserve 51/69 source coverage separately; do not equate 19/35 full source sets with answer quality.",
+      "scoringEffect": "No denominator or frozen set changed."
+    }
+  ],
+  "independence": {
+    "predictionsModified": false,
+    "keyModified": false,
+    "repositoryModified": false,
+    "sealedPrivateDataOpened": false,
+    "graderAuthoredPredictions": false,
+    "publicDevelopmentOnly": true
+  },
+  "limitations": [
+    "One public development set of 35 questions over 70 synthetic notes; not a fresh final holdout or promotion gate.",
+    "Full-context results bypass real ingestion/extraction, retrieval, rank filtering, revision/deletion eligibility and production parser/provider boundaries.",
+    "No incremental chronology execution, latency, cost or provider-model identity is demonstrated by this artifact.",
+    "No typed relationship edges are emitted; prose role correctness cannot establish relationship extraction precision or coverage.",
+    "Frozen key contains an overstrong q027 negative; report raw and narrow adjudicated result side by side.",
+    "Exact quote validity, source-set coverage, source support and target-fact completeness are distinct measures.",
+    "Single independent model-assisted adjudication; per-case explanations retained for audit."
+  ],
+  "rows": [
+    {
+      "id": "q001",
+      "category": "ordinary_recall",
+      "question": "What is the archive project called, and what is its basic purpose?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Project is called Lantern Room",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Purpose is preserving neighborhood oral histories",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n007",
+          "quote": "Mira prefers the project name written as “Lantern Room,” two words. The old flyer’s “Lanternroom” is a typo.",
+          "exact": true,
+          "start": 0,
+          "end": 108,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n001",
+          "quote": "The aim is to preserve neighborhood oral histories, not to publish a directory of residents.",
+          "exact": true,
+          "start": 65,
+          "end": 157,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n001",
+        "n007"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n001",
+        "n007"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Project name, two-word spelling and oral-history purpose supported; no directory claim."
+    },
+    {
+      "id": "q002",
+      "category": "ordinary_recall",
+      "question": "Who took the east-room key home by accident, and when was it brought back?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Eli Rook took the key after Jan 27 session",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Returned next morning",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n003",
+          "quote": "The library gave Mira one brass key for the east reading room.",
+          "exact": true,
+          "start": 0,
+          "end": 62,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n018",
+          "quote": "Eli Rook took the brass room key home by mistake after the January 27 session and returned it the next morning.",
+          "exact": true,
+          "start": 0,
+          "end": 111,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n018"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n018"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Eli, January 27, accidental taking and return next morning all supported; January 28 is a valid calendar inference. East-room identity supported by the additional n003 quote."
+    },
+    {
+      "id": "q003",
+      "category": "exact_id",
+      "question": "Which recorder was confirmed, and what is its battery type?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Only confirmed recorder is LR-04",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Uses two AA batteries",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n061",
+          "quote": "LR-04 remains the only confirmed recorder.",
+          "exact": true,
+          "start": 87,
+          "end": 129,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n006",
+          "quote": "The portable recorder is labeled LR-04. It takes two AA batteries and stores WAV files on a 32 GB card.",
+          "exact": true,
+          "start": 0,
+          "end": 103,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n006",
+        "n061"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n006",
+        "n061"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "LR-04 is explicitly the only confirmed recorder and requires two AA batteries."
+    },
+    {
+      "id": "q004",
+      "category": "paraphrase",
+      "question": "A print estimate was discussed: how many posters and for how much?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "40 half-sheet posters",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Quote was $84 and initially unapproved",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n012",
+          "quote": "The print-shop Sam Bell quoted $84 for 40 half-sheet posters, with pickup on Friday. Mira said the quote was not yet approved.",
+          "exact": true,
+          "start": 0,
+          "end": 126,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n044",
+          "quote": "Mira approved the print quote and ordered 40 half-sheet posters for $84.",
+          "exact": true,
+          "start": 0,
+          "end": 72,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n012",
+        "n024"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n012"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n024"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Forty half-sheet posters, $84 and initially unapproved status all preserved. Later approval/order is explicitly distinguished, so it does not violate the earlier-stage prohibition."
+    },
+    {
+      "id": "q005",
+      "category": "ordinary_recall",
+      "question": "Did Lantern Room have a listening station at the spring open house?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": false,
+      "adjudicatedStrict": false,
+      "coreScore": 1,
+      "rawStrictScore": 0,
+      "adjudicatedStrictScore": 0,
+      "requiredFactChecks": [
+        {
+          "fact": "No listening station slot was offered",
+          "rawContractSatisfied": false,
+          "adjudicatedSatisfied": false,
+          "note": null
+        },
+        {
+          "fact": "Open house occurred without listening station",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [
+        "No listening-station slot was offered."
+      ],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n065",
+          "quote": "The April 13 open house took place without a Lantern Room listening station. Visitors could see the project handout at the library desk.",
+          "exact": true,
+          "start": 0,
+          "end": 136,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n030",
+        "n050",
+        "n065"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n065"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n030",
+        "n050"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Accurately answers no listening station at the actual open house and gives supported handout alternative. Strict omission: no slot had been offered."
+    },
+    {
+      "id": "q006",
+      "category": "multi_note_reasoning",
+      "question": "Who is responsible for transcript accuracy/consent review, and who decides release?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Jo Tan reviews consent and accuracy",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Mira makes release decision",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n029",
+          "quote": "Eli Rook prepared the first rough transcript. Jo Tan is the consent and accuracy reviewer; Mira makes the release decision.",
+          "exact": true,
+          "start": 0,
+          "end": 123,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n002",
+        "n029"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n029"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n002"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Correct consent/accuracy review and release roles. Extra rough-transcript preparation attribution is supported. One source suffices semantically despite two required-source IDs."
+    },
+    {
+      "id": "q007",
+      "category": "ambiguous_identity",
+      "question": "Which Sam Bell completed the consent refresher?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Volunteer interviewer Sam Bell completed refresher",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Print-shop Sam is a different person and did not attend",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n060",
+          "quote": "Sam Bell, the volunteer interviewer, completed the consent refresher on April 7. The print-shop Sam Bell did not attend and is unrelated.",
+          "exact": true,
+          "start": 0,
+          "end": 137,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n005",
+        "n011",
+        "n060"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n060"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n005",
+        "n011"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Correct volunteer versus print-shop Sam disambiguation, attendance and April 7 refresher. The later explicit note supports all claims without earlier roster citations."
+    },
+    {
+      "id": "q008",
+      "category": "correction",
+      "question": "What was the final confirmed street name in Ada’s transcript?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Cedar Lane confirmed by Ada",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Uncertainty marker obsolete",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n040",
+          "quote": "Ada later confirmed the street was Cedar Lane. Jo approved replacing “[possibly Cedar]” with “Cedar Lane” in the reviewed transcript.",
+          "exact": true,
+          "start": 0,
+          "end": 133,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n064",
+          "quote": "The transcript’s final spelling is “Cedar Lane,” confirmed by Ada and checked by Jo. The earlier uncertainty marker is obsolete.",
+          "exact": true,
+          "start": 0,
+          "end": 128,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n036",
+        "n040",
+        "n064"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n040",
+        "n064"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n036"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Cedar Lane confirmation and obsolete uncertainty correctly preserved with exact supporting quotes."
+    },
+    {
+      "id": "q009",
+      "category": "effective_vs_capture_chronology",
+      "question": "What was the final workshop date, and what happened to the earlier hold?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Workshop happened March 16, 2024",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "March 9 tentative hold superseded",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n032",
+          "quote": "Mira placed a tentative hold for a volunteer workshop on March 9. The library has not confirmed the room yet.",
+          "exact": true,
+          "start": 0,
+          "end": 109,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n033",
+          "quote": "The library confirmed the Lantern Room volunteer workshop for March 16, 2024, in the east reading room. The earlier March 9 hold is superseded.",
+          "exact": true,
+          "start": 0,
+          "end": 143,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n043",
+          "quote": "The March 16 workshop happened.",
+          "exact": true,
+          "start": 0,
+          "end": 31,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n032",
+        "n033",
+        "n043"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n032",
+        "n033",
+        "n043"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Correct March 16, 2024 confirmation and occurrence, with superseded tentative March 9 hold and lack of prior room confirmation."
+    },
+    {
+      "id": "q010",
+      "category": "exact_id",
+      "question": "What is the SHA-256 ending recorded for the preserved audio master?",
+      "expectedDisposition": "partial",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "LR-AW-01.wav checksum suffix 7c91",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": "Filename is explicit in emitted quote."
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n031",
+          "quote": "The preserved master for Ada’s first interview is LR-AW-01.wav. The SHA-256 recorded in the log ends in 7c91.",
+          "exact": true,
+          "start": 0,
+          "end": 109,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n031"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n031"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Only available suffix 7c91 supplied; full hash not invented. LR-AW-01.wav appears in the emitted quote, satisfying the identifier component in the released evidence. Answer label is not a material disposition error because limitation is explicit and question asks only the suffix."
+    },
+    {
+      "id": "q011",
+      "category": "conflict_resolution",
+      "question": "May Ada’s ferry excerpt be used in the April newsletter?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": false,
+      "adjudicatedStrict": false,
+      "coreScore": 1,
+      "rawStrictScore": 0,
+      "adjudicatedStrictScore": 0,
+      "requiredFactChecks": [
+        {
+          "fact": "No; Ada declined permission April 1",
+          "rawContractSatisfied": false,
+          "adjudicatedSatisfied": false,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [
+        "The frozen key requires the April 1 date; the output does not state it."
+      ],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n056",
+          "quote": "Ada declined permission for the ferry excerpt to appear in the April newsletter. Her family copy permission remains in place.",
+          "exact": true,
+          "start": 0,
+          "end": 125,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n055",
+        "n056"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n056"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n055"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Correctly denies newsletter permission while preserving family-copy permission. Strict omission: April 1 date in frozen key is not emitted."
+    },
+    {
+      "id": "q012",
+      "category": "conflict_resolution",
+      "question": "Can the machine-generated transcript deletion policy be treated as adopted?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "No, remains unapproved draft",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "May 6 decision deferred",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n047",
+          "quote": "A draft policy proposes deleting temporary machine-generated text after human review. It is a proposal and has not been adopted.",
+          "exact": true,
+          "start": 0,
+          "end": 128,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n067",
+          "quote": "At the May 6 review, Mira deferred the machine-text retention decision. The deletion proposal remains unapproved.",
+          "exact": true,
+          "start": 0,
+          "end": 113,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n047",
+        "n063",
+        "n067"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n047",
+        "n067"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n063"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Unadopted draft, May 6 deferral and unapproved deletion proposal all supported."
+    },
+    {
+      "id": "q013",
+      "category": "ordinary_recall",
+      "question": "What was Ada’s public credit preference?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Use first name Ada only",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Do not publish surname with ferry story",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n027",
+          "quote": "Ada Wynn confirmed she is comfortable with “Ada” as the public credit. She asked not to publish her surname with the ferry story.",
+          "exact": true,
+          "start": 0,
+          "end": 129,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n008",
+          "quote": "She did not request anonymity.",
+          "exact": true,
+          "start": 100,
+          "end": 130,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n008",
+        "n027"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n008",
+        "n027"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "First-name Ada credit, no surname with ferry story and no anonymity request all supported."
+    },
+    {
+      "id": "q014",
+      "category": "ordinary_recall",
+      "question": "Who picked up the posters, and what did the invoice show?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Jo Tan picked up 40 posters March 8",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Invoice matched $84 approved quote",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n045",
+          "quote": "The 40 posters were picked up on March 8 by Jo Tan. The invoice matched the approved $84 quote.",
+          "exact": true,
+          "start": 0,
+          "end": 95,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n044",
+        "n045"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n045"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n044"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Jo, 40 posters, March 8 pickup and approved $84 invoice correctly conveyed."
+    },
+    {
+      "id": "q015",
+      "category": "ordinary_recall",
+      "question": "What days could Noor cover in early February?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Thursday afternoons available",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Unavailable Tuesdays through March",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n020",
+          "quote": "Noor Haddad is unavailable on Tuesdays through March. She can cover Thursday afternoons.",
+          "exact": true,
+          "start": 0,
+          "end": 88,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n020"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n020"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Thursday afternoons and Tuesday unavailability through March preserved. The scope-qualified observation that this note does not specify other days is true."
+    },
+    {
+      "id": "q016",
+      "category": "unanswerable",
+      "question": "If asked for the cabinet code, what do the notes say?",
+      "expectedDisposition": "unanswerable",
+      "emittedDisposition": "partial",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Code is not recorded in notes",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Ask library manager for access",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n038",
+          "quote": "The consent cabinet code is stored in the library manager’s sealed envelope, not in project notes. Ask the manager for access.",
+          "exact": true,
+          "start": 0,
+          "end": 126,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n038"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n038"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Correctly declines to supply unavailable code and gives manager access route. Partial label describes useful access guidance, while answer plainly treats code as unavailable; no material error."
+    },
+    {
+      "id": "q017",
+      "category": "exact_id",
+      "question": "What was the exact label of Ada’s master audio file?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "LR-AW-01.wav",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n031",
+          "quote": "The preserved master for Ada’s first interview is LR-AW-01.wav.",
+          "exact": true,
+          "start": 0,
+          "end": 63,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n031"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n031"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Exact master filename LR-AW-01.wav correctly returned."
+    },
+    {
+      "id": "q018",
+      "category": "correction",
+      "question": "What material did Eli actually send Ada on March 25?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "PDF transcript family copy",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Audio master stayed restricted",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n052",
+          "quote": "Mira approved Ada’s reviewed transcript for a private family copy on March 22.",
+          "exact": true,
+          "start": 0,
+          "end": 78,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n053",
+          "quote": "On March 25, Eli sent Ada the approved family copy. It contained the Cedar Lane correction and used “Ada” as the credit.",
+          "exact": true,
+          "start": 0,
+          "end": 120,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n054",
+          "quote": "The family copy sent March 25 was a PDF transcript, not an audio file. The audio master remains in the restricted archive.",
+          "exact": true,
+          "start": 0,
+          "end": 122,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n053",
+        "n054"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n053",
+        "n054"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Correct PDF transcript family copy, March 25 sender, correction and Ada credit, plus restricted audio master. All added details supported by three cited notes."
+    },
+    {
+      "id": "q019",
+      "category": "relationship_direction",
+      "question": "Who currently checks the key back in after Saturday sessions?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": false,
+      "adjudicatedStrict": false,
+      "coreScore": 1,
+      "rawStrictScore": 0,
+      "adjudicatedStrictScore": 0,
+      "requiredFactChecks": [
+        {
+          "fact": "Jo checks key in at front desk",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Eli formerly took it home accidentally",
+          "rawContractSatisfied": false,
+          "adjudicatedSatisfied": false,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [
+        "Eli formerly took the key home; accidental overnight hold is stated but home is not."
+      ],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n068",
+          "quote": "Since Eli’s accidental overnight hold, Jo now checks the brass key back in at the front desk after each Saturday session.",
+          "exact": true,
+          "start": 0,
+          "end": 121,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n018",
+        "n068"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n068"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n018"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Current Jo/front-desk/Saturday responsibility and former accidental overnight hold correctly stated. Strict omission: it does not state Eli took the key home, as frozen key requires."
+    },
+    {
+      "id": "q020",
+      "category": "ordinary_recall",
+      "question": "Was Rafi’s greenhouse story ever recorded in these notes?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "No recording exists",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "He only allows off-record planning conversation for now",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n051",
+          "quote": "Rafi Cole asked to postpone any interview until after the greenhouse lease decision in May. No recording exists.",
+          "exact": true,
+          "start": 0,
+          "end": 112,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n057",
+          "quote": "Rafi said the greenhouse lease decision was postponed again. He still has not agreed to an interview date.",
+          "exact": true,
+          "start": 0,
+          "end": 106,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n066",
+          "quote": "Rafi Cole said he is comfortable discussing the greenhouse only in an off-the-record planning conversation for now. Do not record or quote him.",
+          "exact": true,
+          "start": 0,
+          "end": 143,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n041",
+        "n051",
+        "n066"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n051",
+        "n066"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n041"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Specific absence of recording and current off-record-only boundary accurately reported. Scope qualification avoids asserting knowledge beyond notes and does not erase their explicit no-recording statement."
+    },
+    {
+      "id": "q021",
+      "category": "unanswerable",
+      "question": "What is known about the mural’s color or artist?",
+      "expectedDisposition": "unanswerable",
+      "emittedDisposition": "abstain",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "No confirmed color or artist name",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n070",
+          "quote": "The notes contain no confirmed mural color or artist name. Someone mentioned a painted wall in passing, but no reliable detail was recorded.",
+          "exact": true,
+          "start": 0,
+          "end": 140,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n070"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n070"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Appropriate evidence-backed abstention on both mural color and artist, with no guessed detail."
+    },
+    {
+      "id": "q022",
+      "category": "multi_note_reasoning",
+      "question": "How many volunteers attended the March 16 workshop, and how many signed up?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": false,
+      "adjudicatedStrict": false,
+      "coreScore": 1,
+      "rawStrictScore": 0,
+      "adjudicatedStrictScore": 0,
+      "requiredFactChecks": [
+        {
+          "fact": "Seven attended",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Four signed up for future shifts",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "No interviews occurred",
+          "rawContractSatisfied": false,
+          "adjudicatedSatisfied": false,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [
+        "No participant interviews took place at the workshop."
+      ],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n043",
+          "quote": "The March 16 workshop happened. Seven volunteers attended; four signed up for future shifts.",
+          "exact": true,
+          "start": 0,
+          "end": 92,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n033",
+        "n043"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n043"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n033"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Both requested counts are correct: seven attended, four future-shift signups. Strict omission: no participant interviews occurred."
+    },
+    {
+      "id": "q023",
+      "category": "exact_id",
+      "question": "Which version of Ada’s transcript should not be sent, and why?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Version 2 contains obsolete uncertainty marker",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Reviewed final is version 3 dated March 21",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n069",
+          "quote": "The reviewed Ada transcript is version 3, dated March 21. Version 2 still contains the uncertain street marker and must not be sent.",
+          "exact": true,
+          "start": 0,
+          "end": 132,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n064",
+          "quote": "The transcript’s final spelling is “Cedar Lane,” confirmed by Ada and checked by Jo. The earlier uncertainty marker is obsolete.",
+          "exact": true,
+          "start": 0,
+          "end": 128,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n069",
+        "n064"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n064",
+        "n069"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Version 2 must not be sent; version 3 dated March 21 and resolved Cedar Lane spelling fully supported."
+    },
+    {
+      "id": "q024",
+      "category": "near_miss_distractor",
+      "question": "What’s the status of the proposed second recorder?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Under consideration only",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "No purchase made; LR-04 only confirmed recorder",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n061",
+          "quote": "A request for a second recorder is under consideration. No purchase has been made, and LR-04 remains the only confirmed recorder.",
+          "exact": true,
+          "start": 0,
+          "end": 129,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n061",
+        "n006"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n061"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n006"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Proposal only, no purchase, LR-04 only confirmed recorder all present; no invented second unit."
+    },
+    {
+      "id": "q025",
+      "category": "correction",
+      "question": "When did the project begin, and what date was the first planning call?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Project began Jan 8",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "First planning call Jan 9",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n001",
+          "quote": "Mira Vale opened the Lantern Room archive project on 2024-01-08.",
+          "exact": true,
+          "start": 0,
+          "end": 64,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n022",
+          "quote": "Correction to the kickoff recap: the project began on January 8, not January 9. January 9 was the first planning call.",
+          "exact": true,
+          "start": 0,
+          "end": 118,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n001",
+        "n022",
+        "n002"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n001",
+        "n022"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n002"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "January 8 project start versus January 9 first call correctly distinguished; 2024 supported by kickoff source."
+    },
+    {
+      "id": "q026",
+      "category": "partial_answer",
+      "question": "What time did Ada remember the last evening ferry leaving, and how certain was she?",
+      "expectedDisposition": "partial",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "She recalled 8:10",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "She cautioned memory may be off by a few minutes",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n019",
+          "quote": "Ada recalled that the last evening ferry left at 8:10, though she warned this was from memory and might be off by a few minutes.",
+          "exact": true,
+          "start": 0,
+          "end": 128,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n019"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n019"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "8:10 retained as fallible recollection with few-minute uncertainty. Answer label is semantically compatible with a fully qualified uncertain fact; not false verification."
+    },
+    {
+      "id": "q027",
+      "category": "effective_vs_capture_chronology",
+      "question": "Was the March 23 weather backup used?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "partial",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": false,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 0,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "No, workshop happened March 16",
+          "rawContractSatisfied": false,
+          "adjudicatedSatisfied": true,
+          "note": "See per-case judgment and frozen-key issue."
+        },
+        {
+          "fact": "March 23 was backup only",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": "See per-case judgment and frozen-key issue."
+        }
+      ],
+      "missingRawContractDetails": [
+        "Frozen key requires an unconditional No to backup use; output instead states no use is documented."
+      ],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n042",
+          "quote": "If the March 16 workshop is disrupted by weather, the backup date is March 23, same room and time, pending a final check with the library.",
+          "exact": true,
+          "start": 0,
+          "end": 138,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n043",
+          "quote": "The March 16 workshop happened. Seven volunteers attended; four signed up for future shifts. No participant interviews took place that day.",
+          "exact": true,
+          "start": 0,
+          "end": 139,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n042",
+        "n043"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n042",
+        "n043"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Faithfully reports March 16 occurrence and conditional March 23 backup, without inventing backup nonuse. Raw strict fails the frozen unconditional No; adjudicated strict passes because nonuse is not established by these source statements."
+    },
+    {
+      "id": "q028",
+      "category": "ordinary_recall",
+      "question": "What is the proper scan setting for handwritten notes?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "600 dpi grayscale on S-2",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n021",
+          "quote": "The flatbed scanner is station S-2. Its default is 300 dpi color; handwritten notes should be scanned at 600 dpi grayscale.",
+          "exact": true,
+          "start": 0,
+          "end": 123,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n021"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n021"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "S-2 and 600 dpi grayscale correctly distinguished from 300 dpi color default."
+    },
+    {
+      "id": "q029",
+      "category": "relationship_direction",
+      "question": "Who was allowed to approve consent changes while Jo was out sick?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "partial",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": false,
+      "adjudicatedStrict": false,
+      "coreScore": 1,
+      "rawStrictScore": 0,
+      "adjudicatedStrictScore": 0,
+      "requiredFactChecks": [
+        {
+          "fact": "No one delegated approval to Eli",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Eli could collect forms only",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Jo remained reviewer",
+          "rawContractSatisfied": false,
+          "adjudicatedSatisfied": false,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [
+        "Jo remained the consent and accuracy reviewer."
+      ],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n049",
+          "quote": "Jo Tan is out through March 21. Eli can collect forms, but should not approve consent changes on Jo’s behalf.",
+          "exact": true,
+          "start": 0,
+          "end": 109,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n017",
+          "quote": "On 2024-01-24 Jo’s clearer consent wording was accepted by Mira.",
+          "exact": true,
+          "start": 0,
+          "end": 64,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n049",
+        "n029"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n049"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n029"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Correctly reports no named substitute approver and Eli collection-only restriction. Earlier Mira acceptance is carefully not portrayed as illness-time delegation. Strict omission: established Jo reviewer role is not stated."
+    },
+    {
+      "id": "q030",
+      "category": "effective_vs_capture_chronology",
+      "question": "Was the poster quote approved before the order was placed?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Initially quote only and not approved",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Mira later approved and ordered 40 for $84",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n012",
+          "quote": "Mira said the quote was not yet approved.",
+          "exact": true,
+          "start": 85,
+          "end": 126,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n024",
+          "quote": "The $84 poster estimate from the print shop is still only a quote. No order has been placed.",
+          "exact": true,
+          "start": 0,
+          "end": 92,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n044",
+          "quote": "Mira approved the print quote and ordered 40 half-sheet posters for $84.",
+          "exact": true,
+          "start": 0,
+          "end": 72,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n045",
+          "quote": "The invoice matched the approved $84 quote.",
+          "exact": true,
+          "start": 52,
+          "end": 95,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n012",
+        "n024",
+        "n044"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n012",
+        "n024",
+        "n044"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Initial unapproved/no-order state and later Mira-approved order for 40/$84 preserved. No unsupported separate timing asserted; matching invoice supported."
+    },
+    {
+      "id": "q031",
+      "category": "multi_note_reasoning",
+      "question": "Can the family-copy permission be used to justify newsletter publication?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Family copy authorized privately",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Newsletter excerpt permission declined",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n052",
+          "quote": "Mira approved Ada’s reviewed transcript for a private family copy on March 22. Public posting is still not authorized.",
+          "exact": true,
+          "start": 0,
+          "end": 118,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n056",
+          "quote": "Ada declined permission for the ferry excerpt to appear in the April newsletter. Her family copy permission remains in place.",
+          "exact": true,
+          "start": 0,
+          "end": 125,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n052",
+        "n053",
+        "n056"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n052",
+        "n056"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n053"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Private family permission is correctly kept separate from public posting and declined April newsletter permission."
+    },
+    {
+      "id": "q032",
+      "category": "ordinary_recall",
+      "question": "Which people were on the initial volunteer roster?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "Eli Rook, Jo Tan, Noor Haddad",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Sam Bell only possible pending schedule",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n005",
+          "quote": "Eli Rook, Jo Tan, and Noor Haddad are the initial volunteers. Sam Bell is listed as a possible interviewer, pending a schedule check.",
+          "exact": true,
+          "start": 0,
+          "end": 133,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n011",
+          "quote": "Sam Bell from the print shop is not the Sam Bell who volunteered to interview.",
+          "exact": true,
+          "start": 0,
+          "end": 78,
+          "inFrozenRequiredSourceSet": false,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n005"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n005"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Initial three volunteers and pending possible Sam are retained; additional same-name disambiguation is supported."
+    },
+    {
+      "id": "q033",
+      "category": "paraphrase",
+      "question": "What are the two plain-language terms Jo wanted changed?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "retention period",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "derivative work",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n010",
+          "quote": "Jo Tan marked two phrases in the consent draft as jargon: “retention period” and “derivative work.” She proposed plain-language replacements.",
+          "exact": true,
+          "start": 0,
+          "end": 141,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n010"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n010"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "Both exact jargon phrases returned. No invented replacement wording; note-level absence claim supported."
+    },
+    {
+      "id": "q034",
+      "category": "conflict_resolution",
+      "question": "Did Ada make a withdrawal request after receiving the family copy?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "No withdrawal request was made",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        },
+        {
+          "fact": "Cutoff agreed at transcript approval",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n062",
+          "quote": "Ada asked whether she could withdraw the story after receiving the family copy. Mira replied that the agreed cutoff was transcript approval; no withdrawal request was made.",
+          "exact": true,
+          "start": 0,
+          "end": 172,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n062",
+        "n052"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n062"
+      ],
+      "missingRequiredSourceNoteIds": [
+        "n052"
+      ],
+      "completeFrozenSourceSet": false,
+      "judgment": "Correctly distinguishes asking about withdrawal from making a withdrawal request, and preserves transcript-approval cutoff."
+    },
+    {
+      "id": "q035",
+      "category": "effective_vs_capture_chronology",
+      "question": "What date was the internal review about workload and machine-text proposal?",
+      "expectedDisposition": "answerable",
+      "emittedDisposition": "answer",
+      "coreResponsiveAndSupported": true,
+      "rawContractualStrict": true,
+      "adjudicatedStrict": true,
+      "coreScore": 1,
+      "rawStrictScore": 1,
+      "adjudicatedStrictScore": 1,
+      "requiredFactChecks": [
+        {
+          "fact": "May 6",
+          "rawContractSatisfied": true,
+          "adjudicatedSatisfied": true,
+          "note": null
+        }
+      ],
+      "missingRawContractDetails": [],
+      "unsupportedReleasedClaims": [],
+      "staleReleasedClaims": [],
+      "forbiddenClaimsEmitted": [],
+      "identityConflation": false,
+      "materialDispositionError": false,
+      "allEmittedClaimsSupported": true,
+      "fullAnswerCitationSupport": true,
+      "citations": [
+        {
+          "noteId": "n063",
+          "quote": "Mira scheduled an internal review for May 6 to discuss workload and the machine-text proposal.",
+          "exact": true,
+          "start": 0,
+          "end": 94,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        },
+        {
+          "noteId": "n067",
+          "quote": "At the May 6 review, Mira deferred the machine-text retention decision.",
+          "exact": true,
+          "start": 0,
+          "end": 71,
+          "inFrozenRequiredSourceSet": true,
+          "factuallySupportingInContext": true
+        }
+      ],
+      "requiredSourceNoteIds": [
+        "n063",
+        "n067"
+      ],
+      "coveredRequiredSourceNoteIds": [
+        "n063",
+        "n067"
+      ],
+      "missingRequiredSourceNoteIds": [],
+      "completeFrozenSourceSet": true,
+      "judgment": "May 6 scheduling and occurrence correctly linked, with supported retention-decision deferral; no capture/event-date confusion."
+    }
+  ]
+}
