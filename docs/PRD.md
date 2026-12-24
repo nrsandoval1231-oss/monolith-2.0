@@ -186,7 +186,7 @@ No compulsory taxonomy, mandatory review queue, graph-first navigation or extern
 
 ## 11. Roadmap
 
-See the [delivery roadmap and evaluation protocol](ROADMAP.md). Preserve 001 reliability and finish [002D](SPRINT.md) before starting 002E. Under [D023](DECISIONS.md), deliver the D021 interface across Home, Remember and Explore alongside Markdown portability in 002E. Evaluate and improve retrieval in 003, validate and scale the Universe in 004, then seek separate approval for hosted alpha and the 100-capture pilot in 005. Stage media individually in 006.
+See the [delivery roadmap and evaluation protocol](ROADMAP.md). The delivery sequence preserved Sprint 001 reliability and put Sprint 002D before [Sprint 002E](SPRINT.md#sprint-002e--canonical-ui-and-markdown-portability). [D023](DECISIONS.md) records the approved D021 interface and Markdown portability scope. Use [current state](../STATE.md) for the active follow-up. Evaluate and improve retrieval in 003, validate and scale the Universe in 004, then seek separate approval for hosted alpha and the 100-capture pilot in 005. Stage media individually in 006.
 
 Keep development and evaluation local with synthetic fixtures for now. Continue GitHub review and integration. D016–D019 remain future hosting constraints. Neither this roadmap nor a passing benchmark authorizes deployment, private data, live providers, spending or pilot activation.
 
