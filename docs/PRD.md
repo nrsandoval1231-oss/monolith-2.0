@@ -18,7 +18,7 @@ Three promises guide the product.
 
 The long-term ambition is a personal memory that helps you think with everything you have learned. Earn that trust through reliable everyday notes first.
 
-This PRD describes the target. See the [handoff](HANDOFF_LOCAL_BUILDER.md) and [pilot readiness record](MONOLITH_PRIVATE_PILOT_READINESS.md) for verified behavior and remaining gates. Approval of the product direction grants no permission to deploy, start the pilot, import private data or spend money.
+This PRD describes the target. See [root STATE](../STATE.md) for current verified behavior and remaining gates. The [December 18 handoff](HANDOFF_LOCAL_BUILDER.md) and [pilot readiness record](MONOLITH_PRIVATE_PILOT_READINESS.md) retain dated evidence. Approval of the product direction grants no permission to deploy, start the pilot, import private data or spend money.
 
 ## 2. Problem
 

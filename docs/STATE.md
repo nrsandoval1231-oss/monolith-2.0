@@ -1,5 +1,7 @@
 # Monolith engineering state
 
+> Retained Sprint 003 integration checkpoint. [Root STATE](../STATE.md) governs current handoff and [root MISSION](../MISSION.md) records active authority. Branch and sprint labels below describe the recorded engineering work.
+
 - **Integration base:** `f51896087fc30ba2f2f3d2dec7e0b14c7b146c72`, with PR #71 merged.
 - **Active sprint:** [003 Memory Engine 2.0](SPRINT.md). Model configuration, reproduction, retrieval, connections, synthesis, surfaces and existing-note reprocessing are independently reviewable. Verification uses synthetic notes and disposable infrastructure.
 - **Personal deployment:** [Windows operation](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md) remain the operator references. A live model change or notebook reprocessing requires separate owner authorization.
