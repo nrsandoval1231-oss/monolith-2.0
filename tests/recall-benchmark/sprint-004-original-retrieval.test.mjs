@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRetriever } from "./sprint-004-original-retrieval.mjs";
+import {
+  createRetriever,
+  retrievalArms,
+} from "./sprint-004-original-retrieval.mjs";
 import { scoreRankings } from "./sprint-004-original-retrieval-score.mjs";
 
 test("original note ranking uses only question text and source text", async () => {
@@ -24,6 +27,18 @@ test("original note ranking uses only question text and source text", async () =
   assert.deepEqual(result.lexical, ["n2", "n1"]);
   assert.deepEqual(result.dense, ["n1", "n2", "n3"]);
   assert.deepEqual(result.hybrid, ["n1", "n2", "n3"]);
+  assert.throws(
+    () => createRetriever(notes, [[], [], []]),
+    /Invalid note vectors/u,
+  );
+  assert.throws(
+    () => createRetriever(notes, [[1, 0], [1], [0, 1]]),
+    /Invalid note vectors/u,
+  );
+  await assert.rejects(
+    () => retrieve("What maps does Amber House keep?", async () => [[0, 0]]),
+    /Invalid query embeddings/u,
+  );
 });
 
 test("scores complete source sets and multi source questions at fixed depths", () => {
@@ -35,10 +50,11 @@ test("scores complete source sets and multi source questions at fixed depths", (
   ];
   const rankings = {
     schema: "monolith.sprint-004.retrieval.v1",
-    rows: [
-      { questionId: "q1", config: "dense", ranked: notes.map((n) => n.id) },
-      { questionId: "q2", config: "dense", ranked: ["n2"] },
-    ],
+    arms: retrievalArms,
+    rows: retrievalArms.flatMap((config) => [
+      { questionId: "q1", config, ranked: notes.map((n) => n.id) },
+      { questionId: "q2", config, ranked: ["n2"] },
+    ]),
   };
   const result = scoreRankings(rankings, notes, questions, judgments).dense;
   assert.deepEqual(result.all.k5, {
@@ -59,5 +75,22 @@ test("scores complete source sets and multi source questions at fixed depths", (
   assert.throws(
     () => scoreRankings(rankings, notes, questions, judgments.slice(1)),
     /Invalid judgments/,
+  );
+  assert.throws(
+    () => scoreRankings({ ...rankings, rows: [] }, notes, questions, judgments),
+    /Incomplete ranking arm/u,
+  );
+  assert.throws(
+    () =>
+      scoreRankings(
+        {
+          ...rankings,
+          rows: rankings.rows.filter((row) => row.config === "dense"),
+        },
+        notes,
+        questions,
+        judgments,
+      ),
+    /Incomplete ranking arm/u,
   );
 });

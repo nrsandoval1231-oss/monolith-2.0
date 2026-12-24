@@ -22,6 +22,19 @@ const words = (s) => [
   ),
 ];
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+export const retrievalArms = [
+  "lexical",
+  "dense",
+  "hybrid",
+  "expanded",
+  "diversified",
+];
+const isUnitVector = (vector, dimension) =>
+  dimension > 0 &&
+  Array.isArray(vector) &&
+  vector.length === dimension &&
+  vector.every(Number.isFinite) &&
+  Math.abs(dot(vector, vector) - 1) < 0.001;
 const anchors = (s) => [
   ...new Set(
     [
@@ -40,10 +53,12 @@ const defaults = {
 // Embeddings must be normalized by the adapter. This function receives no judgments.
 export function createRetriever(notes, vectors, config = {}) {
   const c = { ...defaults, ...config };
+  const dimension = vectors[0]?.length;
   if (
     vectors.length !== notes.length ||
     !notes.length ||
-    new Set(notes.map((n) => n.id)).size !== notes.length
+    new Set(notes.map((n) => n.id)).size !== notes.length ||
+    vectors.some((vector) => !isUnitVector(vector, dimension))
   )
     throw Error("Invalid note vectors or IDs");
   const text = notes.map((n) => n.title + "\n" + n.body);
@@ -89,8 +104,11 @@ export function createRetriever(notes, vectors, config = {}) {
       ...new Set(parts.filter((x) => x !== question)),
     ].slice(0, 5);
     const qvectors = await embed(queries);
-    if (qvectors.length !== queries.length)
-      throw Error("Query embedding count mismatch");
+    if (
+      qvectors.length !== queries.length ||
+      qvectors.some((vector) => !isUnitVector(vector, dimension))
+    )
+      throw Error("Invalid query embeddings");
     const dl = qvectors.map(dense),
       ll = queries.map(lexical);
     const hybrid = fuse([
@@ -271,6 +289,7 @@ async function main() {
       JSON.stringify(
         {
           schema: "monolith.sprint-004.retrieval.v1",
+          arms: retrievalArms,
           corpus: {
             notes: notes.length,
             questions: questions.length,

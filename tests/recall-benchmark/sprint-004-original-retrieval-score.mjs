@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { retrievalArms } from "./sprint-004-original-retrieval.mjs";
 
 // On the 70-note, 35-question independent public development set, default
 // complete source counts at K=5/10/20 were lexical 28/34/35, dense 27/31/34,
@@ -17,12 +18,20 @@ const jsonl = (bytes) =>
 
 // Judgments are read only here, after ranking has finished.
 export function scoreRankings(rankings, notes, questions, judgments) {
-  if (rankings.schema !== "monolith.sprint-004.retrieval.v1")
+  if (
+    rankings.schema !== "monolith.sprint-004.retrieval.v1" ||
+    !Array.isArray(rankings.rows) ||
+    !Array.isArray(rankings.arms) ||
+    rankings.arms.length !== retrievalArms.length ||
+    retrievalArms.some((arm) => !rankings.arms.includes(arm))
+  )
     throw Error("Invalid ranking schema");
   const noteIds = new Set(notes.map((n) => n.id));
   const questionIds = new Set(questions.map((q) => q.id));
   const gold = new Map(judgments.map((j) => [j.id, j.requiredSourceNoteIds]));
   if (
+    !noteIds.size ||
+    !questionIds.size ||
     noteIds.size !== notes.length ||
     questionIds.size !== questions.length ||
     gold.size !== judgments.length ||
@@ -39,7 +48,7 @@ export function scoreRankings(rankings, notes, questions, judgments) {
   for (const row of rankings.rows) {
     if (
       !questionIds.has(row.questionId) ||
-      typeof row.config !== "string" ||
+      !retrievalArms.includes(row.config) ||
       !Array.isArray(row.ranked) ||
       new Set(row.ranked).size !== row.ranked.length ||
       row.ranked.some((id) => !noteIds.has(id))
@@ -51,8 +60,9 @@ export function scoreRankings(rankings, notes, questions, judgments) {
     arm.set(row.questionId, row.ranked);
   }
   const report = {};
-  for (const [name, arm] of arms) {
-    if (arm.size !== questionIds.size) throw Error("Incomplete ranking arm");
+  for (const name of retrievalArms) {
+    const arm = arms.get(name);
+    if (arm?.size !== questionIds.size) throw Error("Incomplete ranking arm");
     report[name] = {};
     for (const subset of ["all", "multi"]) {
       const eligible = [...gold].filter(
