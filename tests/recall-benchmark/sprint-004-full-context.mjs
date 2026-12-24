@@ -72,6 +72,7 @@ if (
   throw new Error("Every row requires a question");
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+const runnerHash = sha256(await readFile(new URL(import.meta.url)));
 const sourceText = (note) => note.title.trim() + "\n\n" + note.body;
 const byId = new Map(notes.map((note) => [note.id, note]));
 // Whitelist source fields even if an input file contains extra metadata.
@@ -120,13 +121,11 @@ if (options.rankings) {
     if (
       rankedByQuestion.has(row.questionId) ||
       !Array.isArray(row.ranked) ||
+      new Set(row.ranked).size !== row.ranked.length ||
       row.ranked.some((id) => !byId.has(id))
     )
       throw new Error("Invalid ranked note IDs for " + row.questionId);
-    rankedByQuestion.set(
-      row.questionId,
-      [...new Set(row.ranked)].slice(0, depth),
-    );
+    rankedByQuestion.set(row.questionId, row.ranked.slice(0, depth));
   }
   if (rawQuestions.some(({ id }) => !rankedByQuestion.has(id)))
     throw new Error("Missing ranked questions for selected arm");
@@ -526,6 +525,7 @@ const percentile = (p) =>
   latencies.length ? latencies[Math.ceil(p * latencies.length) - 1] : null;
 const report = {
   schema: "monolith.sprint-004.full-context.v1",
+  arms,
   methods: arms.map((arm) =>
     arm === "indexed"
       ? "structured claims with host reconstructed sentence citations"
@@ -557,7 +557,7 @@ const report = {
   hashes: {
     notes: sha256(notesText),
     questions: sha256(questionsText),
-    runner: sha256(await readFile(new URL(import.meta.url))),
+    runner: runnerHash,
     ...(rankingsHash ? { rankings: rankingsHash } : {}),
   },
   notes: notes.length,

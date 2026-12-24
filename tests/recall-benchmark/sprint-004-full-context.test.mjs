@@ -5,13 +5,76 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const runner = fileURLToPath(
   new URL("./sprint-004-full-context.mjs", import.meta.url),
 );
+
+test("source scorer rejects omitted arms and counts unresolvable citations", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "monolith-context-score-"));
+  try {
+    const scorer = fileURLToPath(
+      new URL("./sprint-004-full-context-score.mjs", import.meta.url),
+    );
+    const notes = join(directory, "notes.jsonl");
+    const questions = join(directory, "questions.jsonl");
+    const results = join(directory, "results.json");
+    const note = JSON.stringify({ id: "n", title: "A", body: "Tea." });
+    const question = JSON.stringify({ id: "q", relevantNoteIds: ["n"] });
+    const hash = (text) => createHash("sha256").update(text).digest("hex");
+    const report = {
+      schema: "monolith.sprint-004.full-context.v1",
+      hashes: { notes: hash(note), questions: hash(question) },
+      notes: 1,
+      questions: 1,
+      runs: 1,
+      methods: ["direct", "evidence-first"],
+      rows: [
+        {
+          id: "q",
+          arm: "direct",
+          disposition: "answered",
+          evidence: [
+            { id: "n", quote: "Tea.", start: 3, end: 7 },
+            { id: "absent", quote: "Copy.", start: 3, end: 8 },
+          ],
+          latency_ms: 1,
+        },
+      ],
+    };
+    const score = () =>
+      spawnSync(
+        process.execPath,
+        [
+          scorer,
+          "--notes",
+          notes,
+          "--questions",
+          questions,
+          "--report",
+          results,
+        ],
+        { encoding: "utf8" },
+      );
+    await writeFile(notes, note);
+    await writeFile(questions, question);
+    await writeFile(results, JSON.stringify(report));
+    assert.match(score().stderr, /Missing or unexpected benchmark arm/u);
+    report.methods.pop();
+    await writeFile(results, JSON.stringify(report));
+    const scored = score();
+    assert.equal(scored.status, 0, scored.stderr);
+    const metrics = JSON.parse(scored.stdout).arms.direct;
+    assert.equal(metrics.source_precision, "1/2");
+    assert.equal(metrics.exact_spans, "1/2");
+    assert.equal("empty_gold_abstention" in metrics, false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 test("full-context arms redact labels and check exact Unicode citation offsets", async () => {
   const seen = [];

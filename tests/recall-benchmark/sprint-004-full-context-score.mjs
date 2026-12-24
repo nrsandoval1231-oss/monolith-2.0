@@ -8,6 +8,7 @@ const { values } = parseArgs({
     notes: { type: "string" },
     questions: { type: "string" },
     report: { type: "string" },
+    judgments: { type: "string" },
   },
 });
 if (!values.notes || !values.questions || !values.report)
@@ -23,19 +24,51 @@ const jsonl = (s) =>
     .split(/\r?\n/u)
     .filter(Boolean)
     .map((line) => JSON.parse(line));
-const notes = new Map(jsonl(notesText).map((note) => [note.id, note]));
-const questions = new Map(
-  jsonl(questionsText).map((question) => [question.id, question]),
-);
+function indexRows(text) {
+  const rows = jsonl(text);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  if (
+    byId.size !== rows.length ||
+    rows.some(({ id }) => typeof id !== "string")
+  )
+    throw new Error("Invalid or duplicate benchmark IDs");
+  return byId;
+}
+const notes = indexRows(notesText);
+const questions = indexRows(questionsText);
+const judgmentsText = values.judgments
+  ? await readFile(values.judgments, "utf8")
+  : null;
+const judgments = judgmentsText === null ? questions : indexRows(judgmentsText);
+if (
+  judgments.size !== questions.size ||
+  [...questions.keys()].some((id) => !judgments.has(id))
+)
+  throw new Error("Judgments do not match the supplied questions");
 const report = JSON.parse(reportText);
 if (
   report.schema !== "monolith.sprint-004.full-context.v1" ||
   report.hashes.notes !== hash(notesText) ||
   report.hashes.questions !== hash(questionsText) ||
   !Array.isArray(report.rows) ||
-  !report.rows.length
+  !report.rows.length ||
+  report.notes !== notes.size ||
+  report.questions !== questions.size ||
+  report.runs !== report.rows.length
 )
   throw new Error("Report does not match the supplied public inputs");
+const actualArms = [...new Set(report.rows.map(({ arm }) => arm))];
+const arms = report.arms ?? actualArms;
+if (
+  !Array.isArray(arms) ||
+  !Array.isArray(report.methods) ||
+  arms.length !== report.methods.length ||
+  arms.length !== actualArms.length ||
+  new Set(arms).size !== actualArms.length ||
+  actualArms.some((arm) => !arms.includes(arm)) ||
+  arms.some((arm) => !["direct", "evidence-first", "indexed"].includes(arm))
+)
+  throw new Error("Missing or unexpected benchmark arm");
 
 function exactSpan(item) {
   const note = notes.get(item.id);
@@ -67,7 +100,7 @@ function score(rows) {
     invalid = 0,
     complete = 0,
     answerable = 0,
-    emptyCorrect = 0,
+    emptyWithheld = 0,
     empty = 0;
   const errors = rows.filter(({ error }) => Boolean(error)).length;
   const dispositions = {};
@@ -87,10 +120,16 @@ function score(rows) {
         }
       : null;
   for (const row of rows) {
-    const question = questions.get(row.id);
-    if (!question) throw new Error("Unknown question in report: " + row.id);
-    const gold = question.relevantNoteIds ?? question.relevant_note_ids;
-    if (!Array.isArray(gold) || gold.some((id) => !notes.has(id)))
+    const label = judgments.get(row.id);
+    if (!label) throw new Error("Unknown question in report: " + row.id);
+    const gold = values.judgments
+      ? label.requiredSourceNoteIds
+      : (label.relevantNoteIds ?? label.relevant_note_ids);
+    if (
+      !Array.isArray(gold) ||
+      new Set(gold).size !== gold.length ||
+      gold.some((id) => !notes.has(id))
+    )
       throw new Error("Invalid public source labels: " + row.id);
     const evidence = row.evidence ?? [];
     const checked = evidence.filter(exactSpan);
@@ -121,7 +160,7 @@ function score(rows) {
     const hits = gold.filter((id) => ids.has(id)).length;
     required += gold.length;
     found += hits;
-    cited += ids.size;
+    cited += new Set(evidence.map(({ id }) => id)).size;
     valid += checked.length;
     invalid += evidence.length - checked.length;
     if (gold.length) {
@@ -134,7 +173,7 @@ function score(rows) {
         !evidence.length &&
         !row.error
       )
-        emptyCorrect++;
+        emptyWithheld++;
     }
     const disposition = row.error ? "error" : row.disposition;
     dispositions[disposition] = (dispositions[disposition] ?? 0) + 1;
@@ -154,18 +193,20 @@ function score(rows) {
     source_recall: `${found}/${required}`,
     source_precision: `${found}/${cited}`,
     complete_sources: `${complete}/${answerable}`,
-    empty_gold_abstention: `${emptyCorrect}/${empty}`,
+    empty_gold_withheld_evidence: `${emptyWithheld}/${empty}`,
     dispositions,
     text_flags: textFlags,
     ...(indexed ? { indexed_links: indexed } : {}),
     latency_ms: { p50: p(0.5), p95: p(0.95), max: times.at(-1) ?? null },
   };
 }
-const arms = [...new Set(report.rows.map(({ arm }) => arm))];
 console.log(
   JSON.stringify(
     {
-      note: "Source and span checks do not establish factual entailment or answer correctness.",
+      note: "Source and span checks do not establish factual entailment, answer correctness, or appropriate abstention.",
+      ...(judgmentsText === null
+        ? {}
+        : { judgments_sha256: hash(judgmentsText) }),
       arms: Object.fromEntries(
         arms.map((arm) => [
           arm,
