@@ -3,7 +3,7 @@
  * environment-configured model, on a disposable loopback *_test database. Never prints note text.
  *
  *   TEST_DATABASE_URL=... npx tsx --env-file=.env tests/recall-benchmark/completion-run.mjs \
- *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--concurrency 3] [--extract] [--time-zone America/Chicago]
+ *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--concurrency 2] [--extract] [--time-zone America/Chicago]
  *
  * An edit may carry `editedAt`, the time its text was saved; without it the note's capturedAt plus one
  * day is assumed. The receipt says how many edits were dated each way.
@@ -38,7 +38,7 @@ const { values: options } = parseArgs({
     notes: { type: "string" },
     questions: { type: "string" },
     output: { type: "string" },
-    concurrency: { type: "string", default: "3" },
+    concurrency: { type: "string", default: "2" },
     extract: { type: "boolean", default: false },
     // The zone the dataset's owner lives in, as the browser would send it.
     "time-zone": { type: "string", default: "UTC" },
@@ -46,7 +46,7 @@ const { values: options } = parseArgs({
 });
 if (!options.notes || !options.questions || !options.output)
   throw new Error(
-    "Supply --notes --questions --output [--concurrency 3] [--extract]",
+    "Supply --notes --questions --output [--concurrency 2] [--extract]",
   );
 // Judgment keys must never reach a run.
 for (const path of [options.notes, options.questions])
@@ -238,6 +238,19 @@ try {
       try {
         const result = await call(...args);
         count(result.usage);
+        // What the model wrote before any check, so a dropped claim can be examined.
+        if (seen && operation === "answerFromNotes") {
+          const lines = new Map(
+            args[1].notes.flatMap((n) => n.lines.map((l) => [l.n, l.text])),
+          );
+          seen.written = {
+            ...result.output,
+            claims: (result.output?.claims ?? []).map((claim) => ({
+              ...claim,
+              cited: (claim.cites ?? []).map((n) => lines.get(n) ?? null),
+            })),
+          };
+        }
         return result;
       } catch (error) {
         count(error.usage);
@@ -323,7 +336,6 @@ try {
       const response = await fetch(`http://127.0.0.1:${port}/api/recall`, {
         method: "POST",
         headers: { Origin: origin, "Content-Type": "application/json" },
-        // The datasets are written in UTC.
         body: JSON.stringify({
           question,
           ...(context ? { context } : {}),

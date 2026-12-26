@@ -10,7 +10,7 @@ Run each server in its own PowerShell window from the repository root.
 ```powershell
 # Chat model, port 55914
 $m = "$env:LOCALAPPDATA\MonolithSprint004Models"
-& "$m\llama-b13665\llama-server.exe" -m "$m\Qwen3-8B-Q4_K_M.gguf" --host 127.0.0.1 --port 55914 -ngl 99 -c 24576 -np 3 --jinja -fa on
+& "$m\llama-b13665\llama-server.exe" -m "$m\Qwen3-8B-Q4_K_M.gguf" --host 127.0.0.1 --port 55914 -ngl 99 -c 16384 -np 2 -ctk q8_0 -ctv q8_0 --jinja -fa on
 ```
 
 ```powershell
@@ -18,6 +18,9 @@ $m = "$env:LOCALAPPDATA\MonolithSprint004Models"
 $m = "$env:LOCALAPPDATA\MonolithSprint004Models"
 & "$m\venv\Scripts\python.exe" infra\local-models\embedding-server.py --model-dir "$m\nomic" --port 55915
 ```
+
+Two slots suit an 8 GB card. A third one spills into shared memory, and on an RTX 5060 that more than halved the
+speed of every answer (median 36 s against 14 s on the same six questions).
 
 Check them with `Invoke-RestMethod http://127.0.0.1:55914/health` and `.../55915/health`.
 
