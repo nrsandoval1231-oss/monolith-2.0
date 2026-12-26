@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { serve } from "@hono/node-server";
 import { once } from "node:events";
-import { execFile as execCallback } from "node:child_process";
+import { exec, execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { AcceptanceFailure, runAcceptance } from "./acceptance-run";
@@ -12,6 +12,14 @@ import { CaptureRepository } from "@monolith/db";
 import { parseConfig } from "@monolith/config";
 import { createApp } from "../apps/api/src/app";
 import { createIntelligence } from "../apps/api/src/intelligence";
+const execFile = promisify(execFileCallback);
+/** RESTART_DB_COMMAND replaces the Docker restart when the test database runs elsewhere. */
+async function restartDatabase() {
+  const command = process.env.RESTART_DB_COMMAND;
+  if (command) return void (await promisify(exec)(command));
+  await execFile("docker", ["compose", "restart", "db"]);
+  await execFile("docker", ["compose", "up", "-d", "--wait", "db"]);
+}
 const origin = "http://localhost:5173";
 const pool = testPool();
 pool.on("error", () => console.warn("Pilot test database reconnecting."));
@@ -181,14 +189,7 @@ try {
       steps.deletion = {
         activeOriginalProjectionAndExportExclusionVerified: true,
       };
-      await promisify(execCallback)("docker", ["compose", "restart", "db"]);
-      await promisify(execCallback)("docker", [
-        "compose",
-        "up",
-        "-d",
-        "--wait",
-        "db",
-      ]);
+      await restartDatabase();
       assert.equal(
         (await request(`/api/captures/${captures[1].id}`)).data.capture
           .originalText,

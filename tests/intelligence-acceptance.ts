@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { serve } from "@hono/node-server";
 import { once } from "node:events";
-import { execFile as execFileCallback } from "node:child_process";
+import { exec, execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFile } from "node:fs/promises";
 import { testPool } from "./db";
@@ -16,6 +16,13 @@ const execFile = promisify(execFileCallback),
 pool.on("error", () =>
   console.warn("Acceptance pool reconnecting after database restart."),
 );
+/** RESTART_DB_COMMAND replaces the Docker restart when the test database runs elsewhere. */
+async function restartDatabase() {
+  const command = process.env.RESTART_DB_COMMAND;
+  if (command) return void (await promisify(exec)(command));
+  await execFile("docker", ["compose", "restart", "db"]);
+  await execFile("docker", ["compose", "up", "-d", "--wait", "db"]);
+}
 const services = createIntelligence(pool, {
   MEMORY_MODE: "fixture",
   NODE_ENV: "test",
@@ -188,8 +195,7 @@ try {
       .status,
     404,
   );
-  await execFile("docker", ["compose", "restart", "db"]);
-  await execFile("docker", ["compose", "up", "-d", "--wait", "db"]);
+  await restartDatabase();
   const restarted = await (
     await request(alice, "/api/recall", "POST", { question })
   ).json();
