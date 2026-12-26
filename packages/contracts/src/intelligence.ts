@@ -72,6 +72,19 @@ export interface EmbedResult {
   vectors: number[][];
   usage: ModelUsage;
 }
+/** One numbered source sentence. Numbers are unique across the whole request. */
+export interface NoteAnswerLine {
+  n: number;
+  text: string;
+  /** Set when the line comes from the owner's correction or a temporal review. */
+  label?: "owner correction" | "marked outdated by owner";
+}
+/** Current owner-authored notes, oldest first, that an answer may rely on. */
+export interface NoteAnswerInput {
+  question: string;
+  context?: string;
+  notes: Array<{ savedAt: string; lines: NoteAnswerLine[] }>;
+}
 export interface ConnectionAdjudicationInput {
   objective: string;
   left: string;
@@ -99,6 +112,11 @@ export interface OwnerModel {
   readonly compatibleVersions?: readonly string[];
   extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
   embed(owner: string, texts: string[]): Promise<EmbedResult>;
+  /** Present only when note answers are enabled. Returns unvalidated model JSON. */
+  answerFromNotes?(
+    owner: string,
+    input: NoteAnswerInput,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
   adjudicateConnection?(
     owner: string,
     input: ConnectionAdjudicationInput,
@@ -179,7 +197,11 @@ export interface DirectRecallPassage {
   quote: string;
   spanStart: number;
   spanEnd: number;
+  /** Set when the passage quotes the owner's correction instead of the note. */
+  correctionId?: string;
 }
+export type AnswerDisposition =
+  "answered" | "partial" | "unknown" | "clarify" | "conflict";
 export interface RecallResponse {
   mode: ModelMode;
   answer: string;
@@ -188,8 +210,13 @@ export interface RecallResponse {
     text: string;
     citations: number[];
     supported: boolean;
-    kind: "evidence" | "unknown";
+    kind: "evidence" | "unknown" | "claim";
+    /** For `claim` parts: one-based positions in `directPassages`. */
+    passages?: number[];
   }>;
+  /** "notes" when the answer was written from current original notes. */
+  answerSource?: "notes";
+  disposition?: AnswerDisposition;
   evidence: MemoryEvidence[];
   directPassages?: DirectRecallPassage[];
   relationships: MemoryConnection[];
