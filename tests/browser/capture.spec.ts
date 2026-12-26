@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { standard } from "./ports";
 
 const editor = (page: Page) =>
   page.getByRole("textbox", { name: "Note text", exact: true });
@@ -6,7 +7,7 @@ const saveStatus = (page: Page) =>
   page.getByRole("region", { name: "Note editor" }).getByRole("status");
 const draftList = (page: Page) =>
   page.getByRole("region", { name: "Recover drafts" });
-const origin = "http://localhost:5173";
+const origin = standard.origin;
 const newNote = (page: Page) =>
   page.getByRole("button", { name: "New note", exact: true });
 const close = (page: Page) =>

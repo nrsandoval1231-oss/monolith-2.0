@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { standard } from "./ports";
 
-const headers = { Origin: "http://localhost:5173" };
+const headers = { Origin: standard.origin };
 
 test("owner titles and keyword search stay available with automatic organization off", async ({
   page,

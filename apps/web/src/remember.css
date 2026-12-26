@@ -233,13 +233,22 @@
   cursor: pointer;
 }
 
-/* A 44px tall target that takes no room in the line. */
+/* A 44px square target that takes no room in the line. */
 .notes-citation::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  inset-inline-start: calc(50% - 22px);
   inset-block-start: calc(50% - 22px);
+  width: 44px;
   height: 44px;
+}
+
+.notes-citation[data-reach="before"]::after {
+  inset-inline: auto 0;
+}
+
+.notes-citation[data-reach="after"]::after {
+  inset-inline: 0 auto;
 }
 
 .notes-citation span {
@@ -266,6 +275,11 @@
 
 @media (max-width: 760px), (pointer: coarse) {
   .remember-page .notes-citation {
+    min-width: 1.75rem;
+  }
+
+  /* Three or more cannot all reach outwards. */
+  .remember-page .notes-citation[data-reach="spaced"] {
     width: 44px;
   }
 }

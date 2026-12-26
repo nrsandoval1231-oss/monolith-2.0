@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { intelligence as servers } from "./ports";
 import type {
   CaptureIntelligence,
   ContextualRecall,
@@ -19,7 +20,7 @@ const originals = [
 test("Riverside organization is revision-scoped and owner choices survive editing", async ({
   page,
 }, info) => {
-  const headers = { Origin: "http://localhost:5273" };
+  const headers = { Origin: servers.origin };
   const captures: string[] = [];
   const noteEditor = page.getByRole("region", { name: "Note editor" });
   const editor = noteEditor.getByRole("textbox", { name: "Note text" });
@@ -214,13 +215,13 @@ test("real persisted processing, evidence recall, owner review and deletion", as
     (c: { originalText: string }) => originals.includes(c.originalText),
   ))
     await page.request.delete("/api/captures/" + capture.id, {
-      headers: { Origin: "http://localhost:5273" },
+      headers: { Origin: servers.origin },
     });
   const captures: Array<{ id: string }> = [];
   try {
     for (let i = 0; i < originals.length; i++) {
       const response = await page.request.post("/api/captures", {
-        headers: { Origin: "http://localhost:5273" },
+        headers: { Origin: servers.origin },
         data: {
           originalText: originals[i],
           capturedAt: `2026-11-0${i + 1}T12:00:00.000Z`,
@@ -333,7 +334,7 @@ test("real persisted processing, evidence recall, owner review and deletion", as
         .filter({ hasText: "Thought deleted from active storage" }),
     ).toBeVisible();
     const after = await page.request.post("/api/recall", {
-      headers: { Origin: "http://localhost:5273" },
+      headers: { Origin: servers.origin },
       data: { question: "What did we decide Monolith should become, and why?" },
     });
     expect(after.status()).toBe(200);
@@ -347,7 +348,7 @@ test("real persisted processing, evidence recall, owner review and deletion", as
         await page.request.post(
           "/api/captures/" + captures[1].id + "/reprocess",
           {
-            headers: { Origin: "http://localhost:5273" },
+            headers: { Origin: servers.origin },
             data: { idempotencyKey: crypto.randomUUID() },
           },
         )
@@ -356,7 +357,7 @@ test("real persisted processing, evidence recall, owner review and deletion", as
   } finally {
     for (const capture of captures)
       await page.request.delete("/api/captures/" + capture.id, {
-        headers: { Origin: "http://localhost:5273" },
+        headers: { Origin: servers.origin },
       });
   }
 });
@@ -370,7 +371,7 @@ test("a saved correction refreshes current intelligence and invalidates open rec
     page.getByText("Deterministic fixture mode", { exact: true }),
   ).toBeVisible();
   const response = await page.request.post("/api/captures", {
-    headers: { Origin: "http://localhost:5273" },
+    headers: { Origin: servers.origin },
     data: {
       originalText: originals[0],
       capturedAt: new Date().toISOString(),
@@ -429,7 +430,7 @@ test("a saved correction refreshes current intelligence and invalidates open rec
   } finally {
     await other.close();
     await page.request.delete("/api/captures/" + capture.id, {
-      headers: { Origin: "http://localhost:5273" },
+      headers: { Origin: servers.origin },
     });
   }
 });
@@ -450,7 +451,7 @@ test("review conflicts refresh versions while network and quota retries keep the
   });
   await page.goto("/");
   const created = await page.request.post("/api/captures", {
-    headers: { Origin: "http://localhost:5273" },
+    headers: { Origin: servers.origin },
     data: {
       originalText: originals[0],
       capturedAt: new Date().toISOString(),
@@ -498,7 +499,7 @@ test("review conflicts refresh versions while network and quota retries keep the
     expect(
       (
         await page.request.post(`/api/memories/${memoryId}/review`, {
-          headers: { Origin: "http://localhost:5273" },
+          headers: { Origin: servers.origin },
           data: {
             decision: "active",
             expectedVersion: 0,
@@ -608,7 +609,7 @@ test("review conflicts refresh versions while network and quota retries keep the
     releaseDetail();
     await page.unrouteAll({ behavior: "wait" });
     await page.request.delete(`/api/captures/${capture.id}`, {
-      headers: { Origin: "http://localhost:5273" },
+      headers: { Origin: servers.origin },
     });
   }
 });
@@ -631,7 +632,7 @@ test("a saved review reuses the tab's one lifecycle channel and keeps its confir
   });
   await page.goto("/");
   const created = await page.request.post("/api/captures", {
-    headers: { Origin: "http://localhost:5273" },
+    headers: { Origin: servers.origin },
     data: {
       originalText: originals[2],
       capturedAt: new Date().toISOString(),
@@ -689,7 +690,7 @@ test("a saved review reuses the tab's one lifecycle channel and keeps its confir
     expect(await channels()).toBe(channelsBefore);
   } finally {
     await page.request.delete(`/api/captures/${capture.id}`, {
-      headers: { Origin: "http://localhost:5273" },
+      headers: { Origin: servers.origin },
     });
   }
 });
@@ -698,7 +699,7 @@ test("owner acceptance and rejection remain visible and effective after real rep
   page,
 }) => {
   test.setTimeout(90000);
-  const headers = { Origin: "http://localhost:5273" };
+  const headers = { Origin: servers.origin };
   const captures: Array<{
     id: string;
     originalText: string;
@@ -915,7 +916,7 @@ test("owner acceptance and rejection remain visible and effective after real rep
 test("Riverside editor opens exact relationship passages and reviews a persisted suggestion", async ({
   page,
 }, info) => {
-  const headers = { Origin: "http://localhost:5273" };
+  const headers = { Origin: servers.origin };
   const captures: string[] = [];
   for (const [text, capturedAt] of [
     [riversideSources.call, "2026-03-03T12:00:00.000Z"],
@@ -1034,7 +1035,7 @@ test("rejected relationships stay inspectable and reversible beyond a full activ
   page,
 }) => {
   test.setTimeout(120000);
-  const headers = { Origin: "http://localhost:5273" };
+  const headers = { Origin: servers.origin };
   const captures: string[] = [];
   const panel = page.getByRole("region", {
     name: "Related notes",
@@ -1218,7 +1219,7 @@ test("rejected relationships stay inspectable and reversible beyond a full activ
   }
 });
 
-const contextualOrigin = { Origin: "http://localhost:5273" };
+const contextualOrigin = { Origin: servers.origin };
 const contextualPauseMs = 1500;
 
 declare global {

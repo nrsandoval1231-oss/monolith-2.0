@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { intelligence as servers } from "./ports";
 import { writeFile } from "node:fs/promises";
-const origin = "http://localhost:5273";
+const origin = servers.origin;
 async function go(page: import("@playwright/test").Page, name: string) {
   const desktop = page.getByRole("navigation", {
     name: "Main navigation",

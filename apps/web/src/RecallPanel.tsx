@@ -1,11 +1,8 @@
 import { GithubCitation } from "./GithubCitation";
-import { directLocation } from "./connection-evidence";
+import { directLocation, type PassageLocation } from "./connection-evidence";
 import type { RecallResponse } from "@monolith/contracts";
 
-type OpenSource = (
-  id: string,
-  passage?: { version: number; start: number; end: number },
-) => void;
+type OpenSource = (id: string, passage?: PassageLocation) => void;
 
 function citedAnswer(
   answer: string,
@@ -81,12 +78,22 @@ function NotesAnswer({
         const tail = cited.length
           ? (/\S{1,24}$/u.exec(part.text)?.[0] ?? "")
           : "";
-        const citations = cited.map((number) => {
+        // Targets reach away from each other, so neighbours sit close.
+        const reach = (position: number) =>
+          cited.length === 1
+            ? "center"
+            : cited.length === 2
+              ? position === 0
+                ? "before"
+                : "after"
+              : "spaced";
+        const citations = cited.map((number, position) => {
           const passage = passages[number - 1]!;
           return (
             <button
               type="button"
               className="notes-citation"
+              data-reach={reach(position)}
               key={number}
               aria-label={`Open cited passage ${number}, note saved ${savedDate.format(new Date(passage.capturedAt))}`}
               onClick={() => onOpen(passage.captureId, directLocation(passage))}
@@ -100,9 +107,9 @@ function NotesAnswer({
             {part.text.slice(0, part.text.length - tail.length)}
             <span className="notes-citation-anchor">
               {tail}
-              {citations[0]}
+              {citations.slice(0, 2)}
             </span>
-            {citations.slice(1)}
+            {citations.slice(2)}
           </p>
         );
       })}

@@ -17,7 +17,10 @@ import type {
   QueueHealth,
   NoteRevision,
   NoteRelationshipPassage,
+  Correction,
+  CorrectionHistory,
 } from "@monolith/contracts";
+import type { PassageLocation } from "./connection-evidence";
 const SourcesPanel = lazy(() =>
   import("./SourcesPanel").then((m) => ({ default: m.SourcesPanel })),
 );
@@ -30,6 +33,7 @@ import { LinkArrow } from "./LinkArrow";
 import { SourceMemoryPanel } from "./SourceMemoryPanel";
 import { MemoryControls } from "./MemoryControls";
 import { api } from "./api";
+import { matchingPassage } from "./excerpt";
 import { Notebook, NoteHistory, deleteNotebookDrafts } from "./Notebook";
 import { notifyRecallSourceChanged } from "./ContextualRecall";
 import { CollectionFilter } from "./Organization";
@@ -140,6 +144,26 @@ function queueNotice(queue: QueueHealth | null): string | null {
     return `${queue.failed} ${queue.failed === 1 ? "thought needs" : "thoughts need"} processing attention.`;
   return null;
 }
+const pageName = (page: string) => page[0].toUpperCase() + page.slice(1);
+/** Offsets are Unicode code points, [start,end). */
+function CitedText({
+  text,
+  start,
+  end,
+}: {
+  text: string;
+  start: number;
+  end: number;
+}) {
+  const points = Array.from(text);
+  return (
+    <div className="original-text">
+      {points.slice(0, start).join("")}
+      <mark>{points.slice(start, end).join("")}</mark>
+      {points.slice(end).join("")}
+    </div>
+  );
+}
 function App() {
   const [focusIds, setFocusIds] = useState<string[]>([]);
   const lifecycleSender = useRef(crypto.randomUUID());
@@ -174,23 +198,25 @@ function App() {
   const returnToList = useRef(false);
   const listInvalidated = useRef(false);
   const [passage, setPassage] = useState<{
-    version: number;
     start: number;
     end: number;
   } | null>(null);
   const [citedRevision, setCitedRevision] = useState<NoteRevision | null>(null);
+  const [citedCorrection, setCitedCorrection] = useState<Correction | null>(
+    null,
+  );
   const citedPassage = useRef<HTMLElement | null>(null);
   const rememberReturn = useRef<{
     scroll: number;
     opener: HTMLElement | null;
   } | null>(null);
   useEffect(() => {
-    if (!citedRevision) return;
+    if (!citedRevision && !citedCorrection) return;
     citedPassage.current?.focus({ preventScroll: true });
     citedPassage.current
       ?.querySelector("mark")
       ?.scrollIntoView({ block: "nearest" });
-  }, [citedRevision]);
+  }, [citedRevision, citedCorrection]);
   useEffect(() => {
     if (view || !rememberReturn.current) return;
     const saved = rememberReturn.current;
@@ -204,6 +230,13 @@ function App() {
     return () => cancelAnimationFrame(frame);
   }, [page, view]);
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  const main = useRef<HTMLElement>(null);
+  const shownPage = useRef<string>("home");
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
   const [modelUnavailable, setModelUnavailable] = useState(false);
   const [queue, setQueue] = useState<QueueHealth | null>(null);
@@ -291,13 +324,22 @@ function App() {
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
   async function loadDetail(route: string) {
-    const [id, version, start, end] = route.split("/");
+    const [id, source, start, end] = route.split("/");
+    // The cited text is either a note revision or one of its corrections.
+    const correctionId = source?.startsWith("correction-")
+      ? source.slice("correction-".length)
+      : null;
     const cite =
-      version === undefined
+      source === undefined
         ? null
-        : { version: Number(version), start: Number(start), end: Number(end) };
+        : {
+            version: correctionId ? null : Number(source),
+            start: Number(start),
+            end: Number(end),
+          };
     setPassage(cite);
     setCitedRevision(null);
+    setCitedCorrection(null);
     detailCheckpoint.current = null;
     const seq = ++readSequence.current;
     setView("detail");
@@ -308,14 +350,25 @@ function App() {
       const result = await api<{ capture: Capture }>(
         "/api/captures/" + encodeURIComponent(id),
       );
-      const revision = cite
-        ? await api<{ revision: NoteRevision }>(
-            `/api/captures/${id}/revisions/${cite.version}`,
-          )
-        : null;
+      const revision =
+        cite && !correctionId
+          ? await api<{ revision: NoteRevision }>(
+              `/api/captures/${id}/revisions/${cite.version}`,
+            )
+          : null;
+      // Newest first, and an answer cites the latest one. If it cannot be
+      // read the note still opens, with its corrections below.
+      const correction = correctionId
+        ? await api<CorrectionHistory>(`/api/captures/${id}/corrections`)
+            .then(({ corrections }) =>
+              corrections.find((item) => item.id === correctionId),
+            )
+            .catch(() => undefined)
+        : undefined;
       if (seq === readSequence.current) {
         setCapture(result.capture);
         setCitedRevision(revision?.revision ?? null);
+        setCitedCorrection(correction ?? null);
       }
     } catch (e) {
       if (seq === readSequence.current) setReadError((e as Error).message);
@@ -547,6 +600,15 @@ function App() {
     };
   }, [session]);
   useEffect(() => {
+    document.title =
+      page === "home" ? "Monolith" : `${pageName(page)} · Monolith`;
+    if (shownPage.current === page) return;
+    shownPage.current = page;
+    setNotice("");
+    // Keyboard and screen-reader users continue from the new page.
+    main.current?.focus({ preventScroll: true });
+  }, [page]);
+  useEffect(() => {
     if (!session) return;
     const sequence = ++recentSequence.current;
     setRecentLoading(true);
@@ -574,10 +636,7 @@ function App() {
     setView(null);
     setPage(next);
   }
-  function openCapture(
-    id: string,
-    citation?: { version: number; start: number; end: number },
-  ) {
+  function openCapture(id: string, citation?: PassageLocation) {
     if (homeCheckpoint.current?.() === false) return;
     if (page === "remember" && !view) {
       rememberReturn.current = {
@@ -594,7 +653,11 @@ function App() {
       "capture/" +
       id +
       (citation
-        ? `/${citation.version}/${citation.start}/${citation.end}`
+        ? `/${
+            citation.correctionId
+              ? "correction-" + citation.correctionId
+              : citation.version
+          }/${citation.start}/${citation.end}`
         : "");
   }
   function openRelationshipPassage(source: NoteRelationshipPassage) {
@@ -672,7 +735,13 @@ function App() {
           in a new tab, then try again.
         </p>
       )}
-      <main className={"app-main page-" + page} aria-hidden={!!view}>
+      <main
+        className={"app-main page-" + page}
+        aria-hidden={!!view}
+        aria-label={pageName(page)}
+        tabIndex={-1}
+        ref={main}
+      >
         {(session || page === "home") && (
           <section
             hidden={page !== "home"}
@@ -901,10 +970,15 @@ function App() {
                           <strong className="recent-title">{item.title}</strong>
                         )}
                         <span className="capture-preview">
-                          {item.currentText ?? item.originalText}
+                          {search
+                            ? matchingPassage(
+                                item.currentText ?? item.originalText,
+                                search,
+                              )
+                            : (item.currentText ?? item.originalText)}
                         </span>
-                        <time dateTime={item.capturedAt}>
-                          {date(item.capturedAt)}
+                        <time dateTime={item.updatedAt ?? item.createdAt}>
+                          {date(item.updatedAt ?? item.createdAt)}
                         </time>
                         <Icon name="arrow" />
                       </button>
@@ -957,17 +1031,18 @@ function App() {
                   {citedRevision.version !== (capture.noteVersion ?? 0) && (
                     <p className="small-note">Earlier saved revision</p>
                   )}
-                  <div className="original-text">
-                    {Array.from(citedRevision.text)
-                      .slice(0, passage.start)
-                      .join("")}
-                    <mark>
-                      {Array.from(citedRevision.text)
-                        .slice(passage.start, passage.end)
-                        .join("")}
-                    </mark>
-                    {Array.from(citedRevision.text).slice(passage.end).join("")}
-                  </div>
+                  <CitedText text={citedRevision.text} {...passage} />
+                </section>
+              )}
+              {citedCorrection && passage && (
+                <section
+                  className="cited-passage"
+                  aria-label="Cited passage"
+                  tabIndex={-1}
+                  ref={citedPassage}
+                >
+                  <h3>Your correction</h3>
+                  <CitedText text={citedCorrection.text} {...passage} />
                 </section>
               )}
               {session && capture.source === "web" ? (

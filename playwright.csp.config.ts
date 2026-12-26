@@ -1,12 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
+import { csp } from "./tests/browser/ports";
 // Serves the production build through Cloudflare Pages' own header handling
 // (wrangler pages dev), so the shipped apps/web/public/_headers is applied.
 // Never reuses an existing server: a running Vite dev server must not be able
 // to make this test pass without any CSP.
-const apiPort = "8941";
 const env = {
-  API_PORT: apiPort,
-  APP_ORIGIN: "http://localhost:5173",
+  API_PORT: String(csp.api),
+  APP_ORIGIN: csp.origin,
+  CSP_PREVIEW_PORT: String(csp.web),
+  CSP_PAGES_PORT: String(csp.pages),
   WRANGLER_SEND_METRICS: "false",
 };
 export default defineConfig({
@@ -16,7 +18,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:5173", trace: "retain-on-failure" },
+  use: { baseURL: csp.origin, trace: "retain-on-failure" },
   projects: [
     {
       name: "desktop",
@@ -37,22 +39,21 @@ export default defineConfig({
   webServer: [
     {
       command: "npm run dev -w @monolith/api",
-      url: `http://127.0.0.1:${apiPort}/api/session`,
+      url: `http://127.0.0.1:${csp.api}/api/session`,
       env,
       reuseExistingServer: false,
       timeout: 60000,
     },
     {
-      command:
-        "npm run build -w @monolith/web && npx wrangler pages dev apps/web/dist --port 5175 --ip 127.0.0.1",
-      url: "http://127.0.0.1:5175/",
+      command: `npm run build -w @monolith/web && npx wrangler pages dev apps/web/dist --port ${csp.pages} --ip 127.0.0.1`,
+      url: `http://127.0.0.1:${csp.pages}/`,
       env,
       reuseExistingServer: false,
       timeout: 120000,
     },
     {
       command: "node --import tsx tests/csp-preview.ts",
-      url: "http://localhost:5173/",
+      url: `${csp.origin}/`,
       env,
       reuseExistingServer: false,
       timeout: 30000,

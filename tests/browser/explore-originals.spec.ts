@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { standard } from "./ports";
 test("unprocessed originals remain searchable and selectable in Explore", async ({
   page,
 }) => {
@@ -6,7 +7,7 @@ test("unprocessed originals remain searchable and selectable in Explore", async 
   await page.goto("/");
   const originalText = "Synthetic original exploration " + crypto.randomUUID();
   const response = await page.request.post("/api/captures", {
-    headers: { Origin: "http://localhost:5173" },
+    headers: { Origin: standard.origin },
     data: {
       originalText,
       capturedAt: new Date().toISOString(),
@@ -53,7 +54,7 @@ test("unprocessed originals remain searchable and selectable in Explore", async 
     await expect(page.getByTestId("original-text")).toHaveText(originalText);
   } finally {
     await page.request.delete(`/api/captures/${capture.id}`, {
-      headers: { Origin: "http://localhost:5173" },
+      headers: { Origin: standard.origin },
     });
   }
 });

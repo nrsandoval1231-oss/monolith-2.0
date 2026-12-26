@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { standard } from "./ports";
 import type { NoteRelationshipList } from "@monolith/contracts";
 
-const headers = { Origin: "http://localhost:5173" };
+const headers = { Origin: standard.origin };
 
 test("a delayed relationship read cannot republish passages for an older edit", async ({
   page,

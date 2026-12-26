@@ -35,12 +35,19 @@ export function passageLocation(passage: {
     : undefined;
 }
 
-/**
- * A correction quote's offsets belong to the correction text, not to a note
- * revision, so it opens the note itself rather than highlighting the wrong words.
- */
+export type PassageLocation = {
+  version: number;
+  start: number;
+  end: number;
+  /** Set when the offsets are into this correction's text, not a revision's. */
+  correctionId?: string;
+};
+
 export function directLocation(
   passage: Parameters<typeof passageLocation>[0] & { correctionId?: string },
-) {
-  return passage.correctionId ? undefined : passageLocation(passage);
+): PassageLocation | undefined {
+  const location = passageLocation(passage);
+  return location && passage.correctionId
+    ? { ...location, correctionId: passage.correctionId }
+    : location;
 }

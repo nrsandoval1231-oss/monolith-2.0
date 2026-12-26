@@ -1,22 +1,23 @@
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
+import { intelligence, reuseExistingServer } from "./tests/browser/ports";
 export default defineConfig({
   ...base,
   outputDir: "test-results/intelligence",
   testIgnore: [],
   testMatch: "**/intelligence.spec.ts",
-  use: { ...base.use, baseURL: "http://localhost:5273" },
+  use: { ...base.use, baseURL: intelligence.origin },
   webServer: {
     command: "npm run dev:intelligence",
     env: {
       MEMORY_MODE: "fixture",
       DEV_USER_ID: "intelligence-fixture",
-      API_PORT: "8887",
-      WEB_PORT: "5273",
-      APP_ORIGIN: "http://localhost:5273",
+      API_PORT: String(intelligence.api),
+      WEB_PORT: String(intelligence.web),
+      APP_ORIGIN: intelligence.origin,
     },
-    url: "http://localhost:5273",
-    reuseExistingServer: !process.env.CI,
+    url: intelligence.origin,
+    reuseExistingServer,
     timeout: 90000,
   },
 });

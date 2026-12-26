@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { standard } from "./ports";
 
 test("contextual recall stays silent while writing and revisions still save without processing", async ({
   page,
 }) => {
-  const origin = { Origin: "http://localhost:5173" };
+  const origin = { Origin: standard.origin };
   const initial = "Riverside synthetic utility writing with processing off.";
   const revision = "Riverside synthetic utility service moved to Thursday.";
   await page.goto("/");

@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { standard } from "./ports";
 
-const origin = { Origin: "http://localhost:5173" };
+const headers = { Origin: standard.origin };
 
 type Note = { id: string; originalText: string };
 
 async function create(page: Page, text: string): Promise<Note> {
   const response = await page.request.post("/api/captures", {
-    headers: origin,
+    headers,
     data: {
       originalText: text,
       capturedAt: "2025-03-04T12:00:00.000Z",
@@ -177,7 +178,6 @@ test("claims cite their passages and returning restores the answer", async ({
       }, offset);
       expect(hit).toBe(true);
     }
-    expect((await citation.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   }
   await citation.focus();
   await page.keyboard.press("Enter");
@@ -200,10 +200,22 @@ test("claims cite their passages and returning restores the answer", async ({
   );
 });
 
-test("a correction passage is labelled and opens the note unhighlighted", async ({
+test("a cited correction is labelled, opened and highlighted", async ({
   page,
 }) => {
   const [gate] = await twoNotes(page);
+  const text = "Synthetic 🌿 fix. The code is now 9001. Tell the vet.";
+  const quote = "The code is now 9001.";
+  const response = await page.request.post(
+    `/api/captures/${gate!.captureId}/corrections`,
+    {
+      headers,
+      data: { text, expectedVersion: 0, idempotencyKey: crypto.randomUUID() },
+    },
+  );
+  expect(response.ok()).toBe(true);
+  const { correction } = await response.json();
+  const start = [...text.slice(0, text.indexOf(quote))].length;
   await page.route("**/api/recall", (route) =>
     route.fulfill({
       json: notesAnswer({
@@ -211,10 +223,10 @@ test("a correction passage is labelled and opens the note unhighlighted", async 
         directPassages: [
           {
             ...gate,
-            quote: "The code is now 9001.",
-            spanStart: 0,
-            spanEnd: 21,
-            correctionId: crypto.randomUUID(),
+            quote,
+            spanStart: start,
+            spanEnd: start + [...quote].length,
+            correctionId: correction.id,
           },
         ],
       }),
@@ -228,10 +240,56 @@ test("a correction passage is labelled and opens the note unhighlighted", async 
   await answerOf(page)
     .getByRole("button", { name: /Open cited passage 1/ })
     .click();
-  await expect(page.getByRole("dialog", { name: "Note" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Cited passage" })).toHaveCount(
-    0,
+  const cited = page.getByRole("region", { name: "Cited passage" });
+  await expect(cited.getByRole("heading")).toHaveText("Your correction");
+  await expect(cited.locator("mark")).toHaveText(quote);
+  await expect(cited).toBeFocused();
+});
+
+test("neighbouring citations sit close with separate 44px targets", async ({
+  page,
+}, testInfo) => {
+  const passages = await twoNotes(page);
+  await page.route("**/api/recall", (route) =>
+    route.fulfill({
+      json: notesAnswer({
+        parts: [{ kind: "claim", text: "Both notes.", passages: [1, 2] }],
+        directPassages: passages,
+      }),
+    }),
   );
+  await open(page);
+  await ask(page, "Both?");
+  const buttons = answerOf(page).getByRole("button");
+  await expect(buttons).toHaveCount(2);
+  const [first, second] = [
+    (await buttons.nth(0).boundingBox())!,
+    (await buttons.nth(1).boundingBox())!,
+  ];
+  expect(second.x - (first.x + first.width)).toBeLessThanOrEqual(1);
+  // Each target is 44px square, reaching away from its neighbour.
+  for (const [index, from, to] of [
+    [0, first.x + first.width - 43, first.x + first.width - 1],
+    [1, second.x + 1, second.x + 43],
+  ] as const) {
+    const y = (index ? second : first).y + first.height / 2;
+    for (const x of [from, to])
+      for (const dy of [-20, 20])
+        expect(
+          await buttons
+            .nth(index)
+            .evaluate(
+              (button, at) =>
+                button.contains(document.elementFromPoint(at.x, at.y)),
+              { x, y: y + dy },
+            ),
+        ).toBe(true);
+  }
+  await noOverflow(page);
+  await page.screenshot({
+    path: `test-results/notes-answer/neighbours-${testInfo.project.name}.png`,
+    fullPage: true,
+  });
 });
 
 for (const [disposition, heading, text] of [

@@ -23,10 +23,12 @@ async function readStructuredExport() {
 export function ExportDownloads({
   busy,
   error,
+  done,
   onState,
 }: {
   busy: "json" | "markdown" | null;
   error: string;
+  done: boolean;
   onState: (busy: "json" | "markdown" | null, error: string) => void;
 }) {
   async function download(format: "json" | "markdown") {
@@ -68,6 +70,13 @@ export function ExportDownloads({
       >
         {busy === "json" ? "Preparing export…" : "Export my memories"}
       </button>
+      <p className={busy || done ? "small-note" : "sr-only"} aria-live="polite">
+        {busy
+          ? "Preparing your export…"
+          : done
+            ? "Export ready. Your download has started."
+            : ""}
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -81,10 +90,15 @@ export function useExportStatus() {
   const [state, setState] = useState<{
     busy: "json" | "markdown" | null;
     error: string;
-  }>({ busy: null, error: "" });
+    done: boolean;
+  }>({ busy: null, error: "", done: false });
   return {
     ...state,
     onState: (busy: typeof state.busy, error: string) =>
-      setState({ busy, error }),
+      setState((previous) => ({
+        busy,
+        error,
+        done: !busy && !error && previous.busy !== null,
+      })),
   };
 }

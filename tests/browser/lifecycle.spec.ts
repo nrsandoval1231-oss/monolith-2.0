@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { standard } from "./ports";
 import { readFile } from "node:fs/promises";
 
 test("capture, correct, inspect history, export and intentionally delete", async ({
@@ -172,7 +173,7 @@ test("deletion retry clears matching browser drafts and old keys cannot resurrec
   expect(
     (
       await page.request.post("/api/captures", {
-        headers: { Origin: "http://localhost:5173" },
+        headers: { Origin: standard.origin },
         data: input,
       })
     ).status(),
@@ -275,7 +276,7 @@ for (const view of ["list", "detail"] as const)
     const text = `Synthetic delayed ${view} ${Date.now()}`;
     await page.goto("/");
     const response = await page.request.post("/api/captures", {
-      headers: { Origin: "http://localhost:5173" },
+      headers: { Origin: standard.origin },
       data: {
         originalText: text,
         capturedAt: new Date().toISOString(),
@@ -341,7 +342,7 @@ test("unsaved interpretations ask before reload and hash navigation", async ({
     (
       await (
         await page.request.post("/api/captures", {
-          headers: { Origin: "http://localhost:5173" },
+          headers: { Origin: standard.origin },
           data: {
             originalText: text,
             capturedAt: new Date().toISOString(),
@@ -382,7 +383,7 @@ test("recovering a failed initial interpretation load shows saved text without d
   await page.goto("/");
   const { capture } = await (
     await page.request.post("/api/captures", {
-      headers: { Origin: "http://localhost:5173" },
+      headers: { Origin: standard.origin },
       data: {
         originalText: "Synthetic recovered interpretation source",
         capturedAt: new Date().toISOString(),
@@ -391,7 +392,7 @@ test("recovering a failed initial interpretation load shows saved text without d
     })
   ).json();
   await page.request.post("/api/captures/" + capture.id + "/corrections", {
-    headers: { Origin: "http://localhost:5173" },
+    headers: { Origin: standard.origin },
     data: {
       text: "A saved interpretation worth showing.",
       expectedVersion: 0,
@@ -436,7 +437,7 @@ test("repeated Escape never closes the dialog behind the app's back", async ({
 }) => {
   await page.goto("/");
   const created = await page.request.post("/api/captures", {
-    headers: { Origin: "http://localhost:5173" },
+    headers: { Origin: standard.origin },
     data: {
       originalText: "Synthetic repeated escape source",
       capturedAt: new Date().toISOString(),
@@ -476,6 +477,6 @@ test("repeated Escape never closes the dialog behind the app's back", async ({
   await page.getByRole("button", { name: "All notes", exact: true }).click();
   await expect(open).toBeVisible();
   await page.request.delete("/api/captures/" + capture.id, {
-    headers: { Origin: "http://localhost:5173" },
+    headers: { Origin: standard.origin },
   });
 });

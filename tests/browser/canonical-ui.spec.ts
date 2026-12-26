@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { intelligence as servers } from "./ports";
 import { writeFile } from "node:fs/promises";
 const originals = [
   "We originally planned Monolith as a productivity dashboard.",
@@ -34,7 +35,7 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   const created: string[] = [];
-  const origin = "http://localhost:5273";
+  const origin = servers.origin;
   const metrics: Record<string, unknown> = {
     project: info.project.name,
     fixtureOnly: true,
@@ -346,7 +347,7 @@ test("Remember opens an exact stemmed passage when extraction has no matching in
 }) => {
   const originalText =
     "# Freight\n\nThe hydraulic turbine needs a manual inspection.";
-  const origin = "http://localhost:5273";
+  const origin = servers.origin;
   await page.goto("/");
   const response = await page.request.post("/api/captures", {
     headers: { Origin: origin },

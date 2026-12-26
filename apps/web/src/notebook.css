@@ -111,3 +111,34 @@
     min-height: clamp(9rem, 29svh, 13rem);
   }
 }
+
+.note-recovery ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-recovery li {
+  padding-block: 0.35rem;
+  border-block-end: 1px solid var(--oat);
+}
+
+.note-recovery .draft-detail {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.draft-discard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.draft-discard p {
+  flex-basis: 100%;
+  margin: 0;
+}

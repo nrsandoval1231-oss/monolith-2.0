@@ -9,6 +9,7 @@ import type {
 } from "@monolith/contracts";
 import { api, ApiError } from "./api";
 import { clearDraft, loadDraft } from "./draft";
+import { clip } from "./excerpt";
 import { NoteOrganizationPanel } from "./Organization";
 import { NoteRelationships } from "./NoteRelationships";
 import { ContextualRecall, type WritingEdit } from "./ContextualRecall";
@@ -22,6 +23,8 @@ type Draft = {
   text: string;
   saved: string;
   capturedAt: string;
+  /** When the text was last typed. Absent on drafts from earlier builds. */
+  editedAt?: string;
   noteId?: string;
   version: number;
   pending?: Operation;
@@ -50,6 +53,10 @@ const submissionKeyOf = (draft: Draft) =>
     : (draft.submissionKey ?? draft.slot);
 
 const dirty = (draft: Draft) => !!draft.pending || draft.text !== draft.saved;
+const draftDate = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 const title = (text: string) =>
   text.trim().split("\n")[0]?.slice(0, 100) || "Untitled note";
 
@@ -119,6 +126,7 @@ export function Notebook({
   const [status, setStatus] = useState("");
   const [storageOk, setStorageOk] = useState(true);
   const [recovery, setRecovery] = useState<Draft[]>([]);
+  const [discarding, setDiscarding] = useState<string | null>(null);
   const [latest, setLatest] = useState<{
     capture: Capture;
     slot: string;
@@ -430,6 +438,28 @@ export function Notebook({
       release?.();
     }
   }
+  async function discard(slot: string) {
+    let release: (() => void) | null = null;
+    try {
+      // Another tab holding the slot may be writing newer text into it.
+      if (navigator.locks) {
+        release = await claim(prefix(owner) + slot);
+        if (!release) {
+          setStatus("This draft is open in another tab.");
+          return;
+        }
+      }
+      localStorage.removeItem(prefix(owner) + slot);
+      setStatus("Draft discarded.");
+      input.current?.focus();
+    } catch {
+      setStatus("This draft could not be discarded.");
+    } finally {
+      release?.();
+      setDiscarding(null);
+      scan();
+    }
+  }
   function checkpointNow() {
     const current = active.current;
     if (dirty(current) && !persist(current)) {
@@ -619,6 +649,7 @@ export function Notebook({
       ...current,
       text,
       capturedAt: current.capturedAt || new Date().toISOString(),
+      editedAt: new Date().toISOString(),
     };
     apply(next);
     if (current.conflict) return;
@@ -779,17 +810,69 @@ export function Notebook({
       {recovery.length > 0 && (
         <section className="note-recovery" aria-label="Recover drafts">
           <h3>Recover drafts</h3>
-          {recovery.map((item) => (
-            <button
-              className="text-button"
-              key={item.slot}
-              onClick={() => {
-                if (checkpointNow()) void recover(item.slot);
-              }}
-            >
-              {title(item.text || item.saved)}
-            </button>
-          ))}
+          <ul>
+            {recovery.map((item) => {
+              const text = item.text || item.saved;
+              const name = `draft-${item.slot}`;
+              const edited = item.editedAt || item.capturedAt;
+              return (
+                <li key={item.slot}>
+                  <button
+                    className="text-button"
+                    aria-labelledby={name}
+                    aria-describedby={`${name}-detail`}
+                    onClick={() => {
+                      if (checkpointNow()) void recover(item.slot);
+                    }}
+                  >
+                    <span id={name}>{title(text)}</span>
+                    <span className="draft-detail" id={`${name}-detail`}>
+                      {edited && (
+                        <time dateTime={edited}>
+                          {draftDate.format(new Date(edited))}
+                        </time>
+                      )}
+                      {edited && " · "}
+                      {clip(text.trim().replace(/\s+/gu, " "))}
+                    </span>
+                  </button>
+                  {discarding === item.slot ? (
+                    <div
+                      className="draft-discard"
+                      role="group"
+                      aria-label="Confirm discarding this draft"
+                    >
+                      <p className="small-note">
+                        Discard this draft? Its unsaved text cannot be brought
+                        back.
+                      </p>
+                      <button
+                        className="text-button"
+                        onClick={() => void discard(item.slot)}
+                      >
+                        Discard permanently
+                      </button>
+                      <button
+                        autoFocus
+                        className="text-button"
+                        onClick={() => setDiscarding(null)}
+                      >
+                        Keep draft
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      className="text-button draft-discard-open"
+                      aria-describedby={name}
+                      onClick={() => setDiscarding(item.slot)}
+                    >
+                      Discard
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
       <ContextualRecall

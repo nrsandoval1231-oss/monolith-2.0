@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { standard } from "./ports";
 import type { CreateCapture } from "@monolith/contracts";
 
 const editor = (page: Page) => page.getByRole("textbox", { name: "Note text" });
@@ -147,7 +148,7 @@ test("without Web Locks concurrent recovery preserves three offline edits and cr
     unsaved.getByRole("region", { name: "Recover drafts" }),
   ).toHaveCount(0);
   const replay = await unsaved.request.post("/api/captures", {
-    headers: { Origin: "http://localhost:5173" },
+    headers: { Origin: standard.origin },
     data: pending,
   });
   expect(replay.status()).toBe(410);

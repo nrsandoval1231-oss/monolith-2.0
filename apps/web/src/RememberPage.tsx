@@ -10,6 +10,7 @@ import {
   connectionSummary,
   directLocation,
   passageLocation,
+  type PassageLocation,
 } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
@@ -23,10 +24,7 @@ type Turn = {
 };
 type Props = {
   revision: number;
-  onOpen: (
-    captureId: string,
-    passage?: { version: number; start: number; end: number },
-  ) => void;
+  onOpen: (captureId: string, passage?: PassageLocation) => void;
   onExplore: (memoryIds: string[]) => void;
   initialQuestion?: string;
   mode: ModelMode;
@@ -607,6 +605,12 @@ export function RememberPage({
               <span aria-hidden="true">→</span>
             </button>
           </div>
+          {[...question].length >= 500 && (
+            <p className="remember-muted" aria-live="polite">
+              A question holds up to 500 characters. Text past that limit is not
+              added.
+            </p>
+          )}
           <div className="remember-search-actions">
             {mode === "disabled" ? (
               <button
@@ -648,6 +652,11 @@ export function RememberPage({
           className="remember-keywords"
           aria-busy={keywordPending}
         >
+          <p className="sr-only" aria-live="polite">
+            {!keywordPending && !keywordError && keyword
+              ? `${keyword.captures.length}${keyword.nextCursor ? " or more" : ""} ${keyword.captures.length === 1 && !keyword.nextCursor ? "note" : "notes"} found.`
+              : ""}
+          </p>
           {keywordPending && (
             <p role="status" className="remember-muted">
               Searching your notes…
@@ -799,6 +808,12 @@ export function RememberPage({
                     <span aria-hidden="true">→</span>
                   </button>
                 </div>
+                {[...followUp].length >= (context ? 350 : 500) && (
+                  <p className="remember-muted" aria-live="polite">
+                    This follow-up holds up to {context ? 350 : 500} characters.
+                    Text past that limit is not added.
+                  </p>
+                )}
                 <label className="remember-context-choice">
                   <input
                     type="checkbox"

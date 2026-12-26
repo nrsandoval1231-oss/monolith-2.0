@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { standard } from "./ports";
 
 const editor = (page: Page) => page.getByRole("textbox", { name: "Note text" });
 const status = (page: Page) =>
@@ -7,7 +8,7 @@ const recover = (page: Page, title: string) =>
   page
     .getByRole("region", { name: "Recover drafts" })
     .getByRole("button", { name: title, exact: true });
-const origin = { Origin: "http://localhost:5173" };
+const origin = { Origin: standard.origin };
 const error = (code: string) => ({ error: { code, message: code } });
 
 async function create(page: Page, text: string) {

@@ -11,6 +11,7 @@ import {
 import type { Capture, GraphResponse } from "@monolith/contracts";
 import { api, ApiError } from "./api";
 import type { CameraPose } from "./ExploreScene";
+import { clip } from "./excerpt";
 import "./explore.css";
 import { connectionSummary, passageLocation } from "./connection-evidence";
 import { LinkArrow } from "./LinkArrow";
@@ -460,9 +461,12 @@ export default function ExplorePage({
               aria-pressed={selected === entry.id}
               onClick={() => openReader(entry.id)}
             >
-              {(entry.currentText ?? entry.originalText).slice(0, 160)}
+              {clip(entry.currentText ?? entry.originalText)}
             </button>
           ))}
+        {query && matches.size === 0 && (
+          <p role="status">No memories in this view match your search.</p>
+        )}
       </div>
     </div>
   );

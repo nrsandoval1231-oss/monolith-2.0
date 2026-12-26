@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { intelligence as servers } from "./ports";
 import { mkdir, writeFile } from "node:fs/promises";
 import type { CaptureIntelligence, GraphResponse } from "@monolith/contracts";
 import { riversideSources } from "@monolith/memory/fixtures";
@@ -20,7 +21,7 @@ for (const previouslyOpened of [false, true]) {
     browser,
   }) => {
     test.setTimeout(60000);
-    const origin = "http://localhost:5273";
+    const origin = servers.origin;
     // A separate browser context does not receive the Explore tab's BroadcastChannel.
     const device = await browser.newContext({ baseURL: origin });
     const ids: string[] = [];
@@ -188,7 +189,7 @@ test("fixture handoff recovers after authenticated source deletion and remount",
       originals.includes(capture.originalText),
   )) {
     const removed = await page.request.delete(`/api/captures/${capture.id}`, {
-      headers: { Origin: "http://localhost:5273" },
+      headers: { Origin: servers.origin },
       timeout: 5000,
     });
     expect(removed.ok()).toBe(true);
@@ -198,7 +199,7 @@ test("fixture handoff recovers after authenticated source deletion and remount",
     // Synthetic persisted fixtures establish lifecycle behavior, not live answer quality.
     for (const originalText of originals) {
       const response = await page.request.post("/api/captures", {
-        headers: { Origin: "http://localhost:5273" },
+        headers: { Origin: servers.origin },
         data: {
           originalText,
           capturedAt: new Date().toISOString(),
@@ -333,7 +334,7 @@ test("fixture handoff recovers after authenticated source deletion and remount",
     await Promise.allSettled(
       ids.map((id) =>
         page.request.delete(`/api/captures/${id}`, {
-          headers: { Origin: "http://localhost:5273" },
+          headers: { Origin: servers.origin },
           timeout: 5000,
         }),
       ),
