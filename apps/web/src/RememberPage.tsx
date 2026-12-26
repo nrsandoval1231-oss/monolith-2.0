@@ -6,7 +6,11 @@ import type {
   RecallResponse,
 } from "@monolith/contracts";
 import { api } from "./api";
-import { connectionSummary, passageLocation } from "./connection-evidence";
+import {
+  connectionSummary,
+  directLocation,
+  passageLocation,
+} from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
 import "./remember.css";
@@ -29,6 +33,29 @@ type Props = {
   unavailable?: boolean;
 };
 const tabs = ["Sources", "Timeline", "Related"] as const;
+const headings = {
+  answered: "Answer",
+  partial: "Part of the answer",
+  unknown: "Not in your notes",
+  clarify: "Which one did you mean?",
+  conflict: "Your notes disagree",
+} satisfies Record<NonNullable<RecallResponse["disposition"]>, string>;
+
+/**
+ * Context for a follow-up to a notes answer: the earlier context, which names
+ * the subject, then the latest question. The latest question stays whole.
+ */
+function followContext(turn: Turn) {
+  const question = [...turn.question].slice(0, 350).join("").trim();
+  if (turn.result.answerSource !== "notes" || !turn.priorQuestion)
+    return question;
+  const room = 350 - [...question].length - 1;
+  const earlier = [...turn.priorQuestion]
+    .slice(0, Math.max(0, room))
+    .join("")
+    .trim();
+  return earlier ? `${earlier} ${question}` : question;
+}
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -82,7 +109,12 @@ export function RememberPage({
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [invalidated, setInvalidated] = useState(false);
-  const [context, setContext] = useState(false);
+  const [contextChoice, setContext] = useState<boolean | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [failed, setFailed] = useState("");
+  const recallController = useRef<AbortController | null>(null);
+  const followInput = useRef<HTMLInputElement>(null);
+  const askedFrom = useRef<HTMLInputElement | null>(null);
   const [tab, setTab] = useState<(typeof tabs)[number]>("Sources");
   const [keywordQuery, setKeywordQuery] = useState<string | null>(null);
   const [keyword, setKeyword] = useState<CaptureList | null>(null);
@@ -97,14 +129,24 @@ export function RememberPage({
       ? turns.find((turn) => turn.id === selected)
       : undefined;
   const result = active?.result;
+  const notes = result?.answerSource === "notes";
+  // On by default for an answer from notes; the owner's own choice wins.
+  const context = contextChoice ?? notes;
   const keywordCursor = keyword?.nextCursor;
   const searchDisabled =
     !question.trim() ||
     !!pending ||
     (keywordPending && question.trim() === keywordQuery);
 
+  useEffect(() => {
+    setSlow(false);
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
   useLayoutEffect(() => {
     ++sequence.current;
+    recallController.current?.abort();
     if (active || pending) {
       setInvalidated(true);
       setQuestion((value) => value || pending || active?.question || "");
@@ -113,13 +155,14 @@ export function RememberPage({
     setSelected(null);
     setPending("");
     setError("");
-    setContext(false);
+    setContext(null);
     if (keywordQuery !== null) void loadKeywords(keywordQuery);
   }, [revision]);
   useEffect(
     () => () => {
       ++sequence.current;
       keywordController.current?.abort();
+      recallController.current?.abort();
     },
     [],
   );
@@ -181,7 +224,7 @@ export function RememberPage({
     setQuestion("");
     setFollowUp("");
     setSelected(null);
-    setContext(false);
+    setContext(null);
     setInvalidated(false);
     setError("");
     searchInput.current?.focus();
@@ -197,14 +240,16 @@ export function RememberPage({
       return;
     }
     const priorQuestion =
-      follow && context && active
-        ? [...active.question].slice(0, 350).join("").trim()
-        : null;
+      follow && context && active ? followContext(active) : null;
     const id = ++sequence.current;
     clearKeywords();
     setInvalidated(false);
     setPending(clean);
     setError("");
+    setFailed("");
+    const controller = new AbortController();
+    recallController.current = controller;
+    askedFrom.current = follow ? followInput.current : searchInput.current;
     try {
       const response = await api<RecallResponse>(
         "/api/recall",
@@ -215,8 +260,9 @@ export function RememberPage({
               ? { question: clean, context: priorQuestion }
               : { question: clean },
           ),
+          signal: controller.signal,
         },
-        30000,
+        90000,
       );
       if (id !== sequence.current) return;
       setTurns((items) => [
@@ -228,15 +274,27 @@ export function RememberPage({
       setFollowUp("");
       setTab("Sources");
     } catch (cause) {
-      if (id === sequence.current)
+      if (id === sequence.current) {
+        const signedOut =
+          cause instanceof Error && cause.message.includes("session");
+        setFailed(signedOut ? "" : clean);
         setError(
-          cause instanceof Error && cause.message.includes("session")
+          signedOut
             ? cause.message
             : "Could not retrieve your memories. Your question is still here; please retry.",
         );
+      }
     } finally {
       if (id === sequence.current) setPending("");
     }
+  }
+
+  function cancel() {
+    ++sequence.current;
+    recallController.current?.abort();
+    setPending("");
+    // The field is disabled until the next paint.
+    requestAnimationFrame(() => askedFrom.current?.focus());
   }
 
   function inspect(item: MemoryEvidence) {
@@ -349,14 +407,40 @@ export function RememberPage({
           ) : directPassages.length === 0 ? (
             <p>No attributable sources were retrieved.</p>
           ) : null)}
-        {tab === "Sources" && directPassages.length > 0 && (
+        {tab === "Sources" && notes && directPassages.length > 0 && (
+          <ol className="notes-sources" aria-label="Cited note passages">
+            {directPassages.map((item, index) => (
+              <li key={index}>
+                <button
+                  type="button"
+                  className="remember-source"
+                  onClick={() => onOpen(item.captureId, directLocation(item))}
+                >
+                  <span className="remember-eyebrow">
+                    {index + 1}
+                    {" · "}
+                    <time dateTime={item.capturedAt}>
+                      {date.format(new Date(item.capturedAt))}
+                    </time>
+                    {item.correctionId && " · Your correction"}
+                  </span>
+                  <span className="remember-quotation">{item.quote}</span>
+                  <span className="remember-source-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {tab === "Sources" && !notes && directPassages.length > 0 && (
           <section aria-label="Matching note passages">
             {directPassages.map((item) => (
               <button
                 type="button"
                 className="remember-source"
                 key={`${item.captureId}:${item.spanStart}`}
-                onClick={() => onOpen(item.captureId, passageLocation(item))}
+                onClick={() => onOpen(item.captureId, directLocation(item))}
               >
                 <span className="remember-eyebrow">
                   Matching passage ·{" "}
@@ -389,6 +473,25 @@ export function RememberPage({
                   </time>
                   <span className="remember-quotation">{item.quote}</span>
                   <span className="remember-muted">{item.temporalState}</span>
+                </button>
+              ))
+          ) : directPassages.length ? (
+            [...directPassages]
+              .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+              .map((item, index) => (
+                <button
+                  type="button"
+                  className="remember-source"
+                  key={index}
+                  onClick={() => onOpen(item.captureId, directLocation(item))}
+                >
+                  <time dateTime={item.capturedAt} className="remember-eyebrow">
+                    {date.format(new Date(item.capturedAt))}
+                  </time>
+                  <span className="remember-quotation">{item.quote}</span>
+                  {item.correctionId && (
+                    <span className="remember-muted">Your correction</span>
+                  )}
                 </button>
               ))
           ) : (
@@ -603,19 +706,48 @@ export function RememberPage({
         <div className="remember-response">
           <div className="remember-editorial">
             <div className="remember-conversation" aria-busy={!!pending}>
+              <p className="sr-only" aria-live="polite">
+                {result && !pending ? "Answer ready." : ""}
+              </p>
               {pending && (
-                <p className="remember-loading" role="status">
-                  Looking for supporting notes…
-                </p>
+                <div className="remember-progress">
+                  <p className="remember-loading" role="status">
+                    {slow
+                      ? "Still reading your notes…"
+                      : "Looking for supporting notes…"}
+                  </p>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={cancel}
+                  >
+                    Cancel
+                  </button>
+                </div>
               )}
               {error && (
-                <p role="alert" className="remember-error">
-                  {error}
-                </p>
+                <div className="remember-failure">
+                  <p role="alert" className="remember-error">
+                    {error}
+                  </p>
+                  {failed && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void loadKeywords(failed)}
+                    >
+                      Search text
+                    </button>
+                  )}
+                </div>
               )}
               {result && !pending && (
                 <>
-                  <h2>Answer</h2>
+                  <h2>
+                    {notes
+                      ? headings[result.disposition ?? "answered"]
+                      : "Answer"}
+                  </h2>
                   <RecallPanel
                     result={result}
                     onOpen={onOpen}
@@ -645,6 +777,7 @@ export function RememberPage({
               >
                 <div className="remember-input-shell">
                   <input
+                    ref={followInput}
                     aria-label="Your follow-up question"
                     placeholder="Ask a follow-up…"
                     value={followUp}

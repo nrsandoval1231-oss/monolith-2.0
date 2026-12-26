@@ -435,6 +435,7 @@ export default function ExplorePage({
       </nav>
       <div
         className="explore-access-list"
+        role="group"
         aria-label="Memories in this projection"
       >
         {nodes

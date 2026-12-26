@@ -209,6 +209,81 @@
   text-decoration: underline;
 }
 
+.remember-conversation .notes-answer p {
+  /* Keeps the citation targets of neighbouring claims apart. */
+  margin: 0 0 1rem;
+}
+
+.notes-citation-anchor {
+  white-space: nowrap;
+}
+
+.remember-page .notes-citation {
+  position: relative;
+  display: inline-block;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 0 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 0.72rem/1 var(--font-body);
+  text-align: start;
+  vertical-align: super;
+  cursor: pointer;
+}
+
+/* A 44px tall target that takes no room in the line. */
+.notes-citation::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 22px);
+  height: 44px;
+}
+
+.notes-citation span {
+  display: inline-block;
+  min-width: 1.3rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 4px;
+  background: var(--oat);
+  text-align: center;
+}
+
+.notes-citation:hover span {
+  text-decoration: underline;
+}
+
+.remember-page .notes-citation:focus-visible {
+  outline: 0;
+}
+
+.notes-citation:focus-visible span {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .remember-page .notes-citation {
+    width: 44px;
+  }
+}
+
+.notes-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remember-progress,
+.remember-failure {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
 .remember-conversation .uncertainty-note {
   border-inline-start: 2px solid var(--sage);
   padding-inline-start: 1rem;

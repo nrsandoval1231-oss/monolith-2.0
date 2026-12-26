@@ -478,15 +478,19 @@ export function SourcesPanel({ onOpen }: { onOpen: (id: string) => void }) {
             e.preventDefault();
             void action(async () =>
               setAnswer(
-                await api<RecallResponse>("/api/recall", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    question,
-                    repositoryIds: status.repositories
-                      .filter((r) => r.selected)
-                      .map((r) => r.repository_id),
-                  }),
-                }),
+                await api<RecallResponse>(
+                  "/api/recall",
+                  {
+                    method: "POST",
+                    body: JSON.stringify({
+                      question,
+                      repositoryIds: status.repositories
+                        .filter((r) => r.selected)
+                        .map((r) => r.repository_id),
+                    }),
+                  },
+                  90000,
+                ),
               ),
             );
           }}

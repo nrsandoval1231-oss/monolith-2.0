@@ -265,6 +265,7 @@ export function MemoryControls({
                 Delete permanently
               </button>
               <button
+                autoFocus
                 className="text-button"
                 disabled={busy}
                 onClick={() => setConfirmDelete(false)}

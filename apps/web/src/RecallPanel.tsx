@@ -1,4 +1,5 @@
 import { GithubCitation } from "./GithubCitation";
+import { directLocation } from "./connection-evidence";
 import type { RecallResponse } from "@monolith/contracts";
 
 type OpenSource = (
@@ -53,6 +54,62 @@ function citedAnswer(
   return [...parts, answer.slice(start)];
 }
 
+const savedDate = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+
+/** An answer written from the owner's notes: one paragraph per claim, each cited. */
+function NotesAnswer({
+  result,
+  onOpen,
+}: {
+  result: RecallResponse;
+  onOpen: OpenSource;
+}) {
+  const passages = result.directPassages ?? [];
+  const parts = result.parts?.length
+    ? result.parts
+    : [{ text: result.answer, passages: [] }];
+  return (
+    <div className="recall-answer notes-answer" data-testid="recall-answer">
+      {parts.map((part, index) => {
+        const cited = [...new Set(part.passages)].filter(
+          (number) => passages[number - 1],
+        );
+        // Keep the first citation on the same line as the word it supports.
+        const tail = cited.length
+          ? (/\S{1,24}$/u.exec(part.text)?.[0] ?? "")
+          : "";
+        const citations = cited.map((number) => {
+          const passage = passages[number - 1]!;
+          return (
+            <button
+              type="button"
+              className="notes-citation"
+              key={number}
+              aria-label={`Open cited passage ${number}, note saved ${savedDate.format(new Date(passage.capturedAt))}`}
+              onClick={() => onOpen(passage.captureId, directLocation(passage))}
+            >
+              <span>{number}</span>
+            </button>
+          );
+        });
+        return (
+          <p key={index}>
+            {part.text.slice(0, part.text.length - tail.length)}
+            <span className="notes-citation-anchor">
+              {tail}
+              {citations[0]}
+            </span>
+            {citations.slice(1)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Render cited recall and uncertainty without upgrading model interpretations to confirmed personal facts. */
 export function RecallPanel({
   result,
@@ -63,9 +120,11 @@ export function RecallPanel({
   onOpen: OpenSource;
   showEvidence?: boolean;
 }) {
+  const notes = result.answerSource === "notes";
+  if (notes) showEvidence = false;
   return (
     <section aria-label="Memory recall">
-      <p className="basic-label">SOURCE-GROUNDED RECALL</p>
+      {!notes && <p className="basic-label">SOURCE-GROUNDED RECALL</p>}
       {result.mode === "fixture" && (
         <p className="small-note">
           Deterministic fixture recall · live model not verified.
@@ -76,23 +135,28 @@ export function RecallPanel({
           Keyword evidence only · semantic model disabled.
         </p>
       )}
-      <div className="recall-answer" data-testid="recall-answer">
-        {showEvidence
-          ? result.answer
-          : result.parts?.length
-            ? result.parts.map((part, index) => (
-                <div key={index}>
-                  {citedAnswer(
-                    part.text,
-                    result.evidence,
-                    onOpen,
-                    part.citations,
-                  )}
-                </div>
-              ))
-            : citedAnswer(result.answer, result.evidence, onOpen)}
-      </div>
-      {!showEvidence &&
+      {notes ? (
+        <NotesAnswer result={result} onOpen={onOpen} />
+      ) : (
+        <div className="recall-answer" data-testid="recall-answer">
+          {showEvidence
+            ? result.answer
+            : result.parts?.length
+              ? result.parts.map((part, index) => (
+                  <div key={index}>
+                    {citedAnswer(
+                      part.text,
+                      result.evidence,
+                      onOpen,
+                      part.citations,
+                    )}
+                  </div>
+                ))
+              : citedAnswer(result.answer, result.evidence, onOpen)}
+        </div>
+      )}
+      {!notes &&
+        !showEvidence &&
         result.evidence.length === 0 &&
         !!result.directPassages?.length && (
           <p className="small-note">

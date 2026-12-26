@@ -718,6 +718,12 @@ export function Notebook({
           )}
         </div>
       </div>
+      {draft.text.length >= 10000 && (
+        <p className="small-note" aria-live="polite">
+          This note has reached 10,000 characters. Text past that limit is not
+          added.
+        </p>
+      )}
       {!storageOk && (
         <p className="error" role="alert">
           Draft recovery is unavailable. Keep this page open or copy your text
