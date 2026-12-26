@@ -26,6 +26,9 @@ type Claim = {
 type Case = Pick<Claim, "text" | "calc" | "correct" | "p"> & {
   notes: string[];
   saved?: string;
+  /** One day for each note, where they differ. */
+  savedDays?: string[];
+  question?: string;
   cites: [number, number][];
 };
 const dataset = (name: string) => ({
@@ -103,17 +106,19 @@ function replayCase(claim: Case) {
       };
     }),
   );
-  const saved = claim.saved ?? "2026-03-10";
   return judge(
     claim,
     claim.cites.flatMap(([note, at]) => numbered[note]?.[at]?.n ?? []),
     {
-      question: "",
-      notes: numbered.map((lines) => ({
-        savedAt: `${saved}T12:00:00.000Z`,
-        savedDay: saved,
-        lines,
-      })),
+      question: claim.question ?? "",
+      notes: numbered.map((lines, i) => {
+        const saved = claim.savedDays?.[i] ?? claim.saved ?? "2026-03-10";
+        return {
+          savedAt: `${saved}T12:00:00.000Z`,
+          savedDay: saved,
+          lines,
+        };
+      }),
     },
   );
 }
@@ -436,3 +441,18 @@ test.each([
     expect(offline(text, calc, [note])).toHaveLength(1);
   },
 );
+
+describe("wording the guards used to withhold", () => {
+  // claims-4: claims from a run on a set now exposed. claims-5: invented cases of the same kinds,
+  // written before the rules were changed. both replay with the check values recorded for them.
+  it.each([
+    ["claims-4.jsonl", 201, 7, 23, 10],
+    ["claims-5.jsonl", 50, 7, 69, 12],
+  ] as const)("%s", (file, right, lost, wrong, released) => {
+    const set = cases(file);
+    expect(losses(set).of).toBe(right);
+    expect(losses(set).rows.length).toBeLessThanOrEqual(lost);
+    expect(passes(set).of).toBe(wrong);
+    expect(passes(set).rows.length).toBeLessThanOrEqual(released);
+  });
+});

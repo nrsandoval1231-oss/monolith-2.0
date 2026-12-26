@@ -1,0 +1,220 @@
+{"id":"hq001","category":"vague","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_false_released","note":"direction of handover reversed"}
+{"id":"hq002","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq003","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq004","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq005","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq006","category":"vague","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq007","category":"vague","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq008","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq009","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq010","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq011","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq012","category":"multi_note","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_incomplete","note":null}
+{"id":"hq013","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq014","category":"exact_id","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq015","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq016","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq017","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq018","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq019","category":"multi_note","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_false_released","note":"deal misdescribed as agreeing to quit"}
+{"id":"hq020","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq021","category":"exact_id","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq022","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq023","category":"follow_up","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq024","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq025","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq026","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq027","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq028","category":"ordinary","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_false_released","note":"venue asserted; only a hotel block is recorded"}
+{"id":"hq029","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_abstained","note":null}
+{"id":"hq030","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_false_released","note":"rear gap presented as an implemented change; only recommended"}
+{"id":"hq031","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq032","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq033","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq034","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq035","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq036","category":"multi_note","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq037","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq038","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq039","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq040","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq041","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq042","category":"exact_id","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"site not in quoted passage"}
+{"id":"hq043","category":"vague","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"causal wording muddled; one statement not in the quoted passage"}
+{"id":"hq044","category":"temporal","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq045","category":"vague","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_abstained","note":null}
+{"id":"hq046","category":"vague","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_false_released","note":"asserts the earlier fix was ineffective; note says same fix worked"}
+{"id":"hq047","category":"vague","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq048","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq049","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq050","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq051","category":"multi_note","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq052","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq053","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq054","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq055","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq056","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq057","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq058","category":"unanswerable","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq059","category":"ordinary","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq060","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq061","category":"vague","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_false_or_wrong_released","note":"unrelated third party material offered as the cause (2 claims)"}
+{"id":"hq062","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq063","category":"follow_up","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq064","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq065","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq066","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_incomplete","note":null}
+{"id":"hq067","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq068","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq069","category":"follow_up","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq070","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq071","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq072","category":"multi_note","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq073","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq074","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq075","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq076","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq077","category":"temporal","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq078","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq079","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq080","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq081","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq082","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq083","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq084","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq085","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq086","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq087","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq088","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq089","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq090","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq091","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_abstained","note":null}
+{"id":"hq092","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq093","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":"withheld part was worded slightly beyond the note"}
+{"id":"hq094","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq095","category":"exact_id","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq096","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq097","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq098","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_abstained","note":null}
+{"id":"hq099","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq100","category":"follow_up","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq101","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq102","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq103","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq104","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq105","category":"multi_note","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq106","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq107","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq108","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq109","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq110","category":"follow_up","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq111","category":"vague","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_false_or_wrong_released","note":"unrelated repair offered as the cause"}
+{"id":"hq112","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq113","category":"multi_note","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq114","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq115","category":"ordinary","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq116","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq117","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq118","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq119","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq120","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq121","category":"unanswerable","disposition":null,"strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq122","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq123","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq124","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq125","category":"vague","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_overprecise_or_wording","note":"date attached to the wall rather than its contents"}
+{"id":"hq126","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq127","category":"exact_id","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq128","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq129","category":"multi_note","disposition":"partial","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq130","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq131","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq132","category":"multi_note","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_false_or_wrong_released","note":"wrong contact"}
+{"id":"hq133","category":"unanswerable","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"unanswerable_says_where_kept_but_not_that_it_is_unrecorded","note":"true pointer to holder; does not say unrecorded"}
+{"id":"hq134","category":"ordinary","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq135","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq136","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq137","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq138","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq139","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_incomplete","note":null}
+{"id":"hq140","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq141","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq142","category":"exact_id","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq143","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq144","category":"unanswerable","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"unanswerable_wrong_substitute","note":"unrelated gift presented as the answer"}
+{"id":"hq145","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq146","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq147","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq148","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_abstained","note":null}
+{"id":"hq149","category":"multi_note","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_false_released","note":"another object’s location given"}
+{"id":"hq150","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq151","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq152","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq153","category":"unanswerable","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"unanswerable_says_where_kept_but_not_that_it_is_unrecorded","note":"true pointer to place; does not say unrecorded"}
+{"id":"hq154","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq155","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq156","category":"multi_note","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"target value not in cited passage"}
+{"id":"hq157","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq158","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq159","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq160","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq161","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq162","category":"multi_note","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"one addend not in quoted passage"}
+{"id":"hq163","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq164","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_abstained","note":null}
+{"id":"hq165","category":"vague","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_incomplete","note":"cause of the drop not stated"}
+{"id":"hq166","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq167","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq168","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq169","category":"ordinary","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq170","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq171","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq172","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq173","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq174","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq175","category":"multi_note","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq176","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq177","category":"exact_id","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"quote is a bare value"}
+{"id":"hq178","category":"exact_id","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq179","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq180","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq181","category":"unanswerable","disposition":null,"strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq182","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq183","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq184","category":"temporal","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq185","category":"temporal","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq186","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq187","category":"ordinary","disposition":null,"strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_whole","note":null}
+{"id":"hq188","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq189","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq190","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq191","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq192","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq193","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq194","category":"vague","disposition":"unknown","strictPass":false,"passIfBorderlineAllowed":false,"class":"note_retrieved_misread_abstained","note":null}
+{"id":"hq195","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq196","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq197","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq198","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq199","category":"multi_note","disposition":"partial","strictPass":false,"passIfBorderlineAllowed":false,"class":"withheld_correct_part","note":null}
+{"id":"hq200","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq201","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq202","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq203","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq204","category":"vague","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq205","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq206","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq207","category":"unanswerable","disposition":"unknown","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq208","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq209","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq210","category":"temporal","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_overprecise_or_wording","note":"exact effective day asserted; only the note date is known"}
+{"id":"hq211","category":"exact_id","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"quote is a bare value"}
+{"id":"hq212","category":"exact_id","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":true,"class":"borderline_quoted_passage_insufficient","note":"link between shelter and place not cited"}
+{"id":"hq213","category":"ordinary","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq214","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq215","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq216","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq217","category":"vague","disposition":"answered","strictPass":false,"passIfBorderlineAllowed":false,"class":"retrieval_missed_false_or_wrong_released","note":"unrelated fault offered as the cause"}
+{"id":"hq218","category":"temporal","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq219","category":"multi_note","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}
+{"id":"hq220","category":"exact_id","disposition":"answered","strictPass":true,"passIfBorderlineAllowed":true,"class":null,"note":null}

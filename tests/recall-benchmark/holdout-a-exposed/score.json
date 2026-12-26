@@ -1,0 +1,69 @@
+{
+  "exact_id": {
+    "strict": "51/60 85.0% [73.9, 91.9]",
+    "lenient": "55/60 91.7% [81.9, 96.4]"
+  },
+  "ordinary": {
+    "strict": "24/30 80.0% [62.7, 90.5]",
+    "lenient": "24/30 80.0% [62.7, 90.5]"
+  },
+  "vague": {
+    "strict": "27/45 60.0% [45.5, 73.0]",
+    "lenient": "29/45 64.4% [49.8, 76.8]"
+  },
+  "multi_note": {
+    "strict": "21/40 52.5% [37.5, 67.1]",
+    "lenient": "23/40 57.5% [42.2, 71.5]"
+  },
+  "temporal": {
+    "strict": "16/20 80.0% [58.4, 91.9]",
+    "lenient": "17/20 85.0% [64.0, 94.8]"
+  },
+  "follow_up": {
+    "strict": "5/5 100.0% [56.6, 100.0]",
+    "lenient": "5/5 100.0% [56.6, 100.0]"
+  },
+  "answerable": {
+    "strict": "144/200 72.0% [65.4, 77.8]",
+    "lenient": "153/200 76.5% [70.2, 81.8]"
+  },
+  "unanswerable": {
+    "strict": "17/20 85.0% [64.0, 94.8]",
+    "lenient": "19/20 95.0% [76.4, 99.1]"
+  },
+  "classes": {
+    "withheld_correct_whole": 12,
+    "withheld_correct_part": 8,
+    "retrieval_missed_abstained": 6,
+    "retrieval_missed_false_or_wrong_released": 4,
+    "retrieval_missed_incomplete": 2,
+    "note_retrieved_misread_abstained": 7,
+    "note_retrieved_incomplete": 2,
+    "note_retrieved_false_released": 6,
+    "borderline_quoted_passage_insufficient": 7,
+    "borderline_overprecise_or_wording": 2,
+    "unanswerable_wrong_substitute": 1,
+    "unanswerable_says_where_kept_but_not_that_it_is_unrecorded": 2
+  },
+  "fullAbstentionUnanswerable": "16/20 80.0% [58.4, 91.9]",
+  "abstainedAnswerable": 25,
+  "claims": {
+    "released": 216,
+    "validCitation": "216/216 100.0% [98.3, 100.0]",
+    "supported_noteLevelJudgement": "204/216 94.4% [90.5, 96.8]",
+    "supported_quotedPassageAlone": "193/216 89.4% [84.5, 92.8]"
+  },
+  "latency": {
+    "p50": 14743,
+    "p95": 24730,
+    "max": 52897
+  },
+  "partialCredit": {
+    "vague": "33/48",
+    "ordinary": "33/39",
+    "temporal": "23/27",
+    "multi_note": "58/79",
+    "exact_id": "61/66",
+    "follow_up": "5/5"
+  }
+}

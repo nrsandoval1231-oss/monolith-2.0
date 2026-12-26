@@ -6,6 +6,18 @@ import type {
   SearchPlanInput,
 } from "@monolith/contracts";
 import { checkCalc, type Operand } from "./calc";
+import {
+  asserted,
+  crossedList,
+  statesExcluded,
+  percentAsAmount,
+  percentOff,
+  rightForm,
+  spelledOut,
+  statesWrongForm,
+  withoutConversions,
+  wrongExpansion,
+} from "./wording";
 import { calendarNote } from "./calendar";
 import { noteDay } from "./note-day";
 import { mispaired } from "./identifiers";
@@ -341,6 +353,11 @@ const VETO_BELOW = 0.05;
  * to is not shown by wording; only the model check can release it.
  */
 export interface JudgedClaim {
+  /**
+   * Which test failed and on what words. Holds note text: for the benchmark and tests only, never a
+   * response or a log.
+   */
+  detail?: string;
   text: string;
   calc: string;
   /** The cited sentences, with those added to support it. */
@@ -361,6 +378,7 @@ export interface JudgedNoteAnswer {
     verdicts: Array<{
       text: string;
       outcome: JudgedClaim["outcome"];
+      detail?: string;
       reason?: string;
       p: number | null;
       released: boolean;
@@ -425,11 +443,12 @@ const SCALE: Record<string, number> = {
 
 /** One spelling for dashes, thousands separators, ordinals, scales and units spacing, applied to both sides. */
 function normal(text: string): string {
+  const plain = text
+    .normalize("NFKC")
+    .replace(/[\u2010-\u2015\u2212]/gu, "-")
+    .replace(/[’‘]/gu, "'");
   return (
-    text
-      .normalize("NFKC")
-      .replace(/[\u2010-\u2015\u2212]/gu, "-")
-      .replace(/[’‘]/gu, "'")
+    spelledOut(plain)
       // Contractions typed without the apostrophe.
       .replace(
         /\b(do|does|did|is|are|was|were|has|have|had|would|could|should)(n)(t)\b/giu,
@@ -644,7 +663,7 @@ function derivedDates(savedAt: string[], noteText: string) {
 
 // Capitalised words that are ordinary English rather than names.
 const common = new Set(
-  `a an the and or but if so yet nor not no yes it its this that these those there here he she they them his her their we our i my me you your is are was were be been being am has have had do does did will would can could may might should must shall as at by for from in into of off on onto out over per to up with without within via about after again against all also although among another any because before below between both during each either else enough even ever every few first second third further however instead just last later least less around almost everyone everybody anyone someone anything everything about approximately roughly nearly exactly apparently probably likely possibly yes here use used do does put add take keep make both each old like many more most much neither never new next none nothing now nobody once one only other others otherwise own past previously currently earlier originally initially finally recently since some someone something soon still such than then though through throughout thus together too two under until upon very what when where whether which while who whom whose why how according additionally meanwhile overall separately specifically subsequently therefore whereas note notes recorded record owner correction nothing am pm today tonight tomorrow yesterday`.split(
+  `prior a an the and or but if so yet nor not no yes it its this that these those there here he she they them his her their we our i my me you your is are was were be been being am has have had do does did will would can could may might should must shall as at by for from in into of off on onto out over per to up with without within via about after again against all also although among another any because before below between both during each either else enough even ever every few first second third further however instead just last later least less around almost everyone everybody anyone someone anything everything about approximately roughly nearly exactly apparently probably likely possibly yes here use used do does put add take keep make both each old like many more most much neither never new next none nothing now nobody once one only other others otherwise own past previously currently earlier originally initially finally recently since some someone something soon still such than then though through throughout thus together too two under until upon very what when where whether which while who whom whose why how according additionally meanwhile overall separately specifically subsequently therefore whereas note notes recorded record owner correction nothing am pm today tonight tomorrow yesterday`.split(
     " ",
   ),
 );
@@ -1052,7 +1071,7 @@ export function readable(claim: string): string {
   if (absentThere.test(claim)) return "";
   const cut = unreferenced(claim);
   const text = (cut.trim() === claim.trim() ? cut : cut.replace(hanging, ""))
-    .replace(/\s+([,.;:!?])/gu, "$1")
+    .replace(/\s+([,.;:!?])(?!\d)/gu, "$1")
     .replace(/,(?=[.!?;:])/gu, "")
     .trim();
   if (text === claim.trim()) return text;
@@ -1077,6 +1096,8 @@ const references: Array<[RegExp, string]> = (
       "",
     ],
     [String.raw`,\s*notes?\s+\d+(?=\))`, ""],
+    // "(note 22, 2025-08-21)" keeps its date.
+    [String.raw`(?<=\()\s*notes?\s+\d+,\s*`, ""],
     // "Note [11] rejects it" still needs a subject.
     [String.raw`(?<=^|[.!?]\s)[Nn]ote\s*\[\d+\]`, "The note"],
     [String.raw`\b([Tt]he\s+)note\s*\[\d+\]`, "$1note"],
@@ -1152,6 +1173,153 @@ function substituted(claim: string, cited: Line[], lines: Map<number, Line>) {
 }
 
 /**
+ * A "line 2" the question names is the subject asked about, not a figure to trace, unless a cited note
+ * numbers it otherwise.
+ */
+function withoutAskedLabels(claim: string, asked: string, notes: string[]) {
+  return claim.replace(
+    /\b(\p{L}{3,}) (\d{1,3})\b(?![.,:]\d)/gu,
+    (all: string, word: string, number: string) =>
+      new RegExp(String.raw`\b${word} ${number}\b`, "iu").test(asked) &&
+      !notes.some((note) =>
+        new RegExp(String.raw`\b${word} (?!${number}\b)\d`, "iu").test(note),
+      )
+        ? word
+        : all,
+  );
+}
+
+/**
+ * Words of a capitalised name that the notes or the question already hold: an abbreviation spelled out
+ * ("MCL"), the question's longer form of a name a note has ("Pell Farms" for "Pell"), "IP" for an address.
+ */
+function namedAnyway(
+  claim: string,
+  asked: string,
+  notes: string,
+  known: (word: string) => boolean,
+) {
+  const named = new Set<string>(
+    /\b(?:\d{1,3}\.){3}\d{1,3}\b/u.test(notes) ? ["ip"] : [],
+  );
+  const short = notes.match(/\b\p{Lu}{2,5}\b/gu) ?? [];
+  for (const [run] of claim.matchAll(/\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)+/gu)) {
+    const words = run
+      .split(/\s+/u)
+      .filter((word) => !common.has(word.toLowerCase()));
+    const initials = words.map((word) => word[0]).join("");
+    const inQuestion = asked
+      .toLowerCase()
+      .includes(words.join(" ").toLowerCase());
+    if (
+      initials.length > 1 &&
+      (short.some(
+        (s) => s === initials || (inQuestion && s.startsWith(initials)),
+      ) ||
+        (inQuestion && words.some((word) => known(word.toLowerCase()))))
+    )
+      for (const word of words) named.add(word.toLowerCase());
+  }
+  return named;
+}
+
+/** "Next one in 12 months", dated from the day it was written. */
+const nextIn = /\bnext\b[^.;!?]{0,20}?\bin (\d{1,2}) (week|month|year)s?\b/giu;
+
+/** The days a sentence fixes without writing them: "Sat 24th", "next one in 12 months". */
+function impliedDays(lines: Line[]) {
+  return lines
+    .filter((line) => !line.changed && !line.label)
+    .flatMap((line) => {
+      const [year, month, day] = line.savedAt
+        .slice(0, 10)
+        .split("-")
+        .map(Number);
+      const counted = [...line.text.matchAll(nextIn)].map(([, n, unit]) =>
+        unit!.toLowerCase() === "week"
+          ? new Date(Date.UTC(year!, month! - 1, day! + 7 * Number(n)))
+          : new Date(
+              Date.UTC(
+                year! + (unit!.toLowerCase() === "year" ? Number(n) : 0),
+                month! - 1 + (unit!.toLowerCase() === "month" ? Number(n) : 0),
+                day!,
+              ),
+            ),
+      );
+      // "Sat 24th": that day of a month near the note's own, when only one within three weeks fits.
+      const named = [
+        ...line.text.matchAll(
+          /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]* (\d{1,2})(?:st|nd|rd|th)\b/giu,
+        ),
+      ].flatMap(([, weekday, on]) => {
+        const fits = [-1, 0, 1]
+          .map(
+            (offset) =>
+              new Date(Date.UTC(year!, month! - 1 + offset, Number(on))),
+          )
+          .filter(
+            (date) =>
+              date.getUTCDate() === Number(on) &&
+              Math.abs(date.getTime() - Date.UTC(year!, month! - 1, day!)) <
+                21 * DAY &&
+              WEEKDAYS[date.getUTCDay()]!.toLowerCase().startsWith(
+                weekday!.toLowerCase(),
+              ),
+          );
+        return fits.length === 1 ? fits : [];
+      });
+      return [...counted, ...named];
+    });
+}
+
+/**
+ * "June 9 is before June 15" and "the dates do not overlap", worked out from the dates themselves:
+ * false, true, or nothing to say.
+ */
+function datesCompared(claim: string, cited: Line[]) {
+  const said = normal(claim);
+  const order = (d: DateMention) => d.month * 100 + d.day;
+  const mentioned = dates(said);
+  let verdict: boolean | undefined;
+  for (let i = 1; i < mentioned.length; i++) {
+    const [a, b] = [mentioned[i - 1]!, mentioned[i]!];
+    const from = said.indexOf(a.text) + a.text.length;
+    const between = said.slice(from, said.indexOf(b.text, from));
+    const word = /^[^.;]{0,30}\b(before|after)\b[^.;]{0,20}$/iu.exec(
+      between,
+    )?.[1];
+    if (!word || (a.year && b.year && a.year !== b.year)) continue;
+    if (
+      word.toLowerCase() === "before"
+        ? order(a) >= order(b)
+        : order(a) <= order(b)
+    )
+      return false;
+    verdict = true;
+  }
+  if (!/\boverlap/iu.test(said)) return undefined;
+  // "July 12-25": two dates with only the dash between them.
+  const ranges = cited.flatMap((line) => {
+    const text = normal(line.text);
+    const found = dates(text);
+    return found
+      .slice(1)
+      .flatMap((end, i) =>
+        text.includes(`${found[i]!.text} - ${end.text}`)
+          ? [[order(found[i]!), order(end)]]
+          : [],
+      );
+  });
+  if (ranges.length !== 2) return undefined;
+  const [[a, b], [c, d]] = ranges as [[number, number], [number, number]];
+  const overlap = a <= d && c <= b;
+  const denied = /\b(?:not|no|never|don't|doesn't)\b[^.;]{0,20}overlap/iu.test(
+    said,
+  );
+  return overlap !== denied && verdict !== false;
+}
+
+/**
  * Every number, date, identifier and name in the claim must be traceable to the cited notes (and any
  * sentence added to repair the citation), or be the result of a correct calculation over them. Returns the
  * claim without its dates and what is still untraced, or null for what no further sentence could fix.
@@ -1164,6 +1332,8 @@ function grounded(
   input: NoteAnswerInput,
   alsoSupports: string[] = [],
   added: Line[] = [],
+  /** Receives the test that failed. */
+  why: string[] = [],
 ): {
   text: string;
   unmet: string[];
@@ -1180,16 +1350,24 @@ function grounded(
     ...added.map((line) => line.text),
   ];
   const sentenceText = [...cited, ...added];
-  if (
-    datedBy(claim, saveDays(sentenceText, lines), noteText.join("\n")) ||
-    unresolvedDay(claim, sentenceText)
-  )
+  const askedText = `${input.context ?? ""} ${input.question}`;
+  claim = withoutConversions(
+    spelledOut(
+      withoutAskedLabels(asserted(claim, askedText), askedText, noteText),
+    ),
+  );
+  const fail = (reason: string) => {
+    why.push(reason);
     return null;
+  };
+  if (datedBy(claim, saveDays(sentenceText, lines), noteText.join("\n")))
+    return fail("dated by a save day that is not its own");
+  if (unresolvedDay(claim, sentenceText))
+    return fail("relative word no cited line has");
   const made = new Set<string>();
   const unmet: string[] = [];
   // The question's own words are not evidence: facts come from the cited notes or a checked sum.
   const support = supportSet([...noteText, ...alsoSupports]);
-  const askedText = `${input.context ?? ""} ${input.question}`;
   const asked = new Set(askedText.toLowerCase().match(/[\p{L}\p{N}]+/gu));
   // Names the question spells out mid-sentence.
   const askedNames = new Set(
@@ -1197,6 +1375,19 @@ function grounded(
       w.toLowerCase(),
     ),
   );
+  // "3h10" is also 190 minutes, and "ends 4417" names the last four digits.
+  const lasting = new Set<number>();
+  for (const [, h, m] of normal(noteText.join("\n")).matchAll(duration)) {
+    lasting.add(Number(h) * 60 + Number(m));
+    support.numbers.add(String(Number(h) * 60 + Number(m)));
+  }
+  for (const [, what, digits] of noteText
+    .join("\n")
+    .matchAll(/(\p{L}+) ends(?: in)? (\d{4})\b/giu))
+    if (written(what!, claim) && claim.includes(digits!)) {
+      for (const word of ["last", "four", "digits"]) support.words.add(word);
+      support.numbers.add("4");
+    }
   const savedAt = [...new Set(cited.map((line) => line.savedAt))];
   // Where the calendar resolved "tomorrow" or the like, only its date counts, not a nearby one.
   const resolved = sentenceText.some(
@@ -1263,14 +1454,16 @@ function grounded(
       support.numbers.has(String(value)) || oneStepAway(value) ? 1 : 0,
     );
   const overused: number[] = [];
+  if (percentAsAmount(calc, noteText.join("\n")))
+    return fail("a percentage used as an amount");
   const calculated = checkCalc(
-    arithmeticText(calc, claim),
+    percentOff(arithmeticText(calc, claim)),
     (operand) =>
       operandKnown(operand) || (!operand.time && oneStepAway(operand.value)),
     timesStated,
     overused,
   );
-  if (calculated === "wrong") return null;
+  if (calculated === "wrong") return fail("sum does not add up");
   unmet.push(...overused.map(String));
   const results = new Set(calculated);
   const arithmetic = dateArithmetic(
@@ -1283,6 +1476,7 @@ function grounded(
   const annotated = sentenceText.flatMap((line) => line.dates);
   // "after the January 27 session and returned it the next morning" names January 28.
   annotated.push(...countedDays(sentenceText, savedAt));
+  annotated.push(...impliedDays(sentenceText));
   derived.all.push(...annotated);
   derived.near.push(...annotated);
   for (const date of annotated) {
@@ -1295,7 +1489,8 @@ function grounded(
     support.numbers.has(digits) || results.has(digits);
   let text = normal(claim);
   const mentioned = dates(text);
-  if (wrongWeekday(text, mentioned, [...support.dates], savedAt)) return null;
+  if (wrongWeekday(text, mentioned, [...support.dates], savedAt))
+    return fail("weekday of another date");
   // The day a cited note was saved, unless the cited sentence names a date of its own.
   const stamped = new Set(
     cited.some((line) => dates(normal(line.text)).length) ? [] : savedAt,
@@ -1343,7 +1538,8 @@ function grounded(
       !/^\d{4}-/u.test(date.text) &&
       // The day a note was saved dates what it reports as so, not a sentence with its own date or a plan.
       (cited.some((line) => dates(normal(line.text)).length) ||
-        cited.every((line) => planned.test(line.text))) &&
+        // "Checked today, next one in 12 months" reports as well as plans.
+        cited.every((line) => planned.test(line.text.replace(nextIn, " ")))) &&
       !annotated.some(
         (at) =>
           at.getUTCMonth() + 1 === date.month && at.getUTCDate() === date.day,
@@ -1414,7 +1610,8 @@ function grounded(
         ? " "
         : all,
   );
-  if (unworkedRemainder(text, sentenceText, results)) return null;
+  if (unworkedRemainder(text, sentenceText, results))
+    return fail("remainder not worked out");
   // A length of time must be the gap between two grounded times, or the result of the sum shown.
   text = text.replace(duration, (all: string, h: string, m: string) => {
     const minutes = Number(h) * 60 + Number(m);
@@ -1424,7 +1621,12 @@ function grounded(
     );
     const summed =
       results.has(String(Number(h))) && results.has(String(Number(m)));
-    if (!gap && !summed && !support.words.has(all.toLowerCase())) {
+    if (
+      !gap &&
+      !summed &&
+      !lasting.has(minutes) &&
+      !support.words.has(all.toLowerCase())
+    ) {
       unmet.push(all);
     }
     return " ";
@@ -1462,6 +1664,7 @@ function grounded(
       .map((w) => w.toLowerCase())
       .filter((w) => !lowercased.has(w)),
   );
+  const justified = namedAnyway(text, askedText, noteText.join("\n"), known);
   const found = tokens(text);
   let from = 0;
   for (let i = 0; i < found.length; i++) {
@@ -1528,6 +1731,9 @@ function grounded(
     if (!/^\p{Lu}/u.test(token) || token.length < 2) continue;
     for (const word of lower.split(/[-./:]/u)) {
       if (common.has(word) || SMALL.includes(word) || known(word)) continue;
+      // "Lunchtime" for "lunch".
+      if (justified.has(word) || known(word.replace(/(?<=\p{L}{4})time$/u, "")))
+        continue;
       // "Postgres" is short for "PostgreSQL": one is the start of the other, six letters or more.
       if (
         word.length >= 6 &&
@@ -1921,6 +2127,24 @@ function reversed(claim: string, evidence: Line[]) {
   );
 }
 
+/** "Police gave them back" told as "given back to the police". */
+function turnedRound(claim: string, evidence: Line[]) {
+  const to =
+    /\b(?:given|sent|lent|paid|returned|handed)(?: back)? to (?:the )?(\p{L}+)/iu.exec(
+      claim,
+    )?.[1];
+  if (!to || /^(?:me|you|him|her|them|us)$/iu.test(to)) return false;
+  const gave = new RegExp(
+    String.raw`\b${to} (?:gave|sent|lent|paid|returned|handed)\b`,
+    "iu",
+  );
+  const received = new RegExp(String.raw`\bto (?:the )?${to}\b`, "iu");
+  return (
+    evidence.some((line) => gave.test(line.text)) &&
+    !evidence.some((line) => received.test(line.text))
+  );
+}
+
 /**
  * Does the cited text say the opposite of the claim? Only the clauses closest to the claim are asked, so
  * that a sentence which merely shares a name cannot outvote the one about the same action.
@@ -2221,8 +2445,10 @@ function supported(
   input: NoteAnswerInput,
   /** Also let another note supply a figure or a day; such a repair is only ever doubtful. */
   loose = false,
+  /** Receives why the cited sentences alone did not do. */
+  why: string[] = [],
 ) {
-  const first = grounded(text, calc, cited, lines, input);
+  const first = grounded(text, calc, cited, lines, input, [], [], why);
   if (!first) return null;
   const words = contentWords(text);
   const notes = new Set(cited.map((line) => line.note));
@@ -2249,6 +2475,7 @@ function supported(
       }
   }
   if (!first.unmet.length) return { ...first, added: [...added] };
+  why.push(`unmet: ${first.unmet.join(", ")}`);
   // A year nothing gives is invented; another note's sentence does not make it this claim's.
   if (loose && first.unmet.some((item) => /^(?:19|20)\d\d$/u.test(item)))
     return null;
@@ -2709,8 +2936,10 @@ export function judgeNoteAnswer(
   };
   const judged = reply.claims.slice(0, 12).flatMap((claim): Judged[] => {
     let text = readable(unbraced(claim.text));
+    const why: string[] = [];
     const drop = (reason: string): Judged[] => [
       {
+        ...(why.length ? { detail: [...new Set(why)].join("; ") } : {}),
         text,
         calc: claim.calc,
         lines: [],
@@ -2738,9 +2967,10 @@ export function judgeNoteAnswer(
     if (!numbers.length) return drop("no citation");
     if (text.length > 1000 || numbers.length > 8) return drop("too long");
     if (substituted(text, cited, lines)) return drop("substituted");
+    if (wrongExpansion(text)) return drop("wrong expansion");
     if (restates(text, cited, rejected)) return drop("rejected statement");
     let doubt: string | undefined;
-    let result = supported(text, claim.calc, cited, lines, input);
+    let result = supported(text, claim.calc, cited, lines, input, false, why);
     const shorter = result ? null : unqualified(text, theirNotes, input);
     if (shorter) {
       result = supported(shorter, claim.calc, cited, lines, input);
@@ -2758,7 +2988,10 @@ export function judgeNoteAnswer(
       lines,
       result.results,
     );
-    if (!supplying) return drop("unsupported");
+    if (!supplying) {
+      why.push("only an instruction states a fact");
+      return drop("unsupported");
+    }
     if (!supplying.shown) doubt ??= "attribution";
     const all = [...new Set([...numbers, ...result.added, ...supplying.extra])];
     const evidence = all.map((n) => lines.get(n)!);
@@ -2801,16 +3034,40 @@ export function judgeNoteAnswer(
     const corrections = whole.filter(
       (line) => line.label === "owner correction",
     );
+    const said = asserted(text, `${input.context ?? ""} ${input.question}`);
+    const compared = datesCompared(said, evidence);
+    if (compared === false) return drop("dates compared wrongly");
     if (
-      contradicted(text, around) ||
+      statesWrongForm(
+        said,
+        around.map((line) => line.text),
+      )
+    )
+      return drop("states the form ruled out");
+    const question = `${input.context ?? ""} ${input.question}`;
+    const near = around.map((line) => line.text);
+    if (statesExcluded(text, question, near))
+      return drop("states what the question excludes");
+    const quoted = evidence.map((line) => line.text);
+    if (crossedList(text, quoted)) return drop("mispaired");
+    // "4B, not 4D" says what it is; it denies nothing.
+    const affirmed = (all: Line[]) =>
+      all.map((line) => ({ ...line, text: rightForm(line.text) }));
+    if (
+      contradicted(said, affirmed(around)) ||
       // A correction is judged on its own: what it replaces must not outvote it.
-      contradicted(text, corrections, 1) ||
-      denied(text, corrections) ||
-      reversed(text, around)
+      contradicted(said, affirmed(corrections), 1) ||
+      denied(said, corrections) ||
+      reversed(said, around) ||
+      turnedRound(said, around)
     )
       return drop("contradicted");
     if (superseded(text, evidence, lines)) return drop("superseded value");
-    if (negative.test(text) && !negated(text, result.text, evidence, lines))
+    if (
+      compared !== true &&
+      negative.test(said) &&
+      !negated(said, result.text, affirmed(evidence), lines)
+    )
       return drop("unsupported negation");
     // Every correction of a cited note is shown with the claim: it may change what the claim says.
     const unread = [...lines].filter(
@@ -2864,6 +3121,7 @@ export function judgeNoteAnswer(
         text: claim.text,
         outcome: claim.outcome,
         ...(reason ? { reason } : {}),
+        ...(claim.detail ? { detail: claim.detail } : {}),
         p,
         released: ok,
       };
