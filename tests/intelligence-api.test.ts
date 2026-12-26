@@ -338,9 +338,10 @@ test("only rejected interpretations skip semantic recall while original text sta
     expect(response.status).toBe(200);
     expect(embeddingCalls).toBe(0);
     expect(recall.evidence).toEqual([]);
-    expect(recall.directPassages).toEqual(
-      expect.arrayContaining([expect.objectContaining({ quote: sources[0] })]),
-    );
+    // A rejected quote is not offered back by recall; note search still finds its original.
+    expect(recall.directPassages).toEqual([]);
+    const search = await app.request("/api/captures?q=productivity");
+    expect(await search.text()).toContain(sources[0]);
   } finally {
     services.model!.embed = originalEmbed;
   }

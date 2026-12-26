@@ -46,8 +46,8 @@ MODEL_EMBEDDING_MICROUSD_PER_MILLION=0
 ```
 
 Each chat slot needs 8192 tokens (`-c` divided by `-np`): a written answer uses up to about 14,000
-characters of notes plus `ANSWER_MAX_OUTPUT_TOKENS` (default 2400, reasoning included). A short planning
-call precedes it; typical answers take 10 to 20 seconds and `ANSWER_TIMEOUT_MS` defaults to 70000.
+characters of notes plus `ANSWER_MAX_OUTPUT_TOKENS` (default 2400, reasoning included). A short planning call
+and a short note-sorting call precede it; typical answers take 10 to 20 seconds and `ANSWER_TIMEOUT_MS` defaults to 70000.
 
 The prefixes are part of the stored embedding identity, so changing them or the model re-indexes notes.
 

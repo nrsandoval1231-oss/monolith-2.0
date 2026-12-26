@@ -743,3 +743,126 @@ test("planning is a short reserved call, and embedding prefixes change the model
       ["a"],
     );
 });
+
+test("sorting keeps yes, maybe and the question's best six; any failure keeps all", async () => {
+  await crowd();
+  const { model, inputs } = stub();
+  const seen: SearchPlanInput[] = [];
+  const sorter =
+    (verdict: (i: number) => string): NonNullable<OwnerModel["selectNotes"]> =>
+    async (_owner, input) => {
+      seen.push(input);
+      return {
+        output: Object.fromEntries(
+          input.notes.map((_, i) => [`note${i + 1}`, verdict(i)]),
+        ),
+        usage: nothing,
+      };
+    };
+  const run = async (selectNotes: OwnerModel["selectNotes"]) => {
+    await new NoteRecall(pool, { ...model, selectNotes }).recall(owner, "pump");
+    return inputs.at(-1)!.notes.length;
+  };
+  expect(await run(sorter(() => "no"))).toBe(6);
+  expect(seen[0]!.notes).toHaveLength(16);
+  const some = await run(sorter((i) => (i < 9 ? "yes" : "no")));
+  expect(some).toBeGreaterThanOrEqual(9);
+  expect(some).toBeLessThanOrEqual(15);
+  expect(await run(sorter(() => "maybe"))).toBe(16);
+  expect(await run(sorter(() => "certainly"))).toBe(16);
+  expect(
+    await run(async () => {
+      throw new Error("model_quota_exceeded");
+    }),
+  ).toBe(16);
+});
+
+test("a note deleted during sorting never reaches the answer model", async () => {
+  await crowd();
+  const { model, inputs } = stub();
+  const gone = (
+    await pool.query(
+      "SELECT id FROM captures WHERE original_text='The pump vendor is called Northwind.'",
+    )
+  ).rows[0].id as string;
+  const { planSearch } = planner(["Northwind vendor"]);
+  await new NoteRecall(pool, {
+    ...model,
+    planSearch,
+    selectNotes: async (_owner, input) => {
+      await lifecycle.delete(owner, gone);
+      return {
+        output: Object.fromEntries(
+          input.notes.map((_, i) => [`note${i + 1}`, "yes"]),
+        ),
+        usage: nothing,
+      };
+    },
+  }).recall(owner, "pump");
+  expect(sent(inputs[0]!)).not.toContain(
+    "The pump vendor is called Northwind.",
+  );
+});
+
+test("a rejected interpretation is not offered back as a matching passage", async () => {
+  const rejected = "We decided to keep the interface simple and capture-first.";
+  const capture = await new CaptureRepository(pool, {
+    processingVersion: fixtureModel().version,
+  }).create(owner, {
+    originalText: rejected,
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await new ProcessingRepository(pool, fixtureModel()).runBatch(owner);
+  const recall = new RecallRepository(pool, fixtureModel());
+  const id = capture.capture.id;
+  const [memory] = (await recall.detail(owner, id))!.current;
+  const ask = () => recall.recall(owner, "What about the interface?");
+  await recall.review(owner, memory!.id, {
+    decision: "rejected",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  // The only memory is rejected: the no-eligible-memories path.
+  expect((await ask()).directPassages).toEqual([]);
+  // Another memory exists: the path that adds passages beside evidence.
+  await new CaptureRepository(pool, {
+    processingVersion: fixtureModel().version,
+  }).create(owner, {
+    originalText: "We decided the interface colour is teal.",
+    capturedAt: "2026-03-06T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await new ProcessingRepository(pool, fixtureModel()).runBatch(owner);
+  const result = await ask();
+  expect(JSON.stringify(result)).not.toContain("capture-first");
+});
+
+test("the sorting call is short, reserved and requires a verdict per note", async () => {
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            { finish_reason: "stop", message: { content: '{"note1":"no"}' } },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 5 },
+        }),
+      ),
+  );
+  await pool.query("INSERT INTO users(id) VALUES ($1)", [owner]);
+  await createOwnerModel(pool, local)!.selectNotes!(owner, {
+    question: "q",
+    notes: [{ savedAt: "2026-03-05T00:00:00Z", text: "a" }],
+  });
+  expect(JSON.parse(String(fetched.mock.calls[0]![1]!.body))).toMatchObject({
+    max_completion_tokens: 400,
+    chat_template_kwargs: { enable_thinking: false },
+    response_format: {
+      json_schema: { schema: { required: ["note1"] } },
+    },
+  });
+  expect(
+    (await pool.query("SELECT operation,status FROM model_usage")).rows,
+  ).toEqual([{ operation: "select", status: "completed" }]);
+});

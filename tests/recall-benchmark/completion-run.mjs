@@ -20,6 +20,7 @@ import { parseConfig } from "@monolith/config";
 import {
   configuration,
   NOTE_ANSWER_PROMPT,
+  NOTE_SELECTION_PROMPT,
   SEARCH_PLAN_PROMPT,
 } from "@monolith/memory";
 import { CaptureRepository } from "../../packages/db/src/captures.ts";
@@ -81,6 +82,7 @@ const hashes = {
   questions: questions.sha256,
   prompt: sha256(NOTE_ANSWER_PROMPT),
   planPrompt: sha256(SEARCH_PLAN_PROMPT),
+  selectionPrompt: sha256(NOTE_SELECTION_PROMPT),
 };
 const models = {
   mode: config.mode,
@@ -169,7 +171,12 @@ try {
     )?.id;
   const observed = new Map();
   const model = intelligence.model;
-  for (const operation of ["embed", "planSearch", "answerFromNotes"]) {
+  for (const operation of [
+    "embed",
+    "planSearch",
+    "selectNotes",
+    "answerFromNotes",
+  ]) {
     const call = model[operation]?.bind(model);
     if (!call) continue;
     model[operation] = async (...args) => {

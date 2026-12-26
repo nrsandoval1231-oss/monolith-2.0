@@ -136,6 +136,12 @@ export interface OwnerModel {
     options?: ModelCallOptions,
   ): Promise<{ output: unknown; usage: ModelUsage }>;
   /** Present only when note answers are enabled. Returns unvalidated model JSON. */
+  /** Present with note answers: judges each retrieved note. Returns unvalidated model JSON. */
+  selectNotes?(
+    owner: string,
+    input: SearchPlanInput,
+    options?: ModelCallOptions,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
   answerFromNotes?(
     owner: string,
     input: NoteAnswerInput,

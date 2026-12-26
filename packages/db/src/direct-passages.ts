@@ -1,5 +1,6 @@
 import type { DirectRecallPassage } from "@monolith/contracts";
 import type { Pool, PoolClient } from "pg";
+import { decidedQuotes, within } from "./note-sql";
 import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
 
 type RawMatch = {
@@ -148,7 +149,18 @@ export async function readDirectPassages(
       ORDER BY id,(document @@ q.phrase) DESC,ts_rank_cd(document,q.lexemes) DESC,start`,
     [keywords.join(" OR "), question, JSON.stringify(windows), identifiers],
   );
-  const byId = new Map(ranked.rows.map((passage) => [passage.id, passage]));
+  // What the owner rejected is not offered back as a matching passage.
+  const rejected = await client.query<{ id: string; quotes: string[] | null }>(
+    `SELECT c.id,${decidedQuotes("'accepted','rejected'", "rejected")} AS quotes
+     FROM captures c WHERE c.owner_id=$1 AND c.id=ANY($2::uuid[])`,
+    [owner, ranked.rows.map((passage) => passage.id)],
+  );
+  const refused = new Map(rejected.rows.map((row) => [row.id, row.quotes]));
+  const byId = new Map(
+    ranked.rows
+      .filter((p) => !within(p.quote, refused.get(p.id) ?? null))
+      .map((passage) => [passage.id, passage]),
+  );
   return rows.rows
     .flatMap((row) => {
       const match = byId.get(row.id);

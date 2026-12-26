@@ -5,6 +5,8 @@ import {
   sentences,
   validateNoteAnswer,
   validateSearchPlan,
+  noteSelectionSchema,
+  validateNoteSelection,
 } from "@monolith/memory";
 
 const texts = (value: string) => sentences(value).map((s) => s.text);
@@ -359,4 +361,98 @@ test("planner output is bounded untrusted text", () => {
   ).toEqual(["a b", "x".repeat(160), "c"]);
   for (const bad of [null, "q", {}, { queries: "all" }, { queries: [] }])
     expect(validateSearchPlan(bad)).toEqual([]);
+});
+
+test("annotations reach the model only, ground their dates, and lose their braces", () => {
+  const notes: NoteAnswerInput = {
+    question: "When is it?",
+    notes: [
+      {
+        savedAt: "2026-03-05T09:00:00.000Z",
+        lines: [
+          { n: 1, text: "The review is Friday." },
+          { n: 2, text: "Fix: tomorrow.", label: "owner correction" },
+        ],
+      },
+    ],
+  };
+  const message = noteAnswerMessage(notes);
+  expect(message).toContain(
+    "[1] The review is Friday. {Friday: before = Fri Feb 27, 2026, after = Fri Mar 6, 2026}",
+  );
+  expect(message).toContain("[2] (owner correction) Fix: tomorrow.\n");
+  const reply = (text: string) =>
+    validateNoteAnswer(
+      {
+        claims: [{ text, cites: [1], calc: "" }],
+        missing: [],
+        disposition: "answered",
+      },
+      notes,
+    ).claims.map((claim) => claim.text);
+  expect(reply("The review is on Friday, March 6.")).toHaveLength(1);
+  expect(reply("The review is on the 6th.")).toHaveLength(1);
+  expect(reply("The review is on March 20.")).toEqual([]);
+  expect(reply("The review is Friday {Friday = Fri Mar 6, 2026}.")).toEqual([
+    "The review is Friday (Fri Mar 6, 2026).",
+  ]);
+  expect(reply("The review is {Friday}.")).toEqual(["The review is (Friday)."]);
+});
+
+test("identifiers joined differently from the cited text are dropped, and only those", () => {
+  const listed = [
+    "TG-4417 = CX9-208841 and TG-4471 = CX9-208814.",
+    "Both arrived.",
+  ];
+  expect(kept("TG-4417 is CX9-208841.", listed)).toBe(1);
+  expect(kept("TG-4417 is CX9-208814.", listed)).toBe(0);
+  expect(kept("The serial of TG-4471 is CX9-208814.", listed)).toBe(1);
+  expect(kept("TG-4417 is CX9-208841 and TG-4471 is CX9-208814.", listed)).toBe(
+    1,
+  );
+  expect(kept("TG-4417 and TG-4471 both arrived.", listed)).toBe(1);
+  const table = ["TG-4417, CX9-208841", "TG-4471, CX9-208814"];
+  expect(kept("TG-4471 is CX9-208814.", table)).toBe(1);
+  expect(kept("TG-4471 is CX9-208841.", table)).toBe(0);
+  for (const unsure of [
+    "TG-4417 and TG-4471 are CX9-208841 and CX9-208814 respectively.",
+    "Tags TG-4417, TG-4471 map to CX9-208841, CX9-208814.",
+    "TG-4417 then TG-4471, serials CX9-208841 then CX9-208814.",
+  ])
+    expect(kept("TG-4471 is CX9-208814.", [unsure]), unsure).toBe(1);
+  expect(
+    kept("Order 884120 is invoice 991377.", [
+      "Order 884120 = invoice 991300 and order 884999 = invoice 991377.",
+    ]),
+  ).toBe(1);
+  expect(
+    kept("Order PO-884120 is invoice INV-991377.", [
+      "PO-884120 = INV-991300; PO-884999 = INV-991377.",
+    ]),
+  ).toBe(0);
+});
+
+test("a cancellation answers a did-not-happen claim about the same subject", () => {
+  const notes = ["The meeting was cancelled."];
+  expect(kept("The meeting was not held.", notes)).toBe(1);
+  expect(kept("The launch was not held.", notes)).toBe(0);
+  expect(kept("The meeting was not cancelled.", notes)).toBe(1);
+});
+
+test("every note needs a verdict", () => {
+  expect(noteSelectionSchema(2).required).toEqual(["note1", "note2"]);
+  expect(validateNoteSelection({ note1: "maybe", note2: "no" }, 2)).toEqual([
+    true,
+    false,
+  ]);
+  for (const bad of [
+    null,
+    [],
+    {},
+    { note1: "yes" },
+    { note1: "yes", note2: "perhaps" },
+    { note1: "yes", note3: "no" },
+    { note1: "yes", note2: "no", note3: "no" },
+  ])
+    expect(validateNoteSelection(bad, 2)).toBeNull();
 });

@@ -365,6 +365,21 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
+    ...(model.selectNotes
+      ? {
+          selectNotes: (
+            owner: string,
+            input: import("@monolith/contracts").SearchPlanInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "select",
+              () => model.selectNotes!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
     embed: (owner, texts, role, options) =>
       reserved(
         owner,

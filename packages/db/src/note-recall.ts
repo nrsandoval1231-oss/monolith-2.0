@@ -16,6 +16,7 @@ import {
   noteAnswerMessage,
   sentences,
   validateNoteAnswer,
+  validateNoteSelection,
   validateSearchPlan,
   validateVectors,
   type Sentence,
@@ -29,7 +30,9 @@ import {
 import {
   currentNoteFields,
   currentTextJoin,
+  decidedQuotes,
   eligibleNoteSql,
+  within,
 } from "./note-sql";
 import {
   RecallRepository,
@@ -55,6 +58,9 @@ const MAIN_LIMIT = 12;
 const PER_SEARCH = 2;
 const PLAN_NOTES = 6;
 const PLAN_NOTE_CHARS = 1_500;
+/** The sorting step never removes this many of the question's own best notes. */
+const ALWAYS_KEPT = 6;
+const SELECTION_CHARS = 16_000;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.4;
 /** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
@@ -169,12 +175,6 @@ SELECT channel,id,rank::int FROM (
   SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact
 ) ranked WHERE rank<=${CHANNEL_LIMIT}`;
 
-/** Latest owner decision per quoted text, mirroring the review predicates of memory recall. */
-const decidedQuotes = (decisions: string, wanted: string) =>
-  `(SELECT jsonb_agg(d.text) FROM (SELECT DISTINCT ON (m.text) m.text,r.decision FROM memory_reviews r
-    JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id
-    WHERE m.owner_id=c.owner_id AND m.capture_id=c.id AND r.decision IN (${decisions})
-    ORDER BY m.text,r.review_order DESC) d WHERE d.decision='${wanted}')`;
 const reviewOrder = `(SELECT COALESCE(max(r.review_order),0)::text FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE m.owner_id=c.owner_id AND m.capture_id=c.id)`;
 
 const stamp = (row: {
@@ -184,13 +184,6 @@ const stamp = (row: {
   review_order: string;
 }) =>
   `${row.id}:${row.note_version}:${row.correction_version}:${row.review_order}`;
-
-const flat = (text: string) => text.replace(/\s+/gu, " ").trim();
-/** Is the sentence entirely part of one of the owner-reviewed quotes? */
-function within(sentence: string, quotes: string[] | null) {
-  const core = flat(sentence).replace(/[.!?…;:,]+$/u, "");
-  return Boolean(core) && (quotes ?? []).some((q) => flat(q).includes(core));
-}
 
 const skip = new Set(
   "the and for was were are did does what when where which who why how with about that this there any our you have has had".split(
@@ -250,6 +243,25 @@ function noteLines(row: NoteRow, question: string): Line[] {
   return all.filter((_, i) => chosen.has(i));
 }
 
+/** Each note's eligible text, clipped, oldest first: what the short sorting calls read. */
+const overview = (rows: NoteRow[], question: string, chars: number) =>
+  rows
+    .map((row) => ({
+      id: row.id,
+      savedAt: new Date(row.captured_at).toISOString(),
+      text: Array.from(
+        noteLines(row, question)
+          .map((line) => line.text)
+          .join(" "),
+      )
+        .slice(0, chars)
+        .join(""),
+    }))
+    .filter((note) => note.text)
+    .sort(
+      (a, b) => a.savedAt.localeCompare(b.savedAt) || a.id.localeCompare(b.id),
+    );
+
 export class NoteRecall {
   private readonly legacy: RecallRepository;
   private readonly githubApproved: boolean;
@@ -277,14 +289,10 @@ export class NoteRecall {
     const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
     for (let attempt = 0; attempt < 2; attempt++) {
       const uncertainties: string[] = [];
-      const { ids, vector } = await this.retrieve(
-        owner,
-        q,
-        prior,
-        uncertainties,
-        abort,
-      );
-      // Loaded after planning, so a note deleted meanwhile is never sent to the model.
+      const found = await this.retrieve(owner, q, prior, uncertainties, abort);
+      const { vector } = found;
+      const ids = await this.select(owner, q, prior, found, abort);
+      // Loaded after planning and sorting, so a note deleted meanwhile is never sent to the model.
       const rows = ids.length ? await this.load(owner, ids, vector) : [];
       const { input, notes } = this.input(rows, ids, q, prior);
       if (!input.notes.length) return this.abstain(uncertainties);
@@ -396,7 +404,8 @@ export class NoteRecall {
       );
     }
     const main = await this.rank(owner, text, vector);
-    const fallback = { ids: main.slice(0, NOTE_LIMIT), vector };
+    const best = main.slice(0, ALWAYS_KEPT);
+    const fallback = { ids: main.slice(0, NOTE_LIMIT), best, vector };
     if (!this.model.planSearch || !main.length) return fallback;
     try {
       const top = await this.load(owner, main.slice(0, PLAN_NOTES), vector);
@@ -405,19 +414,9 @@ export class NoteRecall {
         {
           question,
           ...(context ? { context } : {}),
-          notes: top
-            .map((row) => ({
-              savedAt: new Date(row.captured_at).toISOString(),
-              text: Array.from(
-                noteLines(row, text)
-                  .map((line) => line.text)
-                  .join(" "),
-              )
-                .slice(0, PLAN_NOTE_CHARS)
-                .join(""),
-            }))
-            .filter((note) => note.text)
-            .sort((a, b) => a.savedAt.localeCompare(b.savedAt)),
+          notes: overview(top, text, PLAN_NOTE_CHARS).map(
+            ({ savedAt, text }) => ({ savedAt, text }),
+          ),
         },
         { signal },
       );
@@ -432,10 +431,51 @@ export class NoteRecall {
           ...ranked.filter((id) => !chosen.includes(id)).slice(0, PER_SEARCH),
         );
       }
-      return { ids: chosen, vector };
+      return { ids: chosen, best, vector };
     } catch {
       // Planning only widens the search: any failure leaves the question's own ranking.
       return fallback;
+    }
+  }
+
+  /** Let the model set aside notes that only share words. Any failure keeps them all. */
+  private async select(
+    owner: string,
+    question: string,
+    context: string | undefined,
+    {
+      ids,
+      best,
+      vector,
+    }: { ids: string[]; best: string[]; vector: string | null },
+    signal: AbortSignal,
+  ) {
+    if (!this.model.selectNotes || ids.every((id) => best.includes(id)))
+      return ids;
+    try {
+      const text = context ? `${context} ${question}` : question;
+      const notes = overview(
+        await this.load(owner, ids, vector),
+        text,
+        Math.min(PLAN_NOTE_CHARS, Math.floor(SELECTION_CHARS / ids.length)),
+      );
+      const reply = await this.model.selectNotes(
+        owner,
+        {
+          question,
+          ...(context ? { context } : {}),
+          notes: notes.map(({ savedAt, text }) => ({ savedAt, text })),
+        },
+        { signal },
+      );
+      const keep = validateNoteSelection(reply.output, notes.length);
+      if (!keep) return ids;
+      const dropped = new Set(
+        notes.filter((_, i) => !keep[i]).map((note) => note.id),
+      );
+      return ids.filter((id) => best.includes(id) || !dropped.has(id));
+    } catch {
+      return ids;
     }
   }
 

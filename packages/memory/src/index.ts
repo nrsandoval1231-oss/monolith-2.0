@@ -43,6 +43,10 @@ export {
   validateSearchPlan,
   SEARCH_PLAN_PROMPT,
   SEARCH_PLAN_SCHEMA,
+  NOTE_SELECTION_PROMPT,
+  noteSelectionMessage,
+  noteSelectionSchema,
+  validateNoteSelection,
   NOTE_ANSWER_PROMPT,
   NOTE_ANSWER_SCHEMA,
 } from "./note-answer";
@@ -57,3 +61,4 @@ export type {
   NoteRelationshipEvidence,
   RelationshipSupport,
 } from "./note-relationships";
+export { calendarNote, type CalendarNote } from "./calendar";
