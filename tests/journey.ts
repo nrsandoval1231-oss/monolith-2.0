@@ -61,6 +61,12 @@ if (!["desktop", "phone", "both"].includes(chosen))
 const chatUrl = process.env.JOURNEY_CHAT_URL ?? "http://127.0.0.1:55914/v1";
 const embeddingUrl =
   process.env.JOURNEY_EMBEDDING_URL ?? "http://127.0.0.1:55915/v1";
+// Port 5432 is where a personal database server usually listens. This script drops databases.
+if (
+  !process.env.TEST_DATABASE_URL ||
+  ["", "5432"].includes(new URL(process.env.TEST_DATABASE_URL).port)
+)
+  throw new Error("Set TEST_DATABASE_URL to a test server that is not on 5432");
 const owner = "journey";
 const sourceDb = "journey_test";
 const restoreDb = "journey_restore_test";
@@ -430,7 +436,7 @@ async function derivedRows(db: Pool, id: string, memoryIds: string[]) {
 /** One current passage memory of a note, which a seeded row can hang from. */
 async function passageMemory(db: Pool, capture: string) {
   const { rows } = await db.query(
-    `SELECT m.id,m.quote FROM memories m
+    `SELECT m.id,m.text AS quote FROM memories m
        JOIN current_note_organization o ON (o.owner_id,o.capture_id,o.job_id)=(m.owner_id,m.capture_id,m.job_id)
      WHERE m.owner_id=$1 AND m.capture_id=$2 AND m.is_current AND m.source_kind='capture'
        AND m.review_state<>'rejected' ORDER BY m.span_start,m.id LIMIT 1`,
@@ -836,11 +842,13 @@ async function journey(viewport: "desktop" | "phone") {
           "recovered reload draft saved exactly once",
           (await lost(reloadDraft)) === 1,
         );
+        // A new tab: the earlier locator belongs to the closed page.
         await open();
         await expect(page.locator("#new-note")).toHaveValue("");
+        const offered = page.getByRole("region", { name: "Recover drafts" });
         check(
           "the saved draft is not offered again",
-          (await drafts.getByText(/spare fuse/).count()) === 0,
+          (await offered.getByText(/spare fuse/).count()) === 0,
         );
         await processed(db);
       },
@@ -1170,14 +1178,26 @@ async function journey(viewport: "desktop" | "phone") {
       "reject a suggested connection, then undo (PRD step 5)",
       async () => {
         await processed(db);
-        const from = await passageMemory(db, ids.update!);
-        const to = await passageMemory(db, ids.call!);
         const pair = [ids.update!, ids.call!];
         const existing = await db.query(
-          `SELECT id,rationale FROM note_relationships WHERE owner_id=$1
+          `SELECT id,rationale,from_memory_id,to_memory_id FROM note_relationships WHERE owner_id=$1
              AND capture_low_id=least($2::uuid,$3::uuid) AND capture_high_id=greatest($2::uuid,$3::uuid)`,
           [owner, ...pair],
         );
+        // Explore opens the passage the connection hangs from: the app's own, when it suggested one.
+        const to = await passageMemory(db, ids.call!);
+        const from = existing.rowCount
+          ? (
+              await db.query<{ id: string; quote: string }>(
+                "SELECT id,text AS quote FROM memories WHERE capture_id=$1 AND id IN ($2,$3)",
+                [
+                  ids.update!,
+                  existing.rows[0].from_memory_id,
+                  existing.rows[0].to_memory_id,
+                ],
+              )
+            ).rows[0]!
+          : await passageMemory(db, ids.update!);
         // Recorded either way: whether the app had suggested this connection by itself.
         note("suggestedByTheApp", Boolean(existing.rowCount));
         const link = existing.rows[0] ?? {
@@ -1327,8 +1347,10 @@ async function journey(viewport: "desktop" | "phone") {
         [randomUUID(), owner, from.id, to.id],
       );
       await db.query(
-        `INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key)
-         SELECT $1,$2,$3,1+COALESCE(max(version),0),'accepted',$4 FROM memory_reviews WHERE memory_id=$3`,
+        `INSERT INTO memory_reviews(id,owner_id,memory_id,version,decision,idempotency_key,review_order)
+         SELECT $1,$2,$3,1+COALESCE(max(version),0),'accepted',$4,
+           (SELECT 1+COALESCE(max(review_order),0) FROM memory_reviews WHERE owner_id=$2)
+         FROM memory_reviews WHERE memory_id=$3`,
         [randomUUID(), owner, from.id, randomUUID()],
       );
       const before = await derivedRows(db, id, memoryIds);

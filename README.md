@@ -44,6 +44,8 @@ See [memory operation](docs/MEMORY_INTELLIGENCE.md) and
 ```sh
 # Separate disposable database: tests truncate its user-owned tables.
 docker compose exec -T db createdb -U monolith monolith_test
+# Required, there is no default. Use the port of the database above.
+export TEST_DATABASE_URL=postgresql://monolith:local-only-monolith@127.0.0.1:5432/monolith_test
 npm run verify
 npx playwright install chromium
 npm run test:browser
@@ -62,8 +64,8 @@ npm run test:journey -- --out <folder>
 ```
 
 If the test database already exists, omit `createdb`. Test and development
-storage are separate. To override test storage, set `TEST_DATABASE_URL` to a
-dedicated database whose name ends in `_test`. Browser tests use synthetic text
+storage are separate. `TEST_DATABASE_URL` must name a dedicated database ending
+in `_test`; check that its port is not another database server you care about. Browser tests use synthetic text
 in the development database; never point the browser harness at personal data.
 Use `npm run db:down` to stop the database while retaining its volume.
 

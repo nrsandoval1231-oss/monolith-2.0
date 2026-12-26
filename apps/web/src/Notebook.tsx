@@ -276,25 +276,28 @@ export function Notebook({
       )
         return;
       if (isActive()) retries.current = 0;
-      const next = {
+      // A copied-from entry is only spent once the server holds its words.
+      const held = (origin: { text: string }) =>
+        result.text.includes(origin.text);
+      const next: Draft = {
         ...working,
         noteId: result.id,
         version: result.version,
         saved: result.text,
         pending: undefined,
-        origins: undefined,
+        origins: working.origins?.filter((origin) => !held(origin)),
       };
-      void retire(owner, working.origins).then(() => {
-        if (mounted.current) scan();
-      });
+      // Newer words that could not be written here exist only in this tab.
+      const kept = isActive() ? apply(next) : persist(next);
+      if (kept)
+        void retire(owner, working.origins?.filter(held)).then(() => {
+          if (mounted.current) scan();
+        });
       if (isActive()) {
-        apply(next);
         setStatus(
           next.text === result.text ? "Saved" : "Changes waiting to save",
         );
         if (dirty(next)) schedule();
-      } else {
-        persist(next);
       }
       callbacks.current.onSaved(result.id);
       if (!isActive() && dirty(next) && next.text.trim()) {

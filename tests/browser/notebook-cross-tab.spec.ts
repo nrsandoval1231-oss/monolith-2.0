@@ -174,7 +174,14 @@ test("with Web Locks only one tab can recover a released draft", async ({
       expect(status(page)).toHaveText("This draft is open in another tab."),
     ),
   );
+  const held = () =>
+    b.evaluate(async () =>
+      ((await navigator.locks.query()).held ?? []).map((lock) => lock.name),
+    );
+  const before = (await held()).length;
   await a.close();
+  // The browser releases a closed tab's lock a moment later; until then the draft is still in use.
+  await expect.poll(async () => (await held()).length).toBeLessThan(before);
   await Promise.all([
     recover(b, original).click(),
     recover(c, original).click(),
@@ -195,6 +202,15 @@ test("with Web Locks only one tab can recover a released draft", async ({
   network.reconnect();
   const returned = await openEditor(context);
   await returned.reload();
+  await expect
+    .poll(() =>
+      returned.evaluate(
+        async (count) =>
+          ((await navigator.locks.query()).held ?? []).length <= count,
+        1,
+      ),
+    )
+    .toBe(true);
   await recover(returned, updated).click();
   await expect(status(returned)).toHaveText("Saved");
   const result = await (

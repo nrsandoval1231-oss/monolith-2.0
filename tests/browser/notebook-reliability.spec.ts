@@ -362,3 +362,92 @@ for (const [name, delay] of [
     await expect(recover(page, text)).toHaveCount(0);
   });
 }
+
+/** A draft left by a closed page, as another tab would find it. */
+async function leftBehind(page: Page) {
+  const block = (route: Parameters<Parameters<Page["route"]>[1]>[0]) =>
+    route.request().method() === "POST"
+      ? route.abort("internetdisconnected")
+      : route.fallback();
+  await page.route("**/api/captures", block);
+  await page.goto("/");
+  await editor(page).fill("Earlier note " + crypto.randomUUID());
+  // Stored as unowned, so recovering it copies it.
+  await page.evaluate(() => {
+    navigator.locks.request = (() => new Promise(() => {})) as never;
+  });
+  await page.getByRole("button", { name: /^New note/ }).click();
+  const text = "Left behind " + crypto.randomUUID();
+  await editor(page).fill(text);
+  await page.reload();
+  return { text, block };
+}
+const stored = (page: Page, text: string) =>
+  page.evaluate(
+    (text) =>
+      Object.values(localStorage).filter((value) => {
+        try {
+          return JSON.parse(value).text === text;
+        } catch {
+          return false;
+        }
+      }).length,
+    text,
+  );
+
+test("a recovered draft replaced by other words is not thrown away", async ({
+  page,
+}) => {
+  const { text, block } = await leftBehind(page);
+  await recover(page, text).click();
+  await expect(editor(page)).toHaveValue(text);
+  await editor(page).fill("x");
+  await page.unroute("**/api/captures", block);
+  await editor(page).fill("y " + crypto.randomUUID());
+  await expect(status(page)).toHaveText("Saved");
+  await expect(recover(page, text)).toHaveCount(1);
+  expect(await stored(page, text)).toBe(1);
+});
+
+test("a recovered draft is kept while newer words cannot be written locally", async ({
+  page,
+}) => {
+  const { text, block } = await leftBehind(page);
+  const sent = gate();
+  const release = gate();
+  await page.unroute("**/api/captures", block);
+  await page.route("**/api/captures", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.open();
+    await release.wait;
+    await route.continue();
+  });
+  await page.route("**/api/captures/*/revisions", (route) =>
+    route.abort("internetdisconnected"),
+  );
+  // The entry it was copied from, not the copy.
+  const original = await page.evaluate(
+    (text) =>
+      Object.keys(localStorage).find((key) =>
+        localStorage.getItem(key)!.includes(text),
+      )!,
+    text,
+  );
+  await recover(page, text).click();
+  await sent.wait;
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("full");
+    };
+  });
+  await editor(page).fill(text + " and newer");
+  release.open();
+  await expect(status(page)).toHaveText(
+    "Save needs retry. Your changes are still here.",
+  );
+  // Retiring would run after the save that just returned.
+  await page.waitForTimeout(500);
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), original),
+  ).toContain(text);
+});

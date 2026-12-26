@@ -287,3 +287,34 @@ test("a response cut off by the output cap fails with a content-free code", asyn
     ),
   ).rejects.toThrow("model_output_truncated");
 });
+
+test("a provider that refuses token probabilities is asked for them once", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    const body = JSON.parse(String(init!.body));
+    bodies.push(body);
+    return "logprobs" in body
+      ? new Response("{}", { status: 400 })
+      : new Response(
+          JSON.stringify({
+            usage: { prompt_tokens: 10, completion_tokens: 2 },
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { content: '{"supported":"yes"}' },
+              },
+            ],
+          }),
+        );
+  });
+  const model = createModel({ ...env, RECALL_NOTE_ANSWERS: "true" })!;
+  const ask = () =>
+    model.checkClaim!("owner", {
+      claim: "c",
+      calc: "",
+      notes: [],
+    });
+  await expect(ask()).rejects.toThrow();
+  await expect(ask()).resolves.toMatchObject({ p: 1 });
+  expect(bodies.map((body) => "logprobs" in body)).toEqual([true, false]);
+});

@@ -531,3 +531,39 @@ test("deletion drops published metadata and overrides and rejects delayed proces
     noteOrganizationOverrides: [],
   });
 });
+
+test("a local model's chosen labels replace the first ones, and its failure loses nothing", async () => {
+  let fail = false;
+  const choosing = new ProcessingRepository(pool, {
+    ...model,
+    organize: async () => {
+      if (fail) throw new Error("model_http_error");
+      return {
+        organization: {
+          collections: [
+            { kind: "project", label: "Riverside" },
+            { kind: "project", label: "Invented Infrastructure" },
+          ],
+        },
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          embeddingTokens: 0,
+          costMicrousd: 0,
+        },
+      };
+    },
+  });
+  const projects = async (id: string) =>
+    (await get(enabled, id)).collections
+      .filter((c) => c.kind === "project")
+      .map((c) => c.label);
+  const note = await create(enabled, riversideSources.call);
+  await choosing.runBatch(owner);
+  expect(await projects(note.id)).toEqual(["Riverside"]);
+
+  fail = true;
+  const other = await create(enabled, riversideSources.revisedUpdate);
+  await choosing.runBatch(owner);
+  expect((await get(enabled, other.id)).status).toBe("ready");
+});

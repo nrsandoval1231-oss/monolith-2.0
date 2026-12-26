@@ -104,6 +104,7 @@ const unchecked =
   "An answer was written but could not be checked against your notes. Showing matching passages instead.";
 const partlyUnchecked =
   "Part of the answer could not be checked against your notes.";
+const unconfirmed = "Some of this was not double-checked against your notes.";
 const abstention = "Your notes don't record this.";
 
 type NoteRow = {
@@ -295,12 +296,44 @@ const writtenDay = (row: NoteRow, timeZone?: string) => {
     : undefined;
 };
 
-/** The day a sentence of an edited note was first saved. */
+/** Words whose meaning depends on the day they were written. */
+const relative =
+  /\b(?:today|tonight|tomorrow|yesterday|now|(?:next|last|this) \p{L}+|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/giu;
+const small = new Set("a an and at is it of on the to was".split(" "));
+const wordsOf = (text: string) =>
+  new Set(
+    (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+      (word) => !small.has(word),
+    ),
+  );
+/** Whether a later sentence is an earlier one reworded, adding no word that would move its date. */
+function rewords(earlier: string, later: string) {
+  const a = wordsOf(earlier);
+  const b = wordsOf(later);
+  const shared = [...b].filter((word) => a.has(word)).length;
+  const moved = (later.match(relative) ?? []).some(
+    (word) => !earlier.toLowerCase().includes(word.toLowerCase()),
+  );
+  return !moved && shared >= 2 && shared >= 0.6 * Math.max(a.size, b.size);
+}
+
+/**
+ * The day a sentence of an edited note was first saved. A rewording of a sentence since removed keeps
+ * that sentence's day: the edit is not when what it reports happened.
+ */
 const firstSaved = (row: NoteRow, text: string, timeZone?: string) => {
-  const at = row.original.includes(text)
-    ? row.captured_at
-    : (row.history?.find((revision) => revision.text.includes(text))?.at ??
-      row.saved_at);
+  const versions = [
+    { at: row.captured_at, text: row.original },
+    ...(row.history ?? []),
+    { at: row.saved_at, text: row.text },
+  ];
+  const at = versions.find(
+    (version) =>
+      version.text.includes(text) ||
+      sentences(version.text).some(
+        (old) => !row.text.includes(old.text) && rewords(old.text, text),
+      ),
+  )!.at;
   return timeZone
     ? localDay(new Date(at), timeZone)
     : new Date(at).toISOString().slice(0, 10);
@@ -387,7 +420,9 @@ export class NoteRecall {
         const { vector } = found;
         const ids = await this.select(owner, q, prior, found, early, timeZone);
         // Loaded after planning and sorting, so a note deleted meanwhile is never sent to the model.
-        const rows = ids.length ? await this.load(owner, ids, vector) : [];
+        const rows = ids.length
+          ? await this.load(owner, ids, vector, timeZone)
+          : [];
         const { input, notes, ranked } = this.input(
           rows,
           ids,
@@ -418,6 +453,16 @@ export class NoteRecall {
         const settled = answer.settle(checks);
         if (!settled.claims.length && settled.dropped)
           return await fallback("unverified");
+        if (
+          this.model.checkClaim &&
+          answer.claims.some(
+            (claim, i) =>
+              claim.outcome === "accepted" &&
+              settled.verdicts[i]!.released &&
+              (checks[i] ?? null) === null,
+          )
+        )
+          uncertainties.push(unconfirmed);
         return await this.respond(owner, settled, notes, uncertainties);
       }
     } catch (error) {
@@ -517,30 +562,34 @@ export class NoteRecall {
     signal: AbortSignal,
     left: number,
   ): Promise<Array<number | null>> {
-    const asked = (claim: JudgedClaim) =>
-      claim.outcome === "doubtful" ||
-      (claim.outcome === "accepted" && !claim.verified);
+    const asked = (claim: JudgedClaim) => claim.outcome !== "rejected";
     if (!this.model.checkClaim || left < MIN_CHECK_MS || !claims.some(asked))
       return [];
     const limit = AbortSignal.any([
       signal,
       AbortSignal.timeout(Math.floor(Math.min(CHECK_MS, left))),
     ]);
+    const ask = async (claim: JudgedClaim) => {
+      try {
+        limit.throwIfAborted();
+        const { p } = await this.model.checkClaim!(
+          owner,
+          claimCheckInput(input, claim, ranked),
+          { signal: limit },
+        );
+        return p >= 0 && p <= 1 ? p : null;
+      } catch {
+        return null;
+      }
+    };
+    // One goes first: a check that cannot succeed is paid for once, not once a claim.
+    const first = claims.findIndex(asked);
+    const lead = await ask(claims[first]!);
+    if (lead === null) return claims.map(() => null);
     return Promise.all(
-      claims.map(async (claim) => {
-        if (!asked(claim)) return null;
-        try {
-          limit.throwIfAborted();
-          const { p } = await this.model.checkClaim!(
-            owner,
-            claimCheckInput(input, claim, ranked),
-            { signal: limit },
-          );
-          return p >= 0 && p <= 1 ? p : null;
-        } catch {
-          return null;
-        }
-      }),
+      claims.map(async (claim, i) =>
+        i === first ? lead : asked(claim) ? ask(claim) : null,
+      ),
     );
   }
 
@@ -613,7 +662,12 @@ export class NoteRecall {
     const fallback = { ids: main.slice(0, NOTE_LIMIT), best, vector };
     if (!this.model.planSearch || !main.length) return fallback;
     try {
-      const top = await this.load(owner, main.slice(0, PLAN_NOTES), vector);
+      const top = await this.load(
+        owner,
+        main.slice(0, PLAN_NOTES),
+        vector,
+        timeZone,
+      );
       const reply = await this.model.planSearch(
         owner,
         {
@@ -659,7 +713,7 @@ export class NoteRecall {
     try {
       const text = context ? `${context} ${question}` : question;
       const notes = overview(
-        await this.load(owner, ids, vector),
+        await this.load(owner, ids, vector, timeZone),
         text,
         Math.min(PLAN_NOTE_CHARS, Math.floor(SELECTION_CHARS / ids.length)),
         timeZone,
@@ -688,14 +742,21 @@ export class NoteRecall {
     }
   }
 
-  private async load(owner: string, ids: string[], vector: string | null) {
+  private async load(
+    owner: string,
+    ids: string[],
+    vector: string | null,
+    timeZone?: string,
+  ) {
     const { rows } = await read<NoteRow>(
       this.pool,
       `SELECT ${currentNoteFields},c.captured_at,c.original_text AS original,
          (SELECT jsonb_agg(jsonb_build_object('at',v.created_at,'text',v.text) ORDER BY v.version) FROM (
-            SELECT DISTINCT ON ((r.created_at AT TIME ZONE 'UTC')::date) r.version,r.created_at,r.text
-            FROM note_revisions r WHERE r.owner_id=c.owner_id AND r.capture_id=c.id AND r.version<=c.note_version
-            ORDER BY (r.created_at AT TIME ZONE 'UTC')::date,r.version DESC) v) AS history,COALESCE(n.created_at,c.captured_at) AS saved_at,${reviewOrder} AS review_order,
+            SELECT DISTINCT ON ((r.created_at AT TIME ZONE zone.name)::date) r.version,r.created_at,r.text
+            FROM note_revisions r
+            CROSS JOIN (SELECT COALESCE((SELECT name FROM pg_timezone_names WHERE name=$7 LIMIT 1),'UTC') AS name) zone
+            WHERE r.owner_id=c.owner_id AND r.capture_id=c.id AND r.version<=c.note_version
+            ORDER BY (r.created_at AT TIME ZONE zone.name)::date,r.version DESC) v) AS history,COALESCE(n.created_at,c.captured_at) AS saved_at,${reviewOrder} AS review_order,
          ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
          ${decidedQuotes("'active','superseded'", "superseded")} AS superseded,
          (SELECT jsonb_agg(jsonb_build_array(s.span_start,s.span_end)) FROM (
@@ -712,6 +773,7 @@ export class NoteRecall {
         this.model.embeddingModel,
         this.model.dimensions,
         String(this.githubApproved),
+        timeZone ?? "UTC",
       ],
     );
     return rows;

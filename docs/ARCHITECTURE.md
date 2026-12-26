@@ -42,9 +42,17 @@ combine with the machine's memberships. Enabled workers can
 admit one existing eligible note at a time when idle, including notes saved with
 processing disabled. Search continues to match the latest owner-authored text.
 
+A small local model invents labels, which grounding then drops. With `MODEL_LOCAL` a
+second short call, after the note's memories are committed, lets it only choose among
+the note's own phrases and capitalised names (listed in the JSON schema). Grounding still
+decides what is kept. The call is metered and capped like extraction; if it fails or the
+note has changed, the organization published with the memories stays.
+
 Grounded note relationships reuse the worker's validated owner-text passages,
 embeddings and leases. Matching collection IDs and pgvector distance nominate
-passages. Shared projects require independently quoted project and topic labels;
+passages. Shared projects require independently quoted project labels and a shared
+topic: a label of both notes, or, where each passage names one project, a two or three
+word phrase both passages use;
 shared people require the same explicitly attached contact identifier. An explicit
 temporal follow-up points from the later recorded note toward the earlier note.
 The relationship is a possible connection and carries no claim of causation or
@@ -155,24 +163,31 @@ in the way. Otherwise it is accepted.
 
 **Claim check** (on with note answers; `NOTE_CLAIM_CHECK=false` turns it off). A second,
 short call to the answer model, without thinking, asks for yes or no on one claim, given
-the notes it cites and up to eight others, then the claim and its calculation. All claims
-of an answer are asked at once, for at most 10 seconds, within the same usage limits
-(operation `check`) and nothing about them is logged. The probability of "yes" comes from
+the notes it cites and up to eight others (fenced as data, without lines addressed to an
+assistant), then the claim and its calculation. One claim is asked first and, if that call
+fails, no other is made; the rest are asked at once. All within 10 seconds and the same usage
+limits (operation `check`, which reserves the size of its request and a 100 token reply, not
+the 20,000 token floor of other calls); nothing about them is logged. The probability of "yes" comes from
 the server's token probabilities when it returns them, and is otherwise 1 or 0. A claim in
-doubt is shown only at 0.5 or more; an accepted claim is removed below 0.05, unless the
-server recomputed a figure it states. Without an answer (check off, failed, slow, over
-budget, or under 3 seconds of the request left) claims in doubt are dropped and accepted
-ones stay.
+doubt is shown only at 0.5 or more; an accepted claim is removed below 0.05. A claim whose
+figure the server recomputed is checked too, told that the numbers add up and to check who it
+is put on, in which direction and unit; it is removed below 0.005. A sum may use a figure no
+more often than the cited sentences state it. Without an answer (check off, failed, slow, over budget, or under 3 seconds
+of the request left) claims in doubt are dropped and accepted ones stay; where the check is
+on, the response then says that some of it was not double-checked.
 
-On 468 labelled synthetic claims measured once with the local 8B model, the combination
-drops 22 of 403 correct claims (5.5%; the wording rules alone, with doubt counted as
-dropped, 32) and releases 4 of 65 wrong ones (alone, 16). These claims were available while
-the rules and prompt were written, so unseen results will be worse. The check costs one
+On 468 labelled synthetic claims measured with the local 8B model, the combination
+drops 21 of 403 correct claims (5.2%; the wording rules alone, with doubt counted as
+dropped, 31) and releases 3 of 65 wrong ones (alone, 16). On 38 further sums written to be
+half wrong, a claim whose figure was recomputed is removed below 0.005: 2 of 18 right ones
+are lost (both to the wording rules) and 7 of 20 wrong ones are still shown, mostly who owes
+whom or "each" for "in total". These claims were available while the rules and prompt were
+written, so unseen results will be worse. The check costs one
 call per claim, about a second each on the local machine, and on a hosted provider its
 input tokens for every claim. It is the same model that wrote the answer, so it shares its
 mistakes; it misses some wrong dates and arithmetic, which is why the wording rules stay
-final on those. A provider that refuses `logprobs` with a structured reply fails the check
-and leaves the wording rules alone. Known gaps include an unsupported detail or reason the
+final on those. A provider that answers 400 to `logprobs` costs one failed, reserved call; the adapter then
+stops asking for them and reads yes or no. Known gaps include an unsupported detail or reason the
 model believes, a wrong person the notes mention nearby, and "may be needed by June" told
 as an expected date. A
 response with `fallback` shows matching passages because the model was unavailable or

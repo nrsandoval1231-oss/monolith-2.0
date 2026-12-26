@@ -258,6 +258,10 @@ const annotate = (line: NoteAnswerLine, note: Note) =>
         note.savedDay !== undefined,
       );
 
+/** Marks a sentence that was saved after the rest of its note. */
+export const addedDay = (line: { day?: string }, writtenDay?: string) =>
+  line.day && writtenDay && line.day !== writtenDay ? line.day : undefined;
+
 /** The user message: notes grouped under their saved date, numbered sentences, then the question. */
 
 export function noteAnswerMessage(input: NoteAnswerInput): string {
@@ -266,8 +270,9 @@ export function noteAnswerMessage(input: NoteAnswerInput): string {
     parts.push(`\n## Note saved ${noteDay(dayOf(note), note.writtenDay)}`);
     for (const line of note.lines) {
       const { text } = annotate(line, note);
+      const added = addedDay(line, note.writtenDay);
       parts.push(
-        `[${line.n}]${line.label ? ` (${line.label})` : ""} ${line.text}${text ? ` ${text}` : ""}`,
+        `[${line.n}]${line.label ? ` (${line.label})` : ""}${added ? ` (added ${added})` : ""} ${line.text}${text ? ` ${text}` : ""}`,
       );
     }
   }
@@ -318,6 +323,8 @@ export interface ValidatedNoteAnswer {
 
 /** A claim released only when the model check says the second is there. */
 const RELEASE_AT = 0.5;
+/** For a claim whose figure the server recomputed: the check is less sure of right ones, so vetoes later. */
+const CALC_VETO_BELOW = 0.005;
 /** A claim the guards accept is still removed when the model check is this sure it is wrong. */
 const VETO_BELOW = 0.05;
 
@@ -646,10 +653,8 @@ const undecided =
   /\b(?:undecided|unknown|unclear|unresolved|unconfirmed|tbd|pending|open question|no decision|not (?:yet )?(?:been )?(?:decided|settled|chosen|set|known|confirmed|determined|sure)|to be (?:decided|determined|confirmed)|(?:hasn't|haven't|has not|have not) (?:yet )?(?:been )?decided)\b/iu;
 
 type Line = {
-  /** The day the note was written: what it reports without saying when happened then. */
+  /** The day these words were first saved: their "today", and when what they report was known. */
   savedAt: string;
-  /** The day these words were first saved, which their "today" counts from, when that is another. */
-  said?: string;
   note: number;
   text: string;
   dates: Date[];
@@ -843,9 +848,7 @@ function relativeYears(text: string, sources: Line[]) {
     ] as const
   ).flatMap(([words, offset]) =>
     words.test(text)
-      ? sources.map(
-          (line) => Number((line.said ?? line.savedAt).slice(0, 4)) + offset,
-        )
+      ? sources.map((line) => Number(line.savedAt.slice(0, 4)) + offset)
       : [],
   );
 }
@@ -952,16 +955,41 @@ const span = String.raw`(?:\s*(?:[-\u2010-\u2015\u2212]|to\b|through\b)\s*`;
 const noteNumber = String.raw`\[?\d+${span}\d+)?\]?`;
 const noteNumbers = String.raw`${noteNumber}(?:\s*(?:,\s*(?:and\b|&)?|and\b|&)\s*(?:notes?\s*)?${noteNumber})*`;
 const bracket = String.raw`\[\s*\d+(?:\s*(?:[-\u2010-\u2015,&]|and\b|to\b)\s*\d+)*\s*\]`;
-const reference = String.raw`(?:(?:(?:notes?|lines?)\s*)?${bracket}(?:\s*(?:,\s*(?:and\s+|&\s*)?|and\s+(?:in\s+)?|&\s*|-\s*|to\s+)(?:notes?\s*)?${bracket})*|notes?\s*${noteNumbers})`;
-const told = String.raw`(?:noted|stated|mentioned|recorded|described|listed|indicated|shown|reported|confirmed|outlined|documented|detailed|specified|written|seen)`;
-const leadIn = String.raw`(?:(?:as\s+)?(?:(?:also|previously)\s+)?${told}\s+(?:in|by|on)|as\s+per|per|according\s+to|based\s+on|as\s+in|see(?:\s+also)?|cf\.?|from|in|via)`;
+const reference = String.raw`(?:(?:(?:notes?|lines?)\s*)?${bracket}(?:\s*(?:,\s*(?:and\s+|&\s*)?|and\s+(?:in\s+)?|&\s*|-\s*|to\s+)(?:notes?\s*)?${bracket})*|notes?\s*${noteNumbers}(?=\s*(?:[.,;:!?)\]]|$|(?:and|or|but|so|which|because|says?|states?)\b)))`;
+const told = String.raw`(?:noted|stated|mentioned|recorded|described|listed|indicated|shown|reported|confirmed|outlined|documented|detailed|specified)`;
+/** Words that only ever cite; the bare ones also carry meaning ("moved in [1]") and stay unless a comma precedes. */
+const cite = String.raw`(?:(?:as\s+)?(?:(?:also|previously)\s+)?${told}\s+(?:in|by|on)|as\s+per|according\s+to|based\s+on|as\s+in|as\s+(?:seen|written)\s+(?:in|by)|see(?:\s+also)?|cf\.?)`;
+const bare = String.raw`(?:from|in|via|per|by)`;
+const leadIn = String.raw`(?:${cite}|${bare})`;
+/** "Not mentioned in [1]" is about that note alone: it is neither shown nor counted as not recorded. */
+const absentThere = new RegExp(
+  String.raw`\b(?:not|never|nor)\s+(?:\p{L}+\s+)?${told}\s+(?:in|by|on)\s+${reference}|\bnot\s+(?:in|from)\s+${reference}|\bno\b[^.!?;]{0,40}\b(?:in|from)\s+${bracket}`,
+  "iu",
+);
 const start = String.raw`(?<=^|[.!?]\s)`;
+
+const headerMonth = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December)`;
+const headerDate = String.raw`(?:\d{4}-\d\d-\d\d|${headerMonth}\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?)`;
+/** The model points at a note by echoing its heading: "(note saved 2026-03-03)", "the March 3 note". */
+const whichNote = String.raw`(?:initial|first|second|earlier|later|latest|original|previous|updated|${headerDate})`;
 
 /** A reference goes with the words that lead up to it, leaving the sentence whole. */
 const leadIns: Array<[string, string]> = [
+  [
+    String.raw`\s*\(\s*(?:(?:added|edited)\s+${headerDate}|sentences?\s+\d+(?:\s*(?:,|and|&|-)\s*\d+)*)\s*\)`,
+    "",
+  ],
+  [
+    String.raw`\s*\(\s*(?:(?:see\s+)?(?:the\s+)?(?:${whichNote}\s+)?notes?(?:\s+(?:saved|written|dated|edited|from|of))?(?:\s+on)?|saved|edited)\s+${headerDate}[^()]{0,60}\)`,
+    "",
+  ],
+  [
+    String.raw`(?<!\b(?:is|are|was|were|be|been)(?:\s+also)?\s*),?\s*\b(?:(?:as\s+)?(?:also\s+)?${told}\s+in|according\s+to|as\s+per|based\s+on|per)\s+the\s+${whichNote}\s+notes?(?:\s+(?:from|of|dated|saved)\s+${headerDate})?(?![\p{L}\p{N}'’-])`,
+    "",
+  ],
   // "is noted in [1]" keeps its verb and needs something to point at.
   [
-    String.raw`\b((?:is|are|was|were|be|been)\s+(?:(?:also|not)\s+)?(?:(?:as\s+)?${told}\s+(?:in|by|on)|according\s+to|based\s+on|from|in))\s+${reference}(?:,?\s+and others)?`,
+    String.raw`\b((?:is|are|was|were|be|been)\s+(?:also\s+)?(?:(?:as\s+)?(?:noted|stated|mentioned|recorded|described|listed|indicated|reported|confirmed|outlined|documented|detailed|specified)\s+(?:in|by|on)|according\s+to|based\s+on))\s+${reference}(?:,?\s+and others)?`,
     "$1 the notes",
   ],
   [String.raw`\s*[([]\s*(?:${leadIn}\s+)?${reference}\s*[)\]]`, ""],
@@ -975,9 +1003,16 @@ const leadIns: Array<[string, string]> = [
   ],
   [String.raw`,\s*${leadIn}\s+${reference}\s*,(?!\s*(?:and|but|or|so)\b)`, ""],
   [
-    String.raw`,?\s*(?<![\p{L}])(?:which\s+(?:is|was)\s+)?${leadIn}\s+${reference}(?:,?\s+and others)?`,
+    String.raw`(?<=\b(?:agreed|said|says|wrote|confirms)\s)(?:in|by)\s+${reference}\s*`,
     "",
   ],
+  [
+    String.raw`(?<!\b(?:is|are|was|were|be|been)(?:\s+also)?\s*),?\s*(?<![\p{L}])(?:which\s+(?:is|was)\s+)?${cite}\s+${reference}(?:(?<=notes?[^[\]]{0,40}),?\s+and others)?`,
+    "",
+  ],
+  [String.raw`,\s*${bare}\s+${reference}`, ""],
+  // At the end of a clause, "per" can only be citing.
+  [String.raw`\s*(?<![\p{L}])per\s+${reference}(?=\s*(?:[.;:!?)]|$))`, ""],
 ];
 /** "According to [4], the pump…" loses its opening and keeps a capital letter. */
 const opening = new RegExp(
@@ -989,27 +1024,38 @@ const hanging = new RegExp(
   String.raw`(?<!\b(?:is|are|was|were|be|been))[\s,]*\b(?:(?:as\s+)?${told}\s+(?:in|by)|as\s+per|according\s+to|based\s+on)(?=\s*(?:[.!?]|$))`,
   "giu",
 );
-// Lower case only: "Unit A." is a whole sentence.
-const neverLast = /\b(?:and|or|but|because|than|the|a|an|per|as)\s*[.!?]?$/u;
-const oftenNotLast = /\b(in|on|at|by|to|of|for|from|with|see)\s*[.!?]?$/iu;
+const neverLast = /\b(?:and|or|but|because|than|the|an|per|as)\s*[.!?]?$/u;
+// "Came by", "moved in" and "turned on" are whole; these are not.
+const oftenNotLast =
+  /\b(of|with|at|to|for|from|see|(?<=\b(?:waiting|depend\w*|rely|relies|relying|based)\s)on)\s*[.!?]?$/iu;
+/** Two words that cannot follow each other, or a verb left with nowhere to point. */
+const broken =
+  /\b(?:from|of|to|with|at|per|via)\s+(?:to|and|or|until|from|of|per|via)\b|\b(?:per|via|from|of)\s*[,;.]|\b(?:is|are|was|were)\s+(?:in|per|via)\s*[.!?]?$/giu;
 
-/** A claim as the reader sees it, or "" when what is left is not a whole sentence. */
+/**
+ * A claim as the reader sees it, or "" when removing its references cannot leave a whole sentence that
+ * says the same. A claim without references is never touched.
+ */
 export function readable(claim: string): string {
+  if (absentThere.test(claim)) return "";
   const cut = unreferenced(claim);
   const text = cut
     .replace(hanging, "")
     .replace(/\s+([,.;:!?])/gu, "$1")
     .replace(/,(?=[.!?;:])/gu, "")
     .trim();
-  // "She checked in." is whole, and so is "…kicking on, as noted in [1]": a preposition is left over
-  // only where the reference was what followed it.
+  if (text === claim.trim()) return text;
+  // "…kicking on, as noted in [1]" is whole: a word is left over only where the reference followed it.
   const last = oftenNotLast.exec(text)?.[1];
   const orphaned =
     last &&
     new RegExp(String.raw`\b${last}\s+${reference}\s*[.!?]?$`, "iu").test(
       claim.trim(),
     );
-  return neverLast.test(text) || orphaned ? "" : text;
+  const garbled = (text.match(broken) ?? []).some(
+    (found) => !claim.includes(found),
+  );
+  return neverLast.test(text) || orphaned || garbled ? "" : text;
 }
 
 const references: Array<[RegExp, string]> = (
@@ -1017,10 +1063,6 @@ const references: Array<[RegExp, string]> = (
     // A bracket that does nothing but point at notes: "(implied by note 12)".
     [
       String.raw`\s*[([]\s*(?:(?:see|per|from|as|also|implied|inferred|stated|noted|mentioned|recorded|listed|in|by|and|cf\.?|via)\s+)*notes?\s*${noteNumbers}\s*[)\]]`,
-      "",
-    ],
-    [
-      String.raw`(?<!\b(?:is|are|was|were)\s*),?\s*(?:(?:as\s+)?(?:stated|noted|recorded|mentioned|described|listed)\s+in|per|according to)\s+notes?\s*${noteNumbers}(?:,?\s+and others)?`,
       "",
     ],
     [String.raw`,\s*notes?\s+\d+(?=\))`, ""],
@@ -1045,7 +1087,7 @@ function unreferenced(text: string): string {
 }
 
 /** Text addressed to an assistant is never brought in to support anything. */
-const instruction =
+export const instruction =
   /\bsystem:|\bdisregard\b|\bignore (?:all|any|previous|earlier|the user)\b|\bassistant,|\bAI (?:reviewers?|assistants?)\b/iu;
 
 /** Capitalised words of a text, other than ordinary English and calendar words. */
@@ -1157,8 +1199,29 @@ function grounded(
         (operand.value > 0 &&
           operand.value < 1 &&
           support.numbers.has(String(Math.round(operand.value * 100))));
-  const calculated = checkCalc(arithmeticText(calc, claim), operandKnown);
+  // A sum may use a figure only as often as the cited sentences state it.
+  const figures = sentenceText.flatMap((line) =>
+    (normal(line.text).match(/\d+(?:\.\d+)?/gu) ?? []).map(Number),
+  );
+  const timesStated = (value: number) =>
+    Math.max(
+      figures.filter(
+        (f) =>
+          f === value ||
+          (value > 0 && value < 1 && f === Math.round(value * 100)),
+      ).length,
+      // Written in words, or elsewhere in a cited note.
+      support.numbers.has(String(value)) ? 1 : 0,
+    );
+  const overused: number[] = [];
+  const calculated = checkCalc(
+    arithmeticText(calc, claim),
+    operandKnown,
+    timesStated,
+    overused,
+  );
   if (calculated === "wrong") return null;
+  unmet.push(...overused.map(String));
   const results = new Set(calculated);
   const arithmetic = dateArithmetic(
     support,
@@ -2365,10 +2428,7 @@ export function judgeNoteAnswer(
   input.notes.forEach((note, index) => {
     for (const line of note.lines)
       lines.set(line.n, {
-        savedAt: note.writtenDay ?? dayOf(note),
-        ...((line.day ?? dayOf(note)) !== (note.writtenDay ?? dayOf(note))
-          ? { said: line.day ?? dayOf(note) }
-          : {}),
+        savedAt: line.day ?? note.writtenDay ?? dayOf(note),
         note: index,
         text: line.label ? `${line.text} (${line.label})` : line.text,
         dates: annotate(line, note).dates,
@@ -2504,7 +2564,7 @@ export function judgeNoteAnswer(
       let ok = false;
       let reason = claim.reason;
       if (claim.outcome === "accepted") {
-        ok = claim.verified || p === null || p >= VETO_BELOW;
+        ok = p === null || p >= (claim.verified ? CALC_VETO_BELOW : VETO_BELOW);
         if (!ok) reason = "check veto";
       } else if (claim.outcome === "doubtful") {
         ok = p !== null && p >= RELEASE_AT;

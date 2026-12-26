@@ -1,5 +1,6 @@
 import type { NoteRelationshipType } from "@monolith/contracts";
 import { explicitContact } from "./organization";
+import { notePhrases } from "./organization-choice";
 
 export interface NoteRelationshipEvidence {
   quote: string;
@@ -74,10 +75,22 @@ function commonProjectContext(
   );
   if (!projects.length) return;
   const rightTopics = groundedLabels(right, "topic");
-  const topics = [...groundedLabels(left, "topic").keys()].filter((label) => {
+  // Both passages' own words for a subject count, whether or not both notes were given the label, but
+  // only where each passage speaks of one project: with two, the words may belong to either.
+  const single =
+    rightProjects.size === 1 && groundedLabels(left, "project").size === 1;
+  const theirs = normalize(right.quote);
+  const shared = new Set([
+    ...[...groundedLabels(left, "topic").keys()].filter((label) =>
+      rightTopics.has(label),
+    ),
+    ...(single ? notePhrases(left.quote, 2) : [])
+      .map(normalize)
+      .filter((phrase) => containsTerm(theirs, phrase)),
+  ]);
+  const topics = [...shared].filter((label) => {
     const words = label.match(/[\p{L}\p{N}]+/gu) ?? [];
     return (
-      rightTopics.has(label) &&
       words.length >= 2 &&
       words.some(
         (word) =>

@@ -59,6 +59,8 @@ if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8)
   throw new Error("--concurrency must be 1 to 8");
 const database = new URL(process.env.TEST_DATABASE_URL ?? "");
 if (
+  // Never the port a personal database server usually listens on.
+  ["", "5432"].includes(database.port) ||
   !["postgres:", "postgresql:"].includes(database.protocol) ||
   !["127.0.0.1", "localhost", "[::1]"].includes(database.hostname) ||
   !/^\/[a-z][a-z0-9_]*_test$/u.test(database.pathname) ||

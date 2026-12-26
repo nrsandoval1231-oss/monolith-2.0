@@ -138,10 +138,13 @@ const CONSTANTS = new Set([60, 24, 7, 12, 100, 52, 365]);
 /**
  * "wrong" when any stated equality is false. Otherwise the numbers that correct calculations over
  * grounded operands produced; anything that is not arithmetic (dates, prose) contributes nothing.
+ * With `times`, a figure used more often than it is stated makes its sum unusable and is reported.
  */
 export function checkCalc(
   calc: string,
   grounded: (operand: Operand) => boolean,
+  times?: (value: number) => number,
+  overused: number[] = [],
 ): "wrong" | string[] {
   const derived: string[] = [];
   const known: number[] = [];
@@ -180,6 +183,19 @@ export function checkCalc(
       }),
     );
     if (!usable || !supported) continue;
+    if (times) {
+      // Within one sum: "40 + 40" needs 40 twice. Two shares of one total are two sums.
+      const used = new Map<number, number>();
+      const over = steps[0]!.operands.filter(({ value, time }) => {
+        if (time || CONSTANTS.has(value) || have(value)) return false;
+        used.set(value, (used.get(value) ?? 0) + 1);
+        return used.get(value)! > times(value);
+      });
+      if (over.length) {
+        overused.push(...over.map((operand) => operand.value));
+        continue;
+      }
+    }
     const last = steps.at(-1)!;
     known.push(steps[0]!.value, last.value);
     const raw = last.literal?.raw;

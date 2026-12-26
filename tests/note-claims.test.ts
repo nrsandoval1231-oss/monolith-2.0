@@ -146,8 +146,8 @@ const load = (file: string) =>
     claim,
     ...replay(claim),
   }));
-const cases = () =>
-  read<Case>("completion-development/claims-3.jsonl").map((claim, row) => ({
+const cases = (file = "claims-3.jsonl") =>
+  read<Case>(`completion-development/${file}`).map((claim, row) => ({
     row,
     claim,
     ...replayCase(claim),
@@ -179,6 +179,8 @@ describe("claim guards on real model claims", () => {
   const later = load("claims-2.jsonl");
   // Short hand-written cases: joins, polarity, plans, years, people.
   const hand = cases();
+  // Sums the server can recompute but that may be put on the wrong person, direction or unit.
+  const sums = cases("claims-calc.jsonl");
   const rate = (sets: Row[][]) => {
     const all = sets.map(losses);
     return (
@@ -209,11 +211,22 @@ describe("claim guards on real model claims", () => {
     expect(rate([rows, later])).toBeLessThanOrEqual(0.06);
   });
 
+  it("puts recomputed figures to the check, which still believes some", () => {
+    const right = losses(sums);
+    const wrong = passes(sums);
+    // 14, 22: the guards refuse a right sum over weights and durations.
+    expect(right.rows).toEqual([14, 22]);
+    // Mostly direction ("you owe" for "owes you") and unit ("a batch" for two).
+    expect(wrong.rows).toEqual([2, 11, 13, 17, 21, 25, 33]);
+    // Without the check nothing would stop them.
+    expect(passes(guardsAlone(sums)).rows.length).toBeGreaterThan(15);
+  });
+
   it("releases only these wrong claims", () => {
-    // Known gaps the check believes. rows 32, 60: unsupported detail or wrong person. later 58: a reason
-    // taken from another company. hand 57: "may need ... by June" told as an expected date.
+    // Known gaps the check believes. rows 32, 60: unsupported detail or wrong person. later: none. A reason
+    // hand 57: "may need ... by June" told as an expected date.
     expect(passes(rows).rows).toEqual([32, 60]);
-    expect(passes(later).rows).toEqual([58]);
+    expect(passes(later).rows).toEqual([]);
     expect(passes(hand).rows).toEqual([57]);
   });
 
@@ -285,6 +298,46 @@ test.each([
   ["The fee is $40 as confirmed by [2].", "The fee is $40."],
   ["The service was delayed as noted in.", "The service was delayed."],
   ["Priya checked in.", "Priya checked in."],
+  ["The service is delayed (sentence 2).", "The service is delayed."],
+  [
+    "The delay was noted in the March 3, 2026 note.",
+    "The delay was noted in the March 3, 2026 note.",
+  ],
+  [
+    "Service is now due in September, per the updated note from March 18, 2026.",
+    "Service is now due in September.",
+  ],
+  ["The tenants moved in [1].", "The tenants moved in."],
+  ["The office is open from [1] to 5 pm.", ""],
+  ["The plan was approved per [1] and others disagreed.", ""],
+  [
+    "The report was turned in notes 3 days late.",
+    "The report was turned in notes 3 days late.",
+  ],
+  ["You were seen by [2].", "You were seen by."],
+  ["The leak is not mentioned in [1].", ""],
+  ["She has hepatitis a.", "She has hepatitis a."],
+  ["The plumber came by [2].", "The plumber came by."],
+  [
+    "The date was updated to September (note saved 2026-12-26).",
+    "The date was updated to September.",
+  ],
+  [
+    "The service was delayed as noted in the initial note (saved 2026-03-03).",
+    "The service was delayed.",
+  ],
+  [
+    "The service was delayed as noted in the March 3 note.",
+    "The service was delayed.",
+  ],
+  [
+    "The fee is on the card, according to the note on the fridge.",
+    "The fee is on the card, according to the note on the fridge.",
+  ],
+  [
+    "The lease ends in June (signed March 3, 2025).",
+    "The lease ends in June (signed March 3, 2025).",
+  ],
   [
     "The lights dimmed with the motor kicking on, as noted in note 13.",
     "The lights dimmed with the motor kicking on.",

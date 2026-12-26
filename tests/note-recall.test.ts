@@ -1479,14 +1479,26 @@ test("the check releases a doubtful claim and can veto an accepted one", async (
   expect(veto.result.fallback).toBe("unverified");
 });
 
-test("a figure the server recomputed is not put to the check", async () => {
-  await paint();
-  const sum = "Ben paid $80 for paint.";
-  const { model, inputs } = checked(
-    () => 0,
-    [{ text: sum, calc: "40 + 40 = 80" }],
+test("a recomputed figure is put to the check, told the arithmetic is verified", async () => {
+  await note("Ben paid $40 for paint. Ben paid $15 for brushes.");
+  const sum = "Ben paid $55 for paint and brushes.";
+  const claims = [{ text: sum, calc: "40 + 15 = 55" }];
+  const yes = checked(() => 0.9, claims);
+  expect((await released(yes.model)).claims).toEqual([sum]);
+  expect(yes.inputs).toMatchObject([{ claim: sum, verified: true }]);
+  expect(claimCheckMessage(yes.inputs[0]!)).toContain("The numbers add up.");
+  expect((await released(checked(() => 0.004, claims).model)).claims).toEqual(
+    [],
   );
-  expect((await released(model)).claims).toEqual([sum]);
+});
+
+test("a sum may not use a figure more often than the note states it", async () => {
+  await paint();
+  const { model, inputs } = checked(
+    () => 1,
+    [{ text: "Ben paid $80 for paint.", calc: "40 + 40 = 80" }],
+  );
+  expect((await released(model)).claims).toEqual([]);
   expect(inputs).toEqual([]);
 });
 
@@ -1515,6 +1527,21 @@ test("without a usable check, accepted claims stay and doubtful ones are dropped
   expect((await released(late.model, 2500)).claims).toEqual([RIGHT]);
   expect(late.inputs).toEqual([]);
 }, 20_000);
+
+test("one failed check stops the rest, and the answer says so", async () => {
+  await paint();
+  const failing = checked(() => {
+    throw new Error("model_http_error");
+  });
+  const { claims, result } = await released(failing.model);
+  expect(claims).toEqual([RIGHT]);
+  expect(failing.inputs).toHaveLength(1);
+  expect(result.uncertainties).toContain(
+    "Some of this was not double-checked against your notes.",
+  );
+  const worked = await released(checked(() => 0.9).model);
+  expect(worked.result.uncertainties.join()).not.toContain("double-checked");
+});
 
 test("a check over the usage limit is skipped, and one that runs is recorded", async () => {
   await paint();
@@ -1553,6 +1580,11 @@ test("a check over the usage limit is skipped, and one that runs is recorded", a
       output_tokens: 3,
     }),
   );
+  // A check holds room for its own size, not the floor of a long call.
+  const held = await pool.query<{ most: number }>(
+    "SELECT max(reserved_tokens)::int AS most FROM model_usage",
+  );
+  expect(held.rows[0]!.most).toBeLessThan(10_000);
   fetched.mockClear();
   const capped = createOwnerModel(pool, {
     ...local,
@@ -1684,43 +1716,141 @@ test("the check call is short, without thinking, and reads token probabilities w
   );
 });
 
-test("an edited note is dated by the day it was written, and its old words keep that day", async () => {
-  const id = await note("The inspector came today.", "2026-03-18");
+const editZone = "America/Los_Angeles";
+/** Saves `text` as the next version; the revision table is immutable, so its day is set around that. */
+async function revisedAt(
+  id: string,
+  version: number,
+  text: string,
+  at: string,
+) {
   await captures.revise(owner, id, {
-    text: "The inspector came today.\nThe crew starts tomorrow.",
-    expectedVersion: 0,
+    text,
+    expectedVersion: version,
     operationId: crypto.randomUUID(),
   });
-  // Revisions are immutable, so the edit happens now.
-  const edited = new Date(
-    (
-      await pool.query(
-        "SELECT created_at FROM note_revisions WHERE capture_id=$1",
-        [id],
-      )
-    ).rows[0].created_at,
-  );
-  const { model, inputs } = stub("");
-  await new NoteRecall(pool, model).recall(
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "ALTER TABLE note_revisions DISABLE TRIGGER note_revisions_immutable",
+    );
+    await client.query(
+      "UPDATE note_revisions SET created_at=$3 WHERE capture_id=$1 AND version=$2",
+      [id, version + 1, at],
+    );
+    await client.query(
+      "ALTER TABLE note_revisions ENABLE TRIGGER note_revisions_immutable",
+    );
+    await client.query("COMMIT");
+  } finally {
+    client.release();
+  }
+}
+/** Recall over an edited note with a model that states `claims`, citing the sentence that has `cite`. */
+async function asked(claims: Array<[string, string]>) {
+  const base = stub("");
+  const inputs: NoteAnswerInput[] = [];
+  const model: OwnerModel = {
+    ...base.model,
+    answerFromNotes: async (_owner, input) => {
+      inputs.push(input);
+      return {
+        output: {
+          claims: claims.map(([text, cite]) => ({
+            text,
+            cites: [lines(input).find((l) => l.text.includes(cite))!.n],
+            calc: "",
+          })),
+          missing: [],
+          disposition: "answered",
+        },
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          embeddingTokens: 0,
+          costMicrousd: 0,
+        },
+      };
+    },
+  };
+  const result = await new NoteRecall(pool, model).recall(
     owner,
-    "when did the crew start?",
+    "what happened at the flat?",
     undefined,
     undefined,
-    "UTC",
+    editZone,
   );
-  const header = `Note saved 2026-03-18 (Wednesday), edited ${edited.toISOString().slice(0, 10)} (the day of the change, not of anything it reports)`;
-  const next = new Date(edited.getTime() + 86_400_000).toUTCString().split(" ");
-  const prompt = noteAnswerMessage(inputs[0]!);
-  expect(prompt).toContain(`## ${header}`);
-  expect(prompt).toContain("{today = Wed Mar 18, 2026}");
-  // "Thu, 03 Sep 2026" as the annotation writes it.
-  expect(prompt).toContain(
-    `{tomorrow = ${next[0]!.slice(0, 3)} ${next[2]} ${Number(next[1])}, ${next[3]}}`,
+  return {
+    released: (result.parts ?? []).map((part) => part.text),
+    input: inputs[0]!,
+  };
+}
+
+test("a sentence added by an edit is dated by that day, the rest by the note's", async () => {
+  const id = await note("Toured the Alder Street flat.", "2026-03-03");
+  await revisedAt(
+    id,
+    0,
+    "Toured the Alder Street flat.\nSigned the lease.",
+    "2026-04-10T19:00:00Z",
   );
-  const checked = claimCheckInput(inputs[0]!, {
-    text: "The inspector came on March 18.",
-    lines: [1],
-    calc: "",
+  const { released, input } = await asked([
+    ["You signed the lease on March 3, 2026.", "Signed"],
+    ["You signed the lease on April 10, 2026.", "Signed"],
+    ["You toured the Alder Street flat on March 3, 2026.", "Toured"],
+  ]);
+  expect(released).toEqual([
+    "You signed the lease on April 10, 2026.",
+    "You toured the Alder Street flat on March 3, 2026.",
+  ]);
+  const header =
+    'Note saved 2026-03-03 (Tuesday), edited 2026-04-10 (a sentence marked "added"';
+  const prompt = noteAnswerMessage(input);
+  expect(prompt).toContain(header);
+  expect(prompt).toContain("(added 2026-04-10) Signed the lease.");
+  const check = claimCheckMessage(
+    claimCheckInput(input, { text: "x", calc: "", lines: [1] }),
+  );
+  expect(check).toContain(header);
+  expect(check).toContain("(added 2026-04-10) Signed the lease.");
+});
+
+test("rewording a sentence does not make the edit day the day it happened", async () => {
+  const id = await note("Toured the Alder Street flat.", "2026-03-03");
+  await revisedAt(
+    id,
+    0,
+    "Toured the flat on Alder Street.",
+    "2026-04-10T19:00:00Z",
+  );
+  const { released, input } = await asked([
+    ["You toured the flat on April 10, 2026.", "Toured"],
+    ["You toured the flat on March 3, 2026.", "Toured"],
+  ]);
+  expect(released).toEqual(["You toured the flat on March 3, 2026."]);
+  expect(noteAnswerMessage(input)).not.toContain("(added ");
+});
+
+test("the day an edit's words were added is the owner's day, not the UTC one", async () => {
+  // May 4 22:30 in Los Angeles is May 5 in UTC, as is the next morning's edit.
+  const { capture } = await captures.create(owner, {
+    originalText: "Flat viewing booked.",
+    capturedAt: "2026-05-04T20:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
   });
-  expect(claimCheckMessage(checked)).toContain(header);
+  await revisedAt(
+    capture.id,
+    0,
+    "Flat viewing booked.\nKeys come tomorrow.",
+    "2026-05-05T05:30:00Z",
+  );
+  await revisedAt(
+    capture.id,
+    1,
+    "Flat viewing booked.\nKeys come tomorrow.\nPack boxes.",
+    "2026-05-05T17:00:00Z",
+  );
+  const { input } = await asked([["Keys come May 5.", "Keys"]]);
+  expect(noteAnswerMessage(input)).toContain("{tomorrow = Tue May 5, 2026}");
 });

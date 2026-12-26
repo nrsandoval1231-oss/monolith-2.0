@@ -99,10 +99,12 @@ export interface ClaimCheckInput {
   notes: Array<{
     savedDay: string;
     writtenDay?: string;
-    lines: Array<Omit<NoteAnswerLine, "n" | "day">>;
+    lines: Array<Omit<NoteAnswerLine, "n" | "day"> & { added?: string }>;
   }>;
   claim: string;
   calc: string;
+  /** The server already recomputed the arithmetic. */
+  verified?: boolean;
 }
 /** Body of POST /api/recall. */
 export interface RecallRequest {
@@ -156,6 +158,12 @@ export interface OwnerModel {
     source: ProcessingSource,
     options?: ModelCallOptions,
   ): Promise<ExtractResult>;
+  /** Present for a local runtime: labels chosen from the note's words. Returns unvalidated output. */
+  organize?(
+    owner: string,
+    source: ProcessingSource,
+    options?: ModelCallOptions,
+  ): Promise<{ organization: unknown; usage: ModelUsage }>;
   embed(
     owner: string,
     texts: string[],

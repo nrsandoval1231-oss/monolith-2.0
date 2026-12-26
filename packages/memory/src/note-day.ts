@@ -13,6 +13,6 @@ export function noteDay(saved: string, written?: string, weekday = true) {
     ? `${day} (${WEEKDAY.format(new Date(`${day}T12:00:00Z`))})`
     : day;
   return written && written.slice(0, 10) !== saved.slice(0, 10)
-    ? `${named}, edited ${saved.slice(0, 10)} (the day of the change, not of anything it reports)`
+    ? `${named}, edited ${saved.slice(0, 10)} (a sentence marked "added" was first saved on the day it names, which is when it became known; the edit dates nothing else)`
     : named;
 }

@@ -245,6 +245,53 @@ export class ProcessingRepository {
     );
   }
 
+  /** Ask for labels chosen from the note's words and republish, if the note has not changed. */
+  private async organize(
+    owner: string,
+    job: any,
+    source: ProcessingSource,
+    title: string,
+  ) {
+    const chosen = await this.model.organize!(owner, source, {
+      signal: AbortSignal.timeout(15_000),
+    });
+    const organization = validateOrganization(source, {
+      ...(chosen.organization as object),
+      title,
+    });
+    if (!organization.collections.length) return;
+    const c = await this.pool.connect();
+    try {
+      await c.query("BEGIN");
+      await lockGithub(c, owner);
+      await c.query(
+        "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+        [owner, job.capture_id],
+      );
+      // Only over what this job published, while it still describes the current note.
+      const published = await c.query(
+        "SELECT 1 FROM current_note_organization WHERE owner_id=$1 AND capture_id=$2 AND job_id=$3",
+        [owner, job.capture_id, job.id],
+      );
+      if (published.rowCount) {
+        await publishOrganization(
+          c,
+          owner,
+          job,
+          source.capturedAt,
+          organization,
+        );
+        await publishNoteRelationships(c, owner, job.capture_id, job.id);
+      }
+      await c.query("COMMIT");
+    } catch (e) {
+      await c.query("ROLLBACK");
+      throw e;
+    } finally {
+      c.release();
+    }
+  }
+
   /** Extract outside transactions, then recheck source, lease, revision, and generation before publishing derivatives. */
   private async process(owner: string, job: any) {
     // The 90 second lease, less time to publish.
@@ -615,6 +662,11 @@ export class ProcessingRepository {
       } finally {
         c.release();
       }
+      // The note's memories are saved. A failure here leaves the organization published above.
+      if (organization && this.model.organize)
+        await this.organize(owner, job, source, organization.title).catch(
+          () => {},
+        );
     } catch (error) {
       const safe = [
         "fixture_unknown_source",

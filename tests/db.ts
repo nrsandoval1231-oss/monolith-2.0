@@ -1,7 +1,8 @@
 import { Pool } from "pg";
-export const testDatabaseUrl =
-  process.env.TEST_DATABASE_URL ??
-  "postgresql://monolith:local-only-monolith@127.0.0.1:5432/monolith_test";
+// No default: these tests truncate tables, and a guessed port can be someone's own database server.
+if (!process.env.TEST_DATABASE_URL)
+  throw new Error("Set TEST_DATABASE_URL to a disposable *_test database");
+export const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const testDatabase = new URL(testDatabaseUrl);
 if (
   !["postgres:", "postgresql:"].includes(testDatabase.protocol) ||
