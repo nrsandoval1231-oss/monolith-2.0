@@ -352,6 +352,21 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
+    ...(model.checkClaim
+      ? {
+          checkClaim: (
+            owner: string,
+            input: import("@monolith/contracts").ClaimCheckInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "check",
+              () => model.checkClaim!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
     ...(model.planSearch
       ? {
           planSearch: (

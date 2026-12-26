@@ -313,6 +313,44 @@ export interface ValidatedNoteAnswer {
   dropped: number;
 }
 
+/** A claim released only when the model check says the second is there. */
+const RELEASE_AT = 0.5;
+/** A claim the guards accept is still removed when the model check is this sure it is wrong. */
+const VETO_BELOW = 0.05;
+
+/**
+ * What the wording guards make of one claim. "rejected" is final (no citation, an unsupported or
+ * contradicted fact). "doubtful" means the facts are in the supplied notes but which of them they belong
+ * to is not shown by wording; only the model check can release it.
+ */
+export interface JudgedClaim {
+  text: string;
+  calc: string;
+  /** The cited sentences, with those added to support it. */
+  lines: number[];
+  outcome: "accepted" | "doubtful" | "rejected";
+  reason?: string;
+  /** The server itself recomputed a figure the claim states; the model check does not overrule that. */
+  verified: boolean;
+}
+
+export interface JudgedNoteAnswer {
+  claims: JudgedClaim[];
+  /**
+   * Combine with the model check: `checks[i]` is its probability that claim `i` is supported, or null
+   * when there is none, which keeps accepted claims and drops doubtful ones.
+   */
+  settle(checks: ReadonlyArray<number | null>): ValidatedNoteAnswer & {
+    verdicts: Array<{
+      text: string;
+      outcome: JudgedClaim["outcome"];
+      reason?: string;
+      p: number | null;
+      released: boolean;
+    }>;
+  };
+}
+
 function exactKeys(value: unknown, keys: string): value is Record<string, any> {
   return (
     typeof value === "object" &&
@@ -1776,6 +1814,8 @@ function supported(
   cited: Line[],
   lines: Map<number, Line>,
   input: NoteAnswerInput,
+  /** Also let another note supply a figure or a day; such a repair is only ever doubtful. */
+  loose = false,
 ) {
   const first = grounded(text, calc, cited, lines, input);
   if (!first) return null;
@@ -1804,6 +1844,9 @@ function supported(
       }
   }
   if (!first.unmet.length) return { ...first, added: [...added] };
+  // A year nothing gives is invented; another note's sentence does not make it this claim's.
+  if (loose && first.unmet.some((item) => /^(?:19|20)\d\d$/u.test(item)))
+    return null;
   const hard = [
     ...(normal(text).match(/\d+(?:\.\d+)?/gu) ?? []),
     ...(text.toLowerCase().match(/\p{L}+/gu) ?? []).filter(isFact),
@@ -1842,9 +1885,26 @@ function supported(
         first.unmet.every((item) => !isFact(item)) &&
         !hard.some((item) => mentions(c.line, item)) &&
         properNames(c.line.text).every((name) => written(name, text));
-      return c.same
-        ? c.holds > 0 || figures
-        : onlyNames && (asked || c.shared >= enough);
+      if (c.same) return c.holds > 0 || figures;
+      if (!loose) return onlyNames && (asked || c.shared >= enough);
+      // A day or time may sit in one sentence of a note that is plainly on the subject.
+      const onSubject =
+        c.holds > 0 &&
+        first.unmet.every(
+          (item) =>
+            WEEKDAYS.some((d) => d.toLowerCase() === item) ||
+            /\d\s?[ap]\.?m|\d:\d\d/iu.test(item),
+        ) &&
+        sharing(words, {
+          ...c.line,
+          text: [...lines.values()]
+            .filter((l) => l.note === c.line.note)
+            .map((l) => l.text)
+            .join(" "),
+        }) >= 2;
+      return (
+        (c.holds > 0 || figures) && (asked || onSubject || c.shared >= enough)
+      );
     })
     .sort(
       (a, b) =>
@@ -2085,15 +2145,17 @@ function statedFacts(clause: string, index: number, computed: Set<string>) {
 /**
  * Every figure, date, time and weekday must come from a sentence on the subject of the clause stating it:
  * the sentence itself shares a word with the clause, or it names no subject and a sentence beside it, or
- * the note's title, does. Returns the sentences to cite for them, or null when a fact, or what the claim
- * says of its subject, only has someone else's sentence behind it.
+ * the note's title, does. Returns the sentences to cite for them, and whether that holds: it does not when
+ * a fact, or what the claim says of its subject, only has someone else's sentence behind it. Then the
+ * sentence that has the fact is still cited. Null when only an instruction states a fact.
  */
 function attributed(
   claim: string,
   evidence: number[],
   lines: Map<number, Line>,
   computed: Set<string>,
-): number[] | null {
+): { extra: number[]; shown: boolean } | null {
+  let shown = true;
   const notes = new Set(evidence.map((n) => lines.get(n)!.note));
   const pool = [...lines].filter(([, line]) => notes.has(line.note));
   const theirs = pool.map(([, line]) => line);
@@ -2142,14 +2204,16 @@ function attributed(
     );
     // Worked out from saved days or relative words: no sentence writes it.
     if (!holders.length) continue;
-    const good = holders.filter(
+    const usable = holders.filter((h) => !instruction.test(h.line.text));
+    if (!usable.length) return null;
+    const good = usable.filter(
       (h) =>
-        !instruction.test(h.line.text) &&
         !foreign(claim, h.line, theirs) &&
         related(about[fact.clause]!, fact.own, h.at),
     );
-    if (!good.length) return null;
-    if (!good.some((h) => cited.has(h.n))) extra.push(good[0]!.n);
+    if (!good.length) shown = false;
+    const supplying = good.length ? good : usable;
+    if (!supplying.some((h) => cited.has(h.n))) extra.push(supplying[0]!.n);
   }
   // What is said of a named subject must not be said of someone else only.
   const names = contentWords(properNames(claim).join(" "));
@@ -2163,8 +2227,8 @@ function attributed(
     best > 0 &&
     theirs.every((line, i) => counts[i]! < best || foreign(claim, line, theirs))
   )
-    return null;
-  return extra;
+    shown = false;
+  return { extra, shown };
 }
 
 /**
@@ -2197,12 +2261,26 @@ function unqualified(
   return null;
 }
 
+/** The answer the guards alone allow, as when there is no model check. */
 export function validateNoteAnswer(
   raw: unknown,
   input: NoteAnswerInput,
   /** Statements the owner rejected, by the position of their note in `input.notes`. */
   rejected: Array<{ note: number; text: string }> = [],
 ): ValidatedNoteAnswer {
+  const { claims, missing, disposition, dropped } = judgeNoteAnswer(
+    raw,
+    input,
+    rejected,
+  ).settle([]);
+  return { claims, missing, disposition, dropped };
+}
+
+export function judgeNoteAnswer(
+  raw: unknown,
+  input: NoteAnswerInput,
+  rejected: Array<{ note: number; text: string }> = [],
+): JudgedNoteAnswer {
   const reply = shape(raw);
   const lines = new Map<number, Line>();
   input.notes.forEach((note, index) => {
@@ -2216,22 +2294,31 @@ export function validateNoteAnswer(
       });
   });
   const seen = new Set<string>();
-  // A claim was shortened, or a correction could not be checked against it.
-  let unsure = false;
   const unrecordedHere: string[] = [];
   // What is past the limit was never checked.
-  let dropped = Math.max(0, reply.claims.length - 12);
-  const drop = () => {
-    dropped++;
-    return [];
+  const overflow = Math.max(0, reply.claims.length - 12);
+  type Judged = JudgedClaim & {
+    /** Shortened, or a correction could not be checked against it: the answer is partial. */
+    unsure: boolean;
   };
-  let claims = reply.claims.slice(0, 12).flatMap((claim) => {
+  const judged = reply.claims.slice(0, 12).flatMap((claim): Judged[] => {
     let text = unreferenced(unbraced(claim.text)).trim();
+    const drop = (reason: string): Judged[] => [
+      {
+        text,
+        calc: claim.calc,
+        lines: [],
+        outcome: "rejected",
+        reason,
+        verified: false,
+        unsure: false,
+      },
+    ];
     const numbers = [...new Set(claim.cites.filter((n) => lines.has(n)))];
     if (!text || text.endsWith("?")) return [];
     // A fragment that begins mid-sentence is not an answer anyone can read.
     if (/^(?:about|of|that|which|because|and|but|or)\b/u.test(text))
-      return drop();
+      return drop("fragment");
     const cited = numbers.map((n) => lines.get(n)!);
     // A statement about what the notes lack moves to what is missing; it is not counted as unverified.
     const theirNotes = [...lines.values()].filter((line) =>
@@ -2241,17 +2328,22 @@ export function validateNoteAnswer(
     unrecordedHere.push(...cut.absent);
     text = cut.text;
     if (!text || seen.has(text)) return [];
-    if (text.length > 1000 || !numbers.length || numbers.length > 8)
-      return drop();
-    if (substituted(text, cited, lines) || restates(text, cited, rejected))
-      return drop();
+    if (!numbers.length) return drop("no citation");
+    if (text.length > 1000 || numbers.length > 8) return drop("too long");
+    if (substituted(text, cited, lines)) return drop("substituted");
+    if (restates(text, cited, rejected)) return drop("rejected statement");
+    let doubt: string | undefined;
     let result = supported(text, claim.calc, cited, lines, input);
     const shorter = result ? null : unqualified(text, theirNotes, input);
     if (shorter) {
       result = supported(shorter, claim.calc, cited, lines, input);
       if (result) text = shorter;
     }
-    if (!result) return drop();
+    if (!result) {
+      result = supported(text, claim.calc, cited, lines, input, true);
+      if (result) doubt = "figure from another note";
+    }
+    if (!result) return drop("unsupported");
     const stripped = text === shorter;
     const supplying = attributed(
       text,
@@ -2259,8 +2351,9 @@ export function validateNoteAnswer(
       lines,
       result.results,
     );
-    if (!supplying) return drop();
-    const all = [...new Set([...numbers, ...result.added, ...supplying])];
+    if (!supplying) return drop("unsupported");
+    if (!supplying.shown) doubt ??= "attribution";
+    const all = [...new Set([...numbers, ...result.added, ...supplying.extra])];
     const evidence = all.map((n) => lines.get(n)!);
     if (
       mispaired(
@@ -2268,12 +2361,18 @@ export function validateNoteAnswer(
         evidence.map((line) => line.text),
       )
     )
-      return drop();
+      return drop("mispaired");
+    // A doubtful claim may lean on another note, whose corrections then count too.
+    const whole = doubt
+      ? [...lines.values()].filter((line) =>
+          evidence.some((e) => e.note === line.note),
+        )
+      : theirNotes;
     // The rest of a cited note can say the opposite of what one of its sentences seems to.
-    const around = [...new Set([...theirNotes, ...evidence])].filter(
+    const around = [...new Set([...whole, ...evidence])].filter(
       (line) => line.label !== "marked outdated by owner",
     );
-    const corrections = theirNotes.filter(
+    const corrections = whole.filter(
       (line) => line.label === "owner correction",
     );
     if (
@@ -2281,11 +2380,12 @@ export function validateNoteAnswer(
       // A correction is judged on its own: what it replaces must not outvote it.
       contradicted(text, corrections, 1) ||
       denied(text, corrections) ||
-      reversed(text, around) ||
-      superseded(text, evidence, lines) ||
-      (negative.test(text) && !negated(text, result.text, evidence, lines))
+      reversed(text, around)
     )
-      return drop();
+      return drop("contradicted");
+    if (superseded(text, evidence, lines)) return drop("superseded value");
+    if (negative.test(text) && !negated(text, result.text, evidence, lines))
+      return drop("unsupported negation");
     // Every correction of a cited note is shown with the claim: it may change what the claim says.
     const unread = [...lines].filter(
       ([n, line]) => corrections.includes(line) && !all.includes(n),
@@ -2297,39 +2397,85 @@ export function validateNoteAnswer(
           corrections.filter((other) => other.note === line.note),
         ),
     );
-    if (stripped || differs) unsure = true;
-    seen.add(text);
-    return [{ text, lines: [...all, ...unread.map(([n]) => n)] }];
+    if (!doubt) seen.add(text);
+    const stated = normal(text).match(/\d+(?:\.\d+)?/gu) ?? [];
+    return [
+      {
+        text,
+        calc: claim.calc,
+        lines: [...all, ...unread.map(([n]) => n)],
+        outcome: doubt ? "doubtful" : "accepted",
+        ...(doubt ? { reason: doubt } : {}),
+        verified: stated.some((d) => result.results.has(number(d))),
+        unsure: stripped || differs,
+      },
+    ];
   });
-  let disposition = reply.disposition;
-  if (disposition === "unknown") {
-    claims = claims.filter((claim) => undecided.test(claim.text));
-    if (claims.length) disposition = "partial";
-  }
-  if (!claims.length) disposition = "unknown";
-  else if (
-    (dropped || unsure || unrecordedHere.length) &&
-    disposition === "answered"
-  )
-    disposition = "partial";
-  // A phrase naming what is missing may repeat the question, but may not add facts of its own.
-  const all = [...lines.values()];
-  const missing =
-    disposition === "partial" || disposition === "unknown"
-      ? [
-          ...new Set(
-            [...reply.missing, ...unrecordedHere]
-              .map((m) => Array.from(m.trim()).slice(0, 200).join(""))
-              .filter(Boolean)
-              .map((m) => {
-                const checked = grounded(m, "", all, lines, input, [
-                  input.question,
-                  input.context ?? "",
-                ]);
-                return checked && !checked.unmet.length ? m : UNNAMED;
-              }),
-          ),
-        ].slice(0, 4)
-      : [];
-  return { claims, missing, disposition, dropped };
+  const settle: JudgedNoteAnswer["settle"] = (checks) => {
+    const released = new Set<string>();
+    let unsure = false;
+    let dropped = overflow;
+    let claims: ValidatedNoteAnswer["claims"] = [];
+    const verdicts = judged.map((claim, i) => {
+      const p = claim.outcome === "rejected" ? null : (checks[i] ?? null);
+      let ok = false;
+      let reason = claim.reason;
+      if (claim.outcome === "accepted") {
+        ok = claim.verified || p === null || p >= VETO_BELOW;
+        if (!ok) reason = "check veto";
+      } else if (claim.outcome === "doubtful") {
+        ok = p !== null && p >= RELEASE_AT;
+        if (!ok)
+          reason += p === null ? ", check unavailable" : ", not confirmed";
+      }
+      if (!ok) dropped++;
+      else if (!released.has(claim.text)) {
+        released.add(claim.text);
+        if (claim.unsure) unsure = true;
+        claims.push({ text: claim.text, lines: claim.lines });
+      }
+      return {
+        text: claim.text,
+        outcome: claim.outcome,
+        ...(reason ? { reason } : {}),
+        p,
+        released: ok,
+      };
+    });
+    let disposition = reply.disposition;
+    if (disposition === "unknown") {
+      claims = claims.filter((claim) => undecided.test(claim.text));
+      if (claims.length) disposition = "partial";
+    }
+    if (!claims.length) disposition = "unknown";
+    else if (
+      (dropped || unsure || unrecordedHere.length) &&
+      disposition === "answered"
+    )
+      disposition = "partial";
+    // A phrase naming what is missing may repeat the question, but may not add facts of its own.
+    const all = [...lines.values()];
+    const missing =
+      disposition === "partial" || disposition === "unknown"
+        ? [
+            ...new Set(
+              [...reply.missing, ...unrecordedHere]
+                .map((m) => Array.from(m.trim()).slice(0, 200).join(""))
+                .filter(Boolean)
+                .map((m) => {
+                  const checked = grounded(m, "", all, lines, input, [
+                    input.question,
+                    input.context ?? "",
+                  ]);
+                  return checked && !checked.unmet.length ? m : UNNAMED;
+                }),
+            ),
+          ].slice(0, 4)
+        : [];
+    return { claims, missing, disposition, dropped, verdicts };
+  };
+  return {
+    claims: judged.map(({ unsure: _, ...claim }) => claim),
+    settle,
+  };
 }

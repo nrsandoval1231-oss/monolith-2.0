@@ -90,6 +90,15 @@ export interface NoteAnswerInput {
     lines: NoteAnswerLine[];
   }>;
 }
+/** One claim of a written answer, with the notes it is checked against, oldest first. */
+export interface ClaimCheckInput {
+  notes: Array<{
+    savedDay: string;
+    lines: Array<Omit<NoteAnswerLine, "n">>;
+  }>;
+  claim: string;
+  calc: string;
+}
 /** Body of POST /api/recall. */
 export interface RecallRequest {
   question: string;
@@ -167,6 +176,12 @@ export interface OwnerModel {
     /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
     options?: ModelCallOptions & { reasoning?: boolean },
   ): Promise<{ output: unknown; usage: ModelUsage }>;
+  /** Present with note answers unless turned off: the probability that the notes say the claim. */
+  checkClaim?(
+    owner: string,
+    input: ClaimCheckInput,
+    options?: ModelCallOptions,
+  ): Promise<{ p: number; usage: ModelUsage }>;
   adjudicateConnection?(
     owner: string,
     input: ConnectionAdjudicationInput,

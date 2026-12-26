@@ -8,11 +8,13 @@ import {
   vi,
 } from "vitest";
 import type {
+  ClaimCheckInput,
   NoteAnswerInput,
   SearchPlanInput,
   OwnerModel,
 } from "@monolith/contracts";
 import {
+  claimCheckInput,
   createModel,
   fixtureModel,
   fixtureVector,
@@ -1397,4 +1399,286 @@ test("a rejection still applies when a new version states the same fact again", 
   const result = await claiming(`${quote}.`, "$40");
   expect(result.fallback).toBe("unverified");
   expect(result.directPassages).toEqual([]);
+});
+
+/** One claim the guards accept and one they doubt: the figure sits in another person's sentence. */
+const RIGHT = "Ben paid $40 for paint.";
+const UNSURE = "Anna paid $40 for paint.";
+function checked(
+  p?: (claim: string, signal: AbortSignal) => number | Promise<number>,
+  claims: Array<{ text: string; calc?: string }> = [
+    { text: RIGHT },
+    { text: UNSURE },
+  ],
+) {
+  const inputs: ClaimCheckInput[] = [];
+  const model: OwnerModel = {
+    ...stub().model,
+    answerFromNotes: async (_owner, input) => ({
+      output: {
+        claims: claims.map((claim) => ({
+          text: claim.text,
+          calc: claim.calc ?? "",
+          cites: lines(input)
+            .filter((line) => line.text.startsWith("Ben"))
+            .map((line) => line.n),
+        })),
+        missing: [],
+        disposition: "answered",
+      },
+      usage: nothing,
+    }),
+    ...(p
+      ? {
+          checkClaim: async (_owner, input, options) => {
+            inputs.push(input);
+            return {
+              p: await p(input.claim, options!.signal!),
+              usage: nothing,
+            };
+          },
+        }
+      : {}),
+  };
+  return { model, inputs };
+}
+const paint = () => note("Anna bought a ladder. Ben paid $40 for paint.");
+const released = async (model: OwnerModel, deadlineMs?: number) => {
+  const result = await new NoteRecall(
+    pool,
+    model,
+    deadlineMs ? { deadlineMs } : {},
+  ).recall(owner, "paint");
+  return { claims: (result.parts ?? []).map((part) => part.text), result };
+};
+
+test("the check releases a doubtful claim and can veto an accepted one", async () => {
+  await paint();
+  await note("Carol paid $40 for paint.", "2026-03-05", "other-owner");
+  const yes = checked(() => 0.9);
+  const both = await released(yes.model);
+  expect(both.claims).toEqual([RIGHT, UNSURE]);
+  expect(both.result.disposition).toBe("answered");
+  // The doubtful claim cites the sentence that has its figure.
+  expect(both.result.directPassages![0]!.quote).toContain("$40");
+  expect(yes.inputs.map((input) => input.claim)).toEqual([RIGHT, UNSURE]);
+  // Only the owner's notes are ever sent to the check.
+  expect(JSON.stringify(yes.inputs)).not.toContain("Carol");
+
+  const low = await released(
+    checked((claim) => (claim === UNSURE ? 0.49 : 0.02)).model,
+  );
+  expect(low.claims).toEqual([RIGHT]);
+  expect(low.result).toMatchObject({
+    disposition: "partial",
+    missingEvidence: true,
+  });
+  const veto = await released(checked(() => 0.019).model);
+  expect(veto.claims).toEqual([]);
+  expect(veto.result.fallback).toBe("unverified");
+});
+
+test("a figure the server recomputed is not put to the check", async () => {
+  await paint();
+  const sum = "Ben paid $80 for paint.";
+  const { model, inputs } = checked(
+    () => 0,
+    [{ text: sum, calc: "40 + 40 = 80" }],
+  );
+  expect((await released(model)).claims).toEqual([sum]);
+  expect(inputs).toEqual([]);
+});
+
+test("without a usable check, accepted claims stay and doubtful ones are dropped", async () => {
+  await paint();
+  const failed = () => {
+    throw new Error("model_http_error");
+  };
+  const hang = (_: string, signal: AbortSignal) =>
+    new Promise<number>((_, reject) =>
+      signal.addEventListener("abort", () => reject(signal.reason)),
+    );
+  // No method, a failing one, an unreadable probability and one still running at the deadline.
+  for (const [p, deadline] of [
+    [undefined, undefined],
+    [failed, undefined],
+    [() => Number.NaN, undefined],
+    [hang, 3600],
+  ] as const) {
+    const { claims, result } = await released(checked(p).model, deadline);
+    expect(claims).toEqual([RIGHT]);
+    expect(result.disposition).toBe("partial");
+  }
+  // Too little of the request is left to start it.
+  const late = checked(() => 0.9);
+  expect((await released(late.model, 2500)).claims).toEqual([RIGHT]);
+  expect(late.inputs).toEqual([]);
+}, 20_000);
+
+test("a check over the usage limit is skipped, and one that runs is recorded", async () => {
+  await paint();
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              finish_reason: "stop",
+              message: { content: '{"supported":"yes"}' },
+            },
+          ],
+          usage: { prompt_tokens: 7, completion_tokens: 3 },
+        }),
+      ),
+  );
+  const real = createOwnerModel(pool, local)!;
+  const run = await released({
+    ...checked().model,
+    checkClaim: real.checkClaim!,
+  });
+  expect(run.claims).toEqual([RIGHT, UNSURE]);
+  expect(
+    (
+      await pool.query(
+        "SELECT owner_id,operation,status,input_tokens,output_tokens FROM model_usage",
+      )
+    ).rows,
+  ).toEqual(
+    Array(2).fill({
+      owner_id: owner,
+      operation: "check",
+      status: "completed",
+      input_tokens: 7,
+      output_tokens: 3,
+    }),
+  );
+  fetched.mockClear();
+  const capped = createOwnerModel(pool, {
+    ...local,
+    MODEL_DAILY_TOKENS: "20000",
+  })!;
+  await pool.query(
+    "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,$2,'answer','failed',20000,0)",
+    [crypto.randomUUID(), owner],
+  );
+  const over = await released({
+    ...checked().model,
+    checkClaim: capped.checkClaim!,
+  });
+  expect(over.claims).toEqual([RIGHT]);
+  expect(fetched).not.toHaveBeenCalled();
+});
+
+test("a note deleted during the check is not answered from, and an abort ends the request", async () => {
+  const id = await paint();
+  const gone = checked(async () => {
+    await lifecycle.delete(owner, id).catch(() => {});
+    return 0.9;
+  });
+  const after = await released(gone.model);
+  expect(after.claims).toEqual([expect.stringContaining("don't record")]);
+  await paint();
+  const controller = new AbortController();
+  const stopped = checked((_, signal) => {
+    controller.abort();
+    expect(signal.aborted).toBe(true);
+    throw signal.reason;
+  });
+  await expect(
+    new NoteRecall(pool, stopped.model).recall(
+      owner,
+      "paint",
+      undefined,
+      controller.signal,
+    ),
+  ).rejects.toThrow();
+});
+
+test("the check call is short, without thinking, and reads token probabilities when given", async () => {
+  expect(createModel(local)!.checkClaim).toBeDefined();
+  expect(
+    createModel({ ...local, NOTE_CLAIM_CHECK: "false" })!.checkClaim,
+  ).toBeUndefined();
+  expect(
+    createModel({ ...local, RECALL_NOTE_ANSWERS: "false" })!.checkClaim,
+  ).toBeUndefined();
+  expect(() => createModel({ ...local, NOTE_CLAIM_CHECK: "off" })).toThrow();
+  let logprobs: unknown;
+  let content = '{"supported":"no"}';
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ finish_reason: "stop", message: { content }, logprobs }],
+          usage: { prompt_tokens: 5, completion_tokens: 5 },
+        }),
+      ),
+  );
+  const input = claimCheckInput(
+    {
+      question: "q",
+      notes: Array.from({ length: 12 }, (_, i) => ({
+        savedAt: `2026-03-${String(i + 1).padStart(2, "0")}T12:00:00Z`,
+        lines: [
+          { n: 2 * i + 1, text: `Title ${i}` },
+          {
+            n: 2 * i + 2,
+            text: `Body ${i}.`,
+            ...(i === 10 ? { label: "owner correction" as const } : {}),
+          },
+        ],
+      })),
+    },
+    { text: "Claim.", calc: "1 + 1 = 2", lines: [22] },
+    [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+  );
+  // The cited note and the eight best of the others, oldest first.
+  expect(input.notes.map((n) => n.savedDay.slice(8))).toEqual([
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+  ]);
+  const model = createModel(local)!;
+  expect((await model.checkClaim!(owner, input)).p).toBe(0);
+  const body = JSON.parse(String(fetched.mock.calls[0]![1]!.body));
+  expect(body).toMatchObject({
+    temperature: 0,
+    seed: 42,
+    max_completion_tokens: 100,
+    logprobs: true,
+    chat_template_kwargs: { enable_thinking: false },
+  });
+  const message = body.messages[1].content as string;
+  expect(message).toContain(
+    "Note saved 2026-03-11 (Wednesday) — Title 10\n(owner correction) Body 10.",
+  );
+  expect(
+    message.endsWith("Statement: Claim.\nCalculation given: 1 + 1 = 2"),
+  ).toBe(true);
+  content = '{"supported":"yes"}';
+  expect((await model.checkClaim!(owner, input)).p).toBe(1);
+  logprobs = {
+    content: [
+      {
+        token: "yes",
+        logprob: Math.log(0.6),
+        top_logprobs: [
+          { token: "yes", logprob: Math.log(0.6) },
+          { token: "no", logprob: Math.log(0.2) },
+        ],
+      },
+      { token: '"}', logprob: 0 },
+    ],
+  };
+  expect((await model.checkClaim!(owner, input)).p).toBeCloseTo(0.75);
+  content = '{"supported":"maybe"}';
+  await expect(model.checkClaim!(owner, input)).rejects.toThrow(
+    "model_answer_invalid",
+  );
 });

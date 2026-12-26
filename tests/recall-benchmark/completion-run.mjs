@@ -21,7 +21,9 @@ import { serve } from "@hono/node-server";
 import pg from "pg";
 import { parseConfig } from "@monolith/config";
 import {
+  CLAIM_CHECK_PROMPT,
   configuration,
+  judgeNoteAnswer,
   NOTE_ANSWER_PROMPT,
   NOTE_SELECTION_PROMPT,
   SEARCH_PLAN_PROMPT,
@@ -65,6 +67,13 @@ if (
 )
   throw new Error("Use a disposable loopback PostgreSQL *_test database");
 
+// The code that ran is the code there when the run started, not whatever is there when it ends.
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const code = {
+  gitSha: git("rev-parse", "HEAD"),
+  dirty: Boolean(git("status", "--porcelain")),
+};
+
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 async function readJsonl(path) {
   const bytes = await readFile(path);
@@ -88,6 +97,7 @@ const hashes = {
   prompt: sha256(NOTE_ANSWER_PROMPT),
   planPrompt: sha256(SEARCH_PLAN_PROMPT),
   selectionPrompt: sha256(NOTE_SELECTION_PROMPT),
+  checkPrompt: sha256(CLAIM_CHECK_PROMPT),
 };
 const models = {
   mode: config.mode,
@@ -220,6 +230,7 @@ try {
     "planSearch",
     "selectNotes",
     "answerFromNotes",
+    "checkClaim",
   ]) {
     const call = model[operation]?.bind(model);
     if (!call) continue;
@@ -238,8 +249,11 @@ try {
       try {
         const result = await call(...args);
         count(result.usage);
+        if (seen && operation === "checkClaim")
+          seen.checks.set(args[1].claim, result.p);
         // What the model wrote before any check, so a dropped claim can be examined.
         if (seen && operation === "answerFromNotes") {
+          seen.reply = [result.output, args[1]];
           const lines = new Map(
             args[1].notes.flatMap((n) => n.lines.map((l) => [l.n, l.text])),
           );
@@ -263,6 +277,7 @@ try {
     const recall = noteRecall.recall.bind(noteRecall);
     noteRecall.recall = (who, question, context, signal, timeZone) => {
       const seen = {
+        checks: new Map(),
         retrieved: [],
         calls: {},
         usage: {
@@ -273,9 +288,24 @@ try {
         },
       };
       observed.set(JSON.stringify([question, context ?? ""]), seen);
-      return asking.run(seen, () =>
-        recall(who, question, context, signal, timeZone),
-      );
+      return asking
+        .run(seen, () => recall(who, question, context, signal, timeZone))
+        .finally(() => {
+          // Each claim's outcome, probability and reason, worked out as the product does; a dataset
+          // has no rejected statements, the one thing the product also has.
+          const { reply, checks } = seen;
+          delete seen.reply;
+          delete seen.checks;
+          if (!reply || !seen.written) return;
+          try {
+            const judged = judgeNoteAnswer(...reply);
+            seen.written.verdicts = judged.settle(
+              judged.claims.map((claim) => checks.get(claim.text) ?? null),
+            ).verdicts;
+          } catch {
+            seen.written.verdicts = null;
+          }
+        });
     };
   }
 
@@ -303,6 +333,8 @@ try {
     sha256: hashes,
     models,
     noteAnswers: Boolean(model.answerFromNotes),
+    claimCheck: Boolean(model.checkClaim),
+    ...code,
     extracted: options.extract,
     notes: notes.rows.length,
     editDates,
@@ -388,11 +420,7 @@ try {
   const latencies = results.map((r) => r.latencyMs).sort((a, b) => a - b);
   const percentile = (p) =>
     latencies[Math.max(0, Math.ceil((p / 100) * latencies.length) - 1)];
-  const git = (...args) =>
-    execFileSync("git", args, { encoding: "utf8" }).trim();
   Object.assign(receipt, {
-    gitSha: git("rev-parse", "HEAD"),
-    dirty: Boolean(git("status", "--porcelain")),
     questions: results.length,
     errors: results.filter((r) => r.error).length,
     ingestionSeconds: Number(ingestionSeconds.toFixed(2)),

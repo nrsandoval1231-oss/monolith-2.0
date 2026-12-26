@@ -451,7 +451,9 @@ the question and previous question to the embedding endpoint (and the proposed
 follow-up searches, when there are any); the question and excerpts of the best notes to
 plan searches; the question and excerpts of the retrieved notes to sort them; and the
 question with the numbered sentences of the selected notes to write the answer (made a
-second time without reasoning if the first attempt fails or will not fit). Rejected
+second time without reasoning if the first attempt fails or will not fit). Then, unless
+`NOTE_CLAIM_CHECK=false`, one call for each claim of the written answer, with the claim and
+the numbered notes it cites plus up to eight of the other notes already selected. Rejected
 statements are handled as described below. A local model keeps
 this on the machine.
 

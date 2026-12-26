@@ -38,6 +38,7 @@ export {
 export {
   sentences,
   validateNoteAnswer,
+  judgeNoteAnswer,
   noteAnswerMessage,
   searchPlanMessage,
   validateSearchPlan,
@@ -50,7 +51,18 @@ export {
   NOTE_ANSWER_PROMPT,
   NOTE_ANSWER_SCHEMA,
 } from "./note-answer";
-export type { Sentence, ValidatedNoteAnswer } from "./note-answer";
+export type {
+  Sentence,
+  ValidatedNoteAnswer,
+  JudgedClaim,
+  JudgedNoteAnswer,
+} from "./note-answer";
+export {
+  CLAIM_CHECK_PROMPT,
+  claimCheckInput,
+  claimCheckMessage,
+  claimProbability,
+} from "./claim-check";
 export { configuration } from "./config";
 export type { ModelEnv } from "./config";
 export {

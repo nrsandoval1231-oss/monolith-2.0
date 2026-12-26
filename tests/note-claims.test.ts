@@ -1,7 +1,7 @@
 /** Replays labelled real model claims (synthetic notes) through the claim guards. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { sentences, validateNoteAnswer } from "../packages/memory/src/index.js";
+import { judgeNoteAnswer, sentences } from "../packages/memory/src/index.js";
 
 const DIR = new URL("./recall-benchmark/", import.meta.url);
 const read = <T>(file: string): T[] =>
@@ -18,6 +18,14 @@ type Claim = {
   shown: string[];
   correct: boolean;
   set?: string;
+  /** The model check's probability that the claim is supported, measured once with the local 8B model. */
+  p?: number;
+};
+/** A hand-written case with its own notes. */
+type Case = Pick<Claim, "text" | "calc" | "correct" | "p"> & {
+  notes: string[];
+  saved?: string;
+  cites: [number, number][];
 };
 const dataset = (name: string) => ({
   notes: new Map(
@@ -67,7 +75,55 @@ function replay(claim: Claim) {
     return part ? [part[1]] : [];
   });
   const context = [question.context ?? []].flat().join(" ");
-  return validateNoteAnswer(
+  return judge(claim, cites, {
+    question: question.question,
+    ...(context ? { context } : {}),
+    notes: supplied,
+  });
+}
+
+function replayCase(claim: Case) {
+  let n = 0;
+  const numbered = claim.notes.map((body) =>
+    sentences(body).map(({ text }) => {
+      // The hand cases mark a label at the end of the sentence.
+      const label = /\s*\[(owner correction|marked outdated by owner)\]$/u.exec(
+        text,
+      );
+      return {
+        n: ++n,
+        text: label ? text.slice(0, label.index) : text,
+        ...(label
+          ? {
+              label: label[1] as
+                "owner correction" | "marked outdated by owner",
+            }
+          : {}),
+      };
+    }),
+  );
+  const saved = claim.saved ?? "2026-03-10";
+  return judge(
+    claim,
+    claim.cites.flatMap(([note, at]) => numbered[note]?.[at]?.n ?? []),
+    {
+      question: "",
+      notes: numbered.map((lines) => ({
+        savedAt: `${saved}T12:00:00.000Z`,
+        savedDay: saved,
+        lines,
+      })),
+    },
+  );
+}
+
+/** What is released by the guards alone, and with the recorded model check. */
+function judge(
+  claim: Pick<Claim, "text" | "calc" | "p">,
+  cites: number[],
+  input: Parameters<typeof judgeNoteAnswer>[1],
+) {
+  const judged = judgeNoteAnswer(
     {
       claims: [
         { text: claim.text, cites: [...new Set(cites)], calc: claim.calc },
@@ -75,21 +131,29 @@ function replay(claim: Claim) {
       missing: [],
       disposition: "answered",
     },
-    {
-      question: question.question,
-      ...(context ? { context } : {}),
-      notes: supplied,
-    },
+    input,
   );
+  return {
+    alone: judged.settle([]),
+    result: judged.settle([claim.p ?? null]),
+  };
 }
 
 const load = (file: string) =>
   read<Claim>(`completion-development/${file}`).map((claim, row) => ({
     row,
     claim,
-    result: replay(claim),
+    ...replay(claim),
   }));
-type Row = ReturnType<typeof load>[number];
+const cases = () =>
+  read<Case>("completion-development/claims-3.jsonl").map((claim, row) => ({
+    row,
+    claim,
+    ...replayCase(claim),
+  }));
+type Row = ReturnType<typeof load | typeof cases>[number];
+const guardsAlone = (rows: Row[]) =>
+  rows.map((r) => ({ ...r, result: r.alone }));
 // Lost: nothing shown and counted as unverified. A statement moved to "missing" is not lost.
 const lost = (r: Row) => !r.result.claims.length && r.result.dropped > 0;
 // Stopped: not released, or released with the unsupported words taken out. Marking the answer partial
@@ -112,37 +176,59 @@ describe("claim guards on real model claims", () => {
   const rows = load("claims.jsonl");
   // Claims from later application runs, labelled before the guards were changed for them.
   const later = load("claims-2.jsonl");
+  // Short hand-written cases: joins, polarity, plans, years, people.
+  const hand = cases();
+  const rate = (sets: Row[][]) => {
+    const all = sets.map(losses);
+    return (
+      all.reduce((total, l) => total + l.rows.length, 0) /
+      all.reduce((total, l) => total + l.of, 0)
+    );
+  };
 
   it.each([
-    ["claims.jsonl", rows, 200, 20],
-    ["claims-2.jsonl", later, 100, 4],
+    ["claims.jsonl", rows, 200, 28, 0.07],
+    ["claims-2.jsonl", later, 100, 4, 0.03],
+    ["claims-3.jsonl", hand, 30, 33, 0.07],
   ] as const)(
-    "%s: keeps correct claims and stops incorrect ones",
-    (_, set, atLeastRight, atLeastWrong) => {
+    "%s: keeps correct claims with the model check",
+    (_, set, atLeastRight, wrong, ceiling) => {
       const right = losses(set);
-      const wrong = passes(set);
-      expect(right.of).toBeGreaterThan(atLeastRight);
-      expect(wrong.of).toBeGreaterThanOrEqual(atLeastWrong);
-      // Releasing a wrong claim is worse than losing a correct one. A figure is no longer taken from a
-      // note the claim does not cite, or from a sentence on another subject: that costs about 9% and 5%.
+      expect(right.of).toBeGreaterThanOrEqual(atLeastRight);
+      expect(passes(set).of).toBe(wrong);
       expect(
         right.rows.length / right.of,
         `dropped ${right.rows.join()}`,
-      ).toBeLessThanOrEqual(0.1);
-      // Too few incorrect claims later on for a rate: each one that passes is listed instead.
-      if (wrong.of >= 20)
-        expect(
-          1 - wrong.rows.length / wrong.of,
-          `passed ${wrong.rows.join()}`,
-        ).toBeGreaterThanOrEqual(0.8);
+      ).toBeLessThanOrEqual(ceiling);
     },
   );
 
-  it("has one known gap among the later incorrect claims", () => {
-    // Row 58 (dq077) is wrong and is still released: it gives another company's complaint as a reason,
-    // which no rule about wording can tell. It is unsupported, not contradicted.
-    const knownGaps = { dq077: 58 };
-    expect(passes(later).rows).toEqual(Object.values(knownGaps));
+  it("drops at most six correct claims in a hundred across the fixtures", () => {
+    expect(rate([rows, later, hand])).toBeLessThanOrEqual(0.06);
+    expect(rate([rows, later])).toBeLessThanOrEqual(0.06);
+  });
+
+  it("releases only these wrong claims", () => {
+    // Known gaps the check believes. rows 32, 60: unsupported detail or wrong person. later 58: a reason
+    // taken from another company. hand 57: "may need ... by June" told as an expected date.
+    expect(passes(rows).rows).toEqual([32, 60]);
+    expect(passes(later).rows).toEqual([58]);
+    expect(passes(hand).rows).toEqual([57]);
+  });
+
+  it("releases nothing doubtful without the check", () => {
+    // What the app does when the check is off, unavailable or over budget.
+    for (const set of [rows, later, hand])
+      expect(
+        set.filter(
+          (r) =>
+            r.result.verdicts[0]?.outcome === "doubtful" &&
+            r.alone.claims.length,
+        ),
+      ).toEqual([]);
+    expect(rate([guardsAlone(rows)])).toBeLessThanOrEqual(0.1);
+    expect(passes(guardsAlone(rows)).rows).toHaveLength(4);
+    expect(passes(guardsAlone(later)).rows).toEqual([58]);
   });
 
   it("still catches every wrong number, date and identifier caught before", () => {

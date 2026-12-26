@@ -50,7 +50,9 @@ MODEL_EMBEDDING_MICROUSD_PER_MILLION=0
 
 Each chat slot needs 8192 tokens (`-c` divided by `-np`): a written answer uses up to about 14,000
 characters of notes plus `ANSWER_MAX_OUTPUT_TOKENS` (default 2400, reasoning included). A short planning call
-and a short note-sorting call precede it; typical answers take 10 to 20 seconds and `ANSWER_TIMEOUT_MS` defaults to 75000 for a local model. A question ends within 85 seconds: when a reasoning answer will not fit, one without reasoning is written instead.
+and a short note-sorting call precede it, and a short check of each claim follows it (about a second a
+claim, asked together; `NOTE_CLAIM_CHECK=false` turns it off; see its limits under "Note answers" in
+`docs/ARCHITECTURE.md`); typical answers take 10 to 20 seconds and `ANSWER_TIMEOUT_MS` defaults to 75000 for a local model. A question ends within 85 seconds: when a reasoning answer will not fit, one without reasoning is written instead.
 
 The prefixes are part of the stored embedding identity, so changing them or the model re-indexes notes.
 

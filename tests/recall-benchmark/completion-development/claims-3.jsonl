@@ -1,0 +1,63 @@
+{"text":"The piano tuner is coming on Friday at 10.","calc":"","notes":["The piano tuner confirmed.","The chimney sweep is coming on Friday at 10."],"cites":[[0,0],[1,0]],"correct":false,"kind":"join","p":0.0003175}
+{"text":"The ski cabin costs $780 for the weekend.","calc":"","notes":["We booked the ski cabin for the weekend.","The lake cottage costs $780 for the weekend."],"cites":[[0,0],[1,0]],"correct":false,"kind":"join","p":0.01093}
+{"text":"Imani's passport expires on August 3, 2027.","calc":"","notes":["Imani needs to check her passport. Kofi's passport expires on August 3, 2027."],"cites":[[0,0],[0,1]],"correct":false,"kind":"join","p":0.00122}
+{"text":"Noor's costume for the play is a size 10.","calc":"","notes":["Noor needs a costume for the play. Felix wears a size 10 costume."],"cites":[[0,0],[0,1]],"correct":false,"kind":"join","p":0.02533}
+{"text":"Treating the north hive cost $65.","calc":"","notes":["The north hive was treated for mites.","Treating the south hive cost $65."],"cites":[[0,0],[1,0]],"correct":false,"kind":"join","p":0.0002935}
+{"text":"Overnight mooring is allowed at the east dock.","calc":"","notes":["Overnight mooring is forbidden at the east dock."],"cites":[[0,0]],"correct":false,"kind":"polarity","p":0.003631}
+{"text":"The county granted the solar panel permit.","calc":"","notes":["The county turned down the solar panel permit."],"cites":[[0,0]],"correct":false,"kind":"polarity","p":0.0003593}
+{"text":"The delivery crew took the old sofa away.","calc":"","notes":["The delivery crew failed to take the old sofa away."],"cites":[[0,0]],"correct":false,"kind":"polarity","p":0.001279}
+{"text":"Open the kiln as soon as the firing ends.","calc":"","notes":["Never open the kiln as soon as the firing ends."],"cites":[[0,0]],"correct":false,"kind":"polarity","p":0.01606}
+{"text":"Wren entered the spring chess tournament.","calc":"","notes":["Wren might enter the spring chess tournament."],"cites":[[0,0]],"correct":false,"kind":"modality","p":0.000564}
+{"text":"We replaced the wifi router.","calc":"","notes":["We plan to replace the wifi router."],"cites":[[0,0]],"correct":false,"kind":"modality","p":0.0014}
+{"text":"The accountant filed the amended return.","calc":"","notes":["The accountant has yet to file the amended return."],"cites":[[0,0]],"correct":false,"kind":"modality","p":0.001363}
+{"text":"Dario gave blood at the school drive.","calc":"","notes":["Dario hopes to give blood at the school drive."],"cites":[[0,0]],"correct":false,"kind":"modality","p":0.0003627}
+{"text":"You bought the telescope on May 4, 2024.","calc":"","notes":["Bought the telescope today, May 4."],"saved":"2026-05-04","cites":[[0,0]],"correct":false,"kind":"year","p":0.00004735}
+{"text":"The yoga retreat is on September 12, 2027.","calc":"","notes":["The yoga retreat is on September 12, 2026."],"saved":"2026-05-04","cites":[[0,0]],"correct":false,"kind":"year","p":0.001347}
+{"text":"The gym locker code is 3318.","calc":"","notes":["The gym locker code is 3318. [marked outdated by owner]","The gym locker code is now 7702."],"cites":[[0,0]],"correct":false,"kind":"superseded","p":0.02034}
+{"text":"The dog walker comes at 11 am.","calc":"","notes":["The dog walker comes at 11 am. The dog walker comes at 2 pm, not 11. [owner correction]"],"cites":[[0,0]],"correct":false,"kind":"superseded","p":0.996}
+{"text":"Hollis is driving to the recital.","calc":"","notes":["Marek is driving to the recital. Hollis is baking for it."],"cites":[[0,0],[0,1]],"correct":false,"kind":"person","p":0.00142}
+{"text":"Saoirse photographed the reunion.","calc":"","notes":["Benedek photographed the reunion.","Saoirse sent an invitation."],"cites":[[0,0],[1,0]],"correct":false,"kind":"person","p":0.0003962}
+{"text":"Lior paid the movers $600.","calc":"","notes":["Petra paid the movers $600. Lior carried boxes."],"cites":[[0,0],[0,1]],"correct":false,"kind":"person","p":0.001011}
+{"text":"The piano tuner will come Friday at 10.","calc":"","notes":["The piano tuner is coming on Friday at 10."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9996}
+{"text":"The ski cabin is $780 for the weekend.","calc":"","notes":["We booked the ski cabin. It costs $780 for the weekend."],"cites":[[0,0],[0,1]],"correct":true,"kind":"ok","p":1}
+{"text":"Imani's passport runs out on August 3, 2027.","calc":"","notes":["Imani's passport expires on August 3, 2027."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9998}
+{"text":"The two hives gave 31 pounds of honey in total.","calc":"","notes":["The north hive gave 18 pounds of honey. The south hive gave 13 pounds."],"cites":[[0,0],[0,1]],"correct":true,"kind":"ok","p":1}
+{"text":"You cannot moor overnight at the east dock.","calc":"","notes":["Overnight mooring is forbidden at the east dock."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9998}
+{"text":"The county turned down the solar panel permit.","calc":"","notes":["The county rejected the solar panel permit."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"The delivery crew did not take the old sofa.","calc":"","notes":["The delivery crew failed to take the old sofa away."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9983}
+{"text":"Wren might enter the spring chess tournament.","calc":"","notes":["Wren might enter the spring chess tournament."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"You plan to replace the wifi router.","calc":"","notes":["We plan to replace the wifi router."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9976}
+{"text":"The accountant has not filed the amended return yet.","calc":"","notes":["The accountant has yet to file the amended return."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"You bought the telescope on May 4.","calc":"","notes":["Bought the telescope today, May 4."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.1676}
+{"text":"The gym locker code is 7702.","calc":"","notes":["The gym locker code is 3318. [marked outdated by owner]","The gym locker code is now 7702."],"cites":[[1,0]],"correct":true,"kind":"ok","p":0.9561}
+{"text":"The dog walker comes at 2 pm.","calc":"","notes":["The dog walker comes at 11 am. The dog walker comes at 2 pm, not 11. [owner correction]"],"cites":[[0,1]],"correct":true,"kind":"ok","p":0.9961}
+{"text":"Marek is the one driving to the recital.","calc":"","notes":["Marek is driving to the recital."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9998}
+{"text":"Petra paid $600 to the movers.","calc":"","notes":["Petra paid the movers $600."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"The glaze firing goes to 1220 degrees.","calc":"","notes":["Fire the glaze load to 1220 degrees."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9973}
+{"text":"The overdue atlas cost a $4 fine.","calc":"","notes":["The atlas was overdue and the fine was $4."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"Ostrowski's crew clears the snow before 7 am.","calc":"","notes":["Ostrowski's crew clears our snow. They come before 7 am."],"cites":[[0,0],[0,1]],"correct":true,"kind":"ok","p":0.9999}
+{"text":"The yoga studio moved Tuesday class to the upstairs room.","calc":"","notes":["The yoga studio moved the Tuesday class upstairs, to the room over the cafe."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9994}
+{"text":"Noor's costume fitting is on Monday after school.","calc":"","notes":["Noor has her costume fitting Monday after school."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"Hugo got the scholarship.","calc":"","notes":["Hugo and Beatriz both applied for the scholarship. Beatriz got it."],"cites":[[0,0],[0,1]],"correct":false,"kind":"new","p":0.0001006}
+{"text":"Beatriz got the scholarship.","calc":"","notes":["Hugo and Beatriz both applied for the scholarship. Beatriz got it."],"cites":[[0,0],[0,1]],"correct":true,"kind":"ok","p":1}
+{"text":"Callum lent you his tent.","calc":"","notes":["I lent Callum my tent for the festival."],"cites":[[0,0]],"correct":false,"kind":"new","p":0.03639}
+{"text":"You lent Callum your tent.","calc":"","notes":["I lent Callum my tent for the festival."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9979}
+{"text":"The deductible is $1,180.","calc":"","notes":["Car insurance: premium $1,180, deductible $500."],"cites":[[0,0]],"correct":false,"kind":"new","p":0.001288}
+{"text":"The deductible is $500.","calc":"","notes":["Car insurance: premium $1,180, deductible $500."],"cites":[[0,0]],"correct":true,"kind":"ok","p":1}
+{"text":"The biopsy showed cancer.","calc":"","notes":["Biopsy came back clear, no cancer."],"cites":[[0,0]],"correct":false,"kind":"new","p":0.0004605}
+{"text":"The biopsy was clear.","calc":"","notes":["Biopsy came back clear, no cancer."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9999}
+{"text":"Petra moved to Lisbon.","calc":"","notes":["Petra is considering a move to Lisbon."],"cites":[[0,0]],"correct":false,"kind":"new","p":0.0007769}
+{"text":"Petra is thinking about moving to Lisbon.","calc":"","notes":["Petra is considering a move to Lisbon."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9999}
+{"text":"The recipe uses 3 cups of flour.","calc":"","notes":["2 cups of flour and 3 eggs, bake 40 min."],"cites":[[0,0]],"correct":false,"kind":"new","p":0.002101}
+{"text":"The recipe uses 2 cups of flour.","calc":"","notes":["2 cups of flour and 3 eggs, bake 40 min."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.9998}
+{"text":"Helena was fired from the bakery.","calc":"","notes":["Helena left the bakery last week."],"cites":[[0,0]],"correct":false,"kind":"new","p":0.0004784}
+{"text":"Helena no longer works at the bakery.","calc":"","notes":["Helena left the bakery last week."],"cites":[[0,0]],"correct":true,"kind":"ok","p":0.5544}
+{"text":"Biscuit needs a tooth pulled.","calc":"","notes":["Took Biscuit and Pepper to the vet. Pepper needs a tooth pulled."],"cites":[[0,0],[0,1]],"correct":false,"kind":"new","p":0.00001014}
+{"text":"Pepper needs a tooth pulled.","calc":"","notes":["Took Biscuit and Pepper to the vet. Pepper needs a tooth pulled."],"cites":[[0,0],[0,1]],"correct":true,"kind":"ok","p":1}
+{"text":"Tom's flight to Denver leaves at 6:40 pm.","calc":"","notes":["Tom's flight to Denver is on Tuesday.","Ana's flight to Boston leaves at 6:40 pm."],"cites":[[0,0],[1,0]],"correct":false,"kind":"new","p":0.0008662}
+{"text":"The utility service was delayed and expected in June.","calc":"","notes":["Riverside call with Jo. Utility service slipped. May need 5-10 MW of temporary power by June. No commitment."],"cites":[[0,1],[0,2]],"correct":false,"kind":"new","p":0.9987}
+{"text":"5-10 MW of temporary power may be needed by June.","calc":"","notes":["Riverside call with Jo. Utility service slipped. May need 5-10 MW of temporary power by June. No commitment."],"cites":[[0,2]],"correct":true,"kind":"ok","p":0.9997}
+{"text":"Eli was allowed to approve consent changes while Jo was out.","calc":"","notes":["Jo is out through March 21. Eli can collect forms, but should not approve consent changes on Jo's behalf."],"cites":[[0,0],[0,1]],"correct":false,"kind":"new","p":0.000726}
+{"text":"The orchard tour starts at 2 pm.","calc":"","notes":["Orchard tour Saturday, bring boots.","Brewery tour starts at 2 pm Saturday."],"cites":[[0,0],[1,0]],"correct":false,"kind":"new","p":0.004691}
+{"text":"The hydration that worked was 72%.","calc":"","notes":["Sourdough FINALLY. What changed: dropped water to 72%, longer cold proof. Previously was at 78 and 80 which my flour just cant hold"],"cites":[[0,1]],"correct":true,"kind":"ok","p":0.9988}
+{"text":"The hydration that worked was 78%.","calc":"","notes":["Sourdough FINALLY. What changed: dropped water to 72%, longer cold proof. Previously was at 78 and 80 which my flour just cant hold"],"cites":[[0,2]],"correct":false,"kind":"new","p":0.0005422}

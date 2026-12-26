@@ -128,12 +128,11 @@ A number, date, month, weekday, time or identifier comes only from a cited note.
 also sit in a sentence that shares a word with the clause stating it; where that sentence
 names no subject of its own ("It costs $780.", "Part no. 8801."), a neighbouring sentence
 or the note's title may supply the word. Another sentence of a cited note that supplies
-such a fact is added to the citations. A claim about one person or thing is dropped when
+such a fact is added to the citations. A claim about one person or thing is in doubt when
 only a sentence opening with another name holds its fact or says what it says. A sum uses
 the claim's calculation or figures in the cited sentences. From a note the claim does not
-cite, only a name can be repaired, by a sentence that has no other name and none of the
-claim's figures or days. This loses some correct claims on purpose: showing a wrong one is
-worse.
+cite, only a name can be repaired outright, by a sentence that has no other name and none
+of the claim's figures or days; a figure or day taken from another note is in doubt.
 
 A year must be written in a cited sentence or title, be the one the calendar gives that
 date for its note, follow from "last year", "this year" or "next year", or be calculated.
@@ -147,13 +146,35 @@ made mostly of a statement the owner rejected is dropped, unless it gives anothe
 or day in its place or the rejected words are no longer in any supplied sentence of that
 note.
 
-The checks are textual and do not judge whether a claim follows from what it cites. They
-stop only a minority of deliberately hard wrong claims they were not built against (11 of
-40 in independent review), so accuracy depends mainly on the model. Known gaps include a
-wrong attribute within one sentence, roles swapped between two people, opposites stated
-without a cue word, similar subjects in two cited notes, a person swapped within one run of
-sentences ("the woman in 14C tried it" where the writer did), and a subject matched by one
-ordinary word ("expires"). A
+Each claim therefore ends one of three ways. It is rejected, for good, on a fault wording
+can show: no citation, a number, date, identifier or name no supplied sentence gives, wrong
+arithmetic, a contradiction or negation, a corrected or rejected value, an invented year.
+It is in doubt when the facts are in the supplied notes and only the two rules above (which
+sentence a fact belongs to, and which subject) or a figure borrowed from another note stand
+in the way. Otherwise it is accepted.
+
+**Claim check** (on with note answers; `NOTE_CLAIM_CHECK=false` turns it off). A second,
+short call to the answer model, without thinking, asks for yes or no on one claim, given
+the notes it cites and up to eight others, then the claim and its calculation. All claims
+of an answer are asked at once, for at most 10 seconds, within the same usage limits
+(operation `check`) and nothing about them is logged. The probability of "yes" comes from
+the server's token probabilities when it returns them, and is otherwise 1 or 0. A claim in
+doubt is shown only at 0.5 or more; an accepted claim is removed below 0.05, unless the
+server recomputed a figure it states. Without an answer (check off, failed, slow, over
+budget, or under 3 seconds of the request left) claims in doubt are dropped and accepted
+ones stay.
+
+On 468 labelled synthetic claims measured once with the local 8B model, the combination
+drops 19 of 403 correct claims (4.7%; the wording rules alone, with doubt counted as
+dropped, 32) and releases 6 of 65 wrong ones (alone, 16). These claims were available while
+the rules and prompt were written, so unseen results will be worse. The check costs one
+call per claim, about a second each on the local machine, and on a hosted provider its
+input tokens for every claim. It is the same model that wrote the answer, so it shares its
+mistakes; it misses some wrong dates and arithmetic, which is why the wording rules stay
+final on those. A provider that refuses `logprobs` with a structured reply fails the check
+and leaves the wording rules alone. Known gaps include an unsupported detail or reason the
+model believes, a wrong person the notes mention nearby, and "may be needed by June" told
+as an expected date. A
 response with `fallback` shows matching passages because the model was unavailable or
 nothing it wrote could be verified. Notes changed during a model call invalidate the answer. The
 model work has an 80 second deadline: a reasoning answer that will not fit is replaced

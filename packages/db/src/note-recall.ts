@@ -13,14 +13,16 @@ import type {
   RecallResponse,
 } from "@monolith/contracts";
 import {
+  claimCheckInput,
+  judgeNoteAnswer,
   noteAnswerMessage,
   sentences,
-  validateNoteAnswer,
   validateNoteSelection,
   validateSearchPlan,
   validateVectors,
   localDay,
   type Sentence,
+  type JudgedClaim,
   type ValidatedNoteAnswer,
 } from "@monolith/memory";
 import { queryWithDeadline } from "./deadline";
@@ -77,6 +79,9 @@ const QUICK_MS = 8_000;
 /** Less time than this is not worth starting a reasoning answer in. */
 const MIN_REASONING_MS = 20_000;
 const FALLBACK_MS = 3_000;
+/** The longest the claim checks of one answer may take, and the least worth starting them in. */
+const CHECK_MS = 10_000;
+const MIN_CHECK_MS = 3_000;
 /** Words that say how something is asked, not what about. Ignored by word matching only. */
 const questionWords = new Set(
   "a about after all also am an and any are around as at back be been before being but by can could d did do does doing done down each ever few for from get got had has have he her here him his how i if in into is it its just kind know last ll long lot many me more most much my no not of off on one or other our out over own re s same say she should so some something stuff t than that the their them then there these they thing things this those through time to too up us use used ve very was we were what whats when where which while who whose why will with would you your".split(
@@ -356,7 +361,13 @@ export class NoteRecall {
         const ids = await this.select(owner, q, prior, found, early, timeZone);
         // Loaded after planning and sorting, so a note deleted meanwhile is never sent to the model.
         const rows = ids.length ? await this.load(owner, ids, vector) : [];
-        const { input, notes } = this.input(rows, ids, q, prior, timeZone);
+        const { input, notes, ranked } = this.input(
+          rows,
+          ids,
+          q,
+          prior,
+          timeZone,
+        );
         if (!input.notes.length) return this.abstain(uncertainties);
         const answer = await this.answer(owner, input, abort, {
           left: () => ends - performance.now() - quick,
@@ -366,9 +377,21 @@ export class NoteRecall {
         // Anything deleted, edited, corrected or reviewed during a model call invalidates the answer,
         // and the old text is never sent again.
         if (!answer || !(await this.unchanged(owner, notes))) continue;
-        if (!answer.claims.length && answer.dropped)
+        const checks = await this.check(
+          owner,
+          answer.claims,
+          input,
+          ranked,
+          abort,
+          ends - performance.now(),
+        );
+        signal?.throwIfAborted();
+        // The checks are model calls too.
+        if (checks.length && !(await this.unchanged(owner, notes))) continue;
+        const settled = answer.settle(checks);
+        if (!settled.claims.length && settled.dropped)
           return await fallback("unverified");
-        return await this.respond(owner, answer, notes, uncertainties);
+        return await this.respond(owner, settled, notes, uncertainties);
       }
     } catch (error) {
       // Nobody is waiting for an abandoned request.
@@ -437,7 +460,7 @@ export class NoteRecall {
         signal: limit,
         reasoning,
       });
-      return validateNoteAnswer(reply.output, input, time.rejected);
+      return judgeNoteAnswer(reply.output, input, time.rejected);
     };
     const budget = time.left();
     if (budget >= Math.min(MIN_REASONING_MS, this.deadlineMs / 4)) {
@@ -452,6 +475,46 @@ export class NoteRecall {
       if (!(await time.unchanged())) return null;
     }
     return ask(false, signal);
+  }
+
+  /**
+   * Ask the model about each claim it can still decide, all at once. Null where there is no answer: no
+   * such method, too little time left, a timeout, a usage limit or an unreadable reply. Empty when no
+   * call was made. Nothing about a claim is logged.
+   */
+  private async check(
+    owner: string,
+    claims: JudgedClaim[],
+    input: NoteAnswerInput,
+    ranked: number[],
+    signal: AbortSignal,
+    left: number,
+  ): Promise<Array<number | null>> {
+    const asked = (claim: JudgedClaim) =>
+      claim.outcome === "doubtful" ||
+      (claim.outcome === "accepted" && !claim.verified);
+    if (!this.model.checkClaim || left < MIN_CHECK_MS || !claims.some(asked))
+      return [];
+    const limit = AbortSignal.any([
+      signal,
+      AbortSignal.timeout(Math.floor(Math.min(CHECK_MS, left))),
+    ]);
+    return Promise.all(
+      claims.map(async (claim) => {
+        if (!asked(claim)) return null;
+        try {
+          limit.throwIfAborted();
+          const { p } = await this.model.checkClaim!(
+            owner,
+            claimCheckInput(input, claim, ranked),
+            { signal: limit },
+          );
+          return p >= 0 && p <= 1 ? p : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
   }
 
   private async embed(owner: string, texts: string[], signal: AbortSignal) {
@@ -680,11 +743,17 @@ export class NoteRecall {
       });
       if (noteAnswerMessage(build()).length > INPUT_CHARS) notes.pop();
     }
+    const best = [...notes];
     notes.sort(
       (a, b) =>
         a.savedAt.localeCompare(b.savedAt) || a.row.id.localeCompare(b.row.id),
     );
-    return { input: build(), notes };
+    // Positions in the input from best to worst match.
+    return {
+      input: build(),
+      notes,
+      ranked: best.map((note) => notes.indexOf(note)),
+    };
   }
 
   private async unchanged(owner: string, notes: Array<{ row: NoteRow }>) {
