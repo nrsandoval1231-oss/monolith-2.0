@@ -77,8 +77,6 @@ const PAIR_AT = 0.5;
 const FILING_ATTEMPTS = 3;
 
 export class ProcessingRepository {
-  /** Jobs whose filing labels this process has already published. */
-  private readonly labelled = new Set<string>();
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
@@ -296,11 +294,7 @@ export class ProcessingRepository {
    */
   private async file(owner: string, job: FilingJob, source: ProcessingSource) {
     try {
-      // A limit reached among the pair checks does not ask for the labels again.
-      if (!this.labelled.has(job.id)) {
-        await this.relabel(owner, job, source);
-        this.labelled.add(job.id);
-      }
+      await this.relabel(owner, job, source);
       const confirmed = new Set<string>();
       for (const pair of this.model.checkPair
         ? await pairCandidates(this.pool, owner, job.capture_id, job.id)
@@ -348,7 +342,6 @@ export class ProcessingRepository {
         undefined,
         confirmed,
       );
-      this.labelled.delete(job.id);
     });
   }
 

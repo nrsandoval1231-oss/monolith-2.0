@@ -314,8 +314,8 @@ function resembles(earlier: string, later: string) {
 
 /**
  * When a sentence of an edited note was first saved. One that was there word for word keeps that day.
- * One that resembles a sentence the edit removed may report the same thing or a new one, so its day is
- * unknown: both days are given.
+ * One that resembles a sentence the edit removed, or arrives where a removed one has no likeness, may
+ * report the same thing or a new one, so its day is unknown: both days are given.
  */
 const firstSaved = (row: NoteRow, text: string, timeZone?: string) => {
   const day = (at: Date | string) =>
@@ -329,11 +329,20 @@ const firstSaved = (row: NoteRow, text: string, timeZone?: string) => {
   ].map(({ at, text }) => ({ at, said: sentences(text).map((s) => s.text) }));
   const found = versions.findIndex((version) => version.said.includes(text));
   const { at, said } = versions.at(found)!;
-  const before = versions
-    .slice(0, Math.max(found, 0))
-    .find((version) =>
-      version.said.some((old) => !said.includes(old) && resembles(old, text)),
-    );
+  const earlier = versions.slice(0, Math.max(found, 0));
+  const removed = (version: (typeof versions)[number]) =>
+    version.said.filter((old) => !said.includes(old));
+  // The edit that brought these words also took out a sentence that nothing new resembles: they may
+  // be that sentence written again.
+  const previous = earlier.at(-1);
+  const added = said.filter((now) => !previous?.said.includes(now));
+  const lost =
+    previous &&
+    removed(previous).find((old) => !added.some((now) => resembles(old, now)));
+  const before =
+    earlier.find((version) =>
+      removed(version).some((old) => resembles(old, text)),
+    ) ?? earlier.find((version) => lost && version.said.includes(lost));
   return before && day(before.at) !== day(at)
     ? { changed: [day(before.at), day(at)] as [string, string] }
     : { day: day(at) };

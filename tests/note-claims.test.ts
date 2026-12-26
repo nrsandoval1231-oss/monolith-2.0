@@ -190,7 +190,8 @@ describe("claim guards on real model claims", () => {
   };
 
   it.each([
-    // Computed debts, right or wrong, are not stated: three of these.
+    // A cost of the debt rules: five dropped claims (rows 100, 187, 202, 203 and 270), all about who owes
+    // what on one bill, for Mom's shower.
     ["claims.jsonl", rows, 200, 28, 0.073],
     ["claims-2.jsonl", later, 100, 4, 0.03],
     ["claims-3.jsonl", hand, 30, 33, 0.07],
@@ -243,7 +244,8 @@ describe("claim guards on real model claims", () => {
             r.alone.claims.length,
         ),
       ).toEqual([]);
-    expect(rate([guardsAlone(rows)])).toBeLessThanOrEqual(0.1);
+    // Without the check the same five are lost too.
+    expect(rate([guardsAlone(rows)])).toBeLessThanOrEqual(0.107);
     expect(passes(guardsAlone(rows)).rows).toHaveLength(4);
     expect(passes(guardsAlone(later)).rows).toEqual([58]);
   });
@@ -370,24 +372,49 @@ test.each([
   expect(readable(claim)).toBe(expected);
 });
 
-test.each([
-  "You owe the framer $450.",
-  "Your debt to the framer is $450.",
-  "You have to pay the framer $450.",
-  "You need to pay the framer $450.",
-  "The framer is still to pay $450.",
-  "The $450 is due to the framer.",
-  "You still pay back the framer $450.",
-])("a worked-out debt is never stated: %s", (text) => {
-  const { alone } = replayCase({
+const offline = (text: string, calc: string, notes: string[]) =>
+  replayCase({
     text,
-    calc: "900 - 450 = 450",
+    calc,
     correct: false,
-    notes: ["The framer quoted $900.", "Paid the framer $450."],
-    cites: [
-      [0, 0],
-      [1, 0],
-    ],
-  });
-  expect(alone.claims).toEqual([]);
+    notes,
+    cites: notes.map((_, i) => [i, 0] as [number, number]),
+  }).alone.claims;
+
+test.each(["You owe the framer $450.", "Your debt to the framer is $450."])(
+  "a worked-out debt is never stated: %s",
+  (text) => {
+    expect(
+      offline(text, "900 - 450 = 450", [
+        "The framer quoted $900.",
+        "Paid the framer $450.",
+      ]),
+    ).toEqual([]);
+  },
+);
+
+test.each([
+  ["You owe Ana $200.", ""],
+  ["Ana is still to be paid $200.", "300 - 100 = 200"],
+  ["The $200 is due to Ana.", "300 - 100 = 200"],
+])("a sum of money lending notes do not write is refused: %s", (text, calc) => {
+  expect(
+    offline(text, calc, ["Ana lent you $300.", "You paid Ana back $100."]),
+  ).toEqual([]);
+});
+
+test.each([
+  ["The fines due to the library come to $5.", "The library fines are $5."],
+  ["You have to pay $450 each time.", "You pay $450 each time."],
+])("a written sum passes: %s", (text, note) => {
+  expect(offline(text, "", [note])).toHaveLength(1);
+});
+
+test("a step using an earlier result has used its figures", () => {
+  expect(
+    offline("The key and refund come to $95.", "40 + 15 = 55; 55 + 40 = 95", [
+      "Paid $40 for the key.",
+      "Still waiting on the $15 refund.",
+    ]),
+  ).toEqual([]);
 });

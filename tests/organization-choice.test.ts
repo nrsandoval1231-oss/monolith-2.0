@@ -98,6 +98,14 @@ test("a place called something is not a person cue, the is not a name, both is n
   ).toEqual([]);
 });
 
+test('"done with" a job is not company', () => {
+  expect(
+    merged([["project", "Riverside"]], "Done with Riverside drainage survey.", [
+      ["project", "Riverside"],
+    ]),
+  ).toEqual([{ kind: "project", label: "Riverside" }]);
+});
+
 test("a name the choice gave as one kind does not come back as the other", () => {
   expect(
     merged([["person", "Theo"]], "Theo is late.", [["project", "Theo"]]),

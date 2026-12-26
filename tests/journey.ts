@@ -1253,7 +1253,8 @@ async function journey(viewport: "desktop" | "phone") {
             name: "Reading panel",
           });
           await expect(reading.getByRole("heading").first()).toBeVisible();
-          await page.waitForLoadState("networkidle");
+          // The heading shows while the note is still loading, and connections only after it.
+          await expect(reading.getByText("Loading note…")).toBeHidden();
           return (await reading.textContent())!.includes(link.rationale);
         };
         const inRemember = async (when: string) => {

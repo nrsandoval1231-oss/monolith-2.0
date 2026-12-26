@@ -147,6 +147,8 @@ export function checkCalc(
   overused: number[] = [],
 ): "wrong" | string[] {
   const derived: string[] = [];
+  /** The figures each earlier result was made from, with how often. */
+  const spent: Array<[number, Map<number, number>]> = [];
   const known: number[] = [];
   const have = (value: number) => known.some((k) => Math.abs(k - value) < 1e-6);
   for (const segment of calc.slice(0, 600).split(/;|\n|,(?!\d)|\bthen\b/iu)) {
@@ -189,14 +191,22 @@ export function checkCalc(
       // Within one sum: "40 + 40" needs 40 twice. Two shares of one total are two sums.
       const used = new Map<number, number>();
       const over = steps[0]!.operands.filter(({ value, time }) => {
-        if (time || CONSTANTS.has(value) || have(value)) return false;
-        used.set(value, (used.get(value) ?? 0) + 1);
-        return used.get(value)! > times(value);
+        if (time) return false;
+        // An earlier result brings the figures it was made from: none of them is free again.
+        const from = spent.find(([made]) => Math.abs(made - value) < 1e-6)?.[1];
+        const parts = from ?? new Map([[value, 1]]);
+        return [...parts].some(([figure, count]) => {
+          if (CONSTANTS.has(figure)) return false;
+          used.set(figure, (used.get(figure) ?? 0) + count);
+          return used.get(figure)! > times(figure);
+        });
       });
       if (over.length) {
         overused.push(...over.map((operand) => operand.value));
         continue;
       }
+      for (const made of [steps[0]!.value, steps.at(-1)!.value])
+        if (!spent.some(([value]) => value === made)) spent.push([made, used]);
     }
     const last = steps.at(-1)!;
     known.push(steps[0]!.value, last.value);

@@ -1164,7 +1164,13 @@ function grounded(
   input: NoteAnswerInput,
   alsoSupports: string[] = [],
   added: Line[] = [],
-): { text: string; unmet: string[]; results: Set<string> } | null {
+): {
+  text: string;
+  unmet: string[];
+  results: Set<string>;
+  /** Figures the server worked out itself, with no sum given. */
+  made: Set<string>;
+} | null {
   const notes = new Set(cited.map((line) => line.note));
   // Whole notes for what was cited; of a repair, only the added sentence.
   const noteText = [
@@ -1174,15 +1180,12 @@ function grounded(
     ...added.map((line) => line.text),
   ];
   const sentenceText = [...cited, ...added];
-  // A sentence changed in place has no known day, so neither of its two days dates what it says.
   if (
-    datedBy(
-      claim,
-      cited.flatMap((line) => line.changed ?? []),
-      noteText.join("\n"),
-    )
+    datedBy(claim, saveDays(sentenceText, lines), noteText.join("\n")) ||
+    unresolvedDay(claim, sentenceText)
   )
     return null;
+  const made = new Set<string>();
   const unmet: string[] = [];
   // The question's own words are not evidence: facts come from the cited notes or a checked sum.
   const support = supportSet([...noteText, ...alsoSupports]);
@@ -1511,7 +1514,8 @@ function grounded(
           digits.length === 1 &&
           !results.size &&
           (money || calc.trim() || difference.test(claim)) &&
-          derivable(Number(number(digits[0]!)), cited, money)
+          derivable(Number(number(digits[0]!)), cited, money) &&
+          made.add(number(digits[0]!))
         )
       )
         unmet.push(token);
@@ -1560,7 +1564,7 @@ function grounded(
       unmet.push(word);
     }
   }
-  return { text, unmet, results };
+  return { text, unmet, results, made };
 }
 
 /** "three pills" reads as "3 pills". */
@@ -1588,25 +1592,117 @@ function unitFigures(text: string): Array<[number, string]> {
   return found;
 }
 
-const debt =
-  /\b(?:ow(?:e|es|ed|ing)|debts?|(?:have|has|had|need|needs) to pay|still to pay|due to|pay(?:s|ing)? back)\b/iu;
+/**
+ * The days cited notes were saved on that may not date a claim. A note's day may only when every cited
+ * sentence of it, its title aside, was saved that day; one with no known day allows none.
+ */
+function saveDays(cited: Line[], lines: Map<number, Line>) {
+  const seen = new Set<string>();
+  const allowed = new Set<string>();
+  for (const note of new Set(cited.map((line) => line.note))) {
+    const own = cited.filter((line) => line.note === note);
+    const title = [...lines.values()].find((line) => line.note === note)!;
+    const body = own.filter((line) => line !== title || !isTitle(line));
+    const dated = body.length ? body : own;
+    for (const line of own)
+      for (const day of [line.savedAt, ...(line.changed ?? [])])
+        seen.add(day.slice(0, 10));
+    const days = new Set(dated.map((line) => line.savedAt.slice(0, 10)));
+    if (days.size === 1 && !dated.some((line) => line.changed))
+      allowed.add([...days][0]!);
+  }
+  return {
+    barred: [...seen].filter((day) => !allowed.has(day)),
+    allowed: [...allowed],
+  };
+}
 
-/** Whether a claim dates something by one of `days`, which no note writes: the date, or its weekday or month. */
-function datedBy(claim: string, days: string[], notes: string) {
-  const written = dates(normal(notes));
+/** Whether a claim dates something by a barred day that no note writes: the date, weekday or month. */
+function datedBy(
+  claim: string,
+  { barred, allowed }: ReturnType<typeof saveDays>,
+  notes: string,
+) {
+  const written = [
+    ...dates(normal(notes)),
+    // "Paid on 3/3."
+    ...[...notes.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/gu)].map(
+      (m) => ({ month: Number(m[1]), day: Number(m[2]) }),
+    ),
+  ];
   const said = normal(claim);
-  return days.some((day) => {
+  const stated = dates(said);
+  const rest = stated.reduce((text, d) => text.replace(d.text, " "), said);
+  const weekday = (day: string) =>
+    WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]!;
+  return barred.some((day) => {
     const month = Number(day.slice(5, 7));
     const date = Number(day.slice(8, 10));
     const same = (d: { month: number; day: number }) =>
       d.month === month && d.day === date;
     if (written.some(same)) return false;
-    const named = new RegExp(
-      String.raw`\b(?:${WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]}|(?:in|during|since)\s+${MONTHS[month - 1]})\b`,
-      "iu",
+    // "Early March" and "mid-April" name the month; "may" is a month only with its capital.
+    const name = MONTHS[month - 1]!.replace(/^./u, (c) => c.toUpperCase());
+    const named = (word: string, flags: string) =>
+      new RegExp(String.raw`\b${word}\b`, flags);
+    return (
+      stated.some(same) ||
+      (!allowed.some((d) => weekday(d) === weekday(day)) &&
+        named(weekday(day), "iu").test(rest) &&
+        !named(weekday(day), "iu").test(notes)) ||
+      (!allowed.some((d) => Number(d.slice(5, 7)) === month) &&
+        named(name, "u").test(rest) &&
+        !named(name, "iu").test(notes))
     );
-    return dates(said).some(same) || (named.test(said) && !named.test(notes));
   });
+}
+
+/** Words that date a thing from the day they are read. */
+const relativeWord =
+  /\b(?:yesterday|today|tomorrow|last (?:week|month)|next week)\b/giu;
+
+/** Such a word in a claim has to be a cited sentence's own, or stand by the date the calendar gave it. */
+function unresolvedDay(claim: string, cited: Line[]) {
+  const words = claim.match(relativeWord) ?? [];
+  if (
+    words.every((word) =>
+      cited.some((line) =>
+        new RegExp(String.raw`\b${word}\b`, "iu").test(line.text),
+      ),
+    )
+  )
+    return false;
+  const known = cited.flatMap((line) => line.dates);
+  const stated = dates(normal(claim));
+  return !(
+    stated.length &&
+    stated.every((d) =>
+      known.some(
+        (at) => at.getUTCMonth() + 1 === d.month && at.getUTCDate() === d.day,
+      ),
+    )
+  );
+}
+
+/** Money lent or owed between people. */
+const lending =
+  /\b(?:lent|loan(?:ed)?|borrow(?:ed)?|repaid|paid (?:\p{L}+ )?back|ow(?:e|es|ed))\b/iu;
+
+/** Where the cited notes speak of lending or owing, only a sum of money they write is stated. */
+function unwrittenDebt(claim: string, evidence: string[]) {
+  if (!evidence.some((text) => lending.test(text))) return false;
+  const plain = (text: string) =>
+    inDigits(text).replace(/(\d),(?=\d{3})/gu, "$1");
+  const held = new Set(
+    evidence
+      .flatMap((text) => plain(text).match(/\d+(?:\.\d+)?/gu) ?? [])
+      .map(Number),
+  );
+  return [
+    ...plain(claim).matchAll(
+      /[$€£]\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:dollars|euros|pounds)\b/giu,
+    ),
+  ].some((m) => !held.has(Number(m[1] ?? m[2])));
 }
 
 /**
@@ -1629,7 +1725,7 @@ function miscalculated(
     // Worked out, even where a note happens to state the same number about something else.
     .filter((d) => results.has(d));
   if (!computed.length) return false;
-  if (debt.test(claim)) return true;
+  if (/\b(?:ow(?:e|es|ed|ing)|debts?)\b/iu.test(claim)) return true;
   const operands = (
     inDigits(calc)
       .replace(/(\d),(?=\d{3})/gu, "$1")
@@ -2670,12 +2766,22 @@ export function judgeNoteAnswer(
       )
     )
       return drop("mispaired");
+    // With the corrections of the cited notes, which may state the sum.
+    const money = [...lines.values()].filter(
+      (line) =>
+        line.label === "owner correction" &&
+        evidence.some((e) => e.note === line.note),
+    );
     if (
       miscalculated(
         text,
         claim.calc,
         evidence.map((line) => line.text),
-        result.results,
+        new Set([...result.results, ...result.made]),
+      ) ||
+      unwrittenDebt(
+        text,
+        [...evidence, ...money].map((line) => line.text),
       )
     )
       return drop("miscalculated");

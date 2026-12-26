@@ -967,3 +967,38 @@ function linking(
     checkPair: async () => ({ p, usage: spent }),
   });
 }
+
+test("the pair check is asked about the note with a shared topic first, then the newest", async () => {
+  const asked: string[] = [];
+  const filed = async (text: string, day: string, topic: string[]) => {
+    const { model: scripted } = linking(
+      [
+        { kind: "project", label: "Riverside" },
+        ...topic.map((label) => ({ kind: "topic", label })),
+      ],
+      [],
+      0,
+    );
+    await create(enabled, text, day);
+    await new ProcessingRepository(pool, {
+      ...scripted,
+      checkPair: async (_owner, pair) => {
+        asked.push(pair.left);
+        return { p: 0, usage: spent };
+      },
+    }).runBatch(owner);
+  };
+  const oldest = "Riverside kitchen tiles are grey.";
+  await filed(oldest, "2026-01-01", ["tiles"]);
+  for (let n = 2; n <= 10; n++)
+    await filed(
+      `Riverside note ${n} on the kitchen tiles.`,
+      `2026-01-${String(n).padStart(2, "0")}`,
+      [],
+    );
+  asked.length = 0;
+  await filed("Riverside needs more kitchen tiles.", "2026-02-01", ["tiles"]);
+  expect(asked).toHaveLength(8);
+  expect(asked[0]).toBe(oldest);
+  expect(asked[1]).toBe("Riverside note 10 on the kitchen tiles.");
+});

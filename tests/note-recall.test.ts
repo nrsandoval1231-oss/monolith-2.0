@@ -1123,7 +1123,8 @@ test("a rejected quote covers a sentence only when it is most of it", () => {
 test("relative words use the revision's own day in the owner's zone", async () => {
   const id = await note("Nothing yet.", "2026-01-05");
   await captures.revise(owner, id, {
-    text: "The pump ships tomorrow.",
+    // A sentence added, not one written over another.
+    text: "Nothing yet.\nThe pump ships tomorrow.",
     expectedVersion: 0,
     operationId: crypto.randomUUID(),
   });
@@ -1931,4 +1932,63 @@ test("no tag written in a note survives into the check", () => {
     calc: "",
   });
   expect(message.match(/<[^>]*>/gu)).toEqual(["<notes>", "</notes>"]);
+});
+
+test.each([
+  ["Alder Street flat\nToured it, liked it.", "Signed the lease."],
+  ["Flat boiler repair by Ferris.", "Leak fixed."],
+])(
+  "an old title or sentence does not date one added later: %s",
+  async (before, more) => {
+    const id = await note(before, "2026-03-03");
+    await revisedAt(id, 0, `${before}\n${more}`, "2026-04-10T19:00:00Z");
+    const fact = more.slice(0, -1);
+    const { released } = await asked([
+      [`${fact} on March 3, 2026.`, more],
+      [`${fact} on April 10, 2026.`, more],
+      [`${fact}.`, more],
+    ]);
+    expect(released).toContain(`${fact}.`);
+    expect(released.join()).not.toContain("March 3");
+  },
+);
+
+test("a changed sentence is not dated by its title, or by naming the month", async () => {
+  const id = await note("Alder flat deposit\nNot paid yet.", "2026-03-03");
+  await revisedAt(
+    id,
+    0,
+    "Alder flat deposit\nPaid by card.",
+    "2026-04-10T19:00:00Z",
+  );
+  const { released } = await asked(
+    [
+      "You paid the Alder deposit by card on March 3, 2026.",
+      "You paid the Alder deposit by card in early March.",
+      "You paid the Alder deposit by card mid-April.",
+      "You paid the Alder deposit by card around March.",
+      "You paid the Alder deposit by card today.",
+      "You paid the Alder deposit by card yesterday.",
+      "You paid the Alder deposit by card.",
+    ].map((claim) => [claim, "Paid"]),
+  );
+  expect(released).toEqual(["You paid the Alder deposit by card."]);
+});
+
+test("a rewrite beyond recognition has no known day either", async () => {
+  const id = await note("Flat boiler broken.", "2026-03-03");
+  await revisedAt(id, 0, "Ferris fixed the flat.", "2026-04-10T19:00:00Z");
+  const { input } = await asked([["x", "Ferris"]]);
+  expect(noteAnswerMessage(input)).toContain(
+    "(first written 2026-03-03, changed 2026-04-10) Ferris fixed the flat.",
+  );
+});
+
+test('"3/3" written in a note allows March 3', async () => {
+  const id = await note("Flat deposit due.", "2026-03-03");
+  await revisedAt(id, 0, "Flat deposit paid on 3/3.", "2026-04-10T19:00:00Z");
+  const { released } = await asked([
+    ["You paid the flat deposit on March 3.", "paid"],
+  ]);
+  expect(released).toEqual(["You paid the flat deposit on March 3."]);
 });

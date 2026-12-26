@@ -892,24 +892,51 @@ export async function pairCandidates(
     [owner, captureId],
   );
   const done = new Set(linked.map((row) => row.other_id));
+  const fresh = all.filter((m) => m.captureId === captureId);
+  const others = all.filter((m) => m.captureId !== captureId);
+  const { rows: distances } = await client.query<{
+    id: string;
+    distance: number;
+  }>(
+    `SELECT e.memory_id AS id,min(CASE WHEN e.dimensions=source.dimensions THEN e.embedding <=> source.embedding END) AS distance
+     FROM memory_embeddings e JOIN memory_embeddings source ON source.owner_id=$1 AND source.memory_id=ANY($3::uuid[])
+     WHERE e.owner_id=$1 AND e.memory_id=ANY($2::uuid[]) AND e.model=source.model AND e.dimensions=source.dimensions
+     GROUP BY e.memory_id`,
+    [owner, others.map((m) => m.id), fresh.map((m) => m.id)],
+  );
+  const distance = new Map(distances.map((row) => [row.id, row.distance]));
+  const topics = (m: Candidate) =>
+    (m.collections ?? [])
+      .filter((c) => c.kind === "topic")
+      .map((c) => c.label.toLowerCase());
+  // Nearest first: a shared topic label, then meaning, then the newest.
+  const pairs = fresh
+    .flatMap((current) => others.map((other) => ({ current, other })))
+    .map((pair) => ({
+      ...pair,
+      topic: topics(pair.other).some((t) => topics(pair.current).includes(t)),
+      distance: distance.get(pair.other.id) ?? Infinity,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.topic) - Number(a.topic) ||
+        (a.distance === b.distance ? 0 : a.distance - b.distance) ||
+        +new Date(b.other.capturedAt) - +new Date(a.other.capturedAt),
+    );
   const found: PairCandidate[] = [];
-  for (const current of all.filter((m) => m.captureId === captureId)) {
-    for (const other of all.filter((m) => m.captureId !== captureId)) {
-      if (done.has(other.captureId) || found.length >= 8) continue;
-      const [low, high] =
-        current.captureId < other.captureId
-          ? [current, other]
-          : [other, current];
-      if (!needsPairCheck(low, high)) continue;
-      const [first, second] =
-        low.capturedAt <= high.capturedAt ? [low, high] : [high, low];
-      found.push({
-        key: pairKey(low, high),
-        left: first.quote,
-        right: second.quote,
-      });
-      done.add(other.captureId);
-    }
+  for (const { current, other } of pairs) {
+    if (done.has(other.captureId) || found.length >= 8) continue;
+    const [low, high] =
+      current.captureId < other.captureId ? [current, other] : [other, current];
+    if (!needsPairCheck(low, high)) continue;
+    const [first, second] =
+      low.capturedAt <= high.capturedAt ? [low, high] : [high, low];
+    found.push({
+      key: pairKey(low, high),
+      left: first.quote,
+      right: second.quote,
+    });
+    done.add(other.captureId);
   }
   return found;
 }

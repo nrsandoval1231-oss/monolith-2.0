@@ -154,9 +154,10 @@ const acts = (text: string, label: string) =>
   ).test(text);
 /** In the note itself, also someone it is done with or to: "with Theo". */
 const addressed = (text: string, label: string) =>
-  whole(String.raw`(?:w/|with|told|asked|met|paid)\s*${escaped(label)}`).test(
-    text,
-  );
+  whole(
+    // "Done with Riverside" is a job, not company.
+    String.raw`(?:w/|(?<!(?:done|finished)\s+)with|told|asked|met|paid)\s*${escaped(label)}`,
+  ).test(text);
 /** "The Annex" is not anyone. */
 const article = (text: string, label: string) =>
   whole(String.raw`the\s+${escaped(label)}`).test(text);

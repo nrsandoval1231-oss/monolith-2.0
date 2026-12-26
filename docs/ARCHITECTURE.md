@@ -188,18 +188,34 @@ of the request left) claims in doubt are dropped and accepted ones stay; where t
 on, the response then says that some of it was not double-checked.
 
 Three further kinds of sum are refused even when they add up: a worked-out debt, a product given the
-same per, a or each unit as one of its operands, and one person's percentage put on another. If
-nothing else remains, the passages are shown, corrections included. A sum may take one unstated
-step, the single sum or difference of two cited figures of one unit, neither used again in it.
+same per, a or each unit as one of its operands, and one person's percentage put on another. Where a
+cited sentence speaks of lending, borrowing, repaying or owing, a sum of money that no cited sentence
+(or correction of its note) writes is refused however it was made. If nothing else remains, the
+passages are shown, corrections included. A sum may take one unstated step, the single sum or
+difference of two cited figures of one unit, neither used again in it, and a step that uses an earlier
+result has used that result's figures. "Yesterday", "today", "tomorrow", "last week", "last month" and
+"next week" are stated only from a cited sentence that has the word, or beside the date the calendar
+gave it.
 
-In an edited note a sentence kept word for word keeps the day it was first saved, and one unlike
-anything removed has the edit's day. One that resembles a removed sentence has no known day: both
-models are shown when it was first written and when it changed, its relative words are not
-resolved, and no claim may date it by either day unless a cited note writes that date.
+In an edited note a sentence kept word for word keeps the day it was first saved, and one that only
+adds to the note has the edit's day. One that resembles a removed sentence, or arrives in an edit that
+removes a sentence nothing new resembles, has no known day: both models are shown when it was first
+written and when it changed, and its relative words are not resolved. A save day dates a claim only
+when every cited sentence of that note, its title aside, was saved that day, unless a cited note writes
+the date.
+
+Known limits, which depend on the model and not on these rules:
+
+- a right figure given the wrong meaning;
+- unrelated amounts combined;
+- a count applied to the wrong thing;
+- swapped roles, or an unsupported detail, within one sentence;
+- a plan told as done;
+- a sentence added later read as happening that day.
 
 On 468 labelled synthetic claims measured with the local 8B model, the combination loses 24 of 403
 correct claims (6.0%, five of them computed debts) and releases 3 of 65 wrong ones (the wording
-rules alone, with doubt counted as dropped, lose 36 and release 16). On 45 sums, a claim whose
+rules alone, with doubt counted as dropped, lose 38 and release 16). On 45 sums, a claim whose
 figure was recomputed is removed below 0.005: 5 of 21 right ones are lost (3 debts, 2 to the wording
 rules) and 3 of 24 wrong ones are still shown ("used" for "left", "cost" for "saved", and a count of
 rooms multiplying a price per week). These claims were available while the rules and prompt were
