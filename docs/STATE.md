@@ -1,5 +1,7 @@
 # Monolith engineering state
 
+> Retained Sprint 003 integration checkpoint. [Root STATE](../STATE.md) governs current handoff and [root MISSION](../MISSION.md) records active authority. Branch and sprint labels below describe the recorded engineering work.
+
 ## Memory architecture recovery
 
 - Working branch `codex/monolith-memory-architecture-recovery`, based on `f5a0e2d19d238480996eb90bbf8f8a8a73257afa`. The prior Sprint 004 checkout and PR #78 stay intact. Promotion remains on hold.
