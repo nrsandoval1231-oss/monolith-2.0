@@ -326,6 +326,20 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
+    ...(model.answerFromNotes
+      ? {
+          answerFromNotes: (
+            owner: string,
+            input: import("@monolith/contracts").NoteAnswerInput,
+          ) =>
+            reserved(
+              owner,
+              "answer",
+              () => model.answerFromNotes!(owner, input),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
     embed: (owner, texts) =>
       reserved(
         owner,

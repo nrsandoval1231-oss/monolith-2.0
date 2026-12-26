@@ -261,6 +261,8 @@ export interface IntelligenceStatus {
   mode: ModelMode;
   processingEnabled: boolean;
   semanticRecall: boolean;
+  /** Recall writes answers from current original notes. */
+  noteAnswers: boolean;
   queue: QueueHealth | null;
   /** Processing version this API stamps on new captures; null when processing is disabled. */
   processingVersion: string | null;

@@ -8,7 +8,8 @@
     "./fixtures": "./src/fixtures.ts",
     "./config": "./src/config.ts",
     "./model": "./src/model.ts",
-    "./validation": "./src/validation.ts"
+    "./validation": "./src/validation.ts",
+    "./note-answer": "./src/note-answer.ts"
   },
   "dependencies": {
     "@monolith/contracts": "*",

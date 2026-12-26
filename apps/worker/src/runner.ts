@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { createOwnerModel } from "@monolith/db/model";
 import { ProcessingRepository } from "@monolith/db/processing";
+import { NoteIndex } from "@monolith/db/note-index";
 import { unclaimableJobs } from "@monolith/db/jobs";
 
 /** Content-free structured line for an operator that has disabled or unconfigured processing. */
@@ -55,11 +56,17 @@ export async function runOwnerBatch(
   if (!owner) throw new Error("PROCESSOR_OWNER_ID is required");
   const model = createOwnerModel(pool, env);
   if (!model) return 0;
+  const githubApproved =
+    env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture";
+  // Before extraction, so notes are recallable even when extraction fails.
+  const indexed = model.answerFromNotes
+    ? await new NoteIndex(pool, model, githubApproved).indexPending(owner)
+    : 0;
   const processed = await new ProcessingRepository(
     pool,
     model,
     onFailure,
-    env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture",
+    githubApproved,
     true, // Admit existing web notes on this configured owner worker.
   ).runBatch(owner, 2);
   if (!processed && Date.now() - lastUnclaimableCheck >= 60000) {
@@ -83,5 +90,5 @@ export async function runOwnerBatch(
         }),
       );
   }
-  return processed;
+  return processed + indexed;
 }

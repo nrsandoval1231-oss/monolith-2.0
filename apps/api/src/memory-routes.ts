@@ -74,6 +74,7 @@ export function memoryRoutes(services: IntelligenceServices) {
       mode: services.model?.mode ?? "disabled",
       processingEnabled: Boolean(services.processing),
       semanticRecall: Boolean(services.model),
+      noteAnswers: Boolean(services.noteRecall),
       // The version this API stamps on new captures. The processor claims only versions it lists, so compare this with the
       // `version` in its `memory_worker_started` log line: they must match (infra/vps/README.md). Content-free.
       processingVersion: services.model?.version ?? null,
@@ -95,14 +96,18 @@ export function memoryRoutes(services: IntelligenceServices) {
         error("invalid_input", "Enter a question of up to 500 characters."),
         400,
       );
+    const { question, repositoryIds, context } = input.data;
+    // Repository scoping exists only in memory recall.
     return c.json(
-      await services.recall.recall(
-        c.get("user").id,
-        input.data.question,
-        8,
-        input.data.repositoryIds,
-        input.data.context,
-      ),
+      services.noteRecall && !repositoryIds
+        ? await services.noteRecall.recall(c.get("user").id, question, context)
+        : await services.recall.recall(
+            c.get("user").id,
+            question,
+            8,
+            repositoryIds,
+            context,
+          ),
     );
   });
   app.get("/captures/:id/intelligence", async (c) => {

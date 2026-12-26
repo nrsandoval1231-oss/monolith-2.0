@@ -4,10 +4,13 @@ import { createOwnerModel } from "@monolith/db/model";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { queueHealth } from "@monolith/db/jobs";
 import { RecallRepository } from "@monolith/db/recall";
+import { NoteRecall } from "@monolith/db/note-recall";
 export interface IntelligenceServices {
   model: OwnerModel | null;
   processing: ProcessingRepository | null;
   recall: RecallRepository;
+  /** Present only when note answers are enabled. */
+  noteRecall?: NoteRecall | null;
   queueHealth(owner: string): Promise<QueueHealth>;
 }
 /** Assemble shared owner-scoped services while preserving disabled-mode inspection and retrieval. */
@@ -16,17 +19,17 @@ export function createIntelligence(
   env: Record<string, string | undefined>,
 ): IntelligenceServices {
   const model = createOwnerModel(pool, env);
+  const githubApproved =
+    env.GITHUB_IMPORT_APPROVED === "true" || model?.mode === "fixture";
   return {
     model,
     processing: model
-      ? new ProcessingRepository(
-          pool,
-          model,
-          undefined,
-          env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture",
-        )
+      ? new ProcessingRepository(pool, model, undefined, githubApproved)
       : null,
     recall: new RecallRepository(pool, model),
+    noteRecall: model?.answerFromNotes
+      ? new NoteRecall(pool, model, { githubApproved })
+      : null,
     queueHealth: (owner) => queueHealth(pool, owner),
   };
 }

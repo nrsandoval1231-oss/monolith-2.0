@@ -1,0 +1,503 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import type { NoteAnswerInput, OwnerModel } from "@monolith/contracts";
+import { createModel, fixtureModel, fixtureVector } from "@monolith/memory";
+import { CaptureRepository } from "@monolith/db";
+import { LifecycleRepository } from "@monolith/db/lifecycle";
+import { migrate } from "@monolith/db/migrate";
+import { createOwnerModel } from "@monolith/db/model";
+import { NoteIndex, passageWindows } from "@monolith/db/note-index";
+import { NoteRecall } from "@monolith/db/note-recall";
+import { ProcessingRepository } from "@monolith/db/processing";
+import { RecallRepository } from "@monolith/db/recall";
+import { parseConfig } from "@monolith/config";
+import { createApp } from "../apps/api/src/app";
+import { createIntelligence } from "../apps/api/src/intelligence";
+import { runOwnerBatch } from "../apps/worker/src/runner";
+import { testPool } from "./db";
+
+const pool = testPool();
+const owner = "note-owner";
+beforeAll(() => migrate(pool));
+beforeEach(() => pool.query("TRUNCATE users CASCADE"));
+afterEach(() => vi.restoreAllMocks());
+afterAll(() => pool.end());
+
+const captures = new CaptureRepository(pool);
+const lifecycle = new LifecycleRepository(pool);
+async function note(text: string, day = "2026-03-05", who = owner) {
+  const { capture } = await captures.create(who, {
+    originalText: text,
+    capturedAt: `${day}T12:00:00.000Z`,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  return capture.id;
+}
+const lines = (input: NoteAnswerInput) => input.notes.flatMap((n) => n.lines);
+/** Answers by quoting every supplied line containing `find`; `during` runs inside the model call. */
+function stub(
+  find = "pump",
+  during: (call: number) => Promise<unknown> = async () => undefined,
+) {
+  const inputs: NoteAnswerInput[] = [];
+  const base = fixtureModel();
+  const model: OwnerModel = {
+    ...base,
+    embed: (who, texts) => base.embed(who, texts),
+    answerFromNotes: async (_owner, input) => {
+      inputs.push(input);
+      await during(inputs.length);
+      const matching = lines(input).filter((l) => l.text.includes(find));
+      return {
+        output: {
+          claims: matching.map((l) => ({ text: l.text, cites: [l.n] })),
+          missing: [],
+          disposition: matching.length ? "answered" : "unknown",
+        },
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          embeddingTokens: 0,
+          costMicrousd: 0,
+        },
+      };
+    },
+  };
+  return { model, inputs };
+}
+const passageRows = async (id: string) =>
+  (
+    await pool.query(
+      "SELECT note_version,correction_version,ordinal,span_start,span_end FROM note_passages WHERE capture_id=$1 ORDER BY ordinal",
+      [id],
+    )
+  ).rows;
+
+test("windows cover the whole note then sentence pairs, capped at forty", () => {
+  const text = "One 🚀. Two. Three.";
+  expect(passageWindows(text, "Fix.").map((w) => w.text)).toEqual([
+    "Fix.\nOne 🚀. Two. Three.",
+    "One 🚀. Two.",
+    "Two. Three.",
+  ]);
+  expect(passageWindows("A sentence. ".repeat(100), null)).toHaveLength(40);
+  expect(passageWindows("y".repeat(4000), null)[0]!.text).toHaveLength(1500);
+});
+
+test("indexing is idempotent, follows edits and corrections, and deletion removes rows", async () => {
+  const { model } = stub();
+  const index = new NoteIndex(pool, model);
+  const id = await note("The pump is red. It was delivered.");
+  expect(await index.indexPending(owner)).toBe(1);
+  expect(await index.indexPending(owner)).toBe(0);
+  expect(await passageRows(id)).toHaveLength(2);
+  await captures.revise(owner, id, {
+    text: "The pump is blue.",
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  expect(await index.indexPending(owner)).toBe(1);
+  await lifecycle.correct(owner, id, {
+    text: "Actually green.",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect(await index.indexPending(owner)).toBe(1);
+  expect(await passageRows(id)).toMatchObject([
+    { note_version: 1, correction_version: 1, ordinal: 0 },
+  ]);
+  await lifecycle.delete(owner, id);
+  expect(await passageRows(id)).toEqual([]);
+});
+
+test("an edit or deletion while embedding publishes nothing, and failures leave notes alone", async () => {
+  const id = await note("The pump is red.");
+  const gone = await note("The pump is old.");
+  const base = fixtureModel();
+  let calls = 0;
+  const racing: OwnerModel = {
+    ...base,
+    embed: async (who, texts) => {
+      if (texts[0] === "The pump is red.")
+        await captures.revise(owner, id, {
+          text: "The pump is blue.",
+          expectedVersion: 0,
+          operationId: crypto.randomUUID(),
+        });
+      else await lifecycle.delete(owner, gone);
+      calls++;
+      return base.embed(who, texts);
+    },
+  };
+  expect(await new NoteIndex(pool, racing).indexPending(owner)).toBe(0);
+  expect(calls).toBe(2);
+  expect((await pool.query("SELECT 1 FROM note_passages")).rowCount).toBe(0);
+  const failing = vi.fn(async () => {
+    throw new Error("model_quota_exceeded");
+  });
+  const quota = new NoteIndex(pool, { ...base, embed: failing });
+  // The pause after a failure is per owner; keep it away from the other tests.
+  await note("A note.", "2026-03-05", "quota-owner");
+  expect(await quota.indexPending("quota-owner")).toBe(0);
+  expect(await quota.indexPending("quota-owner")).toBe(0);
+  expect(failing).toHaveBeenCalledTimes(1);
+  expect((await captures.get(owner, id))?.currentText).toBe(
+    "The pump is blue.",
+  );
+});
+
+test("answers cite exact offsets in current text, merging adjacent sentences", async () => {
+  const text =
+    "🚀 Kickoff notes.\r\nThe pump is rated 40 kW. The pump ships Friday.\r\nLunch.\r\nThe spare pump is blue.";
+  const id = await note(text);
+  const { model } = stub();
+  await new NoteIndex(pool, model).indexPending(owner);
+  const result = await new NoteRecall(pool, model).recall(owner, "pump?");
+  expect(result).toMatchObject({
+    answerSource: "notes",
+    disposition: "answered",
+    missingEvidence: false,
+    evidence: [],
+    uncertainties: [],
+  });
+  const points = Array.from(text);
+  expect(result.directPassages!.map((p) => p.quote)).toEqual([
+    "The pump is rated 40 kW. The pump ships Friday.",
+    "The spare pump is blue.",
+  ]);
+  for (const p of result.directPassages!) {
+    expect(p.captureId).toBe(id);
+    expect(points.slice(p.spanStart, p.spanEnd).join("")).toBe(p.quote);
+  }
+  expect(result.parts!.map((p) => p.passages)).toEqual([[1], [1], [2]]);
+  expect(result.answer.split("\n")).toHaveLength(3);
+});
+
+test("recall works lexically without index rows and orders notes oldest first", async () => {
+  await note("The pump moved to bay 4.", "2026-04-02");
+  await note("The pump lives in bay 2.", "2026-03-02");
+  await note("Ticket PO-4471 is for gaskets.", "2026-03-03");
+  const { model, inputs } = stub();
+  const failing = {
+    ...model,
+    embed: async () => {
+      throw new Error("down");
+    },
+  };
+  const result = await new NoteRecall(pool, failing).recall(
+    owner,
+    "Where is the pump?",
+  );
+  expect(inputs[0]!.notes.map((n) => n.savedAt.slice(0, 10))).toEqual([
+    "2026-03-02",
+    "2026-04-02",
+  ]);
+  expect(result.uncertainties[0]).toMatch(/only word matches/);
+  await new NoteRecall(pool, failing).recall(owner, "PO-4471 pump");
+  expect(lines(inputs[1]!).map((l) => l.text)).toContain(
+    "Ticket PO-4471 is for gaskets.",
+  );
+});
+
+test("long notes contribute matching sentences with neighbours and the first line", async () => {
+  const filler = "Unrelated filler sentence about weather. ".repeat(100);
+  await note(
+    `Site log.\n${filler}Before that. The pump serial is ZX9. After that. ${filler}`,
+  );
+  const { model, inputs } = stub();
+  await new NoteRecall(pool, model).recall(owner, "What is the pump serial?");
+  const texts = lines(inputs[0]!).map((l) => l.text);
+  expect(texts[0]).toBe("Site log.");
+  expect(texts.join(" ")).toContain(
+    "Before that. The pump serial is ZX9. After that.",
+  );
+  expect(texts.join("").length).toBeLessThan(2600);
+});
+
+test("corrections are labelled and owner review decisions shape the input", async () => {
+  const { capture } = await new CaptureRepository(pool, {
+    processingVersion: fixtureModel().version,
+  }).create(owner, {
+    originalText: "We decided to keep the interface simple and capture-first.",
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const processing = new ProcessingRepository(pool, fixtureModel());
+  await processing.runBatch(owner);
+  const recall = new RecallRepository(pool, fixtureModel());
+  const [memory] = (await recall.detail(owner, capture.id))!.current;
+  expect(memory).toBeDefined();
+  const { model, inputs } = stub("interface");
+  const notes = new NoteRecall(pool, model);
+  const review = (decision: any, expectedVersion: number) =>
+    recall.review(owner, memory!.id, {
+      decision,
+      expectedVersion,
+      idempotencyKey: crypto.randomUUID(),
+    });
+  await review("superseded", 0);
+  await notes.recall(owner, "What about the interface?");
+  expect(lines(inputs[0]!)[0]!.label).toBe("marked outdated by owner");
+  await review("rejected", 1);
+  const rejected = await notes.recall(owner, "What about the interface?");
+  expect(inputs).toHaveLength(1);
+  expect(rejected.disposition).toBe("unknown");
+  await lifecycle.correct(owner, capture.id, {
+    text: "The interface may show a timeline.",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const corrected = await notes.recall(owner, "What about the interface?");
+  expect(lines(inputs[1]!)).toEqual([
+    {
+      n: 1,
+      text: "The interface may show a timeline.",
+      label: "owner correction",
+    },
+  ]);
+  expect(corrected.directPassages![0]!.correctionId).toBeDefined();
+});
+
+test.each(["delete", "edit", "correct"] as const)(
+  "a %s during inference is never answered from the old text",
+  async (change) => {
+    const id = await note("The pump password is swordfish.");
+    await note("The pump manual is in the drawer.");
+    const { model, inputs } = stub("pump", async (call) => {
+      if (call !== 1) return;
+      if (change === "delete") await lifecycle.delete(owner, id);
+      else if (change === "edit")
+        await captures.revise(owner, id, {
+          text: "Redacted.",
+          expectedVersion: 0,
+          operationId: crypto.randomUUID(),
+        });
+      else
+        await lifecycle.correct(owner, id, {
+          text: "Changed.",
+          expectedVersion: 0,
+          idempotencyKey: crypto.randomUUID(),
+        });
+    });
+    const result = await new NoteRecall(pool, model).recall(owner, "pump");
+    expect(inputs).toHaveLength(2);
+    if (change === "correct")
+      expect(lines(inputs[1]!).map((l) => l.text)).toContain("Changed.");
+    else expect(JSON.stringify(result)).not.toContain("swordfish");
+  },
+);
+
+test("repeated changes end in an abstention that says notes changed", async () => {
+  const id = await note("The pump is red.");
+  const { model, inputs } = stub("pump", async (call) => {
+    await captures.revise(owner, id, {
+      text: `The pump is version ${call}.`,
+      expectedVersion: call - 1,
+      operationId: crypto.randomUUID(),
+    });
+  });
+  const result = await new NoteRecall(pool, model).recall(owner, "pump");
+  expect(inputs).toHaveLength(2);
+  expect(result.directPassages).toEqual([]);
+  expect(result.uncertainties).toEqual([
+    "Your notes changed while this was being answered. Ask again.",
+  ]);
+});
+
+test("another owner's notes are never retrieved, and no notes means no model call", async () => {
+  await note("The pump code is 1111.", "2026-03-05", "other-owner");
+  const { model, inputs } = stub();
+  const index = new NoteIndex(pool, model);
+  await index.indexPending("other-owner");
+  const result = await new NoteRecall(pool, model).recall(owner, "pump code");
+  expect(inputs).toEqual([]);
+  expect(result).toMatchObject({
+    answer: "Your notes don't record this.",
+    disposition: "unknown",
+    parts: [{ kind: "unknown" }],
+  });
+});
+
+test.each(["model_quota_exceeded", "model_timeout", "bad reply"])(
+  "%s falls back to matching passages",
+  async (failure) => {
+    await note("The pump is red.");
+    const { model } = stub();
+    const result = await new NoteRecall(pool, {
+      ...model,
+      answerFromNotes: async () => {
+        if (failure !== "bad reply") throw new Error(failure);
+        return { output: {}, usage: null as never };
+      },
+    }).recall(owner, "pump");
+    expect(result.answerSource).toBeUndefined();
+    expect(result.uncertainties).toContain(
+      "Written answers are unavailable right now. Showing matching passages instead.",
+    );
+    expect(result.directPassages![0]!.quote).toBe("The pump is red.");
+  },
+);
+
+const local = {
+  MEMORY_MODE: "remote",
+  MODEL_LOCAL: "true",
+  RECALL_NOTE_ANSWERS: "true",
+  MODEL_BASE_URL: "http://127.0.0.1:1/v1",
+  EMBEDDING_BASE_URL: "http://localhost:2/v1",
+  EXTRACTION_MODEL: "local",
+  EMBEDDING_MODEL: "mini",
+  EMBEDDING_DIMENSIONS: "3",
+  MODEL_REASONING_EFFORT: "omit",
+  MODEL_TIMEOUT_MS: "120000",
+  MODEL_DAILY_TOKENS: "100000",
+  MODEL_DAILY_COST_MICROUSD: "1",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "0",
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "0",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "0",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "0",
+};
+const question = {
+  question: "q",
+  notes: [{ savedAt: "2026-03-05T00:00:00Z", lines: [{ n: 1, text: "a" }] }],
+};
+
+test("local settings are loopback only and the switch is opt-in", () => {
+  expect(createModel(local)!.answerFromNotes).toBeDefined();
+  for (const off of [undefined, "false"])
+    expect(
+      createModel({ ...local, RECALL_NOTE_ANSWERS: off })!.answerFromNotes,
+    ).toBeUndefined();
+  for (const [key, value] of [
+    ["RECALL_NOTE_ANSWERS", "yes"],
+    ["MODEL_LOCAL", "1"],
+    ["MODEL_BASE_URL", "http://192.168.1.2/v1"],
+    ["MODEL_BASE_URL", "https://api.example.com/v1"],
+    ["EMBEDDING_BASE_URL", "http://example.com/v1"],
+    ["MODEL_TIMEOUT_MS", "120001"],
+    ["MODEL_TOTAL_COST_MICROUSD", "100"],
+    ["MODEL_MONTHLY_COST_MICROUSD", "100"],
+    ["ANSWER_REASONING_EFFORT", "huge"],
+  ])
+    expect(() => createModel({ ...local, [key!]: value })).toThrow();
+  const remote = { ...local, MODEL_LOCAL: undefined, MODEL_API_KEY: "k" };
+  expect(() => createModel(remote)).toThrow();
+});
+
+test("a local answer call is deterministic, unauthenticated, reserved and token capped", async () => {
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            { finish_reason: "stop", message: { content: '{"claims":[]}' } },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 5 },
+        }),
+      ),
+  );
+  await pool.query("INSERT INTO users(id) VALUES ($1)", [owner]);
+  const model = createOwnerModel(pool, local)!;
+  expect((await model.answerFromNotes!(owner, question)).output).toEqual({
+    claims: [],
+  });
+  const [url, init] = fetched.mock.calls[0]!;
+  expect(url).toBe("http://127.0.0.1:1/v1/chat/completions");
+  expect(init!.headers).not.toHaveProperty("Authorization");
+  expect(JSON.parse(String(init!.body))).toMatchObject({
+    temperature: 0,
+    seed: 42,
+    chat_template_kwargs: { enable_thinking: false },
+    max_completion_tokens: 4096,
+    response_format: { type: "json_schema", json_schema: { strict: true } },
+  });
+  expect(
+    (
+      await pool.query(
+        "SELECT operation,status,reserved_cost::int AS cost FROM model_usage",
+      )
+    ).rows,
+  ).toEqual([{ operation: "answer", status: "completed", cost: 0 }]);
+  const capped = createOwnerModel(pool, {
+    ...local,
+    MODEL_DAILY_TOKENS: "20000",
+  })!;
+  await expect(capped.answerFromNotes!(owner, question)).rejects.toThrow(
+    "model_quota_exceeded",
+  );
+});
+
+test("the worker indexes before extraction, and the API answers over HTTP", async () => {
+  const services = createIntelligence(pool, {
+    MEMORY_MODE: "fixture",
+    NODE_ENV: "test",
+  });
+  expect(services.noteRecall).toBeNull();
+  await note("The pump is red.");
+  const { model } = stub();
+  const app = createApp(
+    captures,
+    parseConfig({
+      NODE_ENV: "development",
+      AUTH_MODE: "development",
+      DEV_USER_ID: owner,
+      APP_ORIGIN: "http://localhost:5173",
+      DATABASE_URL: "postgresql://unused/db",
+    }),
+    undefined,
+    { ...services, noteRecall: new NoteRecall(pool, model) },
+  );
+  const ask = async (body: object) =>
+    (
+      await app.request("/api/recall", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost:5173",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      })
+    ).json();
+  expect(await ask({ question: "pump" })).toMatchObject({
+    answerSource: "notes",
+  });
+  expect(
+    (await ask({ question: "pump", repositoryIds: ["1"] })).answerSource,
+  ).toBeUndefined();
+  expect(
+    await (await app.request("/api/intelligence/status")).json(),
+  ).toMatchObject({ noteAnswers: true });
+  // Fixture mode never enables note answers, so the worker indexes nothing there.
+  await runOwnerBatch(pool, {
+    MEMORY_MODE: "fixture",
+    NODE_ENV: "test",
+    PROCESSOR_OWNER_ID: owner,
+  });
+  expect((await pool.query("SELECT 1 FROM note_passages")).rowCount).toBe(0);
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+    if (!String(url).endsWith("/embeddings"))
+      return new Response("no", { status: 500 });
+    const { input } = JSON.parse(String(init!.body));
+    return new Response(
+      JSON.stringify({
+        data: input.map((text: string, index: number) => ({
+          index,
+          embedding: fixtureVector(text),
+        })),
+        usage: { prompt_tokens: 1 },
+      }),
+    );
+  });
+  await runOwnerBatch(pool, {
+    ...local,
+    EMBEDDING_DIMENSIONS: String(fixtureVector("a").length),
+    PROCESSOR_OWNER_ID: owner,
+  });
+  expect((await pool.query("SELECT 1 FROM note_passages")).rowCount).toBe(1);
+});

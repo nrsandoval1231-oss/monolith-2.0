@@ -43,6 +43,8 @@ GRANT SELECT, INSERT ON note_relationships TO :"app_role";
 GRANT UPDATE (from_memory_id, to_memory_id, type, rationale, confidence, basis, legacy_rejected, direction, provenance)
   ON note_relationships TO :"app_role";
 GRANT SELECT ON memory_connection_projection, current_note_relationships TO :"app_role";
+-- Note recall index: rows are replaced, never updated.
+GRANT SELECT, INSERT, DELETE ON note_passages TO :"app_role";
 
 -- Verify effective privileges (including inherited and PUBLIC grants); abort the transaction on any surprise.
 SELECT set_config('monolith.app_role', :'app_role', true);
@@ -60,7 +62,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks','artifacts',
     'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage',
     'note_organization','current_note_organization','note_revisions','github_connections','github_repositories',
-    'github_documents','github_versions','github_observations','note_relationships','memory_connection_projection','current_note_relationships'] LOOP
+    'github_documents','github_versions','github_observations','note_relationships','memory_connection_projection','current_note_relationships','note_passages'] LOOP
     IF NOT has_table_privilege(r, t, 'SELECT') THEN bad := bad || ('missing SELECT on ' || t); END IF;
   END LOOP;
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks'] LOOP
@@ -68,10 +70,12 @@ BEGIN
   END LOOP;
   IF NOT has_table_privilege(r, 'captures', 'DELETE') THEN bad := bad || 'missing DELETE on captures'; END IF;
   -- Required processing grants.
-  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage','note_organization','note_relationships'] LOOP
+  FOREACH t IN ARRAY ARRAY['processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage','note_organization','note_relationships','note_passages'] LOOP
     IF NOT has_table_privilege(r, t, 'INSERT') THEN bad := bad || ('missing INSERT on ' || t); END IF;
   END LOOP;
   IF NOT has_table_privilege(r, 'memory_relationships', 'DELETE') THEN bad := bad || 'missing DELETE on memory_relationships'; END IF;
+  IF NOT has_table_privilege(r, 'note_passages', 'DELETE') THEN bad := bad || 'missing DELETE on note_passages'; END IF;
+  IF has_any_column_privilege(r, 'note_passages', 'UPDATE') THEN bad := bad || 'forbidden UPDATE on note_passages'; END IF;
   FOREACH c IN ARRAY ARRAY['memories.is_current','memories.review_state','processing_jobs.status','processing_jobs.attempts',
     'processing_jobs.processor_version','processing_jobs.lease_token','processing_jobs.lease_expires_at',
     'processing_jobs.available_at','processing_jobs.error_code','processing_jobs.finished_at','model_usage.status',

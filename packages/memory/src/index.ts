@@ -35,6 +35,14 @@ export {
   sourceHash,
   sourceText,
 } from "./validation";
+export {
+  sentences,
+  validateNoteAnswer,
+  noteAnswerMessage,
+  NOTE_ANSWER_PROMPT,
+  NOTE_ANSWER_SCHEMA,
+} from "./note-answer";
+export type { Sentence, ValidatedNoteAnswer } from "./note-answer";
 export { configuration } from "./config";
 export type { ModelEnv } from "./config";
 export {

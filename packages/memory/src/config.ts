@@ -29,36 +29,74 @@ function optional<T>(
   const raw = env[key];
   return raw === undefined ? fallback : parse(raw);
 }
-/** Validate opt-in model settings and prohibit synthetic fixture processing in production. */
-export function configuration(env: ModelEnv) {
-  if (!env.MEMORY_MODE || env.MEMORY_MODE === "disabled") return null;
-  if (env.MEMORY_MODE === "fixture") {
-    if (env.NODE_ENV === "production")
-      throw new Error("Fixture model forbidden in production");
-    return { mode: "fixture" as const };
-  }
-  if (env.MEMORY_MODE !== "remote") throw new Error("Invalid MEMORY_MODE");
-  for (const key of [
-    "MODEL_API_KEY",
-    "MODEL_BASE_URL",
-    "EXTRACTION_MODEL",
-    "EMBEDDING_MODEL",
-  ])
-    if (!env[key]) throw new Error(`Missing model configuration: ${key}`);
+/** An opt-in switch: unset or "false" is off, "true" is on, anything else is a mistake. */
+function flag(env: ModelEnv, key: string) {
+  const raw = env[key];
+  if (raw === undefined || raw === "false") return false;
+  if (raw === "true") return true;
+  throw new Error(`Invalid model configuration: ${key}`);
+}
+const LOOPBACK = ["127.0.0.1", "[::1]", "localhost"];
+/** Remote providers require HTTPS. A local provider must be on loopback, where plain HTTP is allowed. */
+function endpoint(raw: string, local: boolean) {
   let url: URL;
   try {
-    url = new URL(env.MODEL_BASE_URL!);
+    url = new URL(raw);
   } catch {
     throw new Error("Invalid model endpoint configuration");
   }
   if (
-    url.protocol !== "https:" ||
+    (local
+      ? !["http:", "https:"].includes(url.protocol) ||
+        !LOOPBACK.includes(url.hostname)
+      : url.protocol !== "https:") ||
     url.username ||
     url.password ||
     url.search ||
     url.hash
   )
     throw new Error("Invalid model endpoint configuration");
+  return url.href.replace(/\/$/, "");
+}
+function reasoningEffort(env: ModelEnv, key: string, fallback: string | null) {
+  return optional<string | null>(
+    env,
+    key,
+    (raw) => {
+      if (!(REASONING_EFFORTS as readonly string[]).includes(raw))
+        throw new Error(`Invalid model configuration: ${key}`);
+      return raw === "omit" ? null : raw;
+    },
+    fallback,
+  );
+}
+/** Validate opt-in model settings and prohibit synthetic fixture processing in production. */
+export function configuration(env: ModelEnv) {
+  if (!env.MEMORY_MODE || env.MEMORY_MODE === "disabled") return null;
+  if (env.MEMORY_MODE === "fixture") {
+    if (env.NODE_ENV === "production")
+      throw new Error("Fixture model forbidden in production");
+    flag(env, "RECALL_NOTE_ANSWERS");
+    return { mode: "fixture" as const };
+  }
+  if (env.MEMORY_MODE !== "remote") throw new Error("Invalid MEMORY_MODE");
+  const local = flag(env, "MODEL_LOCAL");
+  const noteAnswers = flag(env, "RECALL_NOTE_ANSWERS");
+  for (const key of [
+    // A local server needs no credential.
+    ...(local ? [] : ["MODEL_API_KEY"]),
+    "MODEL_BASE_URL",
+    "EXTRACTION_MODEL",
+    "EMBEDDING_MODEL",
+  ])
+    if (!env[key]) throw new Error(`Missing model configuration: ${key}`);
+  const base = endpoint(env.MODEL_BASE_URL!, local);
+  const embeddingBase = optional(
+    env,
+    "EMBEDDING_BASE_URL",
+    (raw) => endpoint(raw, local),
+    base,
+  );
   const totalCostMicroUsd =
     env.MODEL_TOTAL_COST_MICROUSD === undefined
       ? undefined
@@ -101,7 +139,7 @@ export function configuration(env: ModelEnv) {
     0,
     100000000,
   );
-  if (cacheWritePrice === 0)
+  if (cacheWritePrice === 0 && !local)
     throw new Error(
       "Invalid model configuration: MODEL_CACHE_WRITE_MICROUSD_PER_MILLION",
     );
@@ -113,38 +151,40 @@ export function configuration(env: ModelEnv) {
       ["MODEL_CACHED_INPUT_MICROUSD_PER_MILLION", cachedInputPrice],
       ["MODEL_CACHE_WRITE_MICROUSD_PER_MILLION", cacheWritePrice],
     ] as const)
-      if (value === 0) throw new Error(`Invalid model configuration: ${key}`);
+      if (value === 0)
+        throw new Error(
+          local
+            ? `Invalid model configuration: ${key} is 0; remove MODEL_TOTAL_COST_MICROUSD and MODEL_MONTHLY_COST_MICROUSD for an unpriced local model`
+            : `Invalid model configuration: ${key}`,
+        );
   }
+  const effort = reasoningEffort(env, "MODEL_REASONING_EFFORT", "medium");
+  const model = env.EXTRACTION_MODEL!;
   return {
     mode: "remote" as const,
-    apiKey: env.MODEL_API_KEY!,
-    base: url.href.replace(/\/$/, ""),
-    model: env.EXTRACTION_MODEL!,
+    apiKey: env.MODEL_API_KEY,
+    local,
+    base,
+    embeddingBase,
+    model,
+    noteAnswers,
+    answerModel: env.ANSWER_MODEL || model,
+    answerEffort: reasoningEffort(env, "ANSWER_REASONING_EFFORT", effort),
     embeddingModel: env.EMBEDDING_MODEL!,
     cachedInputPrice,
     cacheWritePrice,
     dimensions: integer(env, "EMBEDDING_DIMENSIONS", 1, 4096),
     // null means "send no reasoning_effort". Unset defaults to medium; an empty
     // or unknown value is rejected rather than silently falling back.
-    effort: optional<string | null>(
-      env,
-      "MODEL_REASONING_EFFORT",
-      (raw) => {
-        if (!(REASONING_EFFORTS as readonly string[]).includes(raw))
-          throw new Error(
-            "Invalid model configuration: MODEL_REASONING_EFFORT",
-          );
-        return raw === "omit" ? null : raw;
-      },
-      "medium",
-    ),
+    effort,
     maxOutputTokens: optional(
       env,
       "MODEL_MAX_OUTPUT_TOKENS",
       () => integer(env, "MODEL_MAX_OUTPUT_TOKENS", 256, 16000),
       DEFAULT_MAX_OUTPUT_TOKENS,
     ),
-    timeout: integer(env, "MODEL_TIMEOUT_MS", 100, 30000),
+    // A local model on consumer hardware is slower than a hosted one.
+    timeout: integer(env, "MODEL_TIMEOUT_MS", 100, local ? 120000 : 30000),
     dailyTokens: integer(env, "MODEL_DAILY_TOKENS", 10000, 10000000),
     dailyCost: integer(env, "MODEL_DAILY_COST_MICROUSD", 1, 100000000),
     inputPrice,

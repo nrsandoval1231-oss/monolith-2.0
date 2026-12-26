@@ -78,7 +78,7 @@ try {
   // Shared API base grants; notebook-grants adds revision, owner override and review writes.
   await db.query(`GRANT USAGE ON SCHEMA public TO ${roleNames.api}`);
   await db.query(
-    `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,memory_connection_projection TO ${roleNames.api}`,
+    `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,memory_connection_projection,note_passages TO ${roleNames.api}`,
   );
   await db.query(
     `GRANT INSERT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks TO ${roleNames.api}`,
@@ -101,7 +101,7 @@ try {
   // Worker has baseline read/queue permissions and the verified least-privilege delta.
   await db.query(`GRANT USAGE ON SCHEMA public TO ${roleNames.processor}`);
   await db.query(
-    `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,memory_connection_projection TO ${roleNames.processor}`,
+    `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,memory_connection_projection,note_passages TO ${roleNames.processor}`,
   );
   await db.query(
     `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,note_organization,note_relationships TO ${roleNames.processor}`,

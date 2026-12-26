@@ -12,6 +12,8 @@
     "./model": "./src/model.ts",
     "./jobs": "./src/jobs.ts",
     "./recall": "./src/recall.ts",
+    "./note-index": "./src/note-index.ts",
+    "./note-recall": "./src/note-recall.ts",
     "./reconcile": "./src/reconcile.ts",
     "./graph": "./src/graph.ts",
     "./organization": "./src/organization.ts",
