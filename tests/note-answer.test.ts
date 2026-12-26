@@ -115,7 +115,8 @@ test("supported claims survive formatting differences and derived dates", () => 
     ["Approval was given for the pump order.", [1]],
   ] as Array<[string, number[]]>)
     expect(check(text, cites), text).toBe(1);
-  expect(check("Zed is the owner.", [1], "Is Zed the owner?")).toBe(1);
+  // A name that only the question uses is not evidence.
+  expect(check("Zed is the owner.", [1], "Is Zed the owner?")).toBe(0);
 });
 
 test("unsupported numbers, names, identifiers, dates and negations are dropped", () => {
@@ -163,6 +164,7 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
     claims: [{ text: claim.text, lines: [4] }],
     missing: [],
     disposition: "answered",
+    dropped: 0,
   });
   const nine = input();
   nine.notes[0]!.lines = long.lines.map((n) => ({ n, text: "Spare." }));
@@ -218,7 +220,7 @@ test("unknown abstains unless a claim records that the matter is undecided", () 
       },
       input(),
     ),
-  ).toEqual({ claims: [], missing: [], disposition: "unknown" });
+  ).toEqual({ claims: [], missing: [], disposition: "unknown", dropped: 1 });
 });
 
 /** One note per sentence, all saved on Thursday 2026-03-05; the claim cites every one. */
@@ -369,6 +371,7 @@ test("annotations reach the model only, ground their dates, and lose their brace
     notes: [
       {
         savedAt: "2026-03-05T09:00:00.000Z",
+        savedDay: "2026-03-05",
         lines: [
           { n: 1, text: "The review is Friday." },
           { n: 2, text: "Fix: tomorrow.", label: "owner correction" },
@@ -440,8 +443,8 @@ test("a cancellation answers a did-not-happen claim about the same subject", () 
 });
 
 test("every note needs a verdict", () => {
-  expect(noteSelectionSchema(2).required).toEqual(["note1", "note2"]);
-  expect(validateNoteSelection({ note1: "maybe", note2: "no" }, 2)).toEqual([
+  expect(noteSelectionSchema(2).required).toEqual(["1", "2"]);
+  expect(validateNoteSelection({ "1": "m", "2": "n" }, 2)).toEqual([
     true,
     false,
   ]);
@@ -449,10 +452,305 @@ test("every note needs a verdict", () => {
     null,
     [],
     {},
-    { note1: "yes" },
-    { note1: "yes", note2: "perhaps" },
-    { note1: "yes", note3: "no" },
-    { note1: "yes", note2: "no", note3: "no" },
+    { "1": "y" },
+    { "1": "y", "2": "yes" },
+    { "1": "y", "3": "n" },
+    { "1": "y", "2": "n", "3": "n" },
   ])
     expect(validateNoteSelection(bad, 2)).toBeNull();
+});
+
+/** Each row: the cited sentences, then the claim; all sentences are cited. */
+const correct: Array<[string[], string]> = [
+  [
+    ["HOA voted down the fence variance 5-2."],
+    "The HOA voted down the fence variance 5-2.",
+  ],
+  [
+    ["HOA voted down the fence variance 5-2."],
+    "The HOA did not approve the fence variance.",
+  ],
+  [["The call is at 3pm."], "The call is at 3:00 PM."],
+  [["The call is at 3pm."], "The call is at 15:00."],
+  [["The call is at 15:00."], "The call is at 3 PM."],
+  [["The call is at 15:00."], "The call is at 3pm."],
+  [["The call is at 3:00 PM."], "The call is at 15:00."],
+  [["The train leaves at 9:30 a.m."], "The train leaves at 09:30."],
+  [["Lunch is at noon."], "Lunch is at 12:00 PM."],
+  [["The alarm rings at 7:15."], "The alarm rings at 7:15 AM."],
+  [["The dose is 40 mg."], "Around 40 mg is the dose."],
+  [["The fence needs 40 posts."], "Almost 40 posts are needed."],
+  [["All six staff signed the form."], "Everyone on staff signed the form."],
+  [["The fee is 200 dollars."], "Roughly 200 dollars is the fee."],
+  [["We water it twice a week."], "You water it 2 times a week."],
+  [["We water it two times a week."], "You water it twice a week."],
+  [["We water it 2 times a week."], "You water it twice a week."],
+  [["She called once."], "She called 1 time."],
+  [["Order a dozen bolts."], "Order 12 bolts."],
+  [["She has no known allergies."], "She has no known allergies."],
+  [
+    ["The lease doesn't state a deposit."],
+    "The lease does not state a deposit.",
+  ],
+  [
+    ["The report does not mention a leak."],
+    "The report does not mention a leak.",
+  ],
+  [
+    ["No duration is recorded for the kickoff."],
+    "No duration is recorded for the kickoff.",
+  ],
+  [
+    ["The wifi code is not listed in the welcome notes."],
+    "The wifi code is not listed in the welcome notes.",
+  ],
+  [
+    ["Marco is not coming; Julie will handle the north gate."],
+    "Julie will handle the north gate.",
+  ],
+  [["Marco is not coming, so Julie takes the gate."], "Julie takes the gate."],
+  [["Do not forget the pump is due Friday."], "The pump is due Friday."],
+  [["Rent is due no later than the 5th."], "Rent is due on the 5th."],
+  [["The crew will not start until Monday."], "The crew will start Monday."],
+  [["We only have two spares."], "We have two spares."],
+  [["The pump is not red. It is blue."], "The pump is blue."],
+  [["The meeting was cancelled."], "The meeting was cancelled."],
+  [["The meeting was cancelled."], "The meeting was not held."],
+  [["The gate inspection did not happen."], "The gate was not inspected."],
+  [
+    ["The sofa is 84 inches. The wall is 80 inches."],
+    "The 84 inch sofa will not fit the 80 inch wall.",
+  ],
+  [
+    ["The bag weighs 25 kg. The limit is 23 kg."],
+    "The bag is not under the limit: 25 kg against 23 kg.",
+  ],
+  [["Priya Raman approved the pump order PO-4471."], "Priya approved PO-4471."],
+  [
+    ["The Kestrel job was renamed Osprey.", "The Osprey load is 2.1 MW."],
+    "The Kestrel job's load is 2.1 MW.",
+  ],
+  [["Kestrel's load is 2.1 MW."], "The load of Kestrel is 2.1 MW."],
+  [["The invoice is $12,500."], "The invoice is 12500 dollars."],
+  [["The invoice is 12.5k."], "The invoice is 12500."],
+  [
+    ["The permit was issued on March 14."],
+    "The permit was issued on 14 March.",
+  ],
+  [["The valve on the 3rd floor leaks."], "The third floor valve leaks."],
+  [["The tank holds 500 litres."], "The tank holds 500 litres of water."],
+  [["Bring three chairs."], "Bring 3 chairs."],
+  [["Sam said the roof may leak."], "Sam said the roof may leak."],
+  [["The code for the shed is 4471."], "The shed code is 4471."],
+];
+const wrong: Array<[string[], string]> = [
+  [
+    ["HOA voted down the fence variance 5-2."],
+    "The HOA approved the fence variance.",
+  ],
+  [["The call is at 3pm."], "The call is at 3:00 AM."],
+  [["The call is at 3pm."], "The call is at 4pm."],
+  [["The call is at 3pm."], "The call is at 14:00."],
+  [["The call is at 3:30 pm."], "The call is at 3 PM."],
+  [["Lunch is at noon."], "Lunch is at 1:00 PM."],
+  [["The dose is 40 mg."], "Around 50 mg is the dose."],
+  [["The fence needs 40 posts."], "Almost 14 posts are needed."],
+  [["We water it twice a week."], "You water it 3 times a week."],
+  [["We water it two times a week."], "You water it five times a week."],
+  [["Order a dozen bolts."], "Order 20 bolts."],
+  [["The pump order was approved."], "The pump order was not approved."],
+  [["The pump order was not approved."], "The pump order was approved."],
+  [["The gate inspection did not happen."], "The gate inspection happened."],
+  [["The lease was never signed."], "The lease was signed."],
+  [["The meeting was cancelled."], "The meeting was held."],
+  [["The 3rd valve is not installed yet."], "The 3rd valve is installed."],
+  [
+    ["We won't renew the hosting contract."],
+    "We will renew the hosting contract.",
+  ],
+  [["The roof has no leak."], "The roof has a leak."],
+  [
+    ["The pump is 40 kW. The fan is 5 kW."],
+    "The pump is not 40 kW, unlike the 5 kW fan.",
+  ],
+  [["The kickoff is in May."], "There is no record of the kickoff duration."],
+  [
+    ["The lease was never signed."],
+    "The notes do not say when the lease was signed.",
+  ],
+  [
+    ["She has no known allergies."],
+    "The notes do not mention her allergies or address.",
+  ],
+  [["The kickoff is in May."], "The duration is not specified."],
+  [
+    ["Priya Raman approved the pump order PO-4471."],
+    "Marco approved the pump order.",
+  ],
+  [
+    ["Priya Raman approved the pump order PO-4471."],
+    "Priya Nolan approved the pump order.",
+  ],
+  [["Priya Raman approved the pump order PO-4471."], "Priya approved PO-4417."],
+  [["The Osprey load is 2.1 MW."], "The Kestrel job's load is 2.1 MW."],
+  [["The invoice is $12,500."], "The invoice is 13500 dollars."],
+  [["The invoice is 12.5k."], "The invoice is 125000."],
+  [
+    ["The permit was issued on March 14."],
+    "The permit was issued on March 24.",
+  ],
+  [
+    ["The permit was issued on March 14."],
+    "The permit was issued on April 14.",
+  ],
+  [["The tank holds 500 litres."], "The tank holds 5000 litres."],
+  [["Bring three chairs."], "Bring 4 chairs."],
+  [["The code for the shed is 4471."], "The shed code is 4417."],
+  [["The code for the shed is 4471."], "The Garage code is 4471."],
+  [["The shelf is 68 inches."], "The shelf is 86 inches."],
+  [["The order ships from Lyon."], "The order ships from Paris."],
+  [["The order ships from Lyon."], "Sofia ships the order from Lyon."],
+  [["The order ships from Lyon."], "Zed ships the order from Lyon."],
+  [["The dog is called Biscuit."], "The dog is called Waffle."],
+  [["The warranty lasts 2 years."], "The warranty lasts 5 years."],
+  [["We have two spares."], "We have seven spares."],
+];
+
+test("correct paraphrases survive the guards", () => {
+  expect(correct.length).toBeGreaterThanOrEqual(40);
+  expect(
+    correct
+      .filter(([notes, claim]) => !kept(claim, notes))
+      .map((row) => row[1]),
+  ).toEqual([]);
+});
+
+test("wrong claims do not survive the guards", () => {
+  expect(wrong.length).toBeGreaterThanOrEqual(40);
+  expect(
+    wrong.filter(([notes, claim]) => kept(claim, notes)).map((row) => row[1]),
+  ).toEqual([]);
+});
+
+test("names and numbers only the question has are not evidence, except a variant spelling", () => {
+  const rename = [
+    "The Kestrel job was renamed Osprey.",
+    "Osprey load is 2.1 MW.",
+  ];
+  const asked = "What is the load of the Kestrel job?";
+  expect(kept("The Kestrel job's load is 2.1 MW.", rename, "", asked)).toBe(1);
+  expect(
+    kept("The Kestrel job's load is 2.1 MW.", [rename[1]!], "", asked),
+  ).toBe(0);
+  expect(kept("The Osprey load is 9 MW.", rename, "", "Is it 9 MW?")).toBe(0);
+  const spelled = ["Katherine signed the form."];
+  expect(
+    kept("Yes, Katharine signed the form.", spelled, "", "Did Katharine sign?"),
+  ).toBe(1);
+  expect(
+    kept("Yes, Kathmandu signed the form.", spelled, "", "Did Kathmandu sign?"),
+  ).toBe(0);
+});
+
+test("dropped claims are counted, downgrade the answer and keep missing phrases honest", () => {
+  const notes: NoteAnswerInput = {
+    question: "When is Ana booked?",
+    notes: [
+      {
+        savedAt: "2026-03-05T09:00:00.000Z",
+        lines: [
+          { n: 1, text: "Ana is booked for May 4." },
+          { n: 2, text: "Ana moved to May 11." },
+        ],
+      },
+    ],
+  };
+  const claim = (text: string, cites: number[]) => ({ text, cites, calc: "" });
+  const reply = (missing: string[]) =>
+    validateNoteAnswer(
+      {
+        claims: [
+          claim("Ana is booked for May 4.", [1]),
+          claim("Ana moved to May 12.", [2]),
+        ],
+        missing,
+        disposition: "answered",
+      },
+      notes,
+    );
+  expect(reply([])).toMatchObject({ disposition: "partial", dropped: 1 });
+  expect(reply(["venue", "Hall 9 booking with Zed"]).missing).toEqual([
+    "venue",
+    "part of what you asked",
+  ]);
+});
+
+test("without the owner's day only written dates are annotated", () => {
+  const message = noteAnswerMessage({
+    question: "When?",
+    notes: [
+      {
+        savedAt: "2026-03-05T23:30:00.000Z",
+        lines: [{ n: 1, text: "Due tomorrow, review March 11." }],
+      },
+    ],
+  });
+  expect(message).toContain("## Note saved 2026-03-05 (Thursday)");
+  expect(message).toContain("{March 11 = Wed Mar 11, 2026");
+  expect(message).not.toContain("tomorrow =");
+});
+
+test("figures and names are repaired or dropped by how much they risk", () => {
+  const run = (
+    claim: string,
+    notes: string[][],
+    cites: number[],
+    calc = "",
+  ) => {
+    let n = 0;
+    return validateNoteAnswer(
+      {
+        claims: [{ text: claim, cites, calc }],
+        missing: [],
+        disposition: "answered",
+      },
+      {
+        question: "What about it?",
+        notes: notes.map((lines) => ({
+          savedAt: "2026-03-05T12:00:00.000Z",
+          lines: lines.map((text) => ({ n: ++n, text })),
+        })),
+      },
+    );
+  };
+  // A name elsewhere in the same note is cited too.
+  expect(
+    run(
+      "Marco quoted 900 dollars.",
+      [["It will be 900 dollars.", "Marco sent the quote."]],
+      [1],
+    ).claims,
+  ).toEqual([{ text: "Marco quoted 900 dollars.", lines: [1, 2] }]);
+  // One person in another's place.
+  expect(
+    run(
+      "Marta is allergic to nuts.",
+      [["Priya is allergic to nuts."], ["Marta likes nuts."]],
+      [1],
+    ).claims,
+  ).toEqual([]);
+  // Note numbers are removed, and an absence clause costs only itself.
+  const cut = run(
+    "The fee is 200 dollars (note 3), but the due date is not specified.",
+    [["The fee is 200 dollars."]],
+    [1],
+  );
+  expect(cut.claims.map((c) => c.text)).toEqual(["The fee is 200 dollars."]);
+  expect(cut.disposition).toBe("partial");
+  expect(cut.missing).toHaveLength(1);
+  // The interval is not what is left of it.
+  const filter = [["The filter was changed.", "It lasts 90 days."]];
+  expect(run("The filter has 90 days left.", filter, [1, 2]).claims).toEqual(
+    [],
+  );
 });

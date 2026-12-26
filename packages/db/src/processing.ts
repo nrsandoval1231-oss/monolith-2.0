@@ -246,6 +246,8 @@ export class ProcessingRepository {
 
   /** Extract outside transactions, then recheck source, lease, revision, and generation before publishing derivatives. */
   private async process(owner: string, job: any) {
+    // The 90 second lease, less time to publish.
+    const until = Date.now() + 80_000;
     try {
       const result = await this.pool.query(
         `SELECT c.*,r.id correction_id,r.version correction_version,r.text correction_text,r.created_at correction_created,r.note_version correction_note_version,COALESCE(n.text,c.original_text) current_text FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version LEFT JOIN LATERAL (SELECT * FROM corrections WHERE owner_id=c.owner_id AND capture_id=c.id ORDER BY version DESC LIMIT 1) r ON true WHERE c.owner_id=$1 AND c.id=$2`,
@@ -290,8 +292,8 @@ export class ProcessingRepository {
       };
       const github = await this.githubSource(owner, job.capture_id);
       if (github) source.github = github.evidence;
-      const extracted = await this.bounded(() =>
-        this.model.extract(owner, source),
+      const extracted = await this.bounded(until, (signal) =>
+        this.model.extract(owner, source, { signal }),
       );
       const candidates = validateCandidates(source, extracted.candidates);
       const organization = source.organizeNote
@@ -334,8 +336,8 @@ export class ProcessingRepository {
         }
         const missing = quotes.filter((quote) => !vectorsByQuote.has(quote));
         if (missing.length) {
-          const embedded = await this.bounded(() =>
-            this.model.embed(owner, missing, "document"),
+          const embedded = await this.bounded(until, (signal) =>
+            this.model.embed(owner, missing, "document", { signal }),
           );
           validateVectors(
             embedded.vectors,
@@ -351,7 +353,7 @@ export class ProcessingRepository {
       );
       const adjudicated =
         organization && this.model.adjudicateConnection
-          ? await this.bounded(() =>
+          ? await this.bounded(until, () =>
               adjudicateCandidatePair(
                 this.pool,
                 this.model,
@@ -684,14 +686,32 @@ export class ProcessingRepository {
       }
     }
   }
-  /** Bound adapter latency even for custom adapters; always release the local timeout handle. */
-  private async bounded<T>(call: () => Promise<T>): Promise<T> {
+  /**
+   * Bound adapter latency even for custom adapters: the configured model timeout, never past the lease.
+   * The signal cancels the call itself; the local timeout handle is always released.
+   */
+  private async bounded<T>(
+    until: number,
+    call: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
     let timer: ReturnType<typeof setTimeout>;
+    const stop = new AbortController();
+    const configured = this.model.timeoutMs;
+    const limit = Math.max(
+      1,
+      Math.min(
+        configured === undefined ? 35000 : configured + 5000,
+        until - Date.now(),
+      ),
+    );
     try {
       return await Promise.race([
-        call(),
+        call(stop.signal),
         new Promise<T>((_, reject) => {
-          timer = setTimeout(() => reject(new Error("model_timeout")), 35000);
+          timer = setTimeout(() => {
+            stop.abort();
+            reject(new Error("model_timeout"));
+          }, limit);
         }),
       ]);
     } finally {

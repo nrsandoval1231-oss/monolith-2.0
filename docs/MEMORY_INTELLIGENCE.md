@@ -453,3 +453,12 @@ disable adoption). Other predecessors still require operator approval. Migration
 runs; reconnect to prove the personal GitHub account ID. Claimed callback state
 remains fenced until atomic connection finalization, so disconnect or a new
 connection attempt cannot be undone by a late OAuth response.
+
+## Note answers
+
+`RECALL_NOTE_ANSWERS=true` adds note-level indexing and written answers; see
+[architecture](ARCHITECTURE.md#note-answers) and
+[what is sent and stored](DATA_LIFECYCLE.md#note-answers). Calls are reserved in
+`model_usage` as `embed`, `plan`, `select` and `answer`; a failed call keeps its
+reservation. `MODEL_API_KEY` is sent only to the origin of `MODEL_BASE_URL`; an
+embedding server elsewhere needs `EMBEDDING_API_KEY`.

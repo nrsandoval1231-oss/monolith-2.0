@@ -83,7 +83,20 @@ export interface NoteAnswerLine {
 export interface NoteAnswerInput {
   question: string;
   context?: string;
-  notes: Array<{ savedAt: string; lines: NoteAnswerLine[] }>;
+  notes: Array<{
+    savedAt: string;
+    /** The calendar day in the owner's time zone. Without it relative words are not resolved. */
+    savedDay?: string;
+    lines: NoteAnswerLine[];
+  }>;
+}
+/** Body of POST /api/recall. */
+export interface RecallRequest {
+  question: string;
+  context?: string;
+  repositoryIds?: string[];
+  /** The owner's IANA time zone, used to read relative words in notes. Never stored or logged. */
+  timeZone?: string;
 }
 export interface ConnectionAdjudicationInput {
   objective: string;
@@ -122,7 +135,13 @@ export interface OwnerModel {
   readonly version: string;
   /** Explicit compatible predecessor job versions; never inferred by string ordering. */
   readonly compatibleVersions?: readonly string[];
-  extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
+  /** How long one call may take when configured; callers bound their own wait by it. */
+  readonly timeoutMs?: number;
+  extract(
+    owner: string,
+    source: ProcessingSource,
+    options?: ModelCallOptions,
+  ): Promise<ExtractResult>;
   embed(
     owner: string,
     texts: string[],
@@ -230,6 +249,8 @@ export interface DirectRecallPassage {
   spanEnd: number;
   /** Set when the passage quotes the owner's correction instead of the note. */
   correctionId?: string;
+  /** Set when the owner marked the quoted statement outdated. */
+  markedOutdated?: boolean;
 }
 export type AnswerDisposition =
   "answered" | "partial" | "unknown" | "clarify" | "conflict";
@@ -253,6 +274,11 @@ export interface RecallResponse {
   relationships: MemoryConnection[];
   uncertainties: string[];
   missingEvidence: boolean;
+  /**
+   * Set when matching passages replace a written answer: the model could not be reached, or nothing it
+   * wrote could be verified.
+   */
+  fallback?: "unavailable" | "unverified";
 }
 export interface MemoryReview {
   id: string;

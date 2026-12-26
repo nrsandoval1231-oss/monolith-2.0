@@ -188,6 +188,7 @@ export function configuration(env: ModelEnv) {
   return {
     mode: "remote" as const,
     apiKey: env.MODEL_API_KEY,
+    embeddingApiKey: env.EMBEDDING_API_KEY,
     local,
     base,
     embeddingBase,
@@ -207,7 +208,8 @@ export function configuration(env: ModelEnv) {
       env,
       "ANSWER_TIMEOUT_MS",
       () => integer(env, "ANSWER_TIMEOUT_MS", 100, 80000),
-      70000,
+      // A local reply may take longer; the request's own deadline still applies.
+      local ? 75000 : 70000,
     ),
     embeddingName: env.EMBEDDING_MODEL!,
     embeddingModel: embeddingIdentity(

@@ -34,10 +34,15 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     base = c.base,
     { signal, timeout = c.timeout }: Call = {},
   ) => {
+    // The model key goes only to the model server's origin; another server needs its own key.
+    const key =
+      new URL(base).origin === new URL(c.base).origin
+        ? c.apiKey
+        : c.embeddingApiKey;
     const response = await fetch(base + path, {
       method: "POST",
       headers: {
-        ...(c.apiKey ? { Authorization: `Bearer ${c.apiKey}` } : {}),
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
@@ -241,6 +246,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
   const effort = c.effort ?? "provider-default";
   return {
     mode: "remote",
+    timeoutMs: c.timeout,
     model: c.model,
     embeddingModel: c.embeddingModel,
     dimensions: c.dimensions,
@@ -257,9 +263,9 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     // (surfaced as model_output_truncated), never what a complete response says.
     version: `extract-v8:${modelVersion}:effort=${effort}`,
     /** Request bounded classifications from untrusted source text; provenance is validated before persistence. */
-    async extract(_owner, source: ProcessingSource) {
+    async extract(_owner, source: ProcessingSource, options) {
       const organize = source.organizeNote === true && !source.github;
-      const data = await request("/chat/completions", {
+      const body = {
         model: c.model,
         ...(c.monthlyCostMicroUsd !== undefined ? { store: false } : {}),
         ...(c.effort ? { reasoning_effort: c.effort } : {}),
@@ -276,6 +282,9 @@ export function createModel(env: ModelEnv): OwnerModel | null {
           },
           { role: "user", content: JSON.stringify(source) },
         ],
+      };
+      const data = await request("/chat/completions", body, 262144, c.base, {
+        signal: options?.signal,
       });
       // A reasoning model that spends its whole allowance thinking returns no content.
       // Name that case (content-free) instead of reporting it as malformed JSON.

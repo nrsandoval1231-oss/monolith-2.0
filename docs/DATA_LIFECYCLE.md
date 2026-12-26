@@ -407,3 +407,32 @@ review history. Existing `relationships` remains the legacy memory-edge section.
 Apply migration 013 and the updated notebook and processing role grants before
 starting matching runtimes. The API role records reviews and the processor role
 writes generated links. Historical backup retention remains as documented above.
+
+## Note answers
+
+Applies when `RECALL_NOTE_ANSWERS=true`; the default is off (D026).
+
+**Sent to the configured model at indexing time:** each current note's text (with its
+latest correction) to the embedding endpoint. **At question time,** up to four calls:
+the question and previous question to the embedding endpoint (and the proposed
+follow-up searches, when there are any); the question and excerpts of the best notes to
+plan searches; the question and excerpts of the retrieved notes to sort them; and the
+question with the numbered sentences of the selected notes to write the answer (made a
+second time without reasoning if the first attempt fails or will not fit). Statements
+the owner rejected are left out of all of them except indexing. A local model keeps
+this on the machine.
+
+**Stored:** `note_passages` holds offsets and vectors, no text. `note_index_attempts`
+holds counts and times for failed indexing, no text or error detail. Both are deleted
+with their note by cascade, are not part of JSON or Markdown export, and are included
+in database backups until those expire; both can be regenerated, so a restore needs
+neither.
+
+**Rejected statements** are withheld from Remember. The original note is unchanged and
+note search still finds it (needs owner confirmation, D026).
+
+**Enable:** apply migration 020, then the
+[processing grants](../infra/cloudflare/processing-grants.sql) for both roles, then
+start the matching API and worker with the flag. **Roll back:** unset the flag and
+restart; recall returns to extracted memories. The two tables may stay, and earlier
+code ignores them.

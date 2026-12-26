@@ -59,9 +59,18 @@ export async function runOwnerBatch(
   const githubApproved =
     env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture";
   // Before extraction, so notes are recallable even when extraction fails.
-  const indexed = model.answerFromNotes
-    ? await new NoteIndex(pool, model, githubApproved).indexPending(owner)
-    : 0;
+  let indexed = 0;
+  if (model.answerFromNotes)
+    try {
+      indexed = await new NoteIndex(pool, model, githubApproved).indexPending(
+        owner,
+      );
+    } catch {
+      // Indexing never blocks extraction. Database errors can carry private data.
+      console.error(
+        JSON.stringify({ event: "memory_worker_note_index_failed" }),
+      );
+    }
   const processed = await new ProcessingRepository(
     pool,
     model,

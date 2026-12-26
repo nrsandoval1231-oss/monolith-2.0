@@ -46,3 +46,14 @@ relationship answers require bounds on what the cited text establishes.
 Multi-hop recall uses a bounded path through the existing grounded projection.
 The frozen protocol, consequences and operating limits are recorded with the
 sprint. [Sprint 003G decisions](sprint-003g/architecture.md)
+
+## D026 — Answers from original notes
+
+With `RECALL_NOTE_ANSWERS=true`, Remember answers from the current original notes
+instead of extracted memories. The flag is off by default, so no deployment changes
+behaviour or provider traffic until the owner turns it on. Unverified claims are
+removed and the answer is marked partial. A statement whose interpretation the owner
+rejected is withheld from Remember, while note search (`/api/captures?q=`) still finds
+the original. **Needs owner confirmation:** that rule changes what "reject" hides.
+Enabling it on the personal notebook or any paid provider needs separate approval.
+[Data handling](DATA_LIFECYCLE.md#note-answers), [design](ARCHITECTURE.md#note-answers).

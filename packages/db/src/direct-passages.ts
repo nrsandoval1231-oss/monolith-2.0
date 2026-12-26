@@ -1,6 +1,7 @@
 import type { DirectRecallPassage } from "@monolith/contracts";
 import type { Pool, PoolClient } from "pg";
-import { decidedQuotes, within } from "./note-sql";
+import { sentences } from "@monolith/memory";
+import { covers, decidedQuotes, type DecidedQuote } from "./note-sql";
 import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
 
 type RawMatch = {
@@ -134,7 +135,36 @@ export async function readDirectPassages(
     ],
   );
   if (!rows.rows.length) return [];
-  const windows = rows.rows.flatMap(passageWindows);
+  // What the owner rejected is not offered back as a matching passage, so such windows are left out
+  // before the best one of each note is chosen.
+  const decided = await client.query<{
+    id: string;
+    rejected: DecidedQuote[] | null;
+    superseded: DecidedQuote[] | null;
+  }>(
+    `SELECT c.id,${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
+       ${decidedQuotes("'active','superseded'", "superseded")} AS superseded
+     FROM captures c WHERE c.owner_id=$1 AND c.id=ANY($2::uuid[])`,
+    [owner, rows.rows.map((row) => row.id)],
+  );
+  const reviews = new Map(decided.rows.map((row) => [row.id, row]));
+  const versions = new Map(rows.rows.map((row) => [row.id, row.version]));
+  const covered = (window: PassageWindow, quotes: DecidedQuote[] | null) =>
+    Boolean(quotes) &&
+    sentences(window.quote).some((sentence) =>
+      covers(
+        {
+          text: sentence.text,
+          start: window.start + sentence.start,
+          end: window.start + sentence.end,
+        },
+        { source: "capture", noteVersion: versions.get(window.id)! },
+        quotes,
+      ),
+    );
+  const windows = rows.rows
+    .flatMap(passageWindows)
+    .filter((w) => !covered(w, reviews.get(w.id)?.rejected ?? null));
   const ranked = await client.query<PassageWindow>(
     `WITH q AS (SELECT websearch_to_tsquery('english',$1) AS lexemes,
                         phraseto_tsquery('english',$2) AS phrase),
@@ -149,18 +179,7 @@ export async function readDirectPassages(
       ORDER BY id,(document @@ q.phrase) DESC,ts_rank_cd(document,q.lexemes) DESC,start`,
     [keywords.join(" OR "), question, JSON.stringify(windows), identifiers],
   );
-  // What the owner rejected is not offered back as a matching passage.
-  const rejected = await client.query<{ id: string; quotes: string[] | null }>(
-    `SELECT c.id,${decidedQuotes("'accepted','rejected'", "rejected")} AS quotes
-     FROM captures c WHERE c.owner_id=$1 AND c.id=ANY($2::uuid[])`,
-    [owner, ranked.rows.map((passage) => passage.id)],
-  );
-  const refused = new Map(rejected.rows.map((row) => [row.id, row.quotes]));
-  const byId = new Map(
-    ranked.rows
-      .filter((p) => !within(p.quote, refused.get(p.id) ?? null))
-      .map((passage) => [passage.id, passage]),
-  );
+  const byId = new Map(ranked.rows.map((passage) => [passage.id, passage]));
   return rows.rows
     .flatMap((row) => {
       const match = byId.get(row.id);
@@ -173,6 +192,9 @@ export async function readDirectPassages(
               quote: match.quote,
               spanStart: match.start,
               spanEnd: match.end,
+              ...(covered(match, reviews.get(row.id)?.superseded ?? null)
+                ? { markedOutdated: true as const }
+                : {}),
             },
           ]
         : [];

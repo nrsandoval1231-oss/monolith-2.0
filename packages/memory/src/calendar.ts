@@ -118,8 +118,27 @@ const dayCueBefore =
 const dayEndsAfter =
   /^(?:\s*$|\s*[.,;:!?)](?!\d)|\s+(?:at|by|if|so|but|instead|morning|afternoon|evening|is|was|will)\b)/iu;
 
-/** `savedAt` is an ISO timestamp; its calendar date is the day the note was saved. */
-export function calendarNote(sentence: string, savedAt: string): CalendarNote {
+/** The calendar date (YYYY-MM-DD) of an instant in an IANA time zone; throws for an unknown zone. */
+export function localDay(at: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(at);
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/**
+ * `savedAt` is an ISO date or timestamp; its calendar date is the day the note was saved. Without
+ * `relative` only written dates are annotated, because that day is not known to be the owner's.
+ */
+export function calendarNote(
+  sentence: string,
+  savedAt: string,
+  relativeWords = true,
+): CalendarNote {
   const saved = new Date(`${savedAt.slice(0, 10)}T00:00:00Z`);
   const items: string[] = [];
   const dates: Date[] = [];
@@ -183,6 +202,11 @@ export function calendarNote(sentence: string, savedAt: string): CalendarNote {
     const date = exact(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     if (date) add(m[0], [["", date]]);
   }
+  const done = () => ({
+    text: items.length ? `{${items.join("; ")}}` : "",
+    dates,
+  });
+  if (!relativeWords) return done();
   for (const m of sentence.matchAll(relative)) {
     // "a month from today" or "the week before yesterday" is not the day named.
     if (
@@ -218,7 +242,14 @@ export function calendarNote(sentence: string, savedAt: string): CalendarNote {
       continue;
     if (word === "mon") continue;
     if (named) {
-      either(`${word}${named[0]}`, nthDays(saved, Number(named[1]), day));
+      const matches = nthDays(saved, Number(named[1]), day);
+      // "back Mar 16 (last day off is Fri the 13th)": a date written in the sentence settles the month.
+      const close = matches.filter((d) =>
+        dates.some(
+          (known) => Math.abs(d.getTime() - known.getTime()) <= 7 * DAY,
+        ),
+      );
+      either(`${word}${named[0]}`, close.length ? close : matches);
       continue;
     }
     if (
@@ -256,5 +287,5 @@ export function calendarNote(sentence: string, savedAt: string): CalendarNote {
       continue;
     either(m[0], nthDays(saved, n));
   }
-  return { text: items.length ? `{${items.join("; ")}}` : "", dates };
+  return done();
 }

@@ -101,3 +101,24 @@ indicates gaps. Home queries after the existing saved writing pause. Explore
 continues to read a bounded persisted graph. Controlled reprocessing reuses the
 worker and version fences. Benchmarks and the sprint record identify which
 behaviors have been verified.
+
+## Note answers
+
+Off unless `RECALL_NOTE_ANSWERS=true` (D026). The worker embeds windows over each
+current note into `note_passages`; a failed note is retried with backoff, three times
+per version and then once a day, counted in `note_index_attempts`. `POST /api/recall` then ranks whole
+notes (word, meaning and identifier channels), lets the model propose follow-up
+searches and set aside unrelated notes, and asks for claims over numbered sentences.
+The server checks every claim against the sentences it cites and rebuilds citations
+from stored offsets. Numbers, dates, times, identifiers, sums, negation and which
+identifier goes with what are strict. A name or figure that only another supplied
+sentence has is repaired by citing up to two more, unless the claim puts one person in
+another's place; a figure from a second note must also share the claim's subject. The
+checks are textual: they do not judge whether a claim follows from what it cites. A
+response with `fallback` shows matching passages because the model was unavailable or
+nothing it wrote could be verified. Notes changed during a model call invalidate the answer. The
+model work has an 80 second deadline: a reasoning answer that will not fit is replaced
+by one without reasoning, and any failure falls back to the extractive recall.
+The optional request field `timeZone` (IANA) reads relative words such as "tomorrow"
+from the day the current text was saved; it is not stored or logged. Without it only
+written dates are resolved.

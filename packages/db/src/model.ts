@@ -312,11 +312,11 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
   }
   return {
     ...configured,
-    extract: (owner, source) =>
+    extract: (owner, source, options) =>
       reserved(
         owner,
         "extract",
-        () => model.extract(owner, source),
+        () => model.extract(owner, source, options),
         new TextEncoder().encode(JSON.stringify(source)).length,
       ),
     ...(model.adjudicateConnection

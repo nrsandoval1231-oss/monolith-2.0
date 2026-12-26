@@ -2,7 +2,16 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { isSearchText, type Session } from "@monolith/contracts";
+import { localDay } from "@monolith/memory";
 import type { IntelligenceServices } from "./intelligence";
+function knownTimeZone(timeZone: string) {
+  try {
+    localDay(new Date(), timeZone);
+    return true;
+  } catch {
+    return false;
+  }
+}
 const questionSchema = z.strictObject({
   question: z
     .string()
@@ -20,6 +29,8 @@ const questionSchema = z.strictObject({
     .array(z.string().regex(/^\d{1,20}$/))
     .max(5)
     .optional(),
+  // Used to read relative words in notes; never stored or logged.
+  timeZone: z.string().max(64).refine(knownTimeZone).optional(),
 });
 const requestSchema = z.strictObject({ idempotencyKey: z.uuid() });
 const reviewSchema = z.strictObject({
@@ -96,7 +107,7 @@ export function memoryRoutes(services: IntelligenceServices) {
         error("invalid_input", "Enter a question of up to 500 characters."),
         400,
       );
-    const { question, repositoryIds, context } = input.data;
+    const { question, repositoryIds, context, timeZone } = input.data;
     // Repository scoping exists only in memory recall.
     return c.json(
       services.noteRecall && !repositoryIds
@@ -105,6 +116,7 @@ export function memoryRoutes(services: IntelligenceServices) {
             question,
             context,
             c.req.raw.signal,
+            timeZone,
           )
         : await services.recall.recall(
             c.get("user").id,
@@ -147,6 +159,12 @@ export function memoryRoutes(services: IntelligenceServices) {
       c.req.param("id"),
       input.data.idempotencyKey,
     );
+    // An explicit reprocess also lets a note the indexer gave up on be tried again.
+    if (job)
+      await services.noteRecall?.retryIndex(
+        c.get("user").id,
+        c.req.param("id"),
+      );
     return job
       ? c.json({ job }, 202)
       : c.json(error("not_found", "Capture not found."), 404);

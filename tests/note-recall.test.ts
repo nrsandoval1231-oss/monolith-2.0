@@ -12,13 +12,20 @@ import type {
   SearchPlanInput,
   OwnerModel,
 } from "@monolith/contracts";
-import { createModel, fixtureModel, fixtureVector } from "@monolith/memory";
+import {
+  createModel,
+  fixtureModel,
+  fixtureVector,
+  localDay,
+  noteAnswerMessage,
+} from "@monolith/memory";
 import { CaptureRepository } from "@monolith/db";
 import { LifecycleRepository } from "@monolith/db/lifecycle";
 import { migrate } from "@monolith/db/migrate";
 import { createOwnerModel } from "@monolith/db/model";
 import { NoteIndex, passageWindows } from "@monolith/db/note-index";
 import { NoteRecall } from "@monolith/db/note-recall";
+import { covers, type DecidedQuote } from "../packages/db/src/note-sql";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { RecallRepository } from "@monolith/db/recall";
 import { parseConfig } from "@monolith/config";
@@ -346,6 +353,7 @@ test.each(["model_quota_exceeded", "model_timeout", "bad reply"])(
       },
     }).recall(owner, "pump");
     expect(result.answerSource).toBeUndefined();
+    expect(result.fallback).toBe("unavailable");
     expect(result.uncertainties).toContain(
       "Written answers are unavailable right now. Showing matching passages instead.",
     );
@@ -754,7 +762,7 @@ test("sorting keeps yes, maybe and the question's best six; any failure keeps al
       seen.push(input);
       return {
         output: Object.fromEntries(
-          input.notes.map((_, i) => [`note${i + 1}`, verdict(i)]),
+          input.notes.map((_, i) => [String(i + 1), verdict(i)]),
         ),
         usage: nothing,
       };
@@ -763,12 +771,12 @@ test("sorting keeps yes, maybe and the question's best six; any failure keeps al
     await new NoteRecall(pool, { ...model, selectNotes }).recall(owner, "pump");
     return inputs.at(-1)!.notes.length;
   };
-  expect(await run(sorter(() => "no"))).toBe(6);
+  expect(await run(sorter(() => "n"))).toBe(6);
   expect(seen[0]!.notes).toHaveLength(16);
-  const some = await run(sorter((i) => (i < 9 ? "yes" : "no")));
+  const some = await run(sorter((i) => (i < 9 ? "y" : "n")));
   expect(some).toBeGreaterThanOrEqual(9);
   expect(some).toBeLessThanOrEqual(15);
-  expect(await run(sorter(() => "maybe"))).toBe(16);
+  expect(await run(sorter(() => "m"))).toBe(16);
   expect(await run(sorter(() => "certainly"))).toBe(16);
   expect(
     await run(async () => {
@@ -793,7 +801,7 @@ test("a note deleted during sorting never reaches the answer model", async () =>
       await lifecycle.delete(owner, gone);
       return {
         output: Object.fromEntries(
-          input.notes.map((_, i) => [`note${i + 1}`, "yes"]),
+          input.notes.map((_, i) => [String(i + 1), "y"]),
         ),
         usage: nothing,
       };
@@ -844,7 +852,7 @@ test("the sorting call is short, reserved and requires a verdict per note", asyn
       new Response(
         JSON.stringify({
           choices: [
-            { finish_reason: "stop", message: { content: '{"note1":"no"}' } },
+            { finish_reason: "stop", message: { content: '{"1":"n"}' } },
           ],
           usage: { prompt_tokens: 5, completion_tokens: 5 },
         }),
@@ -859,10 +867,338 @@ test("the sorting call is short, reserved and requires a verdict per note", asyn
     max_completion_tokens: 400,
     chat_template_kwargs: { enable_thinking: false },
     response_format: {
-      json_schema: { schema: { required: ["note1"] } },
+      json_schema: { schema: { required: ["1"] } },
     },
   });
   expect(
     (await pool.query("SELECT operation,status FROM model_usage")).rows,
   ).toEqual([{ operation: "select", status: "completed" }]);
+});
+
+/** Lets every recorded backoff run out. */
+const elapse = () =>
+  pool.query(
+    "UPDATE note_index_attempts SET retry_after=now(), failed_at=failed_at-interval '2 hours'",
+  );
+const down = () =>
+  vi.fn(async (): Promise<never> => {
+    throw new Error("model_http_error");
+  });
+
+const hoursPass = (hours: number) =>
+  pool.query(
+    "UPDATE note_index_attempts SET retry_after=retry_after-make_interval(hours=>$1),failed_at=failed_at-make_interval(hours=>$1)",
+    [hours],
+  );
+
+test("a failing note is tried three times, then once a day, until it changes", async () => {
+  const id = await note("The pump is red.");
+  const embed = down();
+  const restarted = testPool();
+  try {
+    for (let tick = 0; tick < 40; tick++) {
+      const on = tick < 20 ? pool : restarted;
+      await new NoteIndex(on, { ...fixtureModel(), embed }).indexPending(owner);
+      // Backoff holds between ticks; time passes only now and then.
+      if (tick % 5 === 4) await hoursPass(1);
+    }
+    expect(embed).toHaveBeenCalledTimes(3);
+    for (let day = 0; day < 2; day++) {
+      await hoursPass(24);
+      for (let tick = 0; tick < 3; tick++)
+        await new NoteIndex(restarted, {
+          ...fixtureModel(),
+          embed,
+        }).indexPending(owner);
+    }
+    expect(embed).toHaveBeenCalledTimes(5);
+    await captures.revise(owner, id, {
+      text: "The pump is blue.",
+      expectedVersion: 0,
+      operationId: crypto.randomUUID(),
+    });
+    const index = new NoteIndex(restarted, { ...fixtureModel(), embed });
+    await index.indexPending(owner);
+    await index.indexPending(owner);
+    expect(embed).toHaveBeenCalledTimes(6);
+    // An explicit reprocess forgets the failures.
+    await new NoteRecall(pool, fixtureModel()).retryIndex(owner, id);
+    await index.indexPending(owner);
+    expect(embed).toHaveBeenCalledTimes(7);
+    await lifecycle.delete(owner, id);
+    expect(
+      (await pool.query("SELECT 1 FROM note_index_attempts")).rowCount,
+    ).toBe(0);
+  } finally {
+    await restarted.end();
+  }
+});
+
+test("a failing note does not starve others, and a provider that is down is probed rarely", async () => {
+  await note("The pump is good.", "2026-03-04");
+  await note("The pump is poison.");
+  const base = fixtureModel();
+  const picky: OwnerModel = {
+    ...base,
+    embed: async (who, texts) => {
+      if (texts[0]!.includes("poison")) throw new Error("model_http_error");
+      return base.embed(who, texts);
+    },
+  };
+  expect(await new NoteIndex(pool, picky).indexPending(owner)).toBe(1);
+  await pool.query("TRUNCATE users CASCADE");
+  for (let i = 0; i < 10; i++) await note(`The pump number ${i}.`);
+  const embed = down();
+  const index = new NoteIndex(pool, { ...base, embed });
+  for (let tick = 0; tick < 30; tick++) await index.indexPending(owner);
+  expect(embed).toHaveBeenCalledTimes(2);
+  await elapse();
+  for (let tick = 0; tick < 30; tick++) await index.indexPending(owner);
+  expect(embed).toHaveBeenCalledTimes(3);
+  await elapse();
+  expect(await new NoteIndex(pool, base).indexPending(owner)).toBe(1);
+  expect(await new NoteIndex(pool, base).indexPending(owner, 20)).toBe(9);
+});
+
+test("unverified claims downgrade the answer; when none survive, passages are shown", async () => {
+  await note("The pump is red.");
+  const { model } = stub();
+  const reply = (claims: string[]): OwnerModel => ({
+    ...model,
+    answerFromNotes: async () => ({
+      output: {
+        claims: claims.map((text) => ({ text, cites: [1], calc: "" })),
+        missing: [],
+        disposition: "answered",
+      },
+      usage: nothing,
+    }),
+  });
+  const ask = (claims: string[]) =>
+    new NoteRecall(pool, reply(claims)).recall(owner, "pump");
+  const partial = await ask(["The pump is red.", "The pump is 9 kW."]);
+  expect(partial).toMatchObject({
+    disposition: "partial",
+    missingEvidence: true,
+  });
+  expect(partial.uncertainties).toContain(
+    "Part of the answer could not be checked against your notes.",
+  );
+  const none = await ask(["The pump is 9 kW."]);
+  expect(none.answer).not.toContain("don't record");
+  expect(none.answerSource).toBeUndefined();
+  expect(none.directPassages![0]!.quote).toBe("The pump is red.");
+  expect(none.fallback).toBe("unverified");
+  expect(partial.fallback).toBeUndefined();
+  expect(none.uncertainties.at(-1)).toMatch(/could not be checked/);
+});
+
+test("text deleted during a failed reasoning call is not sent again", async () => {
+  const gone = await note("The pump is secret.");
+  await note("The pump is red.");
+  const { model, inputs } = stub();
+  const failsOnce: OwnerModel = {
+    ...model,
+    answerFromNotes: async (who, input, options) => {
+      if (!inputs.length) {
+        inputs.push(input);
+        await lifecycle.delete(owner, gone);
+        throw new Error("model_output_truncated");
+      }
+      return model.answerFromNotes!(who, input, options);
+    },
+  };
+  await new NoteRecall(pool, failsOnce).recall(owner, "pump");
+  expect(inputs).toHaveLength(2);
+  expect(sent(inputs[1]!)).toEqual(["The pump is red."]);
+});
+
+test("a slow or unaffordable reasoning answer gives way to one without", async () => {
+  await note("The pump is red.");
+  const { model } = stub();
+  const asked: boolean[] = [];
+  const slow: OwnerModel = {
+    ...model,
+    answerFromNotes: (who, input, options) => {
+      asked.push(options!.reasoning!);
+      if (!options!.reasoning)
+        return model.answerFromNotes!(who, input, options);
+      return new Promise((_, reject) =>
+        options!.signal!.addEventListener("abort", () =>
+          reject(options!.signal!.reason),
+        ),
+      );
+    },
+  };
+  const result = await new NoteRecall(pool, slow, { deadlineMs: 2000 }).recall(
+    owner,
+    "pump",
+  );
+  expect(result.answerSource).toBe("notes");
+  expect(asked).toEqual([true, false]);
+  // Earlier steps used the time: only the quick call is made.
+  asked.length = 0;
+  const late = await new NoteRecall(
+    pool,
+    {
+      ...slow,
+      // Ignores its signal and leaves less than the reserve.
+      planSearch: () => new Promise((resolve) => setTimeout(resolve, 1300)),
+    },
+    { deadlineMs: 1600 },
+  ).recall(owner, "pump");
+  expect(asked).toEqual([false]);
+  expect(late.answerSource).toBe("notes");
+});
+
+test("a ranking or loading failure falls back to the earlier recall", async () => {
+  await note("The pump is red.");
+  const { model } = stub();
+  const recall = new NoteRecall(pool, model);
+  vi.spyOn(recall as any, "rank").mockRejectedValue(new Error("db"));
+  const result = await recall.recall(owner, "pump");
+  expect(result.directPassages![0]!.quote).toBe("The pump is red.");
+  expect(result.uncertainties.at(-1)).toMatch(
+    /Written answers are unavailable/,
+  );
+});
+
+test("a rejected quote covers a sentence only when it is most of it", () => {
+  const sentence = (text: string, start = 0) => ({
+    text,
+    start,
+    end: start + text.length,
+  });
+  const where = { source: "capture" as const, noteVersion: 1 };
+  const quote = (
+    text: string,
+    start = 500,
+    noteVersion: number | null = 1,
+  ): DecidedQuote => ({
+    text,
+    source: "capture",
+    start,
+    end: start + text.length,
+    noteVersion,
+    correctionId: null,
+  });
+  const is = (text: string, q: DecidedQuote) =>
+    covers(sentence(text), where, [q]);
+  // Containing the rejected statement, or lying inside it.
+  expect(is("Yes, the pump is red.", quote("the pump is red"))).toBe(true);
+  expect(is("The pump is red.", quote("I think the pump is red now"))).toBe(
+    true,
+  );
+  // Whole words only.
+  expect(is("No.", quote("Not today"))).toBe(false);
+  // A fragment does not silence a long sentence.
+  expect(
+    is(
+      "Sam moved the budget review to Tuesday and booked the large room.",
+      quote("large room"),
+    ),
+  ).toBe(false);
+  // Stored offsets decide on the same text, whatever the words.
+  expect(is("The pump is red.", quote("pump is red", 4))).toBe(true);
+  expect(
+    is("The pump is red and Ana ordered two gaskets.", quote("The pump", 0)),
+  ).toBe(false);
+});
+
+test("relative words use the revision's own day in the owner's zone", async () => {
+  const id = await note("Nothing yet.", "2026-01-05");
+  await captures.revise(owner, id, {
+    text: "The pump ships tomorrow.",
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  const { rows } = await pool.query(
+    "SELECT created_at FROM note_revisions WHERE capture_id=$1",
+    [id],
+  );
+  const { model, inputs } = stub();
+  const recall = new NoteRecall(pool, model);
+  const zone = "Pacific/Kiritimati";
+  await recall.recall(owner, "pump", undefined, undefined, zone);
+  await recall.recall(owner, "pump");
+  expect(inputs[0]!.notes[0]!.savedDay).toBe(
+    localDay(rows[0].created_at, zone),
+  );
+  expect(noteAnswerMessage(inputs[0]!)).toContain("tomorrow =");
+  expect(inputs[1]!.notes[0]!.savedDay).toBeUndefined();
+  expect(noteAnswerMessage(inputs[1]!)).not.toContain("tomorrow =");
+});
+
+test("the recall request takes a valid time zone and nothing else", async () => {
+  const app = createApp(
+    captures,
+    parseConfig({
+      NODE_ENV: "development",
+      AUTH_MODE: "development",
+      DEV_USER_ID: owner,
+      APP_ORIGIN: "http://localhost:5173",
+      DATABASE_URL: "postgresql://unused/db",
+    }),
+    undefined,
+    createIntelligence(pool, { MEMORY_MODE: "fixture", NODE_ENV: "test" }),
+  );
+  const status = async (timeZone: string) =>
+    (
+      await app.request("/api/recall", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost:5173",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ question: "pump", timeZone }),
+      })
+    ).status;
+  expect(await status("America/Phoenix")).toBe(200);
+  expect(await status("Mars/Olympus")).toBe(400);
+});
+
+test("the model key is not sent to another origin's embedding server", async () => {
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          data: [{ index: 0, embedding: [1, 0, 0] }],
+          usage: { prompt_tokens: 1 },
+        }),
+      ),
+  );
+  const keyed = { ...local, MODEL_API_KEY: "model-key" };
+  for (const extra of [
+    { EMBEDDING_BASE_URL: undefined },
+    { EMBEDDING_BASE_URL: "http://127.0.0.1:1/other" },
+    { EMBEDDING_BASE_URL: "http://localhost:2/v1" },
+    {
+      EMBEDDING_BASE_URL: "http://localhost:2/v1",
+      EMBEDDING_API_KEY: "embedding-key",
+    },
+  ])
+    await createModel({ ...keyed, ...extra })!.embed(owner, ["a"]);
+  expect(
+    fetched.mock.calls.map(
+      ([, init]) => (init!.headers as Record<string, string>).Authorization,
+    ),
+  ).toEqual([
+    "Bearer model-key",
+    "Bearer model-key",
+    undefined,
+    "Bearer embedding-key",
+  ]);
+});
+
+test("an indexing failure does not stop the worker batch", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(NoteIndex.prototype, "indexPending").mockRejectedValue(
+    new Error("private detail"),
+  );
+  await expect(
+    runOwnerBatch(pool, { ...local, PROCESSOR_OWNER_ID: owner }),
+  ).resolves.toBe(0);
+  expect(logged).toHaveBeenCalledWith(
+    JSON.stringify({ event: "memory_worker_note_index_failed" }),
+  );
 });

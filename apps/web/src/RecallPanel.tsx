@@ -117,11 +117,11 @@ function NotesAnswer({
   );
 }
 
-/** The server's sentence when it could not write an answer (note-recall.ts). */
+/** Shown when the server could not write an answer; the server also lists it under uncertainties. */
 const UNAVAILABLE =
   "Written answers are unavailable right now. Showing matching passages instead.";
 export const isPassageFallback = (result: RecallResponse) =>
-  result.uncertainties.includes(UNAVAILABLE);
+  result.fallback === "unavailable";
 
 /** Render cited recall and uncertainty without upgrading model interpretations to confirmed personal facts. */
 export function RecallPanel({

@@ -61,4 +61,4 @@ export type {
   NoteRelationshipEvidence,
   RelationshipSupport,
 } from "./note-relationships";
-export { calendarNote, type CalendarNote } from "./calendar";
+export { calendarNote, localDay, type CalendarNote } from "./calendar";

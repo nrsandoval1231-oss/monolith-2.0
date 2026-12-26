@@ -19,6 +19,7 @@ import {
   validateNoteSelection,
   validateSearchPlan,
   validateVectors,
+  localDay,
   type Sentence,
   type ValidatedNoteAnswer,
 } from "@monolith/memory";
@@ -32,8 +33,10 @@ import {
   currentTextJoin,
   decidedQuotes,
   eligibleNoteSql,
-  within,
+  covers,
+  type DecidedQuote,
 } from "./note-sql";
+import { resetIndexAttempts } from "./note-index";
 import {
   RecallRepository,
   eligibleSql,
@@ -66,7 +69,13 @@ const LEXICAL_WEIGHT = 0.4;
 /** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
 const INPUT_CHARS = 14_000;
 const NOTE_CHARS = 2_500;
-const DEADLINE_MS = 75_000;
+/** Model work for one question. With the fallback's limit the request ends within 85 seconds. */
+const DEADLINE_MS = 80_000;
+/** Held back for an answer without reasoning, which takes a few seconds. */
+const QUICK_MS = 8_000;
+/** Less time than this is not worth starting a reasoning answer in. */
+const MIN_REASONING_MS = 20_000;
+const FALLBACK_MS = 3_000;
 /** Words that say how something is asked, not what about. Ignored by word matching only. */
 const questionWords = new Set(
   "a about after all also am an and any are around as at back be been before being but by can could d did do does doing done down each ever few for from get got had has have he her here him his how i if in into is it its just kind know last ll long lot many me more most much my no not of off on one or other our out over own re s same say she should so some something stuff t than that the their them then there these they thing things this those through time to too up us use used ve very was we were what whats when where which while who whose why will with would you your".split(
@@ -85,6 +94,10 @@ const retryable = new Set([
 ]);
 const unavailable =
   "Written answers are unavailable right now. Showing matching passages instead.";
+const unchecked =
+  "An answer was written but could not be checked against your notes. Showing matching passages instead.";
+const partlyUnchecked =
+  "Part of the answer could not be checked against your notes.";
 const abstention = "Your notes don't record this.";
 
 type NoteRow = {
@@ -96,8 +109,10 @@ type NoteRow = {
   correction_version: number;
   correction: string | null;
   review_order: string;
-  rejected: string[] | null;
-  superseded: string[] | null;
+  rejected: DecidedQuote[] | null;
+  superseded: DecidedQuote[] | null;
+  /** When the current text was saved: the revision's own time once a note has been edited. */
+  saved_at: string;
   spans: Array<[number, number]> | null;
 };
 
@@ -108,7 +123,10 @@ type Line = Sentence & {
   label?: NoteAnswerLine["label"];
 };
 
-/** Lexical (BM25), dense and exact identifier channels over current text, in one statement. */
+/**
+ * Lexical (BM25), dense and exact identifier channels over current text for several searches in one
+ * statement, so what they share (eligible notes, corrections, lengths) is worked out once.
+ */
 const candidateSql = `WITH queries AS (
   SELECT o.i::int AS i,o.value AS text FROM jsonb_array_elements_text($2::jsonb) WITH ORDINALITY o(value,i)
 ), terms AS (
@@ -145,14 +163,14 @@ const candidateSql = `WITH queries AS (
 ), stats AS (
   SELECT count(*)::float AS total,greatest(avg(len),1)::float AS average FROM eligible
 ), lexical AS (
-  SELECT 'lexical' || t.i AS channel,f.id,row_number() OVER (PARTITION BY t.i ORDER BY
+  SELECT 'lexical' AS channel,t.i,f.id,row_number() OVER (PARTITION BY t.i ORDER BY
       sum(ln(1+(s.total-df.df+0.5)/(df.df+0.5))*f.tf*2.2/(f.tf+1.2*(0.25+0.75*f.len/s.average))) DESC,f.id) AS rank
   FROM terms t JOIN frequencies f ON f.lexeme=t.term JOIN df ON df.lexeme=f.lexeme CROSS JOIN stats s
   GROUP BY t.i,f.id
 ), vectors AS MATERIALIZED (
   SELECT v.i::int AS i,v.value::vector AS vector FROM jsonb_array_elements_text($3::jsonb) WITH ORDINALITY v(value,i)
 ), dense AS (
-  SELECT 'dense' || v.i AS channel,p.capture_id AS id,
+  SELECT 'dense' AS channel,v.i,p.capture_id AS id,
     row_number() OVER (PARTITION BY v.i ORDER BY min(p.embedding <=> v.vector),p.capture_id) AS rank
   FROM vectors v CROSS JOIN note_passages p
   JOIN eligible e ON e.id=p.capture_id AND e.note_version=p.note_version
@@ -160,18 +178,19 @@ const candidateSql = `WITH queries AS (
   WHERE p.owner_id=$1 AND p.model=$4 AND p.dimensions=$5 AND p.correction_version=COALESCE(cr.version,0)
   GROUP BY v.i,p.capture_id
 ), identifiers AS (
-  SELECT value AS id FROM jsonb_array_elements_text($7::jsonb)
+  SELECT q.i::int AS i,v.value AS id FROM jsonb_array_elements($7::jsonb) WITH ORDINALITY q(ids,i)
+  CROSS JOIN LATERAL jsonb_array_elements_text(q.ids) v(value)
 ), exact AS (
-  SELECT 'identifier' AS channel,e.id,row_number() OVER (ORDER BY count(*) DESC,e.captured_at DESC,e.id) AS rank
+  SELECT 'identifier' AS channel,i.i,e.id,row_number() OVER (PARTITION BY i.i ORDER BY count(*) DESC,e.captured_at DESC,e.id) AS rank
   FROM identifiers i CROSS JOIN eligible e
   JOIN captures c ON c.owner_id=$1 AND c.id=e.id
   LEFT JOIN note_revisions n ON n.owner_id=$1 AND n.capture_id=e.id AND n.version=e.note_version
   LEFT JOIN corrected cr ON cr.capture_id=e.id
   CROSS JOIN LATERAL (SELECT COALESCE(n.text,c.original_text) || COALESCE(E'\\n' || cr.text,'') AS text) body
   WHERE strpos(lower(body.text),i.id)>0 AND i.id=ANY(${identifierTokensSql("body.text")})
-  GROUP BY e.id,e.captured_at
+  GROUP BY i.i,e.id,e.captured_at
 )
-SELECT channel,id,rank::int FROM (
+SELECT channel,i,id,rank::int FROM (
   SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact
 ) ranked WHERE rank<=${CHANNEL_LIMIT}`;
 
@@ -199,8 +218,13 @@ const stems = (text: string) =>
 function noteLines(row: NoteRow, question: string): Line[] {
   const collect = (text: string, kind: Line["kind"]): Line[] =>
     sentences(text).flatMap((sentence, index) => {
-      if (within(sentence.text, row.rejected)) return [];
-      const label = within(sentence.text, row.superseded)
+      const where = {
+        source: kind === "note" ? ("capture" as const) : kind,
+        noteVersion: row.note_version,
+        correctionId: row.correction_id,
+      };
+      if (covers(sentence, where, row.rejected)) return [];
+      const label = covers(sentence, where, row.superseded)
         ? ("marked outdated by owner" as const)
         : kind === "correction"
           ? ("owner correction" as const)
@@ -243,27 +267,40 @@ function noteLines(row: NoteRow, question: string): Line[] {
   return all.filter((_, i) => chosen.has(i));
 }
 
+/** The day a text was saved: the owner's own when the zone is known, the UTC date otherwise. */
+const savedDay = (row: NoteRow, timeZone?: string) =>
+  timeZone
+    ? localDay(new Date(row.saved_at), timeZone)
+    : new Date(row.saved_at).toISOString().slice(0, 10);
+
 /** Each note's eligible text, clipped, oldest first: what the short sorting calls read. */
-const overview = (rows: NoteRow[], question: string, chars: number) =>
+const overview = (
+  rows: NoteRow[],
+  question: string,
+  chars: number,
+  timeZone?: string,
+) =>
   rows
     .map((row) => ({
       id: row.id,
-      savedAt: new Date(row.captured_at).toISOString(),
+      at: new Date(row.saved_at).toISOString(),
+      savedAt: savedDay(row, timeZone),
       text: Array.from(
         noteLines(row, question)
-          .map((line) => line.text)
+          .map((line) =>
+            line.label === "marked outdated by owner"
+              ? `(${line.label}) ${line.text}`
+              : line.text,
+          )
           .join(" "),
       )
         .slice(0, chars)
         .join(""),
     }))
     .filter((note) => note.text)
-    .sort(
-      (a, b) => a.savedAt.localeCompare(b.savedAt) || a.id.localeCompare(b.id),
-    );
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
 
 export class NoteRecall {
-  private readonly legacy: RecallRepository;
   private readonly githubApproved: boolean;
   private readonly deadlineMs: number;
   constructor(
@@ -272,76 +309,144 @@ export class NoteRecall {
     options: { githubApproved?: boolean; deadlineMs?: number } = {},
   ) {
     this.deadlineMs = options.deadlineMs ?? DEADLINE_MS;
-    this.legacy = new RecallRepository(pool, model);
     this.githubApproved = options.githubApproved ?? model.mode === "fixture";
   }
 
-  /** `signal` is the caller's request: aborting it, or the deadline, aborts the model call. */
+  /** An explicit reprocess request lets the indexer try this note again. */
+  retryIndex(owner: string, capture: string) {
+    return resetIndexAttempts(this.pool, owner, capture);
+  }
+
+  /**
+   * `signal` is the caller's request: aborting it, or the deadline, aborts the model call. `timeZone` is
+   * the owner's, used only to read relative words in notes; it is never stored or logged.
+   */
   async recall(
     owner: string,
     question: string,
     context?: string,
     signal?: AbortSignal,
+    timeZone?: string,
   ): Promise<RecallResponse> {
     const q = question.trim();
     const prior = context?.trim() || undefined;
+    const quick = Math.min(QUICK_MS, this.deadlineMs / 4);
+    const ends = performance.now() + this.deadlineMs;
     const deadline = AbortSignal.timeout(this.deadlineMs);
     const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const uncertainties: string[] = [];
-      const found = await this.retrieve(owner, q, prior, uncertainties, abort);
-      const { vector } = found;
-      const ids = await this.select(owner, q, prior, found, abort);
-      // Loaded after planning and sorting, so a note deleted meanwhile is never sent to the model.
-      const rows = ids.length ? await this.load(owner, ids, vector) : [];
-      const { input, notes } = this.input(rows, ids, q, prior);
-      if (!input.notes.length) return this.abstain(uncertainties);
-      let answer: ValidatedNoteAnswer;
-      try {
-        answer = await this.answer(owner, input, abort);
-      } catch (error) {
-        // Nobody is waiting for an abandoned request.
-        if (signal?.aborted) throw error;
-        const fallback = await this.legacy.recall(
+    // Everything before the answer leaves time for one without reasoning.
+    const early = AbortSignal.any([
+      abort,
+      AbortSignal.timeout(Math.floor(this.deadlineMs - quick)),
+    ]);
+    const fallback = (reason: "unavailable" | "unverified") =>
+      this.fallback(owner, q, prior, early.aborted, reason);
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const uncertainties: string[] = [];
+        const found = await this.retrieve(
           owner,
           q,
-          8,
-          undefined,
           prior,
+          uncertainties,
+          early,
+          timeZone,
         );
-        return {
-          ...fallback,
-          uncertainties: [...fallback.uncertainties, unavailable],
-        };
+        const { vector } = found;
+        const ids = await this.select(owner, q, prior, found, early, timeZone);
+        // Loaded after planning and sorting, so a note deleted meanwhile is never sent to the model.
+        const rows = ids.length ? await this.load(owner, ids, vector) : [];
+        const { input, notes } = this.input(rows, ids, q, prior, timeZone);
+        if (!input.notes.length) return this.abstain(uncertainties);
+        const answer = await this.answer(owner, input, abort, {
+          left: () => ends - performance.now() - quick,
+          unchanged: () => this.unchanged(owner, notes),
+        });
+        // Anything deleted, edited, corrected or reviewed during a model call invalidates the answer,
+        // and the old text is never sent again.
+        if (!answer || !(await this.unchanged(owner, notes))) continue;
+        if (!answer.claims.length && answer.dropped)
+          return await fallback("unverified");
+        return await this.respond(owner, answer, notes, uncertainties);
       }
-      // Anything deleted, edited, corrected or reviewed during the model call invalidates the answer.
-      if (!(await this.unchanged(owner, notes))) continue;
-      return this.respond(owner, answer, notes, uncertainties);
+    } catch (error) {
+      // Nobody is waiting for an abandoned request.
+      if (signal?.aborted) throw error;
+      return fallback("unavailable");
     }
     return this.abstain([
       "Your notes changed while this was being answered. Ask again.",
     ]);
   }
 
+  /**
+   * The earlier extractive recall, with its own short limit on any model call. After the deadline it
+   * makes none and matches words only.
+   */
+  private async fallback(
+    owner: string,
+    question: string,
+    context: string | undefined,
+    expired: boolean,
+    reason: "unavailable" | "unverified",
+  ): Promise<RecallResponse> {
+    const signal = AbortSignal.timeout(FALLBACK_MS);
+    const model: OwnerModel | null = expired
+      ? null
+      : {
+          ...this.model,
+          embed: (who, texts, role) =>
+            this.model.embed(who, texts, role, { signal }),
+        };
+    const result = await new RecallRepository(this.pool, model).recall(
+      owner,
+      question,
+      8,
+      undefined,
+      context,
+    );
+    return {
+      ...result,
+      mode: this.model.mode,
+      uncertainties: [
+        ...result.uncertainties,
+        reason === "unavailable" ? unavailable : unchecked,
+      ],
+      fallback: reason,
+    };
+  }
+
+  /**
+   * A reasoning answer when it fits, otherwise or after it fails one without. Null when the notes changed
+   * in between.
+   */
   private async answer(
     owner: string,
     input: NoteAnswerInput,
     signal: AbortSignal,
+    time: { left: () => number; unchanged: () => Promise<boolean> },
   ) {
-    const ask = async (reasoning: boolean) => {
-      signal.throwIfAborted();
+    const ask = async (reasoning: boolean, limit: AbortSignal) => {
+      limit.throwIfAborted();
       const reply = await this.model.answerFromNotes!(owner, input, {
-        signal,
+        signal: limit,
         reasoning,
       });
       return validateNoteAnswer(reply.output, input);
     };
-    try {
-      return await ask(true);
-    } catch (error) {
-      if (!retryable.has((error as Error).message)) throw error;
-      return ask(false);
+    const budget = time.left();
+    if (budget >= Math.min(MIN_REASONING_MS, this.deadlineMs / 4)) {
+      const own = AbortSignal.timeout(Math.floor(budget));
+      try {
+        return await ask(true, AbortSignal.any([signal, own]));
+      } catch (error) {
+        const { message, name } = error as Error;
+        const slow = own.aborted || name === "TimeoutError";
+        if (signal.aborted || !(slow || retryable.has(message))) throw error;
+      }
+      if (!(await time.unchanged())) return null;
     }
+    return ask(false, signal);
   }
 
   private async embed(owner: string, texts: string[], signal: AbortSignal) {
@@ -353,37 +458,41 @@ export class NoteRecall {
     ).map((v) => JSON.stringify(v));
   }
 
-  /** Exact identifiers first, then word and meaning ranks fused. */
-  private async rank(owner: string, query: string, vector: string | null) {
+  /** Per search: exact identifiers first, then word and meaning ranks fused. */
+  private async rank(owner: string, queries: string[], vectors: string[]) {
     const { rows } = await read<{
       channel: string;
+      i: number;
       id: string;
       rank: number;
     }>(this.pool, candidateSql, [
       owner,
-      JSON.stringify([lexicalText(query)]),
-      JSON.stringify(vector ? [vector] : []),
+      JSON.stringify(queries.map(lexicalText)),
+      `[${vectors.map((v) => JSON.stringify(v)).join(",")}]`,
       this.model.embeddingModel,
       this.model.dimensions,
       String(this.githubApproved),
-      JSON.stringify(recallIdentifiers(query)),
+      JSON.stringify(queries.map((query) => recallIdentifiers(query))),
     ]);
-    const scores = new Map<string, number>();
-    const exact = new Map<string, number>();
-    for (const row of rows) {
-      if (row.channel === "identifier") exact.set(row.id, row.rank);
-      const weight = row.channel.startsWith("lexical") ? LEXICAL_WEIGHT : 1;
-      scores.set(
-        row.id,
-        (scores.get(row.id) ?? 0) + weight / (RRF_CONSTANT + row.rank - 1),
+    return queries.map((_, query) => {
+      const scores = new Map<string, number>();
+      const exact = new Map<string, number>();
+      for (const row of rows) {
+        if (row.i !== query + 1) continue;
+        if (row.channel === "identifier") exact.set(row.id, row.rank);
+        const weight = row.channel === "lexical" ? LEXICAL_WEIGHT : 1;
+        scores.set(
+          row.id,
+          (scores.get(row.id) ?? 0) + weight / (RRF_CONSTANT + row.rank - 1),
+        );
+      }
+      return [...scores.keys()].sort(
+        (a, b) =>
+          (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
+          scores.get(b)! - scores.get(a)! ||
+          a.localeCompare(b),
       );
-    }
-    return [...scores.keys()].sort(
-      (a, b) =>
-        (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
-        scores.get(b)! - scores.get(a)! ||
-        a.localeCompare(b),
-    );
+    });
   }
 
   /** Rank for the question, then let the model name what else to look for. */
@@ -393,6 +502,7 @@ export class NoteRecall {
     context: string | undefined,
     uncertainties: string[],
     signal: AbortSignal,
+    timeZone?: string,
   ) {
     const text = context ? `${context} ${question}` : question;
     let vector: string | null = null;
@@ -403,7 +513,7 @@ export class NoteRecall {
         "Meaning-based search was unavailable, so only word matches were searched.",
       );
     }
-    const main = await this.rank(owner, text, vector);
+    const main = (await this.rank(owner, [text], vector ? [vector] : []))[0]!;
     const best = main.slice(0, ALWAYS_KEPT);
     const fallback = { ids: main.slice(0, NOTE_LIMIT), best, vector };
     if (!this.model.planSearch || !main.length) return fallback;
@@ -414,7 +524,7 @@ export class NoteRecall {
         {
           question,
           ...(context ? { context } : {}),
-          notes: overview(top, text, PLAN_NOTE_CHARS).map(
+          notes: overview(top, text, PLAN_NOTE_CHARS, timeZone).map(
             ({ savedAt, text }) => ({ savedAt, text }),
           ),
         },
@@ -425,12 +535,10 @@ export class NoteRecall {
       if (!queries.length) return fallback;
       const vectors = vector ? await this.embed(owner, queries, signal) : [];
       const chosen = main.slice(0, MAIN_LIMIT);
-      for (const [i, query] of queries.entries()) {
-        const ranked = await this.rank(owner, query, vectors[i] ?? null);
+      for (const ranked of await this.rank(owner, queries, vectors))
         chosen.push(
           ...ranked.filter((id) => !chosen.includes(id)).slice(0, PER_SEARCH),
         );
-      }
       return { ids: chosen, best, vector };
     } catch {
       // Planning only widens the search: any failure leaves the question's own ranking.
@@ -449,6 +557,7 @@ export class NoteRecall {
       vector,
     }: { ids: string[]; best: string[]; vector: string | null },
     signal: AbortSignal,
+    timeZone?: string,
   ) {
     if (!this.model.selectNotes || ids.every((id) => best.includes(id)))
       return ids;
@@ -458,6 +567,7 @@ export class NoteRecall {
         await this.load(owner, ids, vector),
         text,
         Math.min(PLAN_NOTE_CHARS, Math.floor(SELECTION_CHARS / ids.length)),
+        timeZone,
       );
       const reply = await this.model.selectNotes(
         owner,
@@ -482,7 +592,7 @@ export class NoteRecall {
   private async load(owner: string, ids: string[], vector: string | null) {
     const { rows } = await read<NoteRow>(
       this.pool,
-      `SELECT ${currentNoteFields},c.captured_at,${reviewOrder} AS review_order,
+      `SELECT ${currentNoteFields},c.captured_at,COALESCE(n.created_at,c.captured_at) AS saved_at,${reviewOrder} AS review_order,
          ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
          ${decidedQuotes("'active','superseded'", "superseded")} AS superseded,
          (SELECT jsonb_agg(jsonb_build_array(s.span_start,s.span_end)) FROM (
@@ -510,9 +620,12 @@ export class NoteRecall {
     ids: string[],
     question: string,
     context?: string,
+    timeZone?: string,
   ) {
     const byId = new Map(rows.map((row) => [row.id, row]));
     const notes: Array<{ row: NoteRow; lines: Line[]; savedAt: string }> = [];
+    const day = (row: NoteRow) =>
+      timeZone ? { savedDay: savedDay(row, timeZone) } : {};
     const build = (): NoteAnswerInput => {
       let n = 0;
       return {
@@ -520,6 +633,7 @@ export class NoteRecall {
         ...(context ? { context } : {}),
         notes: notes.map((note) => ({
           savedAt: note.savedAt,
+          ...day(note.row),
           lines: note.lines.map((line) => ({
             n: ++n,
             text: line.text,
@@ -536,7 +650,7 @@ export class NoteRecall {
       notes.push({
         row,
         lines,
-        savedAt: new Date(row.captured_at).toISOString(),
+        savedAt: new Date(row.saved_at).toISOString(),
       });
       if (noteAnswerMessage(build()).length > INPUT_CHARS) notes.pop();
     }
@@ -587,6 +701,7 @@ export class NoteRecall {
     uncertainties: string[],
   ): Promise<RecallResponse> {
     const { disposition, claims, missing } = answer;
+    if (answer.dropped) uncertainties.push(partlyUnchecked);
     if (missing.length)
       uncertainties.push(`Not recorded in your notes: ${missing.join("; ")}`);
     if (disposition === "conflict")
@@ -612,9 +727,11 @@ export class NoteRecall {
       const { row } = note;
       const source = line.kind === "note" ? row.text : row.correction!;
       const last = passages.at(-1);
+      const outdated = line.label === "marked outdated by owner";
       if (
         last &&
         previous?.note === note &&
+        Boolean(last.markedOutdated) === outdated &&
         previous.line.kind === line.kind &&
         previous.line.index === line.index - 1
       ) {
@@ -626,13 +743,14 @@ export class NoteRecall {
         passages.push({
           captureId: row.id,
           noteVersion: row.note_version,
-          capturedAt: note.savedAt,
+          capturedAt: new Date(row.captured_at).toISOString(),
           quote: line.text,
           spanStart: line.start,
           spanEnd: line.end,
           ...(line.kind === "correction"
             ? { correctionId: row.correction_id! }
             : {}),
+          ...(outdated ? { markedOutdated: true } : {}),
         });
       passageOf.set(n, passages.length);
       previous = item;

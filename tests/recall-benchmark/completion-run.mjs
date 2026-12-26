@@ -3,7 +3,10 @@
  * environment-configured model, on a disposable loopback *_test database. Never prints note text.
  *
  *   TEST_DATABASE_URL=... npx tsx --env-file=.env tests/recall-benchmark/completion-run.mjs \
- *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--concurrency 3] [--extract]
+ *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--concurrency 3] [--extract] [--time-zone America/Chicago]
+ *
+ * An edit may carry `editedAt`, the time its text was saved; without it the note's capturedAt plus one
+ * day is assumed. The receipt says how many edits were dated each way.
  *
  * The output is rewritten after every question; running again with the same notes, questions, prompts
  * and models keeps the answered ones and asks only the rest.
@@ -37,6 +40,8 @@ const { values: options } = parseArgs({
     output: { type: "string" },
     concurrency: { type: "string", default: "3" },
     extract: { type: "boolean", default: false },
+    // The zone the dataset's owner lives in, as the browser would send it.
+    "time-zone": { type: "string", default: "UTC" },
   },
 });
 if (!options.notes || !options.questions || !options.output)
@@ -123,6 +128,9 @@ try {
   const started = performance.now();
   const noteIds = new Map();
   const captureIds = new Map();
+  // Edits are dated by the dataset, never by today, so relative words in them resolve as written.
+  const editDates = { fromDataset: 0, assumedDayAfterCapture: 0 };
+  const dated = [];
   for (const note of notes.rows) {
     const body = note.title?.trim()
       ? `${note.title.trim()}\n\n${note.body}`
@@ -136,12 +144,48 @@ try {
     noteIds.set(capture.id, note.id);
     captureIds.set(note.id, capture.id);
     let version = 0;
-    for (const edit of note.edits ?? [])
+    for (const edit of note.edits ?? []) {
       await captures.revise(owner, capture.id, {
         text: edit.body,
         expectedVersion: version++,
         operationId: randomUUID(),
       });
+      editDates[edit.editedAt ? "fromDataset" : "assumedDayAfterCapture"]++;
+      const savedAt = edit.editedAt
+        ? new Date(edit.editedAt)
+        : new Date(Date.parse(capturedAt) + 86_400_000);
+      if (Number.isNaN(savedAt.getTime())) throw new Error("Invalid editedAt");
+      dated.push([capture.id, version, savedAt]);
+    }
+  }
+  if (dated.length) {
+    // Revisions are immutable in the product; this is the disposable database, inside one transaction.
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "ALTER TABLE note_revisions DISABLE TRIGGER note_revisions_immutable",
+      );
+      for (const [capture, version, savedAt] of dated) {
+        await client.query(
+          "UPDATE note_revisions SET created_at=$4 WHERE owner_id=$1 AND capture_id=$2 AND version=$3",
+          [owner, capture, version, savedAt],
+        );
+        await client.query(
+          "UPDATE captures SET edited_at=$4 WHERE owner_id=$1 AND id=$2 AND note_version=$3",
+          [owner, capture, version, savedAt],
+        );
+      }
+      await client.query(
+        "ALTER TABLE note_revisions ENABLE TRIGGER note_revisions_immutable",
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
   if (options.extract)
     while (await intelligence.processing.runBatch(owner, 2)) sample();
@@ -204,7 +248,7 @@ try {
   const noteRecall = intelligence.noteRecall;
   if (noteRecall) {
     const recall = noteRecall.recall.bind(noteRecall);
-    noteRecall.recall = (who, question, context, signal) => {
+    noteRecall.recall = (who, question, context, signal, timeZone) => {
       const seen = {
         retrieved: [],
         calls: {},
@@ -216,7 +260,9 @@ try {
         },
       };
       observed.set(JSON.stringify([question, context ?? ""]), seen);
-      return asking.run(seen, () => recall(who, question, context, signal));
+      return asking.run(seen, () =>
+        recall(who, question, context, signal, timeZone),
+      );
     };
   }
 
@@ -246,6 +292,8 @@ try {
     noteAnswers: Boolean(model.answerFromNotes),
     extracted: options.extract,
     notes: notes.rows.length,
+    editDates,
+    timeZone: options["time-zone"],
     resumed: done.size,
   };
   let writing = Promise.resolve();
@@ -275,7 +323,12 @@ try {
       const response = await fetch(`http://127.0.0.1:${port}/api/recall`, {
         method: "POST",
         headers: { Origin: origin, "Content-Type": "application/json" },
-        body: JSON.stringify({ question, ...(context ? { context } : {}) }),
+        // The datasets are written in UTC.
+        body: JSON.stringify({
+          question,
+          ...(context ? { context } : {}),
+          timeZone: options["time-zone"],
+        }),
       });
       const body = await response.json();
       const latencyMs = Math.round(performance.now() - asked);

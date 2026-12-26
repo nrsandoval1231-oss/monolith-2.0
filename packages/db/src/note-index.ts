@@ -9,9 +9,24 @@ import {
 
 const MAX_WINDOWS = 40;
 const WINDOW_CHARS = 1500;
-/** A failed embedding call keeps its usage reservation, so do not retry on every worker tick. */
-const COOLDOWN_MS = 60_000;
-const cooling = new WeakMap<Pool, Map<string, number>>();
+/** After this many failures a note is retried only once a day, until it changes or is reprocessed. */
+const MAX_ATTEMPTS = 3;
+const USED_UP_SECONDS = 86_400;
+/** Wait after a note's first and second failure; also the pause after the budget is spent. */
+const RETRY_SECONDS = [60, 300];
+const MAX_PAUSE_SECONDS = 3600;
+
+/** Lets the indexer try a skipped note again. */
+export async function resetIndexAttempts(
+  pool: Pool,
+  owner: string,
+  capture: string,
+) {
+  await pool.query(
+    "DELETE FROM note_index_attempts WHERE owner_id=$1 AND capture_id=$2",
+    [owner, capture],
+  );
+}
 
 export interface PassageWindow {
   text: string;
@@ -51,31 +66,38 @@ export class NoteIndex {
     readonly githubApproved = model.mode === "fixture",
   ) {}
 
-  /** Index up to `limit` notes whose current version has no rows. Failures never affect the notes. */
+  /**
+   * Index up to `limit` notes whose current version has no rows. Failures never affect the notes; they are
+   * counted per note and version in the database, so backoff holds across restarts and short-lived workers.
+   */
   async indexPending(owner: string, limit = 8): Promise<number> {
-    let waits = cooling.get(this.pool);
-    if (!waits) cooling.set(this.pool, (waits = new Map()));
-    if ((waits.get(owner) ?? 0) > Date.now()) return 0;
+    const pause = await this.pause(owner);
+    if (pause.wait) return 0;
     const pending = await this.pool.query(
-      `SELECT ${currentNoteFields} FROM captures c ${currentTextJoin}
-       WHERE c.owner_id=$1 AND ${eligibleNoteSql("$5")} AND NOT EXISTS(
+      `SELECT ${currentNoteFields},COALESCE(a.attempts,0) AS attempts FROM captures c ${currentTextJoin}
+       LEFT JOIN note_index_attempts a ON a.owner_id=c.owner_id AND a.capture_id=c.id AND a.model=$2
+         AND a.note_version=c.note_version AND a.correction_version=COALESCE(cr.version,0)
+       WHERE c.owner_id=$1 AND ${eligibleNoteSql("$5")}
+         AND (a.capture_id IS NULL OR a.retry_after<=now())
+         AND NOT EXISTS(
          SELECT 1 FROM note_passages p WHERE p.owner_id=c.owner_id AND p.capture_id=c.id AND p.model=$2 AND p.dimensions=$3
            AND p.note_version=c.note_version AND p.correction_version=COALESCE(cr.version,0))
-       ORDER BY COALESCE(c.edited_at,c.created_at) DESC,c.id LIMIT $4`,
+       ORDER BY COALESCE(a.attempts,0),COALESCE(c.edited_at,c.created_at) DESC,c.id LIMIT $4`,
       [
         owner,
         this.model.embeddingModel,
         this.model.dimensions,
-        limit,
+        // While the provider looks down, one note finds out whether it is back.
+        pause.suspect ? 1 : limit,
         this.githubApproved,
       ],
     );
     let indexed = 0;
     let failures = 0;
     for (const note of pending.rows) {
-      const windows = passageWindows(note.text, note.correction);
-      const vectors: number[][] = [];
       try {
+        const windows = passageWindows(note.text, note.correction);
+        const vectors: number[][] = [];
         for (let i = 0; i < windows.length; i += 8) {
           const batch = windows.slice(i, i + 8).map((w) => w.text);
           const result = await this.model.embed(owner, batch, "document");
@@ -87,19 +109,102 @@ export class NoteIndex {
             ),
           );
         }
+        if (await this.publish(owner, note, windows, vectors)) indexed++;
         failures = 0;
       } catch (error) {
-        // Quota exhaustion or a provider that is down: defer quietly. One bad note does not block the rest.
-        const code = (error as Error).message;
-        if (/quota|over_budget/u.test(code) || ++failures >= 2) {
-          waits.set(owner, Date.now() + COOLDOWN_MS);
-          break;
-        }
-        continue;
+        const budget = /quota/u.test((error as Error).message);
+        await this.failed(owner, note, budget);
+        // A spent budget or two failures in a row end the tick; one bad note does not block the rest.
+        if (budget || ++failures >= 2) break;
       }
-      if (await this.publish(owner, note, windows, vectors)) indexed++;
     }
     return indexed;
+  }
+
+  /**
+   * Owner-wide pause: after a spent budget, or while several notes have failed and nothing has succeeded
+   * since (a provider that is down), doubling up to an hour. A single failing note pauses only itself.
+   */
+  private async pause(owner: string) {
+    const {
+      rows: [row],
+    } = await this.pool.query<{
+      budget: boolean;
+      notes: number;
+      failures: number;
+      age: number | null;
+    }>(
+      `SELECT COALESCE(bool_or(attempts=0 AND retry_after>now()),false) AS budget,
+         count(*) FILTER (WHERE fresh)::int AS notes,
+         COALESCE(sum(attempts) FILTER (WHERE fresh),0)::int AS failures,
+         EXTRACT(EPOCH FROM now()-max(failed_at) FILTER (WHERE fresh))::float AS age
+       FROM (SELECT a.*,a.attempts>0 AND a.attempts<${MAX_ATTEMPTS} AND a.failed_at>COALESCE(
+           (SELECT max(p.created_at) FROM note_passages p WHERE p.owner_id=$1 AND p.model=$2),'-infinity') AS fresh
+         FROM note_index_attempts a WHERE a.owner_id=$1 AND a.model=$2) rows`,
+      [owner, this.model.embeddingModel],
+    );
+    const suspect = row!.notes >= 2;
+    const seconds = Math.min(
+      MAX_PAUSE_SECONDS,
+      RETRY_SECONDS[0]! * 2 ** Math.min(20, row!.failures - 2),
+    );
+    return {
+      suspect,
+      wait: row!.budget || (suspect && (row!.age ?? Infinity) < seconds),
+    };
+  }
+
+  private async failed(
+    owner: string,
+    note: {
+      id: string;
+      note_version: number;
+      correction_version: number;
+      attempts: number;
+    },
+    budget: boolean,
+  ) {
+    const attempts = Math.min(MAX_ATTEMPTS, note.attempts + (budget ? 0 : 1));
+    const wait =
+      attempts >= MAX_ATTEMPTS
+        ? USED_UP_SECONDS
+        : budget
+          ? RETRY_SECONDS[0]!
+          : RETRY_SECONDS[attempts - 1]!;
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Deletion locks the capture too; a deleted note leaves no row behind.
+      const locked = await client.query(
+        "SELECT 1 FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+        [owner, note.id],
+      );
+      if (locked.rowCount) {
+        await client.query(
+          "DELETE FROM note_index_attempts WHERE owner_id=$1 AND capture_id=$2 AND model=$3",
+          [owner, note.id, this.model.embeddingModel],
+        );
+        await client.query(
+          `INSERT INTO note_index_attempts(owner_id,capture_id,model,note_version,correction_version,attempts,retry_after)
+           VALUES($1,$2,$3,$4,$5,$6,now()+make_interval(secs=>$7))`,
+          [
+            owner,
+            note.id,
+            this.model.embeddingModel,
+            note.note_version,
+            note.correction_version,
+            attempts,
+            wait,
+          ],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /** Replace a note's rows only if it is still the version that was embedded. */
@@ -128,6 +233,10 @@ export class NoteIndex {
       if (current) {
         await client.query(
           "DELETE FROM note_passages WHERE owner_id=$1 AND capture_id=$2 AND model=$3",
+          [owner, note.id, this.model.embeddingModel],
+        );
+        await client.query(
+          "DELETE FROM note_index_attempts WHERE owner_id=$1 AND capture_id=$2 AND model=$3",
           [owner, note.id, this.model.embeddingModel],
         );
         await client.query(

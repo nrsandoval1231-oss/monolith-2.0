@@ -518,6 +518,7 @@ for (const found of [true, false]) {
           evidence: [],
           directPassages: found ? passages : [],
           relationships: [],
+          fallback: "unavailable",
           uncertainties: [
             "Written answers are unavailable right now. Showing matching passages instead.",
           ],
