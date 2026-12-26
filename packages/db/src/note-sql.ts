@@ -39,6 +39,40 @@ const content = (text: string) => words(text).filter((w) => !filler.has(w));
 const contains = (outer: string[], inner: string[]) =>
   ` ${outer.join(" ")} `.includes(` ${inner.join(" ")} `);
 
+/** Does this text hold any part of an owner-reviewed quote: its words, or its offsets in the same text? */
+export function holds(
+  sentence: { text: string; start: number; end: number },
+  where: {
+    source: DecidedQuote["source"];
+    noteVersion: number;
+    correctionId?: string | null;
+  },
+  quotes: DecidedQuote[] | null,
+) {
+  return (quotes ?? []).some(
+    (quote) =>
+      (sameText(where, quote) &&
+        Math.max(sentence.start, quote.start) <
+          Math.min(sentence.end, quote.end)) ||
+      (words(quote.text).length > 0 &&
+        contains(words(sentence.text), words(quote.text))),
+  );
+}
+
+/** Was the quote read from this very text, so that its offsets mean something here? */
+const sameText = (
+  where: {
+    source: DecidedQuote["source"];
+    noteVersion: number;
+    correctionId?: string | null;
+  },
+  quote: DecidedQuote,
+) =>
+  quote.source === where.source &&
+  (quote.source === "capture"
+    ? quote.noteVersion === where.noteVersion
+    : quote.correctionId === where.correctionId);
+
 /**
  * Does an owner-reviewed quote cover this sentence? The rule:
  * - on the text the quote was read from, the stored offsets say which part of the sentence it is;
@@ -59,16 +93,11 @@ export function covers(
   const own = words(sentence.text);
   if (!own.length) return false;
   return (quotes ?? []).some((quote) => {
-    const sameText =
-      quote.source === where.source &&
-      (quote.source === "capture"
-        ? quote.noteVersion === where.noteVersion
-        : quote.correctionId === where.correctionId);
     const from = Math.max(sentence.start, quote.start);
     const to = Math.min(sentence.end, quote.end);
     const theirs = words(quote.text);
     let part: string;
-    if (sameText && from < to)
+    if (sameText(where, quote) && from < to)
       part = Array.from(sentence.text)
         .slice(from - sentence.start, to - sentence.start)
         .join("");

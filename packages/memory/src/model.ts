@@ -309,6 +309,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
           async adjudicateConnection(
             _owner: string,
             input: import("@monolith/contracts").ConnectionAdjudicationInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
           ) {
             const data = await request(
               "/chat/completions",
@@ -329,6 +330,8 @@ export function createModel(env: ModelEnv): OwnerModel | null {
                 ],
               },
               32768,
+              c.base,
+              { signal: options?.signal },
             );
             const measured = usage(data);
             try {

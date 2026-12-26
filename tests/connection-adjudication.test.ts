@@ -160,6 +160,11 @@ test.each([
     expect(judge).toHaveBeenCalledTimes(
       cancelWhileEmbedding || qualified ? 0 : 1,
     );
+    // A timed-out paid call has to be able to stop.
+    for (const call of vi.mocked(judge).mock.calls)
+      expect((call as unknown[])[2]).toMatchObject({
+        signal: expect.any(AbortSignal),
+      });
     const { rows } = await pool.query(
       `SELECT r.type,r.provenance,r.status,a.text AS left_text,b.text AS right_text
        FROM current_note_relationships r

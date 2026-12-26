@@ -122,10 +122,27 @@ notes (word, meaning and identifier channels), lets the model propose follow-up
 searches and set aside unrelated notes, and asks for claims over numbered sentences.
 The server checks every claim against the sentences it cites and rebuilds citations
 from stored offsets. Numbers, dates, times, identifiers, sums, negation and which
-identifier goes with what are strict. A name or figure that only another supplied
-sentence has is repaired by citing up to two more, unless the claim puts one person in
-another's place; a figure from a second note must also share the claim's subject. The
-checks are textual: they do not judge whether a claim follows from what it cites. A
+identifier goes with what are strict.
+
+A number, date, month, weekday, time or identifier comes only from a cited note. It must
+also sit in a sentence that shares a word with the clause stating it; where that sentence
+names no subject of its own ("It costs $780.", "Part no. 8801."), a neighbouring sentence
+or the note's title may supply the word. Another sentence of a cited note that supplies
+such a fact is added to the citations. A claim about one person or thing is dropped when
+only a sentence opening with another name holds its fact or says what it says. A sum uses
+the claim's calculation or figures in the cited sentences. From a note the claim does not
+cite, only a name can be repaired, by a sentence that has no other name and none of the
+claim's figures or days. This loses some correct claims on purpose: showing a wrong one is
+worse.
+
+A claim is dropped when the cited text says the opposite: a refusal, a failure, something
+only planned or possible, or an owner correction of a cited note that negates it, judged
+on the correction alone. A correction that shares no word, figure or day with the claim
+cannot be checked: it is cited beside the claim and the answer is marked partial. A claim
+made mostly of a statement the owner rejected is dropped. The checks are textual: they do
+not judge whether a claim follows from what it cites, and a sentence that shares only an
+ordinary word ("expires") passes the subject test. A known gap: a person swapped within
+one run of sentences ("the woman in 14C tried it" where the writer did) is not caught. A
 response with `fallback` shows matching passages because the model was unavailable or
 nothing it wrote could be verified. Notes changed during a model call invalidate the answer. The
 model work has an 80 second deadline: a reasoning answer that will not fit is replaced

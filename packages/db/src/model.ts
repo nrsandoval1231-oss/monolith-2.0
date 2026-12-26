@@ -325,11 +325,12 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
           adjudicateConnection: (
             owner: string,
             input: import("@monolith/contracts").ConnectionAdjudicationInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
           ) =>
             reserved(
               owner,
               "extract",
-              () => model.adjudicateConnection!(owner, input),
+              () => model.adjudicateConnection!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }

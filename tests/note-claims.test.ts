@@ -92,11 +92,10 @@ const load = (file: string) =>
 type Row = ReturnType<typeof load>[number];
 // Lost: nothing shown and counted as unverified. A statement moved to "missing" is not lost.
 const lost = (r: Row) => !r.result.claims.length && r.result.dropped > 0;
-// Downgraded: not released, released as partial, or released with the unsupported words taken out.
+// Stopped: not released, or released with the unsupported words taken out. Marking the answer partial
+// does not stop a wrong claim that is still shown.
 const caught = (r: Row) =>
-  !r.result.claims.length ||
-  r.result.disposition !== "answered" ||
-  r.result.claims[0]!.text !== r.claim.text;
+  !r.result.claims.length || r.result.claims[0]!.text !== r.claim.text;
 const losses = (rows: Row[]) => {
   const correct = rows.filter((r) => r.claim.correct);
   return { of: correct.length, rows: correct.filter(lost).map((r) => r.row) };
@@ -124,10 +123,12 @@ describe("claim guards on real model claims", () => {
       const wrong = passes(set);
       expect(right.of).toBeGreaterThan(atLeastRight);
       expect(wrong.of).toBeGreaterThanOrEqual(atLeastWrong);
+      // Releasing a wrong claim is worse than losing a correct one. A figure is no longer taken from a
+      // note the claim does not cite, or from a sentence on another subject: that costs about 9% and 5%.
       expect(
         right.rows.length / right.of,
         `dropped ${right.rows.join()}`,
-      ).toBeLessThanOrEqual(0.03);
+      ).toBeLessThanOrEqual(0.1);
       // Too few incorrect claims later on for a rate: each one that passes is listed instead.
       if (wrong.of >= 20)
         expect(
@@ -137,10 +138,11 @@ describe("claim guards on real model claims", () => {
     },
   );
 
-  it("releases no later claim that contradicts its note", () => {
-    // Row 58 (dq077) still passes: it gives another company's complaint as a reason, which no rule about
-    // wording can tell. It is unsupported, not contradicted. That leaves 3 of 4 stopped, under 80%.
-    expect(passes(later).rows).toEqual([58]);
+  it("has one known gap among the later incorrect claims", () => {
+    // Row 58 (dq077) is wrong and is still released: it gives another company's complaint as a reason,
+    // which no rule about wording can tell. It is unsupported, not contradicted.
+    const knownGaps = { dq077: 58 };
+    expect(passes(later).rows).toEqual(Object.values(knownGaps));
   });
 
   it("still catches every wrong number, date and identifier caught before", () => {

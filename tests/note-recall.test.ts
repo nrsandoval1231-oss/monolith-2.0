@@ -1214,3 +1214,82 @@ test("an indexing failure does not stop the worker batch", async () => {
     JSON.stringify({ event: "memory_worker_note_index_failed" }),
   );
 });
+
+test("a rejected statement inside a longer sentence is neither restated nor shown", async () => {
+  const sentence =
+    "I heard that Sam is allergic to walnuts from his sister while we were planning the spring picnic at Dana's house.";
+  const quote = "Sam is allergic to walnuts";
+  const start = sentence.indexOf(quote);
+  const extraction: OwnerModel = {
+    ...fixtureModel(),
+    async extract() {
+      return {
+        usage: null as never,
+        organization: { collections: [] },
+        candidates: [
+          {
+            kind: "fact",
+            source: "capture",
+            start,
+            end: start + quote.length,
+            subject: "Sam",
+            predicate: "allergy",
+            value: "walnuts",
+            entities: [],
+            temporal: "current",
+            attribution: "owner",
+            confidence: 0.9,
+            durable: true,
+          },
+        ],
+      };
+    },
+  };
+  const { capture } = await new CaptureRepository(pool, {
+    processingVersion: extraction.version,
+  }).create(owner, {
+    originalText: sentence,
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await new ProcessingRepository(pool, extraction).runBatch(owner);
+  const recall = new RecallRepository(pool, fixtureModel());
+  const [memory] = (await recall.detail(owner, capture.id))!.current;
+  expect(memory!.quote).toBe(quote);
+  await recall.review(owner, memory!.id, {
+    decision: "rejected",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const saying = (...texts: string[]) => {
+    const { model, inputs } = stub();
+    model.answerFromNotes = async (_owner, input) => {
+      inputs.push(input);
+      return {
+        output: {
+          claims: texts.map((text) => ({ text, cites: [1], calc: "" })),
+          missing: [],
+          disposition: "answered",
+        },
+        usage: null as never,
+      };
+    };
+    return new NoteRecall(pool, model);
+  };
+  const question = "Is Sam allergic to walnuts?";
+  const restated = await saying("Sam is allergic to walnuts.").recall(
+    owner,
+    question,
+  );
+  expect(restated.fallback).toBe("unverified");
+  expect(restated.directPassages).toEqual([]);
+  expect(JSON.stringify(restated)).not.toContain("allergic to walnuts.");
+  const other = await saying(
+    "Sam is allergic to walnuts.",
+    "You were planning the spring picnic at Dana's house.",
+  ).recall(owner, question);
+  expect(other.disposition).toBe("partial");
+  expect(other.answer).toBe(
+    "You were planning the spring picnic at Dana's house.",
+  );
+});

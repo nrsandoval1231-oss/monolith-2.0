@@ -413,6 +413,11 @@ const datePattern = new RegExp(
 );
 const monthNumber = (name: string) =>
   MONTHS.findIndex((m) => m.startsWith(name.slice(0, 3).toLowerCase())) + 1;
+const shortened = "(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)";
+const shortMonth = new RegExp(
+  String.raw`(?:\d(?:st|nd|rd|th)?\s+|\b(?:January|February|March|April|June|July|August|September|October|November|December)\s*(?:and|to|&|-|/|,)\s*)(${shortened})\b|\b(${shortened})\b\.?\s*\d`,
+  "gu",
+);
 type DateMention = { month: number; day: number; year?: number; text: string };
 
 function dates(text: string): DateMention[] {
@@ -468,6 +473,11 @@ function supportSet(texts: string[]) {
     const m = MONTHS.indexOf(word);
     // "may" is usually a verb.
     if (m >= 0 && word !== "may") numbers.add(String(m + 1));
+  }
+  // "July and Aug" or "Sept 1": a shortened month beside a day or another month.
+  for (const [, after, before] of source.matchAll(shortMonth)) {
+    const short = (after ?? before)!.slice(0, 3).toLowerCase();
+    words.add(MONTHS.find((name) => name.startsWith(short))!);
   }
   const mentioned = dates(source);
   for (const date of mentioned) {
@@ -557,6 +567,10 @@ function dateArithmetic(support: Support, savedAt: string[], text: string) {
 const relativeCue =
   /\b(?:today|tonight|tomorrow|yesterday|next|last|this|coming|ago|later|week|weekend|fortnight|month|days?|mon|tues?|wednes|thurs?|fri|satur|sun)\b|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\bthe \d{1,2}(?:st|nd|rd|th)\b/iu;
 
+/** Wording about what is still to come. */
+const planned =
+  /\b(?:will|would|shall|should|might|could|going to|gonna|plan\w*|target\w*|hop(?:e|es|ed|ing)|want\w*|intend\w*|expect\w*|schedul\w*|next|soon|due)\b|'ll\b/iu;
+
 /** Dates the cited notes' saved dates make available without being written out. */
 function derivedDates(savedAt: string[], noteText: string) {
   const span = relativeCue.test(noteText) ? 14 : 1;
@@ -586,7 +600,7 @@ const opener =
 const negative =
   /\b(?:not|no|never|none|nobody|nothing|neither|nor|without|cannot)\b|n't\b/iu;
 const negativeCue =
-  /\b(?:not|no|never|none|nobody|nothing|neither|nor|without|cannot|only|instead|pending|tbd|closed|still|waiting|awaiting|replaced|moved|rather than|postponed|deferred|paused|stopped|denied|refused|failed|expired|dropped|scrapped|removed|off|cancel\w*|declin\w*|reject\w*|(?:voted|turned|shot|knocked) (?:\w+ )?down|un(?!der\b|til\b|it\b|its\b|ion|iversity|ique|iform)\w{3,})\b|n't\b|outdated|undid|reverted|retired|gone|missing|left|quit|(?:is|are) out\b/iu;
+  /\b(?:not|no|never|none|nobody|nothing|neither|nor|without|cannot|only|instead|pending|tbd|closed|still|waiting|awaiting|replaced|moved|rather than|yet to|avoid\w*|postponed|deferred|paused|stopped|denied|refused|failed|expired|dropped|scrapped|removed|off|cancel\w*|declin\w*|reject\w*|(?:voted|turned|shot|knocked) (?:\w+ )?down|un(?!der\b|til\b|it\b|its\b|ion|iversity|ique|iform)\w{3,})\b|n't\b|outdated|undid|reverted|retired|gone|missing|left|quit|(?:is|are) out\b/iu;
 const undecided =
   /\b(?:undecided|unknown|unclear|unresolved|unconfirmed|tbd|pending|open question|no decision|not (?:yet )?(?:been )?(?:decided|settled|chosen|set|known|confirmed|determined|sure)|to be (?:decided|determined|confirmed)|(?:hasn't|haven't|has not|have not) (?:yet )?(?:been )?decided)\b/iu;
 
@@ -779,7 +793,10 @@ function wrongWeekday(
     ),
   ];
   const [date, ...others] = mentioned;
-  if (!date || others.length || days.length !== 1) return false;
+  const another = others.some(
+    (other) => other.month !== date!.month || other.day !== date!.day,
+  );
+  if (!date || another || days.length !== 1) return false;
   const year =
     date.year ??
     supported.find((d) => d.month === date.month && d.day === date.day)?.year ??
@@ -789,8 +806,9 @@ function wrongWeekday(
 }
 
 /** References to numbered notes and sentences mean nothing to the reader. */
-const noteNumber = String.raw`\[?\d+(?:\s*-\s*\d+)?\]?`;
-const noteNumbers = String.raw`${noteNumber}(?:\s*(?:,|and|&)\s*(?:notes?\s*)?${noteNumber})*`;
+const span = String.raw`(?:\s*(?:[-\u2010-\u2015\u2212]|to\b|through\b)\s*`;
+const noteNumber = String.raw`\[?\d+${span}\d+)?\]?`;
+const noteNumbers = String.raw`${noteNumber}(?:\s*(?:,\s*(?:and\b|&)?|and\b|&)\s*(?:notes?\s*)?${noteNumber})*`;
 const references: Array<[RegExp, string]> = (
   [
     // A bracket that does nothing but point at notes: "(implied by note 12)".
@@ -805,6 +823,7 @@ const references: Array<[RegExp, string]> = (
     [String.raw`,\s*notes?\s+\d+(?=\))`, ""],
     // "Note [11] rejects it" still needs a subject.
     [String.raw`(?<=^|[.!?]\s)[Nn]ote\s*\[\d+\]`, "The note"],
+    [String.raw`\b([Tt]he\s+)note\s*\[\d+\]`, "$1note"],
     [String.raw`\bnote\s*\[\d+\]`, "the note"],
     [String.raw`\s*\[\d+(?:\s*-\s*\d+)?\]`, ""],
   ] as Array<[string, string]>
@@ -879,7 +898,7 @@ function grounded(
   input: NoteAnswerInput,
   alsoSupports: string[] = [],
   added: Line[] = [],
-): { text: string; unmet: string[] } | null {
+): { text: string; unmet: string[]; results: Set<string> } | null {
   const notes = new Set(cited.map((line) => line.note));
   // Whole notes for what was cited; of a repair, only the added sentence.
   const noteText = [
@@ -989,7 +1008,9 @@ function grounded(
           Number(saved.slice(8, 10)) === date.day,
       ) &&
       !/^\d{4}-/u.test(date.text) &&
-      cited.some((line) => dates(normal(line.text)).length) &&
+      // The day a note was saved dates what it reports as so, not a sentence with its own date or a plan.
+      (cited.some((line) => dates(normal(line.text)).length) ||
+        cited.every((line) => planned.test(line.text))) &&
       !annotated.some(
         (at) =>
           at.getUTCMonth() + 1 === date.month && at.getUTCDate() === date.day,
@@ -1151,7 +1172,7 @@ function grounded(
           digits.length === 1 &&
           !results.size &&
           (money || calc.trim() || difference.test(claim)) &&
-          derivable(Number(number(digits[0]!)), sentenceText, money)
+          derivable(Number(number(digits[0]!)), cited, money)
         )
       )
         unmet.push(token);
@@ -1164,6 +1185,22 @@ function grounded(
     if (!/^\p{Lu}/u.test(token) || token.length < 2) continue;
     for (const word of lower.split(/[-./:]/u)) {
       if (common.has(word) || SMALL.includes(word) || known(word)) continue;
+      // "Postgres" is short for "PostgreSQL": one is the start of the other, six letters or more.
+      if (
+        word.length >= 6 &&
+        [...support.words].some(
+          (other) =>
+            other.length >= 6 &&
+            (other.startsWith(word) || word.startsWith(other)),
+        )
+      )
+        continue;
+      // "(Mon Mar 16, 2026)": the short name of a day the notes allow.
+      const short = DAY_ABBREVIATION.exec(token)?.[1]?.toLowerCase();
+      const full =
+        short &&
+        WEEKDAYS.find((d) => d.toLowerCase().startsWith(short))!.toLowerCase();
+      if (full && (nearWeekdays.has(full) || known(full))) continue;
       // The question's spelling of a cited name is the same name.
       if (asked.has(word) && variant(word, support.words)) continue;
       if (
@@ -1184,7 +1221,7 @@ function grounded(
       unmet.push(word);
     }
   }
-  return { text, unmet };
+  return { text, unmet, results };
 }
 
 /** "not stated in the lease" reports what a document says, not what the notes lack. */
@@ -1281,16 +1318,59 @@ const affirmative =
 
 /** Saying no without a "not": what was declined or voted down was not allowed. */
 const prohibition =
-  /\b(?:declin\w*|refus\w*|den(?:y|ied|ies)|forbid\w*|forbade|prohibit\w*|banned|vetoed|reject\w*|disallow\w*|unapproved|unauthori[sz]ed|(?:voted|turned|shot|knocked) (?:\w+ )?down)\b/iu;
+  /\b(?:(?:failed|yet) to|avoid(?:s|ed|ing)?(?!\s*(?:[).,;]|too\b|$))|declin\w*|refus\w*|den(?:y|ied|ies)|forbid\w*|forbade|prohibit\w*|banned|vetoed|reject\w*|disallow\w*|unapproved|unauthori[sz]ed|(?:voted|turned|shot|knocked) (?:\w+ )?down)\b/iu;
 /** Words that only say whether something was permitted; the action follows them. */
 const modal =
   /^(?:allow|permit|authoris|authoriz|approv|abl|been|yet|actual|ever|supposed|given)/u;
+
+/** Wording that leaves something possible or intended. "May 5" and "in May" name the month. */
+const hedge =
+  /\b(?:might|could|(?:plan(?:s|ned|ning)?|hop(?:es?|ed|ing)|want(?:s|ed|ing)?|intend(?:s|ed|ing)?) to|consider(?:s|ing)|thinking (?:of|about))\b|(?<!\b(?:in|by|of|on|until|till|since|from|next|last|early|late|mid|this)\s)\bmay\b(?!\s+\d)/iu;
+/** Wording with which a claim keeps that open. */
+const keepsHedge =
+  /\b(?:may|might|could|can|should|would|will|if|whether|plan\w*|hop\w+|want\w*|intend\w*|consider\w*|think\w*|expect\w*|possib\w+|potential\w*|propos\w+|option\w*|maybe|perhaps|tentative\w*|estimat\w+|offer\w*|allow\w*|permit\w*|pending|need\w*)\b/iu;
+
+const granted =
+  /\b(?:approved|accepted|granted|passed|allowed|permitted|cleared)\b/iu;
+const refused =
+  /\b(?:rejected|denied|declined|refused|vetoed|disallowed|(?:voted|turned|shot|knocked) (?:\w+ )?down)\b/iu;
+/** "approved" for what was "rejected", or the reverse, however short the sentence. */
+function reversed(claim: string, evidence: Line[]) {
+  const yes = granted.test(claim);
+  const no = refused.test(claim);
+  if (yes === no || negative.test(claim)) return false;
+  const [mine, theirs] = yes ? [granted, refused] : [refused, granted];
+  const bare = (text: string) =>
+    contentWords(
+      text
+        .replace(new RegExp(granted, "giu"), " ")
+        .replace(new RegExp(refused, "giu"), " "),
+    );
+  const words = bare(claim);
+  const clauses = evidence.flatMap((line) =>
+    normal(line.text)
+      .split(/[.;!?]\s|,\s|;|\b(?:but|instead|so|although)\b/iu)
+      .map((clause) => ({
+        clause,
+        score: [...bare(clause)].filter((w) => words.has(w)).length,
+      })),
+  );
+  const best = Math.max(0, ...clauses.map((c) => c.score));
+  const matching = clauses.filter((c) => c.score === best);
+  return (
+    best > 0 &&
+    matching.some(({ clause }) => theirs.test(clause)) &&
+    !matching.some(
+      ({ clause }) => mine.test(clause) && !negativeCue.test(clause),
+    )
+  );
+}
 
 /**
  * Does the cited text say the opposite of the claim? Only the clauses closest to the claim are asked, so
  * that a sentence which merely shares a name cannot outvote the one about the same action.
  */
-function contradicted(claim: string, evidence: Line[]) {
+function contradicted(claim: string, evidence: Line[], least = 3) {
   // "$30, not $40" holds both sides on purpose.
   if (/,\s*not\s+\$?\d/iu.test(claim)) return false;
   const words = contentWords(claim);
@@ -1316,12 +1396,16 @@ function contradicted(claim: string, evidence: Line[]) {
   const denial = negative.exec(claim) ?? prohibition.exec(claim);
   if (!denial) {
     // Calling something off contradicts any claim about it taking place.
-    const matching = closest(clauses, (c) => (cancellation.test(c) ? 1 : 3));
+    const matching = closest(clauses, (c) =>
+      cancellation.test(c) ? 1 : least,
+    );
     return (
       matching.length > 0 &&
       matching.every(({ clause }) => {
         const plain = clause.replace(affirmative, " ");
         if (cancellation.test(plain) && !cancellation.test(claim)) return true;
+        // What might or is meant to happen has not happened.
+        if (hedge.test(plain) && !keepsHedge.test(claim)) return true;
         // The negation must be of something the claim says, not of an aside.
         const not = negative.exec(plain);
         const at = not ?? prohibition.exec(plain);
@@ -1356,7 +1440,7 @@ function contradicted(claim: string, evidence: Line[]) {
   if (!action) return false;
   const matching = closest(
     clauses.filter((c) => c.theirs.has(action)),
-    () => 3,
+    () => least,
   );
   return (
     matching.length > 0 &&
@@ -1531,9 +1615,17 @@ const sharing = (claim: Set<string>, line: Line) =>
     ? 2
     : 0);
 
+/** A number, month or weekday, as digits or in words. */
+const isFact = (item: string) =>
+  /\d/u.test(item) ||
+  SMALL.indexOf(item) > 1 ||
+  TENS.includes(item) ||
+  (item !== "may" && MONTHS.includes(item)) ||
+  WEEKDAYS.some((d) => d.toLowerCase() === item);
+
 /**
  * Check a claim against its cited notes and, where it names something they lack, add up to two supplied
- * sentences that supply it. A sentence of another note must also be about the claim's subject.
+ * sentences that supply it. Another note can only supply a name.
  */
 function supported(
   text: string,
@@ -1569,6 +1661,10 @@ function supported(
       }
   }
   if (!first.unmet.length) return { ...first, added: [...added] };
+  const hard = [
+    ...(normal(text).match(/\d+(?:\.\d+)?/gu) ?? []),
+    ...(text.toLowerCase().match(/\p{L}+/gu) ?? []).filter(isFact),
+  ];
   const candidates = [...lines]
     .filter(([, line]) => !cited.includes(line) && !instruction.test(line.text))
     .map(([n, line]) => ({
@@ -1591,30 +1687,21 @@ function supported(
             written(item, `${input.question} ${input.context ?? ""}`),
         );
       // A day or time may sit in one sentence of a note that is plainly on the subject.
-      const onSubject =
-        c.holds > 0 &&
-        first.unmet.every(
-          (item) =>
-            WEEKDAYS.some((d) => d.toLowerCase() === item) ||
-            /\d\s?[ap]\.?m|\d:\d\d/iu.test(item),
-        ) &&
-        sharing(words, {
-          ...c.line,
-          text: [...lines.values()]
-            .filter((l) => l.note === c.line.note)
-            .map((l) => l.text)
-            .join(" "),
-        }) >= 2;
       // A time is often the only thing its sentence and the claim have in common.
       const enough = first.unmet.some((item) =>
         /\d\s?(?:h|hr|hour)/iu.test(item),
       )
         ? 1
         : 2;
-      return (
-        (c.holds > 0 || figures) &&
-        (c.same || asked || onSubject || c.shared >= enough)
-      );
+      // Another note may only say who or what something is: no other name, and none of the claim's facts.
+      const onlyNames =
+        c.holds > 0 &&
+        first.unmet.every((item) => !isFact(item)) &&
+        !hard.some((item) => mentions(c.line, item)) &&
+        properNames(c.line.text).every((name) => written(name, text));
+      return c.same
+        ? c.holds > 0 || figures
+        : onlyNames && (asked || c.shared >= enough);
     })
     .sort(
       (a, b) =>
@@ -1645,6 +1732,267 @@ function supported(
   return null;
 }
 
+/** Most of the claim is something the owner rejected in a note it cites. */
+function restates(
+  claim: string,
+  cited: Line[],
+  rejected: Array<{ note: number; text: string }>,
+) {
+  const words = [...contentWords(claim)];
+  return rejected.some(({ note, text }) => {
+    if (!cited.some((line) => line.note === note)) return false;
+    const theirs = contentWords(text);
+    return words.filter((w) => theirs.has(w)).length * 2 > words.length;
+  });
+}
+
+/** Can a claim be checked against a correction: do they share a word, or both give a figure or a day? */
+function comparable(claim: string, correction: string) {
+  const theirs = contentWords(correction.replace(/ \([^()]*\)$/u, ""));
+  const [numbers, weekdays] = values(claim);
+  const [otherNumbers, otherWeekdays] = values(correction);
+  return (
+    [...contentWords(claim)].some((w) => theirs.has(w)) ||
+    (numbers!.size > 0 && otherNumbers!.size > 0) ||
+    (weekdays!.size > 0 && otherWeekdays!.size > 0)
+  );
+}
+
+/** Words that say nothing about which subject a sentence is on. */
+const units = contentWords(
+  "dollar buck pound mile day week month year hour minute time date",
+);
+/** Words that introduce a value without naming what it belongs to. */
+const labels = contentWords(
+  "total price cost part number due date time code reference ref fee amount balance estimate quote serial model size phone cell address arrival deadline same now still also each pay paid come came got new deal",
+);
+const calendarWords =
+  /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tues?|wed|thu(?:rs?)?|fri|january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)s?\b/giu;
+/** TG-4417 or ZT-800-3B: a word with letters and a run of digits names its thing. */
+const identifier =
+  /(?<![\p{L}\p{N}])(?=[\p{L}\p{N}-]*\p{L})(?=[\p{L}\p{N}-]*\d{3})[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*(?![\p{L}\p{N}])/gu;
+
+/** The words that say what a sentence or clause is about: no figures, days, months or units. */
+function topic(text: string) {
+  const plain = normal(
+    text.replace(/ \((?:owner correction|marked outdated by owner)\)$/u, ""),
+  ).replace(/'s\b/gu, "");
+  const words = plain.replace(calendarWords, " ");
+  const found = [...contentWords(words)].filter(
+    (w) => !/\d/u.test(w) && !units.has(w) && !SMALL.includes(w),
+  );
+  // "Jo" and "Al" are too short to be content words.
+  for (const [name] of words.matchAll(
+    /(?<![\p{L}\p{N}])\p{Lu}\p{Ll}(?![\p{L}])/gu,
+  ))
+    if (!common.has(name.toLowerCase())) found.push(name.toLowerCase());
+  for (const [id] of plain.matchAll(identifier)) found.push(id.toLowerCase());
+  return new Set(found);
+}
+
+/** "confirmed" and "confirmation", "rent" and "rental" are one word here. */
+const sameWord = (a: string, b: string) =>
+  a === b ||
+  (a.length >= 4 && b.startsWith(a)) ||
+  (b.length >= 4 && a.startsWith(b));
+
+/**
+ * "It costs $780.", "$612 out the door.", "Part no. 8801.", "Passed 6-0.": the subject is named somewhere
+ * else. A verb that opens a sentence is not one.
+ */
+const subjectless = (text: string) =>
+  /^\W*(?:it|its|he|she|they|this|that|these|those|his|her|their|\$?\d)(?![\p{L}])/iu.test(
+    text,
+  ) ||
+  [
+    ...topic(text.replace(/^\W*\p{L}+ed\b/u, " ").replace(identifier, " ")),
+  ].every((w) => labels.has(w));
+
+/** The person or thing a sentence opens by being about, when it is a name. */
+function owning(text: string) {
+  const found =
+    /^\W*(?:The )?(\p{Lu}\p{Ll}+)(?:'s(?![\p{L}])|(?:\s\p{Lu}\p{Ll}+)?\s+(?:is|was|has|had|can|cannot|will|would|does|did|got|said|says|may|might|\p{Ll}+(?:ed|s))(?![\p{L}]))/u.exec(
+      text,
+    )?.[1];
+  return found &&
+    properNames(found).length &&
+    !/^(?:dr|mr|mrs|ms|prof)$/iu.test(found)
+    ? found.toLowerCase()
+    : undefined;
+}
+
+/** A sentence that opens with someone the claim does not mention, and does not mention the claim's subject. */
+function foreign(claim: string, line: Line, lines: Line[]) {
+  const mine =
+    owning(claim) ?? owning(claim.replace(/^(?:No|Yes)[,.]\s+/u, ""));
+  const theirs = owning(line.text);
+  if (!mine || !theirs || written(theirs, claim) || written(mine, line.text))
+    return false;
+  // "Approval was given" opens with a noun; "Katharine" is the question's spelling of Katherine.
+  if (opener.test(mine) || variant(mine, new Set([theirs]))) return false;
+  // A sentence naming both, as a rename does, makes them one subject.
+  return !lines.some(
+    (other) => written(mine, other.text) && written(theirs, other.text),
+  );
+}
+
+type Fact = { clause: number; own: string; held: (line: Line) => boolean };
+
+/** The dates, times, weekdays and figures a clause states, each with a test for the sentences holding it. */
+function statedFacts(clause: string, index: number, computed: Set<string>) {
+  let text = normal(clause);
+  const facts: Fact[] = [];
+  const add = (held: (line: Line) => boolean, own = "") =>
+    facts.push({ clause: index, own, held });
+  for (const date of dates(text)) {
+    add((line) => {
+      const own = normal(line.text);
+      return (
+        dates(own).some((d) => d.month === date.month && d.day === date.day) ||
+        line.dates.some(
+          (d) =>
+            d.getUTCMonth() + 1 === date.month && d.getUTCDate() === date.day,
+        )
+      );
+    });
+    text = text.replace(date.text, " ");
+  }
+  for (const match of text.matchAll(clockPattern)) {
+    const at = clock(match);
+    add((line) =>
+      [...normal(line.text).matchAll(clockPattern)].some((other) =>
+        clock(other).some((t) => at.includes(t)),
+      ),
+    );
+  }
+  text = text.replace(clockPattern, " ").replace(duration, " ");
+  for (const [word] of text.matchAll(/(?<![\p{L}\p{N}])\p{L}+/gu)) {
+    const lower = word.toLowerCase();
+    const day = WEEKDAYS.find((d) => d.toLowerCase() === lower);
+    const small = SMALL.indexOf(lower);
+    if (day)
+      add(
+        (line) =>
+          supportSet([line.text]).words.has(lower) ||
+          line.dates.some((d) => WEEKDAYS[d.getUTCDay()] === day),
+      );
+    else if (lower !== "may" && MONTHS.includes(lower))
+      add(
+        (line) =>
+          supportSet([line.text]).words.has(lower) ||
+          line.dates.some((d) => MONTHS[d.getUTCMonth()] === lower),
+      );
+    else if (small > 2)
+      add((line) => supportSet([line.text]).numbers.has(String(small)));
+  }
+  for (const [token] of text.matchAll(
+    /[\p{L}\p{N}]+(?:[-._/:'][\p{L}\p{N}]+)*/gu,
+  )) {
+    const digits = token.match(/\d+(?:\.\d+)?/gu);
+    // A year on its own is checked where numbers are traced; a computed figure is in no sentence.
+    if (!digits || /^(?:19|20)\d\d$/u.test(token)) continue;
+    if (digits.every((d) => computed.has(number(d)))) continue;
+    add((line) => {
+      const own = supportSet([line.text]);
+      return (
+        own.words.has(token.toLowerCase()) ||
+        digits.every((d) => own.numbers.has(number(d)))
+      );
+    }, token.toLowerCase());
+  }
+  return facts;
+}
+
+/**
+ * Every figure, date, time and weekday must come from a sentence on the subject of the clause stating it:
+ * the sentence itself shares a word with the clause, or it names no subject and a sentence beside it, or
+ * the note's title, does. Returns the sentences to cite for them, or null when a fact, or what the claim
+ * says of its subject, only has someone else's sentence behind it.
+ */
+function attributed(
+  claim: string,
+  evidence: number[],
+  lines: Map<number, Line>,
+  computed: Set<string>,
+): number[] | null {
+  const notes = new Set(evidence.map((n) => lines.get(n)!.note));
+  const pool = [...lines].filter(([, line]) => notes.has(line.note));
+  const theirs = pool.map(([, line]) => line);
+  const clauses = claim.split(
+    /(?<=[.!?])\s+(?=\p{Lu})|;\s*|,\s*(?=(?:but|while|whereas)\b)|\s+(?=(?:but|while|whereas)\b)/u,
+  );
+  const about = clauses.map(topic);
+  // "it" or "they" is whatever the earlier clauses named.
+  clauses.forEach((clause, i) => {
+    if (
+      i &&
+      (/\b(?:it|its|he|she|they|them|his|her|their|which|that)\b/iu.test(
+        clause,
+      ) ||
+        !about[i]!.size)
+    )
+      for (let j = 0; j < i; j++) for (const w of about[j]!) about[i]!.add(w);
+  });
+  const shares = (words: Set<string>, line: Line) =>
+    [...topic(line.text)].some((w) => [...words].some((x) => sameWord(w, x)));
+  // A figure or identifier does not show its own sentence to be on the subject.
+  const related = (clause: Set<string>, stated: string, at: number) => {
+    const words = new Set([...clause].filter((w) => w !== stated));
+    const line = theirs[at]!;
+    if (!words.size || shares(words, line)) return true;
+    if (!subjectless(line.text)) return false;
+    const same = theirs.filter((l) => l.note === line.note);
+    const own = same.indexOf(line);
+    const title = same[0]!;
+    if (
+      !/[.!?]$/u.test(title.text) &&
+      title.text.length <= 80 &&
+      shares(words, title)
+    )
+      return true;
+    if (same[own + 1] && shares(words, same[own + 1]!)) return true;
+    for (let i = own - 1; i >= 0; i--) {
+      if (shares(words, same[i]!)) return true;
+      if (!subjectless(same[i]!.text)) break;
+    }
+    return false;
+  };
+  const extra: number[] = [];
+  const cited = new Set(evidence);
+  const facts = clauses.flatMap((clause, i) =>
+    statedFacts(clause, i, computed),
+  );
+  for (const fact of facts) {
+    const holders = pool.flatMap(([n, line], at) =>
+      fact.held(line) ? [{ n, at, line }] : [],
+    );
+    // Worked out from saved days or relative words: no sentence writes it.
+    if (!holders.length) continue;
+    const good = holders.filter(
+      (h) =>
+        !instruction.test(h.line.text) &&
+        !foreign(claim, h.line, theirs) &&
+        related(about[fact.clause]!, fact.own, h.at),
+    );
+    if (!good.length) return null;
+    if (!good.some((h) => cited.has(h.n))) extra.push(good[0]!.n);
+  }
+  // What is said of a named subject must not be said of someone else only.
+  const names = contentWords(properNames(claim).join(" "));
+  const predicate = [...topic(claim)].filter((w) => !names.has(w));
+  const counts = theirs.map((line) => {
+    const own = topic(line.text);
+    return predicate.filter((w) => own.has(w)).length;
+  });
+  const best = Math.max(0, ...counts);
+  if (
+    best > 0 &&
+    theirs.every((line, i) => counts[i]! < best || foreign(claim, line, theirs))
+  )
+    return null;
+  return extra;
+}
+
 /**
  * The claim without an "of the Annex" that no cited note supports, or null. Only a name the question
  * does not use may go: the rest is then checked as strictly as before.
@@ -1662,8 +2010,15 @@ function unqualified(
     if (
       !written(name, asked) &&
       !theirNotes.some((line) => written(name, line.text))
-    )
-      return claim.slice(0, m.index) + claim.slice(m.index + m[0].length);
+    ) {
+      const rest = claim.slice(0, m.index) + claim.slice(m.index + m[0].length);
+      // "The keys are." says nothing.
+      return /\b(?:is|are|was|were|be|been|has|have|had|will)\s*[.!]?$/iu.test(
+        rest,
+      )
+        ? null
+        : rest;
+    }
   }
   return null;
 }
@@ -1671,6 +2026,8 @@ function unqualified(
 export function validateNoteAnswer(
   raw: unknown,
   input: NoteAnswerInput,
+  /** Statements the owner rejected, by the position of their note in `input.notes`. */
+  rejected: Array<{ note: number; text: string }> = [],
 ): ValidatedNoteAnswer {
   const reply = shape(raw);
   const lines = new Map<number, Line>();
@@ -1685,6 +2042,8 @@ export function validateNoteAnswer(
       });
   });
   const seen = new Set<string>();
+  // A claim was shortened, or a correction could not be checked against it.
+  let unsure = false;
   const unrecordedHere: string[] = [];
   // What is past the limit was never checked.
   let dropped = Math.max(0, reply.claims.length - 12);
@@ -1710,7 +2069,8 @@ export function validateNoteAnswer(
     if (!text || seen.has(text)) return [];
     if (text.length > 1000 || !numbers.length || numbers.length > 8)
       return drop();
-    if (substituted(text, cited, lines)) return drop();
+    if (substituted(text, cited, lines) || restates(text, cited, rejected))
+      return drop();
     let result = supported(text, claim.calc, cited, lines, input);
     const shorter = result ? null : unqualified(text, theirNotes, input);
     if (shorter) {
@@ -1718,7 +2078,16 @@ export function validateNoteAnswer(
       if (result) text = shorter;
     }
     if (!result) return drop();
-    const evidence = [...cited, ...result.added.map((n) => lines.get(n)!)];
+    const stripped = text === shorter;
+    const supplying = attributed(
+      text,
+      [...numbers, ...result.added],
+      lines,
+      result.results,
+    );
+    if (!supplying) return drop();
+    const all = [...new Set([...numbers, ...result.added, ...supplying])];
+    const evidence = all.map((n) => lines.get(n)!);
     if (
       mispaired(
         text,
@@ -1730,14 +2099,30 @@ export function validateNoteAnswer(
     const around = [...new Set([...theirNotes, ...evidence])].filter(
       (line) => line.label !== "marked outdated by owner",
     );
+    const corrections = theirNotes.filter(
+      (line) => line.label === "owner correction",
+    );
     if (
       contradicted(text, around) ||
+      // A correction is judged on its own: what it replaces must not outvote it.
+      contradicted(text, corrections, 1) ||
+      reversed(text, around) ||
       superseded(text, evidence, lines) ||
       (negative.test(text) && !negated(text, result.text, evidence, lines))
     )
       return drop();
+    // A correction that says nothing comparable is shown beside what it may change.
+    const unread = [...lines].filter(
+      ([, line]) =>
+        line.label === "owner correction" &&
+        corrections.includes(line) &&
+        !corrections.some(
+          (other) => other.note === line.note && comparable(text, other.text),
+        ),
+    );
+    if (stripped || unread.length) unsure = true;
     seen.add(text);
-    return [{ text, lines: [...numbers, ...result.added] }];
+    return [{ text, lines: [...new Set([...all, ...unread.map(([n]) => n)])] }];
   });
   let disposition = reply.disposition;
   if (disposition === "unknown") {
@@ -1745,7 +2130,10 @@ export function validateNoteAnswer(
     if (claims.length) disposition = "partial";
   }
   if (!claims.length) disposition = "unknown";
-  else if ((dropped || unrecordedHere.length) && disposition === "answered")
+  else if (
+    (dropped || unsure || unrecordedHere.length) &&
+    disposition === "answered"
+  )
     disposition = "partial";
   // A phrase naming what is missing may repeat the question, but may not add facts of its own.
   const all = [...lines.values()];

@@ -584,6 +584,7 @@ export async function adjudicateCandidatePair(
   vectors: number[][],
   collections: readonly { kind: string; label: string }[],
   canAdjudicate: () => Promise<boolean>,
+  signal?: AbortSignal,
 ): Promise<AdjudicatedLink | undefined> {
   if (model.mode !== "remote" || !model.adjudicateConnection) return;
   const sharedObjective = (label: string) =>
@@ -671,7 +672,10 @@ export async function adjudicateCandidatePair(
         right: partner.quote,
       };
       if (!(await canAdjudicate())) return;
-      const { assessment } = await model.adjudicateConnection(owner, input);
+      signal?.throwIfAborted();
+      const { assessment } = await model.adjudicateConnection(owner, input, {
+        signal,
+      });
       const match = validateAdjudicatedConnection(input, assessment);
       return match
         ? {

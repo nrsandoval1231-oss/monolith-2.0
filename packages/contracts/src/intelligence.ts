@@ -170,6 +170,7 @@ export interface OwnerModel {
   adjudicateConnection?(
     owner: string,
     input: ConnectionAdjudicationInput,
+    options?: ModelCallOptions,
   ): Promise<{
     assessment: unknown;
     usage: ModelUsage;

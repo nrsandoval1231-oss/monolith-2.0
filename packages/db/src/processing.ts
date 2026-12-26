@@ -354,7 +354,7 @@ export class ProcessingRepository {
       );
       const adjudicated =
         organization && this.model.adjudicateConnection
-          ? await this.bounded(until, () =>
+          ? await this.bounded(until, (signal) =>
               adjudicateCandidatePair(
                 this.pool,
                 this.model,
@@ -380,6 +380,7 @@ export class ProcessingRepository {
                   );
                   return Boolean(active.rowCount);
                 },
+                signal,
               ),
             ).catch(() => undefined)
           : undefined;

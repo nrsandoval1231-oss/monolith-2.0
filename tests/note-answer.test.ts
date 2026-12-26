@@ -965,3 +965,325 @@ test("note numbers, absences and counted days are read as a person would", () =>
     ),
   ).toEqual(["The gutter floods the lane."]);
 });
+
+type Notes = Parameters<typeof answer>[1];
+const shownLines = (...args: Parameters<typeof answer>) =>
+  answer(...args).claims.map((claim) => claim.lines);
+
+/** The claim, the one sentence it cites, and a sentence of another note about someone or something else. */
+const acrossNotes: Array<[string, string, string]> = [
+  [
+    "Tom's flight to Denver leaves at 6:40 pm.",
+    "Tom's flight to Denver is booked.",
+    "Ana's flight to Boston leaves at 6:40 pm.",
+  ],
+  [
+    "Maya's rent is $1,450.",
+    "Maya's rent is due on the first.",
+    "Leo's rent is $1,450.",
+  ],
+  [
+    "The kitchen quote from Alder is $4,200.",
+    "Alder sent the kitchen quote.",
+    "The bathroom quote from Birch is $4,200, kitchen tiles extra.",
+  ],
+  [
+    "The Honda needs an oil change at 62000 miles.",
+    "The Honda needs an oil change.",
+    "The Subaru needs an oil change at 62000 miles.",
+  ],
+  [
+    "Your landlord raised the rent to $1,450.",
+    "The landlord raised the rent.",
+    "My sister's landlord raised the rent to $1,450.",
+  ],
+  ["Tom paid $90.", "Tom paid $60.", "Tom's sister paid $30 for lunch."],
+];
+
+test("a figure or time is never taken from a note the claim does not cite", () => {
+  expect(
+    acrossNotes
+      .filter(
+        ([claim, cited, other]) =>
+          released(claim, [[cited], [other]], [1]).length,
+      )
+      .map((row) => row[0]),
+  ).toEqual([]);
+});
+
+test("a sum is not made from sentences the claim does not cite", () => {
+  const notes = [["Tom paid $60.", "Tom's sister paid $30 for lunch."]];
+  expect(released("Tom paid $90.", notes, [1])).toEqual([]);
+});
+
+test("the sentence of the same note that supplies a figure is cited, unless it is about someone else", () => {
+  expect(
+    shownLines(
+      "The permit fee was $90.",
+      [["The permit was approved.", "The fee was $90."]],
+      [1],
+    ),
+  ).toEqual([[1, 2]]);
+  const rent = [["Maya's rent is due on the first.", "Leo's rent is $1,450."]];
+  const ben = [["Ben came over.", "Ana is allergic to shellfish."]];
+  for (const cites of [[1], [1, 2]]) {
+    expect(released("Maya's rent is $1,450.", rent, cites)).toEqual([]);
+    expect(released("Ben is allergic to shellfish.", ben, cites)).toEqual([]);
+  }
+  expect(released("Leo's rent is $1,450.", rent, [2])).toHaveLength(1);
+  expect(released("Ana is allergic to shellfish.", ben, [2])).toHaveLength(1);
+});
+
+test.each([
+  [
+    "Tom is allergic to penicillin.",
+    "Tom is allergic to penicillin.",
+    "Tom is not allergic to penicillin.",
+  ],
+  [
+    "The plumber's invoice was paid.",
+    "The plumber's invoice was paid.",
+    "The plumber's invoice was never paid.",
+  ],
+  [
+    "Rosa has a parking permit.",
+    "Rosa has a parking permit.",
+    "No, Rosa has no parking permit.",
+  ],
+])("a correction that negates drops %s", (claim, original, fix) => {
+  const notes: Notes = [[original, [fix, "owner correction"]]];
+  for (const cites of [[1], [1, 2]])
+    expect(released(claim, notes, cites)).toEqual([]);
+});
+
+test("a correction that cannot be compared is cited and leaves the answer partial", () => {
+  const result = answer(
+    "Dana borrowed the ladder.",
+    [
+      [
+        "Dana borrowed the ladder.",
+        ["Actually it was his brother.", "owner correction"],
+      ],
+    ],
+    [1],
+  );
+  expect(result.claims.map((c) => c.lines)).toEqual([[1, 2]]);
+  expect(result.disposition).toBe("partial");
+});
+
+/** What the note says, and a claim that says it happened, is allowed or is so. */
+const turned: Array<[string, string]> = [
+  [
+    "Omar failed to renew the fishing licence.",
+    "Omar renewed the fishing licence.",
+  ],
+  [
+    "Omar has yet to renew the fishing licence.",
+    "Omar renewed the fishing licence.",
+  ],
+  [
+    "Omar refused to renew the fishing licence.",
+    "Omar renewed the fishing licence.",
+  ],
+  ["Lena might buy the car.", "Lena bought the car."],
+  ["Lena may buy the car.", "Lena bought the car."],
+  ["Lena could buy the car.", "Lena bought the car."],
+  ["Lena plans to buy the car.", "Lena bought the car."],
+  ["Lena hopes to buy the car.", "Lena bought the car."],
+  ["The deal was rejected.", "The deal was approved."],
+  ["The request was denied.", "The request was approved."],
+  ["The deal was approved.", "The deal was rejected."],
+  ["The request was approved.", "The request was denied."],
+  [
+    "You should avoid aspirin with warfarin.",
+    "You should take aspirin with warfarin.",
+  ],
+  [
+    "You should take aspirin with warfarin.",
+    "You should avoid aspirin with warfarin.",
+  ],
+];
+
+test("failing, avoiding and intending are not doing, in either direction", () => {
+  expect(
+    turned
+      .filter(([note, claim]) => kept(claim, [note]))
+      .map(([note, claim]) => `${note} -> ${claim}`),
+  ).toEqual([]);
+  expect(
+    [...new Set(turned.map((row) => row[0]))].filter(
+      (note) => !kept(note, [note]),
+    ),
+  ).toEqual([]);
+});
+
+test.each([
+  ["The keys of the Annex are.", "The keys are with Sam."],
+  ["The keys are at the Annex.", "The keys are with Sam."],
+])("a claim stripped to a bare verb is dropped: %s", (claim, note) => {
+  expect(released(claim, [[note]], [1])).toEqual([]);
+});
+
+test("a stripped claim makes the answer partial, and note numbers leave one article", () => {
+  const stripped = answer(
+    "The pump of the Annex was serviced.",
+    [["The pump was serviced."]],
+    [1],
+  );
+  expect(stripped.claims.map((c) => c.text)).toEqual([
+    "The pump was serviced.",
+  ]);
+  expect(stripped.disposition).toBe("partial");
+  expect(
+    released(
+      "As the note [1] says, the fee is 200 dollars.",
+      [["The fee is 200 dollars."]],
+      [1],
+    ),
+  ).toEqual(["As the note says, the fee is 200 dollars."]);
+});
+
+test("plural note ranges written with any dash are removed", () => {
+  const notes = [
+    [
+      "Utility service slipped.",
+      "May need 5–10 MW of temporary power by June.",
+      "No commitment.",
+    ],
+  ];
+  for (const tail of [
+    "(notes 2–3)",
+    "(notes 2 — 3)",
+    "(notes 2 to 3)",
+    "(see notes 2, and 3)",
+  ])
+    expect(
+      released(
+        `A potential need for 5–10 MW of temporary power by June was mentioned but no commitment was made ${tail}.`,
+        notes,
+        [2, 3],
+      ),
+    ).toEqual([
+      "A potential need for 5–10 MW of temporary power by June was mentioned but no commitment was made.",
+    ]);
+});
+
+/** The claim, then the cited notes: the hard fact belongs to a sentence about something else. */
+const borrowed: Array<[string, string[][], number[]]> = [
+  [
+    "The utility service was initially delayed and expected in June, but Jo updated it to September.",
+    [
+      [
+        "Riverside call with Jo.",
+        "Utility service slipped.",
+        "May need 5–10 MW of temporary power by June.",
+        "No commitment.",
+      ],
+      [
+        "Riverside update.",
+        "Jo says utility service is now expected in September.",
+        "Temporary power is still an option.",
+      ],
+    ],
+    [1, 6],
+  ],
+  [
+    "The dentist appointment is in October.",
+    [
+      [
+        "The dentist appointment was moved.",
+        "Order the new blinds by October.",
+      ],
+    ],
+    [1, 2],
+  ],
+  [
+    "The ferry leaves on July 8.",
+    [
+      [
+        "The ferry tickets are booked.",
+        "The museum membership renews on July 8.",
+      ],
+    ],
+    [1, 2],
+  ],
+  [
+    "The gutter repair costs $340.",
+    [["The gutter repair still needs a quote.", "Paid the orthodontist $340."]],
+    [1, 2],
+  ],
+  [
+    "Choir rehearsal starts at 6:30 am.",
+    [["Choir rehearsal is in the hall.", "The bakery opens at 6:30 am."]],
+    [1, 2],
+  ],
+  [
+    "The storage lease ends on August 14.",
+    [
+      [
+        "The storage lease is up for renewal.",
+        "Car registration expires August 14.",
+      ],
+    ],
+    [1, 2],
+  ],
+];
+
+test("a hard fact is not borrowed from a sentence about something else", () => {
+  expect(
+    borrowed
+      .filter(([claim, notes, cites]) => released(claim, notes, cites).length)
+      .map((row) => row[0]),
+  ).toEqual([]);
+});
+
+/** A terse follow-on sentence holds the fact, and the sentence before it or the title names the subject. */
+const followOn: Array<[string, string[]]> = [
+  [
+    "The replacement filter is part no. 8801.",
+    ["I ordered the replacement filter.", "Part no. 8801."],
+  ],
+  [
+    "The blue hatchback is $612 out the door.",
+    ["Looked at the blue hatchback.", "$612 out the door."],
+  ],
+  ["The ski cabin costs $780.", ["The ski cabin is booked.", "It costs $780."]],
+  [
+    "Nadia's dentist is Tuesday at 3 pm.",
+    ["Dentist for Nadia.", "Tuesday at 3pm."],
+  ],
+  [
+    "The passport renewal is due August 3.",
+    ["Passport renewal", "Due by August 3."],
+  ],
+];
+
+test("a terse follow-on sentence still supports its fact", () => {
+  expect(
+    followOn
+      .filter(([claim, note]) => !released(claim, [note], [1, 2]).length)
+      .map((row) => row[0]),
+  ).toEqual([]);
+});
+
+test("a name may be written in short when six letters or more agree", () => {
+  const note = [["Tallybook moved over.", "As of today we're on Postgres."]];
+  expect(
+    released("Tallybook is currently on PostgreSQL.", note, [2]),
+  ).toHaveLength(1);
+  expect(released("Tallybook is currently on Postfix.", note, [2])).toEqual([]);
+});
+
+test("the day a note was saved dates what it reports, never a plan", () => {
+  const ask = (claim: string, line: string) =>
+    released(claim, [[line]], [1], "2026-03-16", "When did we get in?");
+  expect(
+    ask("We moved in on March 16, 2026 (Mon Mar 16, 2026).", "We are IN."),
+  ).toHaveLength(1);
+  expect(ask("We moved in on March 16, 2026.", "We will be in soon.")).toEqual(
+    [],
+  );
+  expect(
+    ask("We moved in on March 16, 2026 (Tue Mar 16, 2026).", "We are IN."),
+  ).toEqual([]);
+});

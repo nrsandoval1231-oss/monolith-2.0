@@ -1,7 +1,7 @@
 import type { DirectRecallPassage } from "@monolith/contracts";
 import type { Pool, PoolClient } from "pg";
 import { sentences } from "@monolith/memory";
-import { covers, decidedQuotes, type DecidedQuote } from "./note-sql";
+import { covers, decidedQuotes, holds, type DecidedQuote } from "./note-sql";
 import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
 
 type RawMatch = {
@@ -156,8 +156,8 @@ export async function readDirectPassages(
     ],
   );
   if (!rows.rows.length) return [];
-  // What the owner rejected is not offered back as a matching passage, so such windows are left out
-  // before the best one of each note is chosen.
+  // What the owner rejected is not offered back as a matching passage, even inside a longer sentence that
+  // says more: a passage cannot mark the rejected part. Such windows are left out before the best one of each note is chosen.
   const decided = await client.query<{
     id: string;
     version: number;
@@ -209,6 +209,14 @@ export async function readDirectPassages(
     [entry.correction, entry.note].filter((row) => row !== undefined),
   );
   const bySource = new Map(sources.map((row) => [sourceKey(row), row]));
+  const textOf = (window: PassageWindow) => {
+    const { version, correction_id } = bySource.get(window.key)!;
+    return {
+      source: correction_id ? ("correction" as const) : ("capture" as const),
+      noteVersion: version,
+      correctionId: correction_id,
+    };
+  };
   const covered = (window: PassageWindow, quotes: DecidedQuote[] | null) =>
     Boolean(quotes) &&
     sentences(window.quote).some((sentence) =>
@@ -218,13 +226,7 @@ export async function readDirectPassages(
           start: window.start + sentence.start,
           end: window.start + sentence.end,
         },
-        (({ version, correction_id }) => ({
-          source: correction_id
-            ? ("correction" as const)
-            : ("capture" as const),
-          noteVersion: version,
-          correctionId: correction_id,
-        }))(bySource.get(window.key)!),
+        textOf(window),
         quotes,
       ),
     );
@@ -232,7 +234,14 @@ export async function readDirectPassages(
     reviews.get(bySource.get(window.key)!.id);
   const windows = sources
     .flatMap(passageWindows)
-    .filter((w) => !covered(w, reviewOf(w)?.rejected ?? null));
+    .filter(
+      (w) =>
+        !holds(
+          { text: w.quote, start: w.start, end: w.end },
+          textOf(w),
+          reviewOf(w)?.rejected ?? null,
+        ),
+    );
   const ranked = await client.query<PassageWindow>(
     `WITH q AS (SELECT websearch_to_tsquery('english',$1) AS lexemes,
                         phraseto_tsquery('english',$2) AS phrase),

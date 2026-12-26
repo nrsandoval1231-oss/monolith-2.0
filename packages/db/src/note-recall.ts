@@ -360,6 +360,7 @@ export class NoteRecall {
         const answer = await this.answer(owner, input, abort, {
           left: () => ends - performance.now() - quick,
           unchanged: () => this.unchanged(owner, notes),
+          rejected: this.rejected(notes),
         });
         // Anything deleted, edited, corrected or reviewed during a model call invalidates the answer,
         // and the old text is never sent again.
@@ -423,7 +424,11 @@ export class NoteRecall {
     owner: string,
     input: NoteAnswerInput,
     signal: AbortSignal,
-    time: { left: () => number; unchanged: () => Promise<boolean> },
+    time: {
+      left: () => number;
+      unchanged: () => Promise<boolean>;
+      rejected: Array<{ note: number; text: string }>;
+    },
   ) {
     const ask = async (reasoning: boolean, limit: AbortSignal) => {
       limit.throwIfAborted();
@@ -431,7 +436,7 @@ export class NoteRecall {
         signal: limit,
         reasoning,
       });
-      return validateNoteAnswer(reply.output, input);
+      return validateNoteAnswer(reply.output, input, time.rejected);
     };
     const budget = time.left();
     if (budget >= Math.min(MIN_REASONING_MS, this.deadlineMs / 4)) {
@@ -614,6 +619,13 @@ export class NoteRecall {
   }
 
   /** Spend the character budget on the best-ranked notes, then present them oldest first. */
+  /** What the owner rejected in the supplied notes: a kept sentence may still hold it. */
+  private rejected(notes: Array<{ row: NoteRow }>) {
+    return notes.flatMap(({ row }, note) =>
+      (row.rejected ?? []).map(({ text }) => ({ note, text })),
+    );
+  }
+
   private input(
     rows: NoteRow[],
     ids: string[],
