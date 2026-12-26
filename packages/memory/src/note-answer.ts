@@ -1603,7 +1603,10 @@ function saveDays(cited: Line[], lines: Map<number, Line>) {
     const own = cited.filter((line) => line.note === note);
     const title = [...lines.values()].find((line) => line.note === note)!;
     const body = own.filter((line) => line !== title || !isTitle(line));
-    const dated = body.length ? body : own;
+    // A title alone says only what the note is about, so the whole note must share the day.
+    const dated = body.length
+      ? body
+      : [...lines.values()].filter((line) => line.note === note);
     for (const line of own)
       for (const day of [line.savedAt, ...(line.changed ?? [])])
         seen.add(day.slice(0, 10));

@@ -418,3 +418,21 @@ test("a step using an earlier result has used its figures", () => {
     ]),
   ).toEqual([]);
 });
+
+test.each([
+  [
+    "Dinner came to $60 with the tip.",
+    "50 * 0.2 = 10; 50 + 10 = 60",
+    "Dinner was $50 plus a 20% tip.",
+  ],
+  [
+    "The quote comes to $880 with tax.",
+    "800 * 10% = 80; 800 + 80 = 880",
+    "The quote is $800 plus 10% tax.",
+  ],
+])(
+  "adding a share of a figure to it uses the figure once: %s",
+  (text, calc, note) => {
+    expect(offline(text, calc, [note])).toHaveLength(1);
+  },
+);

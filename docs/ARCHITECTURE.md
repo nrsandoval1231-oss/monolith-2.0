@@ -211,7 +211,13 @@ Known limits, which depend on the model and not on these rules:
 - a count applied to the wrong thing;
 - swapped roles, or an unsupported detail, within one sentence;
 - a plan told as done;
-- a sentence added later read as happening that day.
+- a sentence added later read as happening that day, also when a first line without a full stop
+  is taken for a title;
+- a note's own "tomorrow" or "today" repeated without its date;
+- a debt worked out from notes that never use a word for lending or owing.
+
+Known costs of the rules: a total of money lent or owed is refused unless a note writes it, and so
+is one sentence that dates events saved on two different days. The source notes are shown instead.
 
 On 468 labelled synthetic claims measured with the local 8B model, the combination loses 24 of 403
 correct claims (6.0%, five of them computed debts) and releases 3 of 65 wrong ones (the wording

@@ -206,7 +206,9 @@ export function checkCalc(
         continue;
       }
       for (const made of [steps[0]!.value, steps.at(-1)!.value])
-        if (!spent.some(([value]) => value === made)) spent.push([made, used]);
+        if (!spent.some(([value]) => value === made))
+          // A share of a figure is not the figure: "50 * 0.2 = 10; 50 + 10 = 60" adds a tip once.
+          spent.push([made, /[*x×\/÷%]/u.test(segment) ? new Map() : used]);
     }
     const last = steps.at(-1)!;
     known.push(steps[0]!.value, last.value);

@@ -1992,3 +1992,18 @@ test('"3/3" written in a note allows March 3', async () => {
   ]);
   expect(released).toEqual(["You paid the flat deposit on March 3."]);
 });
+
+test("a title cited alone does not lend its day to a changed sentence", async () => {
+  const id = await note("Alder flat deposit\nNot paid yet.", "2026-03-03");
+  await revisedAt(
+    id,
+    0,
+    "Alder flat deposit\nPaid by card.",
+    "2026-04-10T19:00:00Z",
+  );
+  const { released } = await asked([
+    ["The Alder flat deposit was made on March 3, 2026.", "Alder"],
+    ["The Alder flat deposit was made on April 10, 2026.", "Alder"],
+  ]);
+  expect(released).toEqual([]);
+});

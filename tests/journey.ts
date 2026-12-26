@@ -1180,7 +1180,7 @@ async function journey(viewport: "desktop" | "phone") {
         await processed(db);
         const pair = [ids.update!, ids.call!];
         const existing = await db.query(
-          `SELECT id,rationale,from_memory_id,to_memory_id FROM note_relationships WHERE owner_id=$1
+          `SELECT id,rationale,from_memory_id,to_memory_id FROM current_note_relationships WHERE owner_id=$1
              AND capture_low_id=least($2::uuid,$3::uuid) AND capture_high_id=greatest($2::uuid,$3::uuid)`,
           [owner, ...pair],
         );
@@ -1200,15 +1200,32 @@ async function journey(viewport: "desktop" | "phone") {
           : await passageMemory(db, ids.update!);
         // Recorded either way: whether the app had suggested this connection by itself.
         note("suggestedByTheApp", Boolean(existing.rowCount));
+        if (!existing.rowCount)
+          note(
+            "passages without a connection",
+            (
+              await db.query(
+                "SELECT text FROM memories WHERE capture_id=ANY($1::uuid[]) AND is_current",
+                [pair],
+              )
+            ).rows.map((memory) => memory.text),
+          );
+        const hidden = await db.query(
+          `SELECT id FROM note_relationships WHERE owner_id=$1
+             AND capture_low_id=least($2::uuid,$3::uuid) AND capture_high_id=greatest($2::uuid,$3::uuid)`,
+          [owner, ...pair],
+        );
         const link = existing.rows[0] ?? {
-          id: randomUUID(),
+          id: hidden.rows[0]?.id ?? randomUUID(),
           rationale:
             "Synthetic seeded connection: both notes are about the Riverside utility service.",
         };
         if (!existing.rowCount)
           await db.query(
             `INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis)
-             VALUES($1,$2,least($3::uuid,$4::uuid),greatest($3::uuid,$4::uuid),$5,$6,'shared_project',$7,0.9,$8)`,
+             VALUES($1,$2,least($3::uuid,$4::uuid),greatest($3::uuid,$4::uuid),$5,$6,'shared_project',$7,0.9,$8)
+             ON CONFLICT (id) DO UPDATE SET from_memory_id=excluded.from_memory_id,to_memory_id=excluded.to_memory_id,
+               type=excluded.type,rationale=excluded.rationale,confidence=excluded.confidence,basis=excluded.basis`,
             [
               link.id,
               owner,
@@ -1255,6 +1272,7 @@ async function journey(viewport: "desktop" | "phone") {
           await expect(reading.getByRole("heading").first()).toBeVisible();
           // The heading shows while the note is still loading, and connections only after it.
           await expect(reading.getByText("Loading note…")).toBeHidden();
+          await expect(reading).toContainText(from.quote);
           return (await reading.textContent())!.includes(link.rationale);
         };
         const inRemember = async (when: string) => {
