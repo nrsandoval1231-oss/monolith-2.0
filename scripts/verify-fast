@@ -339,9 +339,6 @@ function main() {
       NODE_ENV: "development",
       DEV_USER_ID: "local-developer",
       PROCESSOR_OWNER_ID: "intelligence-fixture",
-      APP_ORIGIN: "http://localhost:5173",
-      API_PORT: "8787",
-      WEB_PORT: "5173",
     };
     const cli = require.resolve("@playwright/test/cli");
     for (const [config, names] of browser)

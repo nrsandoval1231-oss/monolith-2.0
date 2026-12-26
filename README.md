@@ -52,7 +52,8 @@ npm run test:browser:canonical
 npm run test:retrieval
 npm run test:intelligence:acceptance
 npm run format:check
-# Optional, with npm run dev running: briefly restarts the local DB.
+# Optional, briefly restarts the local DB. Needs npm run dev started with
+# API_PORT=8941 WEB_PORT=5373 APP_ORIGIN=http://localhost:5373
 npm run test:restart
 ```
 
