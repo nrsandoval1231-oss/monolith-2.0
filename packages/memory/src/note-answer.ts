@@ -1875,29 +1875,59 @@ function supported(
   return null;
 }
 
-/** Most of the claim is something the owner rejected in a note it cites. */
+/** The figures, days and months a text states. */
+function hardFacts(text: string) {
+  const [numbers, weekdays] = values(text);
+  const months = normal(text)
+    .match(/\b[\p{L}]+\b/gu)
+    ?.filter((w) => w !== "may" && MONTHS.includes(w.toLowerCase()));
+  return new Set([
+    ...numbers!,
+    ...weekdays!,
+    ...(months ?? []).map((w) => w.toLowerCase()),
+  ]);
+}
+
+/**
+ * Most of the claim is something the owner rejected in a note it cites. A claim with another figure or day
+ * in the place of the rejected one says something else.
+ */
 function restates(
   claim: string,
   cited: Line[],
   rejected: Array<{ note: number; text: string }>,
 ) {
   const words = [...contentWords(claim)];
+  const stated = hardFacts(claim);
   return rejected.some(({ note, text }) => {
     if (!cited.some((line) => line.note === note)) return false;
     const theirs = contentWords(text);
-    return words.filter((w) => theirs.has(w)).length * 2 > words.length;
+    const facts = hardFacts(text);
+    const replaced =
+      [...stated].some((v) => !facts.has(v)) &&
+      [...facts].some((v) => !stated.has(v));
+    return (
+      !replaced && words.filter((w) => theirs.has(w)).length * 2 > words.length
+    );
   });
 }
 
-/** Can a claim be checked against a correction: do they share a word, or both give a figure or a day? */
-function comparable(claim: string, correction: string) {
-  const theirs = contentWords(correction.replace(/ \([^()]*\)$/u, ""));
-  const [numbers, weekdays] = values(claim);
-  const [otherNumbers, otherWeekdays] = values(correction);
+/** Does the claim say only what the correction says: every figure, name, letter and telling word of it? */
+function agrees(claim: string, corrections: Line[]) {
+  const text = corrections
+    .map((line) => line.text.replace(/ \([^()]*\)$/u, ""))
+    .join(" ");
+  const theirs = contentWords(text);
+  const facts = hardFacts(text);
+  const names = new Set(properNames(claim));
   return (
-    [...contentWords(claim)].some((w) => theirs.has(w)) ||
-    (numbers!.size > 0 && otherNumbers!.size > 0) ||
-    (weekdays!.size > 0 && otherWeekdays!.size > 0)
+    [...hardFacts(claim)].every((v) => facts.has(v)) &&
+    [...names].every((name) => written(name, text)) &&
+    [...contentWords(claim)].every((w) => theirs.has(w) || names.has(w)) &&
+    // "type A" and "type O" differ by a letter.
+    [...claim.matchAll(/(?<=\s)\p{Lu}(?![\p{L}\p{N}'])/gu)].every(([letter]) =>
+      written(letter, text),
+    )
   );
 }
 
@@ -1964,6 +1994,9 @@ function owning(text: string) {
     : undefined;
 }
 
+const renaming =
+  /\b(?:renam\w+|called|formerly|now|goes by|aka|a\.k\.a|new name)\b/iu;
+
 /** A sentence that opens with someone the claim does not mention, and does not mention the claim's subject. */
 function foreign(claim: string, line: Line, lines: Line[]) {
   const mine =
@@ -1973,9 +2006,12 @@ function foreign(claim: string, line: Line, lines: Line[]) {
     return false;
   // "Approval was given" opens with a noun; "Katharine" is the question's spelling of Katherine.
   if (opener.test(mine) || variant(mine, new Set([theirs]))) return false;
-  // A sentence naming both, as a rename does, makes them one subject.
+  // A rename naming both makes them one subject; merely appearing together does not.
   return !lines.some(
-    (other) => written(mine, other.text) && written(theirs, other.text),
+    (other) =>
+      renaming.test(other.text) &&
+      written(mine, other.text) &&
+      written(theirs, other.text),
   );
 }
 
@@ -2250,18 +2286,20 @@ export function validateNoteAnswer(
       (negative.test(text) && !negated(text, result.text, evidence, lines))
     )
       return drop();
-    // A correction that says nothing comparable is shown beside what it may change.
+    // Every correction of a cited note is shown with the claim: it may change what the claim says.
     const unread = [...lines].filter(
+      ([n, line]) => corrections.includes(line) && !all.includes(n),
+    );
+    const differs = unread.some(
       ([, line]) =>
-        line.label === "owner correction" &&
-        corrections.includes(line) &&
-        !corrections.some(
-          (other) => other.note === line.note && comparable(text, other.text),
+        !agrees(
+          text,
+          corrections.filter((other) => other.note === line.note),
         ),
     );
-    if (stripped || unread.length) unsure = true;
+    if (stripped || differs) unsure = true;
     seen.add(text);
-    return [{ text, lines: [...new Set([...all, ...unread.map(([n]) => n)])] }];
+    return [{ text, lines: [...all, ...unread.map(([n]) => n)] }];
   });
   let disposition = reply.disposition;
   if (disposition === "unknown") {

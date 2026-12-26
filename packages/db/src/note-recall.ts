@@ -35,6 +35,7 @@ import {
   eligibleNoteSql,
   covers,
   type DecidedQuote,
+  holds,
 } from "./note-sql";
 import { resetIndexAttempts } from "./note-index";
 import {
@@ -618,14 +619,28 @@ export class NoteRecall {
     return rows;
   }
 
-  /** Spend the character budget on the best-ranked notes, then present them oldest first. */
-  /** What the owner rejected in the supplied notes: a kept sentence may still hold it. */
-  private rejected(notes: Array<{ row: NoteRow }>) {
-    return notes.flatMap(({ row }, note) =>
-      (row.rejected ?? []).map(({ text }) => ({ note, text })),
+  /** What the owner rejected that a supplied sentence still holds, among other things it says. */
+  private rejected(notes: Array<{ row: NoteRow; lines: Line[] }>) {
+    return notes.flatMap(({ row, lines }, note) =>
+      (row.rejected ?? [])
+        .filter((quote) =>
+          lines.some((line) =>
+            holds(
+              line,
+              {
+                source: line.kind === "note" ? "capture" : line.kind,
+                noteVersion: row.note_version,
+                correctionId: row.correction_id,
+              },
+              [quote],
+            ),
+          ),
+        )
+        .map(({ text }) => ({ note, text })),
     );
   }
 
+  /** Spend the character budget on the best-ranked notes, then present them oldest first. */
   private input(
     rows: NoteRow[],
     ids: string[],

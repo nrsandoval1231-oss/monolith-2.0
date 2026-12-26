@@ -141,12 +141,19 @@ A value an owner correction only denies ("2 pm, not 11") is not given as current
 
 A claim is dropped when the cited text says the opposite: a refusal, a failure, something
 only planned or possible, or an owner correction of a cited note that negates it, judged
-on the correction alone. A correction that shares no word, figure or day with the claim
-cannot be checked: it is cited beside the claim and the answer is marked partial. A claim
-made mostly of a statement the owner rejected is dropped. The checks are textual: they do
-not judge whether a claim follows from what it cites, and a sentence that shares only an
-ordinary word ("expires") passes the subject test. A known gap: a person swapped within
-one run of sentences ("the woman in 14C tried it" where the writer did) is not caught. A
+on the correction alone. Every correction of a cited note is cited with the claim, and the
+answer is marked partial when the claim does not say what the correction says. A claim
+made mostly of a statement the owner rejected is dropped, unless it gives another figure
+or day in its place or the rejected words are no longer in any supplied sentence of that
+note.
+
+The checks are textual and do not judge whether a claim follows from what it cites. They
+stop only a minority of deliberately hard wrong claims they were not built against (11 of
+40 in independent review), so accuracy depends mainly on the model. Known gaps include a
+wrong attribute within one sentence, roles swapped between two people, opposites stated
+without a cue word, similar subjects in two cited notes, a person swapped within one run of
+sentences ("the woman in 14C tried it" where the writer did), and a subject matched by one
+ordinary word ("expires"). A
 response with `fallback` shows matching passages because the model was unavailable or
 nothing it wrote could be verified. Notes changed during a model call invalidate the answer. The
 model work has an 80 second deadline: a reasoning answer that will not fit is replaced

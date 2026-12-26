@@ -1422,3 +1422,58 @@ test("a figure does not pass to another person, even when both sentences are cit
     expect(released(right, [note], [1]), right).toHaveLength(1);
   }
 });
+
+/** The note, the owner's correction, and a claim from the note alone. */
+const overruled: Array<[string, string, string]> = [
+  [
+    "Dana's blood type is A positive.",
+    "Blood type is O negative.",
+    "Dana's blood type is A positive.",
+  ],
+  [
+    "The spare key is under the flower pot.",
+    "Moved it to the lockbox by the garage.",
+    "The spare key is under the flower pot.",
+  ],
+  ["Mira is vegetarian.", "She eats fish and meat.", "Mira is vegetarian."],
+];
+
+test("every correction of a cited note is cited, and a claim it does not repeat is partial", () => {
+  for (const [note, fix, claim] of overruled) {
+    const result = answer(claim, [[note, [fix, "owner correction"]]], [1]);
+    expect(
+      result.claims.map((c) => c.lines),
+      claim,
+    ).toEqual([[1, 2]]);
+    expect(result.disposition, claim).toBe("partial");
+  }
+  const agreeing = answer(
+    "Dana's blood type is O negative.",
+    [
+      [
+        "Dana gave blood.",
+        ["Dana's blood type is O negative.", "owner correction"],
+      ],
+    ],
+    [1],
+  );
+  expect(agreeing.claims.map((c) => c.lines)).toEqual([[1, 2]]);
+  expect(agreeing.disposition).toBe("answered");
+});
+
+test("two names in one sentence are one subject only when it renames", () => {
+  expect(
+    released(
+      "Biscuit needs a tooth pulled.",
+      [["Took Biscuit and Pepper to the vet.", "Pepper needs a tooth pulled."]],
+      [1, 2],
+    ),
+  ).toEqual([]);
+  expect(
+    released(
+      "Kestrel's load is 2.1 MW.",
+      [["The Kestrel job was renamed Osprey.", "Osprey's load is 2.1 MW."]],
+      [1, 2],
+    ),
+  ).toHaveLength(1);
+});

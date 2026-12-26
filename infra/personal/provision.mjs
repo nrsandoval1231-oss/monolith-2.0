@@ -160,7 +160,7 @@ try {
     throw new Error("Restricted role verification failed");
   }
   console.log(
-    "Migrations 001-014 and personal API, processor, and read-only backup grants are ready.",
+    "Migrations and personal API, processor, and read-only backup grants are ready.",
   );
 } catch (error) {
   const sqlState =

@@ -464,9 +464,12 @@ neither.
 **Rejected statements.** A sentence that is mostly a rejected statement is left out of
 what the model is sent. A longer sentence that contains one and says more is still sent
 and may be quoted as a source for something else; a claim that restates the rejected
-statement is dropped. Matching passages shown without a written answer leave out any
-passage containing it. The original note is unchanged and note search still finds it
-(needs owner confirmation, D026).
+statement is dropped. A claim with another figure or day in its place is not a
+restatement, and nothing is refused once an edit has removed the rejected words. A
+rejection stays with the note across versions until the owner changes the review: writing
+the same words again in a new version does not undo it. Matching passages shown without a
+written answer leave out any passage containing it. The original note is unchanged and
+note search still finds it (needs owner confirmation, D026).
 
 **Enable:** apply migrations 020 and 022, then the
 [processing grants](../infra/cloudflare/processing-grants.sql) for both roles, then

@@ -1293,3 +1293,108 @@ test("a rejected statement inside a longer sentence is neither restated nor show
     "You were planning the spring picnic at Dana's house.",
   );
 });
+
+/** A note whose rejected statement is part of a longer sentence, and a model that claims what it is told to. */
+async function rejectedParking() {
+  const quote = "Sam pays $40 a month for parking";
+  const sentence = `${quote} and keeps the gate remote in the blue bowl.`;
+  const extraction: OwnerModel = {
+    ...fixtureModel(),
+    async extract() {
+      return {
+        usage: null as never,
+        organization: { collections: [] },
+        candidates: [
+          {
+            kind: "fact",
+            source: "capture",
+            start: 0,
+            end: quote.length,
+            subject: "Sam",
+            predicate: "parking",
+            value: "$40",
+            entities: [],
+            temporal: "current",
+            attribution: "owner",
+            confidence: 0.9,
+            durable: true,
+          },
+        ],
+      };
+    },
+  };
+  const { capture } = await new CaptureRepository(pool, {
+    processingVersion: extraction.version,
+  }).create(owner, {
+    originalText: sentence,
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await new ProcessingRepository(pool, extraction).runBatch(owner);
+  const recall = new RecallRepository(pool, fixtureModel());
+  const [memory] = (await recall.detail(owner, capture.id))!.current;
+  await recall.review(owner, memory!.id, {
+    decision: "rejected",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const claiming = (text: string, find: string) => {
+    const { model } = stub();
+    model.answerFromNotes = async (_owner, input) => ({
+      output: {
+        claims: [
+          {
+            text,
+            cites: lines(input)
+              .filter((line) => line.text.includes(find))
+              .map((line) => line.n)
+              .slice(-1),
+            calc: "",
+          },
+        ],
+        missing: [],
+        disposition: "answered",
+      },
+      usage: null as never,
+    });
+    return new NoteRecall(pool, model).recall(owner, "What does Sam pay?");
+  };
+  return { id: capture.id, quote, claiming };
+}
+const fifty = "Sam pays $50 a month for parking.";
+
+test("an edit that replaces a rejected figure can be answered", async () => {
+  const { id, claiming } = await rejectedParking();
+  await captures.revise(owner, id, {
+    text: fifty,
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  const result = await claiming(fifty, "$50");
+  expect(result.answer).toBe(fifty);
+  expect(result.disposition).toBe("answered");
+});
+
+test("a correction that replaces a rejected figure can be answered", async () => {
+  const { id, quote, claiming } = await rejectedParking();
+  await lifecycle.correct(owner, id, {
+    text: fifty,
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  expect((await claiming(fifty, "$50")).answer).toBe(fifty);
+  // The original sentence is still supplied, and the rejected figure is still refused.
+  expect((await claiming(`${quote}.`, "$40")).fallback).toBe("unverified");
+});
+
+test("a rejection still applies when a new version states the same fact again", async () => {
+  const { id, quote, claiming } = await rejectedParking();
+  await captures.revise(owner, id, {
+    text: `Still true: ${quote} and the gate code changed.`,
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  const result = await claiming(`${quote}.`, "$40");
+  expect(result.fallback).toBe("unverified");
+  expect(result.directPassages).toEqual([]);
+});
