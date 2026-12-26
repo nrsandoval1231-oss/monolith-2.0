@@ -89,14 +89,17 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       tokens =
         operation === "check" || operation === "pair"
           ? requestBytes + CHECK_OVERHEAD
-          : Math.max(
-              20000,
-              requestBytes +
-                (remote.totalCostMicroUsd === undefined &&
-                remote.monthlyCostMicroUsd === undefined
-                  ? 4096
-                  : Math.max(16384, remote.maxOutputTokens + 8192)),
-            );
+          : operation === "scan"
+            ? // A short reply; the ledger takes no smaller reservation for this operation.
+              Math.max(20000, requestBytes + CHECK_OVERHEAD)
+            : Math.max(
+                20000,
+                requestBytes +
+                  (remote.totalCostMicroUsd === undefined &&
+                  remote.monthlyCostMicroUsd === undefined
+                    ? 4096
+                    : Math.max(16384, remote.maxOutputTokens + 8192)),
+              );
     const cost = Math.ceil(
       (tokens *
         Math.max(
@@ -414,6 +417,21 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
               owner,
               "plan",
               () => model.planSearch!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
+    ...(model.scanNotes
+      ? {
+          scanNotes: (
+            owner: string,
+            input: import("@monolith/contracts").NoteScanInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "scan",
+              () => model.scanNotes!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }

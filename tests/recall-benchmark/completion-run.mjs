@@ -25,6 +25,7 @@ import {
   configuration,
   judgeNoteAnswer,
   NOTE_ANSWER_PROMPT,
+  NOTE_SCAN_PROMPT,
   NOTE_SELECTION_PROMPT,
   SEARCH_PLAN_PROMPT,
 } from "@monolith/memory";
@@ -99,6 +100,7 @@ const hashes = {
   prompt: sha256(NOTE_ANSWER_PROMPT),
   planPrompt: sha256(SEARCH_PLAN_PROMPT),
   selectionPrompt: sha256(NOTE_SELECTION_PROMPT),
+  scanPrompt: sha256(NOTE_SCAN_PROMPT),
   checkPrompt: sha256(CLAIM_CHECK_PROMPT),
 };
 const models = {
@@ -230,6 +232,7 @@ try {
   for (const operation of [
     "embed",
     "planSearch",
+    "scanNotes",
     "selectNotes",
     "answerFromNotes",
     "checkClaim",

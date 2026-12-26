@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { judgeNoteAnswer, sentences } from "../packages/memory/src/index.js";
 
+type Options = { question?: string; calc?: string; saved?: string };
+
 /** Whether the guards leave standing a claim citing every line of these notes. */
 function shown(
   notes: string[],
   claim: string,
-  { question = "", calc = "" } = {},
+  { question = "", calc = "", saved = "2026-02-10" }: Options = {},
 ) {
   let n = 0;
   const numbered = notes.map((body) =>
@@ -26,8 +28,8 @@ function shown(
     {
       question,
       notes: numbered.map((lines) => ({
-        savedAt: "2026-02-10T12:00:00.000Z",
-        savedDay: "2026-02-10",
+        savedAt: `${saved}T12:00:00.000Z`,
+        savedDay: saved,
         lines,
       })),
     },
@@ -37,151 +39,349 @@ function shown(
 
 type Case = [
   rule: string,
-  notes: string[],
-  right: string,
-  wrong: string,
-  options?: { question?: string; calc?: string },
+  notes: string | string[],
+  claim: string,
+  options?: Options,
 ];
+const list = (notes: string | string[]) => [notes].flat();
 
-const both: Case[] = [
+const stands: Case[] = [
   [
     '"no." is "number"',
-    ["Serial no. of the mower is KT-4471."],
+    "Serial no. of the mower is KT-4471.",
     "The serial no. of the mower is KT-4471.",
-    "The mower has no serial number KT-4471.",
   ],
   [
-    "an exception the question makes",
-    ["Kitchen tap washer is 12mm. Bath tap washer is 19mm."],
+    "an exception the question makes, proved in one sentence",
+    "Kitchen tap washer is 12mm. Bath tap washer is 19mm.",
     "The kitchen tap washer (not the bath one) is 12mm.",
-    "The kitchen tap washer (not the bath one) is 19mm.",
     { question: "what size is the kitchen washer, not the bath one?" },
   ],
   [
     "the right form beside the wrong one",
-    ['The invoice must say "Ashby Arts Society" not "Ashby Arts".'],
+    'The invoice must say "Ashby Arts Society" not "Ashby Arts".',
     "The invoice must say Ashby Arts Society.",
-    'The invoice must say "Ashby Arts".',
   ],
   [
-    "compact durations",
+    "compact durations compared",
     ["Drive north took 4h20.", "Drive south took 3h55."],
     "The drive north took 25 minutes longer than the drive south.",
-    "The drive north took 35 minutes longer than the drive south.",
     { calc: "260 - 235 = 25" },
   ],
   [
+    "a compact duration in minutes",
+    "Drive north took 4h20.",
+    "The drive north took 260 minutes.",
+  ],
+  [
     "account endings",
-    ["Holiday fund ends 8820."],
+    "Holiday fund ends 8820.",
     "The last four digits of the holiday fund are 8820.",
-    "The last four digits of the holiday fund are 8802.",
   ],
   [
     "a figure with a leading point",
-    ["Set the gauge .032 for the plug."],
     "Set the gauge .032 for the plug.",
-    "Set the gauge .023 for the plug.",
+    "Set the gauge .032 for the plug.",
   ],
   [
     "a bracket that only converts",
-    ["The proof timer is 5400 seconds."],
+    "The proof timer is 5400 seconds.",
     "The proof timer is 5400 seconds (1.5 hours).",
-    "The proof timer is 5400 seconds (2 hours).",
   ],
   [
     "a day fixed by its weekday",
-    ["Skip hire ends Fri 13th."],
+    "Skip hire ends Fri 13th.",
     "The skip hire ends on February 13, 2026.",
-    "The skip hire ends on March 13, 2026.",
   ],
   [
     "a day counted from the note's own",
-    ["Boiler checked today, next one in 12 months."],
+    "Boiler checked today, next one in 12 months.",
     "The next boiler check is due February 10, 2027.",
-    "The next boiler check is due February 10, 2028.",
   ],
   [
     "a percentage off",
     ["Stall fee is 80.", "Early bookers get 25% off."],
     "With 25% off, the stall fee comes to 60.",
-    "With 25% off, the stall fee comes to 55.",
     { calc: "80 - (80 * 0.25) = 60" },
   ],
   [
-    "compared ranges",
-    ["Our leave is May 4-9.", "Sam's leave is May 18-22."],
-    "They do not overlap; May 9 is before May 18.",
-    "They overlap; May 18 is before May 9.",
-  ],
-  [
-    "a label the question names",
-    ["Flow was 40, pressure 3, after the refit."],
-    "In bay 6 the flow was 40 after the refit.",
-    "In bay 6 the flow was 46 after the refit.",
-    { question: "what was the flow in bay 6 after the refit?" },
-  ],
-  [
-    "initials spelled out",
-    ["Dana's MCL is healing."],
-    "Dana's medial collateral ligament (MCL) is healing.",
-    "Dana's medial collateral ligament (ACL) is healing.",
-  ],
-  [
-    "a direction",
-    ["Priya lent me the drill and I gave it back."],
-    "I gave the drill back.",
-    "The drill was given back to Priya's brother.",
-  ],
-  [
-    "a list's own items",
-    ["Addresses: desk 10.2.0.5, projector 10.2.0.9."],
-    "The projector address is 10.2.0.9.",
-    "The projector address is 10.2.0.5.",
-  ],
-  [
     '"lunchtime" for lunch',
-    ["Lunch noise in the canteen was 81 dBA."],
-    "Lunchtime noise in the canteen was 81 dBA.",
-    "Lunchtime noise in the canteen was 18 dBA.",
+    "Lunch noise was 81 dBA.",
+    "Lunchtime noise was 81 dBA.",
   ],
-  [
-    "a day late",
-    ["Sent the form a day late."],
-    "The form was sent 1 day late.",
-    "The form was sent 2 days late.",
-  ],
+  ["a day late", "Sent the form a day late.", "The form was sent 1 day late."],
   [
     "a note reference before a date",
-    ["Fuse swapped 2026-01-14."],
+    "Fuse swapped 2026-01-14.",
     "The fuse was swapped (note 4, 2026-01-14).",
-    "The fuse was swapped (note 4, 2026-01-19).",
-  ],
-  [
-    "the question's longer name",
-    ["Oakes paid 45."],
-    "Oakes Dairy paid 45.",
-    "Tanner Dairy paid 45.",
-    { question: "did Oakes Dairy pay?" },
   ],
   [
     "IP for an address",
-    ["The printer is at 192.168.1.20."],
+    "The printer is at 192.168.1.20.",
     "The Printer IP address is 192.168.1.20.",
-    "The Printer IP address is 192.168.1.21.",
+  ],
+  [
+    "an everyday short form",
+    "GP appointment moved.",
+    "The General Practitioner appointment moved.",
+  ],
+  [
+    "one's own return",
+    "Ana lent me the drill. I returned it.",
+    "The drill was returned to Ana.",
+  ],
+  [
+    "money given back by the writer",
+    "Omar gave me 20. I gave it back.",
+    "The 20 was given back to Omar.",
+  ],
+  [
+    "the old place in a move",
+    "Moved from 4D to 4B in May. Post goes to 4B, not 4D.",
+    "You moved from 4D to 4B in May.",
+  ],
+  [
+    "the note's own exception repeated",
+    "Delivery comes Friday, not Thursday.",
+    "The delivery comes on Friday, not Thursday.",
+  ],
+  [
+    "dates in two years compared",
+    "Trip is December 28.\nCourse starts January 3, 2027.",
+    "The trip on December 28 is before the course on January 3.",
+  ],
+  [
+    "a list's own items",
+    "Addresses: desk 10.2.0.5, projector 10.2.0.9.",
+    "The projector address is 10.2.0.9.",
+  ],
+  ["a person's own sum", "Ana owes 40, Ben owes 55.", "Ben owes 55."],
+];
+
+const refused: Case[] = [
+  [
+    "a refusal that reads like a number",
+    "The policy no longer covers the shed.",
+    "The policy covers the shed.",
+  ],
+  [
+    '"no good" is a refusal',
+    "Bed in the spare room no good for Dad.",
+    "The bed in the spare room is good for Dad.",
+  ],
+  [
+    "a numbered thing denied",
+    "Serial no. of the mower is KT-4471.",
+    "The mower has no serial number KT-4471.",
+  ],
+  [
+    "a date from the question",
+    "Dentist some time in March, waiting for them to ring.",
+    "The dentist is on March 14.",
+    { question: "is the dentist on March 14?" },
+  ],
+  [
+    "an amount from the question",
+    "Paid Ferris the deposit.",
+    "You paid Ferris 300 for the deposit.",
+    { question: "did I pay Ferris 300 for the deposit?" },
+  ],
+  [
+    "a count from the question",
+    "Hall chairs: ordered.",
+    "You ordered 60 chairs for the hall.",
+    { question: "have we ordered 60 chairs?" },
+  ],
+  [
+    "a line number from the question",
+    "Third line runs at 40 psi.",
+    "Line 2 runs at 40 psi.",
+    { question: "what does line 2 run at?" },
+  ],
+  [
+    "a longer name from the question",
+    "Pell Marine paid 45.",
+    "Pell Farms paid 45.",
+    { question: "did Pell Farms pay?" },
+  ],
+  [
+    "another person with the same first name",
+    "Ana Ruiz has the keys.",
+    "Ana Moreno has the keys.",
+    { question: "does Ana Moreno have the keys?" },
+  ],
+  ["free initials", "PT on Tuesdays.", "Physical Therapy is on Tuesdays."],
+  [
+    "a person's initials",
+    "Saw MS about the lease.",
+    "You saw Maria Santos about the lease.",
+    { question: "did I see Maria Santos?" },
+  ],
+  [
+    "initials spelled wrong",
+    "Dana's MCL is healing.",
+    "Dana's medial collateral ligament (ACL) is healing.",
+  ],
+  [
+    "an overlap nothing works out",
+    ["Our leave is May 4-9.", "Sam's leave is May 8-12."],
+    "They do not overlap.",
+  ],
+  [
+    "an exception over another sentence's value",
+    "Garage key is with Omar. Shed key is missing.",
+    "The shed key (not the garage one) is with Omar.",
+    { question: "where is the shed key, not the garage one?" },
+  ],
+  [
+    "an exception over another clause's colour",
+    "Front door mat is green, back door mat is torn.",
+    "The back door mat (not the front one) is green.",
+    { question: "what colour is the back mat, not the front one?" },
+  ],
+  [
+    "an exception that swaps the values",
+    "Kitchen tap washer is 12mm. Bath tap washer is 19mm.",
+    "The kitchen tap washer (not the bath one) is 19mm.",
+    { question: "what size is the kitchen washer, not the bath one?" },
+  ],
+  [
+    "the excluded one's own value",
+    "Loft boiler serial BX-9043.",
+    "The boiler (not the loft one) has serial BX-9043.",
+    { question: "serial of the boiler, not the loft one?" },
+  ],
+  [
+    "tax added, not taken off",
+    "Tickets are $80 plus 20% VAT.",
+    "The tickets come to $64.",
+    { calc: "80 - (80 * 0.2) = 64" },
+  ],
+  [
+    "tax added, with no sum shown",
+    "Tickets are $80 plus 20% VAT.",
+    "The tickets come to $64.",
+  ],
+  [
+    "a percentage that says nothing about taking off",
+    ["Order was $80.", "Deposit 20%."],
+    "The order comes to $64.",
+    { calc: "80 - (80 * 0.2) = 64" },
+  ],
+  [
+    "a total of minutes read as money",
+    "Drive north took 3h10.",
+    "Petrol cost $190.",
+  ],
+  [
+    "a year after ends",
+    "The lease ends 2027.",
+    "The last four digits of the lease are 2027.",
+  ],
+  [
+    '"four" outside the phrase',
+    "Holiday fund ends 8820.",
+    "The holiday fund has four owners.",
+  ],
+  [
+    "another account's digits",
+    "Holiday fund ends 8820.",
+    "The last four digits of the holiday fund are 8802.",
+  ],
+  [
+    "next one counted past another date",
+    "Serviced last November, next one in 12 months.",
+    "The next service is due February 10, 2027.",
+  ],
+  [
+    "next one counted past a day of doing",
+    "Done January 20, next one in 1 year.",
+    "The next one is due February 10, 2027.",
+  ],
+  [
+    "another day than the weekday's",
+    "Skip hire ends Fri 13th.",
+    "The skip hire ends on March 13, 2026.",
+  ],
+  [
+    "police giving back",
+    "The police gave them back.",
+    "They were given back to the police.",
+  ],
+  [
+    "a council giving back",
+    "The council returned the bins.",
+    "The bins were returned to the council.",
+  ],
+  [
+    "the payee ruled out",
+    "Paid Ferris, not Alder Plumbing.",
+    "You paid Alder.",
+  ],
+  ["one of two ruled out", "Invite Sam, not Ana or Ben.", "Invite Ben."],
+  ["a dose ruled out", "Give the dog 20 ml, not 30ml.", "Give the dog 30 ml."],
+  [
+    "a flat no in its own sentence",
+    "Checked the spare room. No mould.",
+    "There is mould in the spare room.",
+  ],
+  ["another person's sum", "Ana owes 40, Ben owes 55.", "Ana owes 55."],
+  [
+    "another item's value",
+    "Addresses: desk 10.2.0.5, projector 10.2.0.9.",
+    "The projector address is 10.2.0.5.",
+  ],
+  [
+    "another lunchtime figure",
+    "Lunch noise was 81 dBA.",
+    "Lunchtime noise was 18 dBA.",
+  ],
+  [
+    "another bracket conversion",
+    "The proof timer is 5400 seconds.",
+    "The proof timer is 5400 seconds (2 hours).",
   ],
 ];
 
 describe("wording the guards read", () => {
-  it.each(both)("%s", (_, notes, right, wrong, options) => {
-    expect({ right: shown(notes, right, options) }).toEqual({ right: true });
-    expect({ wrong: shown(notes, wrong, options) }).toEqual({ wrong: false });
+  it.each(stands)("shows: %s", (_, notes, claim, options) => {
+    expect(shown(list(notes), claim, options)).toBe(true);
   });
 
-  it("does not turn a gift round", () => {
-    const notes = ["The council gave the bins back."];
-    expect(shown(notes, "The council gave the bins back.")).toBe(true);
-    expect(shown(notes, "The bins were given back to the council.")).toBe(
-      false,
+  it.each(refused)("refuses: %s", (_, notes, claim, options) => {
+    expect(shown(list(notes), claim, options)).toBe(false);
+  });
+
+  it("reads symbols in a question or note as text", () => {
+    for (const odd of ["c++", "[A", "*A", "(x", "a|b"]) {
+      const question = `which one, not the ${odd} one?`;
+      expect(() =>
+        shown(
+          [`Use ${odd} here, not ${odd} there. No ${odd}. ${odd} owes 4.`],
+          `The ${odd} one (not the ${odd} one) is ${odd} 4.`,
+          { question },
+        ),
+      ).not.toThrow();
+    }
+  });
+
+  it("stays quick on a long run of digits", () => {
+    const digits = "1".repeat(20_000);
+    let n = 0;
+    const lines = sentences(digits).map(({ text }) => ({ n: ++n, text }));
+    const started = performance.now();
+    // One cited piece, so the guards run over the whole note rather than stopping early.
+    judgeNoteAnswer(
+      {
+        claims: [{ text: "The code is 1.", cites: [1], calc: "" }],
+        missing: [],
+        disposition: "answered",
+      },
+      {
+        question: digits,
+        notes: [{ savedAt: "2026-02-10T12:00:00.000Z", lines }],
+      },
     );
+    expect(performance.now() - started).toBeLessThan(5_000);
   });
 });

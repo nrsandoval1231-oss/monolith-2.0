@@ -1,13 +1,24 @@
 /** Ways of writing one thing, read the same way in notes and in claims. */
 
-/** "Serial no.", "jersey no. 23", "Ref nos.": the word is "number", not a refusal. */
+/**
+ * "Serial no. of X", "jersey no. 23", "Ref no 4471": the word is "number" only where "of" or an
+ * identifier with a digit follows. "No longer" and "no good" stay refusals.
+ */
+const identifier = String.raw`(?=\s*#?\s*(?!\d+(?:st|nd|rd|th)\b)[\p{L}\p{N}/-]{0,30}?\d)`;
+const dotted = new RegExp(
+  String.raw`\bnos?\.(?=\s*of\b|\s*#?\s*(?!\d+(?:st|nd|rd|th)\b)[\p{L}\p{N}/-]{0,30}?\d)`,
+  "giu",
+);
+const undotted = new RegExp(
+  String.raw`(?<=\b(?:serial|ref|reference|acct|account|a\/c|jersey|frame|part|model|plot|flat|unit|bib|policy|order|invoice|claim|case|room|licen[cs]e|reg|tel|phone|job|booking|membership)\.?\s)nos?\b\.?${identifier}`,
+  "giu",
+);
 const numberWord = (text: string) =>
-  text
-    .replace(/\bnos?\.(?=\s*#?\s*\d)/giu, "number")
-    .replace(
-      /(?<=\b(?:serial|ref|reference|acct|account|a\/c|jersey|frame|part|model|plot|flat|unit|bib|policy|order|invoice|claim|case|room|licen[cs]e|reg|tel|phone|job|booking|membership)\.?\s)nos?\b\.?/giu,
-      "number",
-    );
+  text.replace(dotted, "number").replace(undotted, "number");
+
+/** A word as a pattern that matches only itself. */
+export const escaped = (word: string) =>
+  word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** "3h10", "Aug 8-15", "a day late", "xmas". */
 export const spelledOut = (text: string) =>
@@ -22,7 +33,7 @@ export const spelledOut = (text: string) =>
 
 const plain = (text: string) =>
   text.toLowerCase().replace(/\b(?:the|one) |(?<=\S) one\b/gu, "");
-const exception = /\s*[(,]\s*not\s+([^(),;.]+?)\s*(?:\)|,)/giu;
+const exception = /\s*[(,]\s*not\s+([^(),;.]{1,60}?)\s*(?:\)|,)/giu;
 
 /** What the question itself rules out: "not the loft one", "isn't the Monday one". */
 const excluded = (question: string) =>
@@ -31,44 +42,25 @@ const excluded = (question: string) =>
       /(?:\bnot|n't|\bother than|\bexcept) ([^(),;.?]+)/gu,
     ),
   ].map(([, what]) => what!.trim());
-const repeats = (claim: string, question: string) =>
-  [...claim.matchAll(exception)].flatMap(([all, what]) => {
-    const said = plain(what!);
+
+/** The claim's exceptions that only repeat the question's own, each with what it rules out. */
+export const repeatedExceptions = (claim: string, question: string) =>
+  [...claim.matchAll(exception)].flatMap((found) => {
+    const said = plain(found[1]!).trim();
     const own = excluded(question).find(
-      (e) => said.startsWith(e) || e.startsWith(said),
+      (e) => e === said || e.startsWith(`${said} `) || said.startsWith(`${e} `),
     );
-    return own ? [{ all, own }] : [];
+    return own
+      ? [{ all: found[0], at: found.index, what: found[1]!, own }]
+      : [];
   });
 
 /** A claim as what it asserts: without an exception that only repeats the question's own. */
 export const asserted = (claim: string, question: string) =>
-  repeats(claim, question).reduce(
+  repeatedExceptions(claim, question).reduce(
     (text, { all }) => text.replace(all, " "),
     numberWord(claim),
   );
-
-/**
- * "The garage boiler (not the loft one) has serial X", where every clause that holds X is about the loft.
- */
-export function statesExcluded(
-  claim: string,
-  question: string,
-  lines: string[],
-) {
-  const clauses = lines.flatMap((line) => plain(line).split(/[;,]|[.!?]\s/u));
-  return repeats(claim, question).some(({ all, own }) => {
-    const about = own.split(" ")[0]!;
-    const figures =
-      claim.replace(all, " ").match(/[\p{L}\p{N}-]*\d[\p{L}\p{N}-]*/gu) ?? [];
-    return figures.some((figure) => {
-      const holders = clauses.filter((c) => c.includes(figure.toLowerCase()));
-      return (
-        holders.length > 0 &&
-        holders.every((c) => new RegExp(`\\b${about}\\b`, "u").test(c))
-      );
-    });
-  });
-}
 
 /**
  * "desk 10.2.0.5, projector 10.2.0.12": a list's value put on another of its items.
@@ -78,50 +70,106 @@ export function crossedList(claim: string, lines: string[]) {
     new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "iu").test(
       claim,
     );
-  return lines.some((line) => {
-    const items = line.split(/[,;]|\.(?=\s)/u).flatMap((clause) => {
-      const found = /(\p{L}{3,})\s+(\d[\p{N}.:-]*?)(?:\s+\p{L}+)?\.?\s*$/u.exec(
-        clause,
+  // The word before the figure ("desk 10.2.0.5"), or who does it ("Ana owes 40").
+  const kinds = [
+    /(\p{L}{3,})\s+(\d[\p{N}.:-]*?)(?:\s+\p{L}+)?\.?\s*$/u,
+    /^\s*(\p{Lu}\p{Ll}+)\s+\p{Ll}+s\s+[$£€]?(\d+(?:\.\d+)?)\b/u,
+  ];
+  return lines.some((line) =>
+    kinds.some((kind) => {
+      const items = line.split(/[,;]|\.(?=\s)/u).flatMap((clause) => {
+        const found = kind.exec(clause);
+        return found ? [{ name: found[1]!, value: found[2]! }] : [];
+      });
+      if (new Set(items.map((i) => i.name.toLowerCase())).size < 2)
+        return false;
+      return items.some(
+        ({ value }) =>
+          named(escaped(value)) &&
+          !items.some((i) => i.value === value && named(i.name)) &&
+          items.some((i) => i.value !== value && named(i.name)),
       );
-      return found ? [{ name: found[1]!, value: found[2]! }] : [];
-    });
-    if (new Set(items.map((i) => i.name.toLowerCase())).size < 2) return false;
-    return items.some(
-      ({ value }) =>
-        named(value.replace(/\./gu, "\\.")) &&
-        !items.some((i) => i.value === value && named(i.name)) &&
-        items.some((i) => i.value !== value && named(i.name)),
-    );
-  });
+    }),
+  );
 }
 
 /**
- * "Unit 4B, not 4D": the wrong form set beside the right one. A quoted phrase, a capitalised or
- * numbered one, or "the red one"; never after "is", "did" and the like, which say no.
+ * "Unit 4B, not 4D", "Sam, not Ana or Ben": the wrong form set beside the right one. A quoted phrase, a
+ * capitalised or numbered one, or "the red one"; never after "is", "did" and the like, which say no.
  */
 const wrongForm =
-  /(?<![.!?])(?<!\b(?:is|are|was|were|am|do|does|did|has|have|had|will|can|could|would|should|must|may|might)),?\s+not\s+(?:"([^"]+)"|'([^']+)'|the\s+(\p{Ll}+)\s+one|((?:\p{Lu}|\d)[\p{L}\p{N}-]*(?:\s+(?:\p{Lu}|\d)[\p{L}\p{N}-]*)*))/gu;
+  /(?<![.!?])(?<!\b(?:is|are|was|were|am|do|does|did|has|have|had|will|can|could|would|should|must|may|might)),?\s+not\s+(?:"([^"]{1,80})"|'([^']{1,80})'|the\s+(\p{Ll}+)\s+one|((?:\p{Lu}|\d)[\p{L}\p{N}-]*(?:\s+(?:\p{Lu}|\d)[\p{L}\p{N}-]*){0,5}))((?:\s+(?:or|nor)\s+(?:\p{Lu}|\d)[\p{L}\p{N}-]*){0,5})/gu;
 
 export const rightForm = (text: string) => text.replace(wrongForm, "");
 
-/** Whether a claim states the form a cited sentence rules out. */
+const formsOf = (line: string) =>
+  [...line.matchAll(wrongForm)].flatMap(
+    ([, double, single, colour, name, more]) => [
+      (double ?? single ?? colour ?? name)!,
+      ...more!.split(/\s+(?:or|nor)\s+/u).filter(Boolean),
+    ],
+  );
+/** Words and figures, "30ml" as "30 ml", with a space either side. */
+const flat = (text: string) =>
+  ` ${(
+    text
+      .replace(/(\d)(?=\p{L}{2,}(?![\p{L}\p{N}]))/gu, "$1 ")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  ).join(" ")} `;
+
+/** Whether a claim states the form a cited sentence rules out, whole or by one of its own words. */
 export function statesWrongForm(claim: string, lines: string[]) {
-  const flat = (text: string) =>
-    ` ${(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
-  const said = flat(rightForm(claim));
-  return lines.some((line) => {
-    const right = flat(rightForm(line));
-    return [...line.matchAll(wrongForm)].some(([, ...forms]) => {
-      const wrong = flat(forms.find(Boolean)!);
+  // A claim that itself says no is left to the negation rules.
+  const bare = rightForm(claim);
+  if (/\b(?:not|no|never|instead)\b|n't\b/iu.test(bare)) return false;
+  const said = flat(bare);
+  const kept = lines.map((line) => flat(rightForm(line)));
+  return lines.some((line) =>
+    formsOf(line).some((form) => {
+      const wrong = flat(form);
+      // "Moved from 4D to 4B" states 4D in its own right.
+      if (
+        lines.some(
+          (other, i) =>
+            !formsOf(other).includes(form) && kept[i]!.includes(wrong),
+        )
+      )
+        return false;
       // "Halvorsen Museum" inside "Halvorsen Museum Trust" is the right form.
       for (let at = said.indexOf(wrong); at >= 0;) {
         const end = at + wrong.length;
         const next = said.slice(end).split(" ")[0];
-        if (!(next && right.includes(`${wrong}${next} `))) return true;
+        if (!(next && kept.some((k) => k.includes(`${wrong}${next} `))))
+          return true;
         at = said.indexOf(wrong, end - 1);
       }
+      return wrong
+        .split(" ")
+        .some(
+          (word) =>
+            (word.length > 2 ? word !== "the" : /\d/u.test(word)) &&
+            said.includes(` ${word} `) &&
+            !kept.some((k) => k.includes(` ${word} `)),
+        );
+    }),
+  );
+}
+
+/** "No mould." denies a claim that there is mould, unless another sentence says there is. */
+export function deniedOutright(claim: string, lines: string[]) {
+  if (/\b(?:no|not|never|none|without|free|clear)\b|n't\b/iu.test(claim))
+    return false;
+  const whole = /^\s*no\s+(?:\p{L}+\s+)?(\p{L}{3,})\s*[.!]?\s*$/iu;
+  return lines.some((line) => {
+    const what = whole.exec(line)?.[1];
+    if (!what || /^(?:longer|more|later|sooner|less|other|one)$/iu.test(what))
       return false;
-    });
+    const word = new RegExp(String.raw`\b${escaped(what)}\b`, "iu");
+    return (
+      word.test(claim) &&
+      !lines.some((other) => !whole.test(other) && word.test(other))
+    );
   });
 }
 
@@ -153,13 +201,33 @@ export const withoutConversions = (text: string) =>
         : all,
   );
 
-/** "406 - (406 * 0.25)" takes a quarter off 406 and uses the figure once. */
-export const percentOff = (calc: string) =>
-  calc.replace(
-    /(\d+(?:\.\d+)?)\s*-\s*\(?\s*\1\s*[*x×]\s*(0?\.\d+|\d+(?:\.\d+)?\s*%)\s*\)?/gu,
+/**
+ * "406 - (406 * 0.25)" takes a quarter off 406 and uses the figure once: only where every sentence with a
+ * percentage takes it away, and nothing cited adds on top.
+ */
+export function percentOff(calc: string, notes: string[]) {
+  const shares = notes.filter((line) => /%|\bpercent\b/iu.test(line));
+  if (
+    !shares.length ||
+    !shares.every((line) =>
+      /\b(?:off|discount\w*|less|reduc\w+|cut|go(?:es)? to)\b/iu.test(line),
+    ) ||
+    notes.some((line) => /\+|\b(?:plus|up|vat|tax\w*|tip\w*)\b/iu.test(line))
+  )
+    return calc;
+  return calc.replace(
+    /(?<!\d)(\d+(?:\.\d+)?)\s*-\s*\(?\s*\1\s*[*x×]\s*(0?\.\d+|\d+(?:\.\d+)?\s*%)\s*\)?/gu,
     (_, whole: string, share: string) =>
       `${whole} * (100 - ${share.endsWith("%") ? Number.parseFloat(share) : Number(share) * 100}) / 100`,
   );
+}
+
+/** The few spellings-out nobody could mean otherwise, where a cited note has the short form. */
+export const spelledShort = (notes: string) =>
+  new Set([
+    ...(/\bGP\b/u.test(notes) ? ["general", "practitioner"] : []),
+    ...(/\b(?:\d{1,3}\.){3}\d{1,3}\b/u.test(notes) ? ["ip"] : []),
+  ]);
 
 /** A figure the notes only give as a percentage, added or taken away as though it were an amount. */
 export const percentAsAmount = (calc: string, notes: string) =>

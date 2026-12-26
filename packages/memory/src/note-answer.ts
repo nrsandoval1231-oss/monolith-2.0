@@ -9,7 +9,10 @@ import { checkCalc, type Operand } from "./calc";
 import {
   asserted,
   crossedList,
-  statesExcluded,
+  deniedOutright,
+  escaped,
+  repeatedExceptions,
+  spelledShort,
   percentAsAmount,
   percentOff,
   rightForm,
@@ -466,7 +469,7 @@ function normal(text: string): string {
       .replace(/(\d),(?=\d{3}(?!\d))/gu, "$1")
       .replace(/(\d)(?:st|nd|rd|th)\b/giu, "$1")
       .replace(
-        /(\d+(?:\.\d+)?)\s?(k|thousand|million|billion|bn)\b/giu,
+        /(?<!\d)(\d+(?:\.\d+)?)\s?(k|thousand|million|billion|bn)\b/giu,
         (_, n: string, scale: string) =>
           String(Math.round(Number(n) * SCALE[scale.toLowerCase()]!)),
       )
@@ -566,7 +569,9 @@ function supportSet(texts: string[]) {
   ))
     for (const value of [Number(a), Number(b)])
       if (value >= 1 && value <= 12) words.add(MONTHS[value - 1]!);
-  for (const [, whole, a, b] of source.matchAll(/(\d+)\s+(\d+)\/(\d+)/gu))
+  for (const [, whole, a, b] of source.matchAll(
+    /(?<!\d)(\d+)\s+(\d+)\/(\d+)/gu,
+  ))
     numbers.add(String(Number(whole) + Number(a) / Number(b)));
   const times = new Set<number>();
   for (const [, h, m, half] of source.matchAll(
@@ -621,7 +626,9 @@ function dateArithmetic(support: Support, savedAt: string[], text: string) {
   const differences = new Set<number>();
   for (const a of starts)
     for (const b of starts) differences.add(Math.round(Math.abs(a - b) / DAY));
-  const added = [...text.matchAll(/(\d+)[\s-]*(day|week|month|year)s?\b/giu)]
+  const added = [
+    ...text.matchAll(/(?<!\d)(\d+)[\s-]*(day|week|month|year)s?\b/giu),
+  ]
     .slice(0, 8)
     .flatMap(([, n, unit]) =>
       starts.map((start) => {
@@ -836,7 +843,9 @@ function derivable(wanted: number, cited: Line[], money: boolean) {
     ),
   ].slice(0, 24);
   const shares = [
-    ...[...text.matchAll(/(\d+(?:\.\d+)?)\s?%/gu)].map((m) => Number(m[1])),
+    ...[...text.matchAll(/(?<!\d)(\d+(?:\.\d+)?)\s?%/gu)].map((m) =>
+      Number(m[1]),
+    ),
     // "60/40" splits a whole.
     ...[...text.matchAll(/\b(\d\d)\/(\d\d)\b/gu)].flatMap((m) =>
       Number(m[1]) + Number(m[2]) === 100 ? [Number(m[1]), Number(m[2])] : [],
@@ -1133,8 +1142,12 @@ const properNames = (text: string) =>
         !WEEKDAYS.some((d) => d.toLowerCase() === w),
     );
 
+/** Whether a word, taken as written, stands on its own in a text. */
 const written = (word: string, text: string) =>
-  new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "iu").test(text);
+  new RegExp(
+    `(?<![\\p{L}\\p{N}])${escaped(word)}(?![\\p{L}\\p{N}])`,
+    "iu",
+  ).test(text);
 
 /** A sentence that opens by naming who it is about: "Priya is", "Priya Nolan approved". */
 const subject =
@@ -1172,59 +1185,16 @@ function substituted(claim: string, cited: Line[], lines: Map<number, Line>) {
   });
 }
 
-/**
- * A "line 2" the question names is the subject asked about, not a figure to trace, unless a cited note
- * numbers it otherwise.
- */
-function withoutAskedLabels(claim: string, asked: string, notes: string[]) {
-  return claim.replace(
-    /\b(\p{L}{3,}) (\d{1,3})\b(?![.,:]\d)/gu,
-    (all: string, word: string, number: string) =>
-      new RegExp(String.raw`\b${word} ${number}\b`, "iu").test(asked) &&
-      !notes.some((note) =>
-        new RegExp(String.raw`\b${word} (?!${number}\b)\d`, "iu").test(note),
-      )
-        ? word
-        : all,
-  );
-}
-
-/**
- * Words of a capitalised name that the notes or the question already hold: an abbreviation spelled out
- * ("MCL"), the question's longer form of a name a note has ("Pell Farms" for "Pell"), "IP" for an address.
- */
-function namedAnyway(
-  claim: string,
-  asked: string,
-  notes: string,
-  known: (word: string) => boolean,
-) {
-  const named = new Set<string>(
-    /\b(?:\d{1,3}\.){3}\d{1,3}\b/u.test(notes) ? ["ip"] : [],
-  );
-  const short = notes.match(/\b\p{Lu}{2,5}\b/gu) ?? [];
-  for (const [run] of claim.matchAll(/\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)+/gu)) {
-    const words = run
-      .split(/\s+/u)
-      .filter((word) => !common.has(word.toLowerCase()));
-    const initials = words.map((word) => word[0]).join("");
-    const inQuestion = asked
-      .toLowerCase()
-      .includes(words.join(" ").toLowerCase());
-    if (
-      initials.length > 1 &&
-      (short.some(
-        (s) => s === initials || (inQuestion && s.startsWith(initials)),
-      ) ||
-        (inQuestion && words.some((word) => known(word.toLowerCase()))))
-    )
-      for (const word of words) named.add(word.toLowerCase());
-  }
-  return named;
-}
-
 /** "Next one in 12 months", dated from the day it was written. */
 const nextIn = /\bnext\b[^.;!?]{0,20}?\bin (\d{1,2}) (week|month|year)s?\b/giu;
+
+/** Whether "next one in N months" counts from the note's day: the sentence gives no other time. */
+const fixesNext = (line: Line) =>
+  !line.dates.length &&
+  !dates(normal(line.text)).length &&
+  !/\b(?:last|ago|yesterday|since|previous\w*|earlier|january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|(?:mon|tues|wednes|thurs|fri|satur|sun)day|in may|\d{1,2}\/\d{1,2})\b/iu.test(
+    line.text,
+  );
 
 /** The days a sentence fixes without writing them: "Sat 24th", "next one in 12 months". */
 function impliedDays(lines: Line[]) {
@@ -1235,7 +1205,9 @@ function impliedDays(lines: Line[]) {
         .slice(0, 10)
         .split("-")
         .map(Number);
-      const counted = [...line.text.matchAll(nextIn)].map(([, n, unit]) =>
+      const counted = (
+        fixesNext(line) ? [...line.text.matchAll(nextIn)] : []
+      ).map(([, n, unit]) =>
         unit!.toLowerCase() === "week"
           ? new Date(Date.UTC(year!, month! - 1, day! + 7 * Number(n)))
           : new Date(
@@ -1273,53 +1245,6 @@ function impliedDays(lines: Line[]) {
 }
 
 /**
- * "June 9 is before June 15" and "the dates do not overlap", worked out from the dates themselves:
- * false, true, or nothing to say.
- */
-function datesCompared(claim: string, cited: Line[]) {
-  const said = normal(claim);
-  const order = (d: DateMention) => d.month * 100 + d.day;
-  const mentioned = dates(said);
-  let verdict: boolean | undefined;
-  for (let i = 1; i < mentioned.length; i++) {
-    const [a, b] = [mentioned[i - 1]!, mentioned[i]!];
-    const from = said.indexOf(a.text) + a.text.length;
-    const between = said.slice(from, said.indexOf(b.text, from));
-    const word = /^[^.;]{0,30}\b(before|after)\b[^.;]{0,20}$/iu.exec(
-      between,
-    )?.[1];
-    if (!word || (a.year && b.year && a.year !== b.year)) continue;
-    if (
-      word.toLowerCase() === "before"
-        ? order(a) >= order(b)
-        : order(a) <= order(b)
-    )
-      return false;
-    verdict = true;
-  }
-  if (!/\boverlap/iu.test(said)) return undefined;
-  // "July 12-25": two dates with only the dash between them.
-  const ranges = cited.flatMap((line) => {
-    const text = normal(line.text);
-    const found = dates(text);
-    return found
-      .slice(1)
-      .flatMap((end, i) =>
-        text.includes(`${found[i]!.text} - ${end.text}`)
-          ? [[order(found[i]!), order(end)]]
-          : [],
-      );
-  });
-  if (ranges.length !== 2) return undefined;
-  const [[a, b], [c, d]] = ranges as [[number, number], [number, number]];
-  const overlap = a <= d && c <= b;
-  const denied = /\b(?:not|no|never|don't|doesn't)\b[^.;]{0,20}overlap/iu.test(
-    said,
-  );
-  return overlap !== denied && verdict !== false;
-}
-
-/**
  * Every number, date, identifier and name in the claim must be traceable to the cited notes (and any
  * sentence added to repair the citation), or be the result of a correct calculation over them. Returns the
  * claim without its dates and what is still untraced, or null for what no further sentence could fix.
@@ -1351,11 +1276,18 @@ function grounded(
   ];
   const sentenceText = [...cited, ...added];
   const askedText = `${input.context ?? ""} ${input.question}`;
-  claim = withoutConversions(
-    spelledOut(
-      withoutAskedLabels(asserted(claim, askedText), askedText, noteText),
-    ),
-  );
+  claim = withoutConversions(spelledOut(asserted(claim, askedText)));
+  // "Card ends 4417" gives its last four digits; a year is not an account.
+  if (
+    [
+      ...noteText
+        .join("\n")
+        .matchAll(/(\p{L}+) ends(?: in)? (?!(?:19|20)\d\d\b)(\d{4})\b/giu),
+    ].some(
+      ([, what, digits]) => written(what!, claim) && claim.includes(digits!),
+    )
+  )
+    claim = claim.replace(/\blast (?:four|4) digits\b/giu, "ending");
   const fail = (reason: string) => {
     why.push(reason);
     return null;
@@ -1375,19 +1307,15 @@ function grounded(
       w.toLowerCase(),
     ),
   );
-  // "3h10" is also 190 minutes, and "ends 4417" names the last four digits.
+  // "3h10" is also 190 minutes, for a claim that counts in minutes or compares.
   const lasting = new Set<number>();
-  for (const [, h, m] of normal(noteText.join("\n")).matchAll(duration)) {
+  for (const [, h, m] of normal(noteText.join("\n")).matchAll(duration))
     lasting.add(Number(h) * 60 + Number(m));
-    support.numbers.add(String(Number(h) * 60 + Number(m)));
-  }
-  for (const [, what, digits] of noteText
-    .join("\n")
-    .matchAll(/(\p{L}+) ends(?: in)? (\d{4})\b/giu))
-    if (written(what!, claim) && claim.includes(digits!)) {
-      for (const word of ["last", "four", "digits"]) support.words.add(word);
-      support.numbers.add("4");
-    }
+  const timed = /\bmin(?:ute)?s?\b|\b(?:longer|shorter|faster|slower)\b/iu.test(
+    claim,
+  )
+    ? lasting
+    : new Set<number>();
   const savedAt = [...new Set(cited.map((line) => line.savedAt))];
   // Where the calendar resolved "tomorrow" or the like, only its date counts, not a nearby one.
   const resolved = sentenceText.some(
@@ -1451,15 +1379,21 @@ function grounded(
           (value > 0 && value < 1 && f === Math.round(value * 100)),
       ).length,
       // Written in words, or elsewhere in a cited note.
-      support.numbers.has(String(value)) || oneStepAway(value) ? 1 : 0,
+      support.numbers.has(String(value)) ||
+        oneStepAway(value) ||
+        timed.has(value)
+        ? 1
+        : 0,
     );
   const overused: number[] = [];
   if (percentAsAmount(calc, noteText.join("\n")))
     return fail("a percentage used as an amount");
   const calculated = checkCalc(
-    percentOff(arithmeticText(calc, claim)),
+    percentOff(arithmeticText(calc, claim), noteText),
     (operand) =>
-      operandKnown(operand) || (!operand.time && oneStepAway(operand.value)),
+      operandKnown(operand) ||
+      (!operand.time &&
+        (oneStepAway(operand.value) || timed.has(operand.value))),
     timesStated,
     overused,
   );
@@ -1539,7 +1473,11 @@ function grounded(
       // The day a note was saved dates what it reports as so, not a sentence with its own date or a plan.
       (cited.some((line) => dates(normal(line.text)).length) ||
         // "Checked today, next one in 12 months" reports as well as plans.
-        cited.every((line) => planned.test(line.text.replace(nextIn, " ")))) &&
+        cited.every((line) =>
+          planned.test(
+            fixesNext(line) ? line.text.replace(nextIn, " ") : line.text,
+          ),
+        )) &&
       !annotated.some(
         (at) =>
           at.getUTCMonth() + 1 === date.month && at.getUTCDate() === date.day,
@@ -1612,6 +1550,11 @@ function grounded(
   );
   if (unworkedRemainder(text, sentenceText, results))
     return fail("remainder not worked out");
+  // A total written as minutes is the note's own length of time.
+  text = text.replace(
+    /\b(\d{1,4}) ?min(?:ute)?s?\b/giu,
+    (all: string, total: string) => (timed.has(Number(total)) ? " " : all),
+  );
   // A length of time must be the gap between two grounded times, or the result of the sum shown.
   text = text.replace(duration, (all: string, h: string, m: string) => {
     const minutes = Number(h) * 60 + Number(m);
@@ -1664,7 +1607,7 @@ function grounded(
       .map((w) => w.toLowerCase())
       .filter((w) => !lowercased.has(w)),
   );
-  const justified = namedAnyway(text, askedText, noteText.join("\n"), known);
+  const justified = spelledShort(noteText.join("\n"));
   const found = tokens(text);
   let from = 0;
   for (let i = 0; i < found.length; i++) {
@@ -1787,7 +1730,7 @@ function unitFigures(text: string): Array<[number, string]> {
   const found: Array<[number, string]> = [];
   const plain = inDigits(text).replace(/(\d),(?=\d{3})/gu, "$1");
   for (const m of plain.matchAll(
-    /(\d+(?:\.\d+)?)(?:\s+(?!(?:per|a|an|each)\b)\p{L}+)?\s+(?:(?:per|a|an)\s+(\p{L}+)|(each|apiece)\b)/giu,
+    /(?<!\d)(\d+(?:\.\d+)?)(?:\s+(?!(?:per|a|an|each)\b)\p{L}+)?\s+(?:(?:per|a|an)\s+(\p{L}+)|(each|apiece)\b)/giu,
   ))
     found.push([Number(m[1]), m[3] ? "each" : singular(m[2]!.toLowerCase())]);
   // "Each ticket cost $120": the unit comes first.
@@ -1974,7 +1917,7 @@ function miscalculated(
   if (!claimed.length) return false;
   return evidence.some((line) =>
     line.split(/[.;]|,|\band\b|\bbut\b/u).some((clause) => {
-      const share = /(\d+(?:\.\d+)?)\s?(?:%|percent\b)/iu.exec(clause);
+      const share = /(?<!\d)(\d+(?:\.\d+)?)\s?(?:%|percent\b)/iu.exec(clause);
       if (!share) return false;
       const part = Number(share[1]);
       if (!operands.includes(part) && !operands.includes(part / 100))
@@ -2130,18 +2073,59 @@ function reversed(claim: string, evidence: Line[]) {
 /** "Police gave them back" told as "given back to the police". */
 function turnedRound(claim: string, evidence: Line[]) {
   const to =
-    /\b(?:given|sent|lent|paid|returned|handed)(?: back)? to (?:the )?(\p{L}+)/iu.exec(
+    /\b(?:given|sent|paid|returned|handed)(?: back)? to (?:the )?(\p{L}+)/iu.exec(
       claim,
     )?.[1];
   if (!to || /^(?:me|you|him|her|them|us)$/iu.test(to)) return false;
   const gave = new RegExp(
-    String.raw`\b${to} (?:gave|sent|lent|paid|returned|handed)\b`,
+    String.raw`\b${escaped(to)} (?:gave|sent|paid|returned|handed)\b`,
     "iu",
   );
-  const received = new RegExp(String.raw`\bto (?:the )?${to}\b`, "iu");
+  const received = new RegExp(String.raw`\bto (?:the )?${escaped(to)}\b`, "iu");
+  // "Ana gave it me. I returned it." goes back the other way.
   return (
     evidence.some((line) => gave.test(line.text)) &&
-    !evidence.some((line) => received.test(line.text))
+    !evidence.some(
+      (line) =>
+        received.test(line.text) ||
+        /\bI (?:then )?(?:returned|gave|sent|handed|paid|took|brought|dropped)\b/iu.test(
+          line.text,
+        ),
+    )
+  );
+}
+
+/**
+ * An exception copied from the question proves nothing about the thing left. One cited clause must name
+ * the claim's subject and say what the claim says, without speaking of what was excluded.
+ */
+function unprovedException(claim: string, question: string, lines: Line[]) {
+  const found = repeatedExceptions(claim, question);
+  if (!found.length) return false;
+  // The note's own "not the Monday one" is for the negation rules.
+  const own = found.filter(
+    ({ what }) =>
+      !lines.some((line) =>
+        line.text.toLowerCase().includes(`not ${what.toLowerCase()}`),
+      ),
+  );
+  if (!own.length) return false;
+  const words = (text: string) => [
+    ...contentWords(text),
+    ...(text.toLowerCase().match(/\b\d{1,2}\b/gu) ?? []),
+  ];
+  const needed = words(asserted(claim, question));
+  return (
+    !contentWords(claim.slice(0, own[0]!.at)).size ||
+    !lines
+      .flatMap((line) => line.text.split(/[;,]|[.!?]\s|\b(?:and|but)\b/u))
+      .some((clause) => {
+        const theirs = new Set(words(clause));
+        return (
+          needed.every((word) => theirs.has(word)) &&
+          own.every((e) => !written(e.own.split(" ")[0]!, clause))
+        );
+      })
   );
 }
 
@@ -3034,40 +3018,31 @@ export function judgeNoteAnswer(
     const corrections = whole.filter(
       (line) => line.label === "owner correction",
     );
-    const said = asserted(text, `${input.context ?? ""} ${input.question}`);
-    const compared = datesCompared(said, evidence);
-    if (compared === false) return drop("dates compared wrongly");
-    if (
-      statesWrongForm(
-        said,
-        around.map((line) => line.text),
-      )
-    )
-      return drop("states the form ruled out");
     const question = `${input.context ?? ""} ${input.question}`;
+    const said = asserted(text, question);
     const near = around.map((line) => line.text);
-    if (statesExcluded(text, question, near))
-      return drop("states what the question excludes");
     const quoted = evidence.map((line) => line.text);
+    if (statesWrongForm(said, near)) return drop("states the form ruled out");
+    if (unprovedException(text, question, evidence))
+      return drop("states what the question excludes");
     if (crossedList(text, quoted)) return drop("mispaired");
-    // "4B, not 4D" says what it is; it denies nothing.
+    // "4B, not 4D" says what it is; it denies nothing, unless the claim repeats it.
     const affirmed = (all: Line[]) =>
-      all.map((line) => ({ ...line, text: rightForm(line.text) }));
+      rightForm(said) === said
+        ? all.map((line) => ({ ...line, text: rightForm(line.text) }))
+        : all;
     if (
       contradicted(said, affirmed(around)) ||
       // A correction is judged on its own: what it replaces must not outvote it.
       contradicted(said, affirmed(corrections), 1) ||
+      deniedOutright(said, quoted) ||
       denied(said, corrections) ||
       reversed(said, around) ||
       turnedRound(said, around)
     )
       return drop("contradicted");
     if (superseded(text, evidence, lines)) return drop("superseded value");
-    if (
-      compared !== true &&
-      negative.test(said) &&
-      !negated(said, result.text, affirmed(evidence), lines)
-    )
+    if (negative.test(said) && !negated(said, result.text, evidence, lines))
       return drop("unsupported negation");
     // Every correction of a cited note is shown with the claim: it may change what the claim says.
     const unread = [...lines].filter(

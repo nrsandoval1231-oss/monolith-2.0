@@ -18,6 +18,11 @@ import {
   noteSelectionSchema,
 } from "./note-answer";
 import {
+  NOTE_SCAN_PROMPT,
+  NOTE_SCAN_SCHEMA,
+  noteScanMessage,
+} from "./note-scan";
+import {
   CLAIM_CHECK_PROMPT,
   CLAIM_CHECK_SCHEMA,
   claimCheckMessage,
@@ -498,6 +503,21 @@ export function createModel(env: ModelEnv): OwnerModel | null {
               SEARCH_PLAN_SCHEMA,
               SEARCH_PLAN_PROMPT,
               searchPlanMessage(input),
+              options?.signal,
+            );
+          },
+          /** A short non-reasoning call that looks far down the question's ranking. */
+          async scanNotes(
+            _owner: string,
+            input: import("@monolith/contracts").NoteScanInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) {
+            return sorting(
+              80,
+              "note_scan",
+              NOTE_SCAN_SCHEMA,
+              NOTE_SCAN_PROMPT,
+              noteScanMessage(input),
               options?.signal,
             );
           },

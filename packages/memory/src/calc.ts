@@ -160,7 +160,7 @@ export function checkCalc(
           `${(Number(h) % 12) + (half.toLowerCase() === "p" ? 12 : 0)}:${m ?? "00"}`,
       )
       .replace(
-        /(\d+)\s*(?:hours?|hrs?|h)\s*([0-5]?\d)\s*(?:minutes?|mins?|m)\b/giu,
+        /(?<!\d)(\d+)\s*(?:hours?|hrs?|h)\s*([0-5]?\d)\s*(?:minutes?|mins?|m)\b/giu,
         (_, h: string, m: string) => `${h}:${m.padStart(2, "0")}`,
       )
       .replace(/%\s*of\s+/giu, "% * ")

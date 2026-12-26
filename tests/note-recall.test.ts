@@ -10,6 +10,7 @@ import {
 import type {
   ClaimCheckInput,
   NoteAnswerInput,
+  NoteScanInput,
   SearchPlanInput,
   OwnerModel,
 } from "@monolith/contracts";
@@ -2006,4 +2007,183 @@ test("a title cited alone does not lend its day to a changed sentence", async ()
     ["The Alder flat deposit was made on April 10, 2026.", "Alder"],
   ]);
   expect(released).toEqual([]);
+});
+
+/** A notebook where the wanted note ranks far below what planning reaches. */
+async function deep(count = 45) {
+  for (let i = 0; i < count; i++)
+    await note(`The pump log entry ${i} mentions the pump and the pump.`);
+  return note(
+    "The pump room also has a spare fuse drawer with many other things in it, and the drawer key hangs behind the door of the boiler cupboard, next to the meter readings from last winter.",
+    "2026-02-01",
+  );
+}
+const scanner = (reply: (input: NoteScanInput) => unknown) => {
+  const seen: NoteScanInput[] = [];
+  const scanNotes: NonNullable<OwnerModel["scanNotes"]> = async (
+    _owner,
+    input,
+  ) => {
+    seen.push(input);
+    return { output: reply(input), usage: nothing };
+  };
+  return { seen, scanNotes };
+};
+const fuseAt = (input: NoteScanInput) =>
+  input.notes.findIndex((n) => n.text.includes("fuse drawer")) + 1;
+
+test("the wide scan brings a far note into the answer, past sorting", async () => {
+  await deep();
+  const { model, inputs } = stub();
+  const { seen, scanNotes } = scanner((input) => ({ notes: [fuseAt(input)] }));
+  await new NoteRecall(pool, {
+    ...model,
+    scanNotes,
+    selectNotes: async (_owner, input) => ({
+      output: Object.fromEntries(
+        input.notes.map((_, i) => [String(i + 1), "n"]),
+      ),
+      usage: nothing,
+    }),
+  }).recall(owner, "pump");
+  expect(seen[0]!.notes).toHaveLength(46);
+  // Far down the ranking, one clipped line with the day it was captured.
+  expect(fuseAt(seen[0]!)).toBeGreaterThan(30);
+  expect(seen[0]!.notes[fuseAt(seen[0]!) - 1]).toMatchObject({
+    day: "2026-02-01",
+  });
+  expect(Math.max(...seen[0]!.notes.map((n) => n.text.length))).toBe(170);
+  expect(inputs[0]!.notes).toHaveLength(7);
+  expect(sent(inputs[0]!).join(" ")).toContain("fuse drawer");
+});
+
+test("a bad, failed or refused scan changes nothing", async () => {
+  await deep();
+  const { model, inputs } = stub();
+  await new NoteRecall(pool, model).recall(owner, "pump");
+  const plain = sent(inputs[0]!);
+  for (const reply of [
+    { notes: [] },
+    { notes: [0, 46] },
+    { notes: [47] },
+    { notes: [1.5] },
+    { notes: ["46"] },
+    { notes: [46, 45, 44, 43, 42, 41, 40] },
+    { notes: 46 },
+    "read every note",
+    null,
+    new Error("model_quota_exceeded"),
+    new Error("model_http_error"),
+  ]) {
+    const { scanNotes } = scanner(() => {
+      if (reply instanceof Error) throw reply;
+      return reply;
+    });
+    const result = await new NoteRecall(pool, { ...model, scanNotes }).recall(
+      owner,
+      "pump",
+    );
+    expect(sent(inputs.at(-1)!)).toEqual(plain);
+    expect(result.answerSource).toBe("notes");
+  }
+});
+
+test("the scan shows only the owner's current notes, corrections first", async () => {
+  const wanted = await deep();
+  await note("Another person's pump secret.", "2026-03-05", "other-owner");
+  const gone = await note("The pump deleted entry.");
+  await lifecycle.delete(owner, gone);
+  const edited = await note("The pump old wording.");
+  await captures.revise(owner, edited, {
+    text: "The pump new wording.",
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  await lifecycle.correct(owner, wanted, {
+    text: "The key is now on the hook.",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const { model, inputs } = stub();
+  // Deleted while the call is out: it is picked, but never sent on.
+  const late = await note("The pump late entry.");
+  const seen: NoteScanInput[] = [];
+  await new NoteRecall(pool, {
+    ...model,
+    scanNotes: async (_owner, input) => {
+      seen.push(input);
+      await lifecycle.delete(owner, late);
+      const pick = input.notes.findIndex((n) => n.text.includes("late entry"));
+      return { output: { notes: [pick + 1] }, usage: nothing };
+    },
+  }).recall(owner, "pump");
+  const shown = seen[0]!.notes.map((n) => n.text).join("\n");
+  expect(shown).toContain("new wording");
+  expect(shown).toContain("(owner correction) The key is now on the hook.");
+  expect(shown).not.toMatch(/secret|deleted entry|old wording/);
+  expect(sent(inputs[0]!).join(" ")).not.toContain("late entry");
+});
+
+test("picked notes stay within the answer input, the best six first", async () => {
+  for (let i = 0; i < 40; i++)
+    await note(`The pump record ${i}. ${"Long filler sentence. ".repeat(45)}`);
+  const { model, inputs } = stub();
+  const { scanNotes } = scanner(() => ({ notes: [40, 39, 38, 37, 36, 35] }));
+  await new NoteRecall(pool, model).recall(owner, "pump");
+  await new NoteRecall(pool, { ...model, scanNotes }).recall(owner, "pump");
+  const [plain, scanned] = inputs as [NoteAnswerInput, NoteAnswerInput];
+  expect(noteAnswerMessage(scanned).length).toBeLessThanOrEqual(14_000);
+  const firsts = (input: NoteAnswerInput) =>
+    input.notes.map((n) => n.lines[0]!.text);
+  // Fewer than sixteen notes this long fit, so some had to make room for the picks.
+  expect(firsts(scanned).length).toBe(firsts(plain).length);
+  expect(
+    firsts(plain).filter((t) => firsts(scanned).includes(t)).length,
+  ).toBeGreaterThanOrEqual(6);
+  expect(firsts(scanned)).not.toEqual(firsts(plain));
+});
+
+test("a small notebook is not scanned", async () => {
+  for (let i = 0; i < 12; i++) await note(`The pump log entry ${i}.`);
+  const { model } = stub();
+  const { seen, scanNotes } = scanner(() => ({ notes: [1] }));
+  await new NoteRecall(pool, { ...model, scanNotes }).recall(owner, "pump");
+  expect(seen).toEqual([]);
+});
+
+test("the scan call is short and reserved", async () => {
+  const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            { finish_reason: "stop", message: { content: '{"notes":[1]}' } },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 5 },
+        }),
+      ),
+  );
+  await pool.query("INSERT INTO users(id) VALUES ($1)", [owner]);
+  await createOwnerModel(pool, local)!.scanNotes!(owner, {
+    question: "q",
+    context: "before",
+    notes: [{ day: "2026-03-05", text: "a" }],
+  });
+  const body = JSON.parse(String(fetched.mock.calls[0]![1]!.body));
+  expect(body).toMatchObject({
+    max_completion_tokens: 80,
+    chat_template_kwargs: { enable_thinking: false },
+  });
+  expect(body.messages[1].content).toBe(
+    "1. (2026-03-05) a\n\nPREVIOUS QUESTION: before\n\nQUESTION: q",
+  );
+  expect(
+    (
+      await pool.query(
+        "SELECT operation,status,reserved_tokens FROM model_usage",
+      )
+    ).rows,
+  ).toEqual([
+    { operation: "scan", status: "completed", reserved_tokens: 20000 },
+  ]);
 });

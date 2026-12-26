@@ -150,6 +150,12 @@ export interface SearchPlanInput {
   /** The best notes found so far, oldest first. */
   notes: Array<{ savedAt: string; writtenDay?: string; text: string }>;
 }
+export interface NoteScanInput {
+  question: string;
+  context?: string;
+  /** One clipped line of each note far down the question's ranking, best match first. */
+  notes: Array<{ day: string; text: string }>;
+}
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -182,6 +188,12 @@ export interface OwnerModel {
   planSearch?(
     owner: string,
     input: SearchPlanInput,
+    options?: ModelCallOptions,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
+  /** Present with note answers: names notes worth reading far down the ranking. Returns unvalidated model JSON. */
+  scanNotes?(
+    owner: string,
+    input: NoteScanInput,
     options?: ModelCallOptions,
   ): Promise<{ output: unknown; usage: ModelUsage }>;
   /** Present only when note answers are enabled. Returns unvalidated model JSON. */
