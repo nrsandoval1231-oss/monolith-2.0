@@ -446,8 +446,8 @@ describe("wording the guards used to withhold", () => {
   // claims-4: claims from a run on a set now exposed. claims-5: invented cases of the same kinds,
   // written before the rules were changed. both replay with the check values recorded for them.
   it.each([
-    ["claims-4.jsonl", 201, 10, 23, 10],
-    ["claims-5.jsonl", 50, 11, 69, 11],
+    ["claims-4.jsonl", 201, 12, 23, 10],
+    ["claims-5.jsonl", 50, 12, 69, 11],
   ] as const)("%s", (file, right, lost, wrong, released) => {
     const set = cases(file);
     expect(losses(set).of).toBe(right);

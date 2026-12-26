@@ -2151,6 +2151,83 @@ test("a small notebook is not scanned", async () => {
   expect(seen).toEqual([]);
 });
 
+test("the scan stands aside near a limit and planning still runs", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              finish_reason: "stop",
+              message: { content: '{"need":"","queries":[],"notes":[]}' },
+            },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 5 },
+        }),
+      ),
+  );
+  await pool.query("INSERT INTO users(id) VALUES ($1)", [owner]);
+  const input = { question: "q", notes: [] };
+  const tight = createOwnerModel(pool, {
+    ...local,
+    MODEL_DAILY_TOKENS: "50000",
+  })!;
+  await expect(tight.scanNotes!(owner, input)).rejects.toThrow(
+    "model_quota_exceeded",
+  );
+  await tight.planSearch!(owner, input);
+  // Room for the scan and the margin it leaves.
+  await createOwnerModel(pool, local)!.scanNotes!(owner, input);
+  expect(
+    (await pool.query("SELECT operation FROM model_usage ORDER BY operation"))
+      .rows,
+  ).toEqual([{ operation: "plan" }, { operation: "scan" }]);
+  // The same margin under a cost limit: 30,000 micro-dollars holds the plan but not the scan.
+  const priced = createOwnerModel(pool, {
+    ...local,
+    MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+    MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "1000000",
+    MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
+    MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
+    MODEL_DAILY_COST_MICROUSD: "30000",
+  })!;
+  await expect(priced.scanNotes!(owner, input)).rejects.toThrow(
+    "model_quota_exceeded",
+  );
+  await priced.planSearch!(owner, input);
+});
+
+test("once planning is done the scan has five seconds left", async () => {
+  await deep();
+  const { model, inputs } = stub();
+  const { planSearch } = planner([]);
+  let cancelled: AbortSignal | undefined;
+  const started = performance.now();
+  await new NoteRecall(pool, {
+    ...model,
+    planSearch,
+    // Never answers, whatever its signal says.
+    scanNotes: (_owner, _input, options) => {
+      cancelled = options!.signal;
+      return new Promise(() => undefined);
+    },
+  }).recall(owner, "pump");
+  expect(performance.now() - started).toBeGreaterThan(4_900);
+  expect(performance.now() - started).toBeLessThan(9_000);
+  expect(cancelled!.aborted).toBe(true);
+  expect(inputs[0]!.notes).toHaveLength(16);
+  // One that answers within that time is used.
+  await new NoteRecall(pool, {
+    ...model,
+    planSearch,
+    scanNotes: async (_owner, input) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return { output: { notes: [fuseAt(input)] }, usage: nothing };
+    },
+  }).recall(owner, "pump");
+  expect(sent(inputs[1]!).join(" ")).toContain("fuse drawer");
+}, 20_000);
+
 test("the scan call is short and reserved", async () => {
   const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
     async () =>

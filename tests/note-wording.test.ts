@@ -47,6 +47,11 @@ const list = (notes: string | string[]) => [notes].flat();
 
 const stands: Case[] = [
   [
+    "a count of months from a check today",
+    "Boiler checked today, next one in 12 months.",
+    "The next boiler check is due February 10, 2027.",
+  ],
+  [
     '"no." is "number"',
     "Serial no. of the mower is KT-4471.",
     "The serial no. of the mower is KT-4471.",
@@ -94,15 +99,46 @@ const stands: Case[] = [
     "The skip hire ends on February 13, 2026.",
   ],
   [
-    "a day counted from the note's own",
-    "Boiler checked today, next one in 12 months.",
-    "The next boiler check is due February 10, 2027.",
-  ],
-  [
-    "a percentage off",
+    "a percentage off in two steps",
     ["Stall fee is 80.", "Early bookers get 25% off."],
     "With 25% off, the stall fee comes to 60.",
-    { calc: "80 - (80 * 0.25) = 60" },
+    { calc: "80 * 0.25 = 20; 80 - 20 = 60" },
+  ],
+  [
+    "a percentage on its own sentence's amount",
+    "Coat is $120. Hat is $40, 25% off.",
+    "The hat comes to $30.",
+    { calc: "40 * 0.25 = 10; 40 - 10 = 30" },
+  ],
+  [
+    '"no. of" is a count',
+    "The no. of chairs is 12.",
+    "The number of chairs is 12.",
+  ],
+  [
+    "a count after a noun that takes one",
+    "Ref. no. 4471 for the claim.",
+    "The ref number for the claim is 4471.",
+  ],
+  [
+    "we returned it",
+    "Ana gave us the ladder. We returned it signed.",
+    "The ladder was returned to Ana.",
+  ],
+  [
+    "a sentence that starts with the deed",
+    "Omar sent the form. Emailed him the photos.",
+    "The photos were sent to Omar.",
+  ],
+  [
+    "something gone",
+    "Checked the spare room. No mould.",
+    "The mould is gone from the spare room.",
+  ],
+  [
+    '"rather than" the form ruled out',
+    "Paid Ferris, not Alder Plumbing.",
+    "You paid Ferris rather than Alder Plumbing.",
   ],
   [
     '"lunchtime" for lunch',
@@ -250,6 +286,48 @@ const refused: Case[] = [
     "Loft boiler serial BX-9043.",
     "The boiler (not the loft one) has serial BX-9043.",
     { question: "serial of the boiler, not the loft one?" },
+  ],
+  [
+    '"no." answering about opening',
+    "Dentist open Saturday: no. 9 to 5 weekdays only.",
+    "The dentist is open Saturday.",
+  ],
+  [
+    '"no." answering about food',
+    "Does Ana eat fish: no. 2 veggie meals please.",
+    "Ana eats fish.",
+  ],
+  [
+    '"no." before a count of bays',
+    "Parking at the unit: no. 2 bays nearby.",
+    "There is parking at the unit.",
+  ],
+  [
+    '"no." after a dash',
+    "Is the pool open to guests - no. 2 pools for members.",
+    "The pool is open to guests.",
+  ],
+  [
+    "a day counted from the note's own",
+    "Boiler serviced in spring, next one in 12 months.",
+    "The next service is due February 10, 2027.",
+  ],
+  [
+    "a percentage off in one sum",
+    ["Stall fee is 80.", "Early bookers get 25% off."],
+    "With 25% off, the stall fee comes to 60.",
+    { calc: "80 - (80 * 0.25) = 60" },
+  ],
+  [
+    "another item's percentage",
+    "Coat is $120. Hat is $40, 25% off.",
+    "The coat comes to $90.",
+    { calc: "120 * 0.25 = 30; 120 - 30 = 90" },
+  ],
+  [
+    '"rather than" the wrong way round',
+    "Paid Ferris, not Alder Plumbing.",
+    "You paid Alder rather than Ferris.",
   ],
   [
     "tax added, not taken off",

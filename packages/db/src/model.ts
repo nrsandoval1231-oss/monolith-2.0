@@ -6,6 +6,8 @@ import type { QueryResultRow } from "pg";
 const MAX_MONTHLY_COST_MICROUSD = 24_000_000;
 /** System prompt (about 1,500 characters), reply schema, template and the 100 token reply limit. */
 const CHECK_OVERHEAD = 2500;
+/** What the wide scan leaves for planning and the answer: it stands aside rather than take it. */
+const SCAN_MARGIN = 40_000;
 /** One error for every limit, so budget handling never depends on which; `cap` only informs status. */
 const exhausted = (cap: "daily" | "monthly" | "total") =>
   Object.assign(new Error("model_quota_exceeded"), { cap });
@@ -100,17 +102,16 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
                     ? 4096
                     : Math.max(16384, remote.maxOutputTokens + 8192)),
               );
-    const cost = Math.ceil(
-      (tokens *
-        Math.max(
-          remote.inputPrice,
-          remote.outputPrice,
-          remote.embeddingPrice,
-          remote.cachedInputPrice,
-          remote.cacheWritePrice,
-        )) /
-        1000000,
+    const price = Math.max(
+      remote.inputPrice,
+      remote.outputPrice,
+      remote.embeddingPrice,
+      remote.cachedInputPrice,
+      remote.cacheWritePrice,
     );
+    const cost = Math.ceil((tokens * price) / 1000000);
+    const margin = operation === "scan" ? SCAN_MARGIN : 0;
+    const marginCost = Math.ceil((margin * price) / 1000000);
     // A request that can never fit the daily budget is not a temporary exhaustion;
     // waiting for the next period would defer it forever.
     if (tokens > remote.dailyTokens || cost > remote.dailyCost)
@@ -171,7 +172,10 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         );
         if (spent.rows[0].valid !== true) throw exhausted("total");
         const totalSpent = BigInt(spent.rows[0].cost);
-        if (totalSpent + BigInt(cost) > BigInt(remote.totalCostMicroUsd))
+        if (
+          totalSpent + BigInt(cost + marginCost) >
+          BigInt(remote.totalCostMicroUsd)
+        )
           throw exhausted("total");
       }
       if (remote.monthlyCostMicroUsd !== undefined) {
@@ -214,7 +218,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         );
         if (monthly.rows[0].valid !== true) throw exhausted("monthly");
         if (
-          BigInt(monthly.rows[0].cost) + BigInt(cost) >
+          BigInt(monthly.rows[0].cost) + BigInt(cost + marginCost) >
           BigInt(remote.monthlyCostMicroUsd)
         )
           throw exhausted("monthly");
@@ -239,8 +243,8 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         [owner],
       );
       if (
-        used.rows[0].tokens + tokens > remote.dailyTokens ||
-        used.rows[0].cost + cost > remote.dailyCost
+        used.rows[0].tokens + tokens + margin > remote.dailyTokens ||
+        used.rows[0].cost + cost + marginCost > remote.dailyCost
       )
         throw exhausted("daily");
       await client.query(

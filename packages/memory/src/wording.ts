@@ -1,20 +1,16 @@
 /** Ways of writing one thing, read the same way in notes and in claims. */
 
 /**
- * "Serial no. of X", "jersey no. 23", "Ref no 4471": the word is "number" only where "of" or an
- * identifier with a digit follows. "No longer" and "no good" stay refusals.
+ * "Jersey no. 23", "Ref no 4471", "no. of chairs": the word is "number" only after a noun that takes one,
+ * with an identifier that has a digit, or before "of". Anywhere else "no." is a refusal.
  */
-const identifier = String.raw`(?=\s*#?\s*(?!\d+(?:st|nd|rd|th)\b)[\p{L}\p{N}/-]{0,30}?\d)`;
-const dotted = new RegExp(
-  String.raw`\bnos?\.(?=\s*of\b|\s*#?\s*(?!\d+(?:st|nd|rd|th)\b)[\p{L}\p{N}/-]{0,30}?\d)`,
+const numbered = new RegExp(
+  String.raw`(?<=\b(?:(?:ref|acct|reg|tel|a\/c)\.?|serial|reference|account|jersey|frame|part|model|plot|flat|unit|bib|policy|order|invoice|claim|case|room|licen[cs]e|phone|job|booking|membership)\s)[Nn][Oo][Ss]?\b\.?(?=\s*(?:of\b|#?\s*(?!\d+(?:st|nd|rd|th)\b)[\p{L}\p{N}/-]{0,30}?\d))`,
   "giu",
 );
-const undotted = new RegExp(
-  String.raw`(?<=\b(?:serial|ref|reference|acct|account|a\/c|jersey|frame|part|model|plot|flat|unit|bib|policy|order|invoice|claim|case|room|licen[cs]e|reg|tel|phone|job|booking|membership)\.?\s)nos?\b\.?${identifier}`,
-  "giu",
-);
+const counted = /\b[Nn]os?\.(?=\s*of\b)/gu;
 const numberWord = (text: string) =>
-  text.replace(dotted, "number").replace(undotted, "number");
+  text.replace(numbered, "number").replace(counted, "number");
 
 /** A word as a pattern that matches only itself. */
 export const escaped = (word: string) =>
@@ -120,8 +116,8 @@ const flat = (text: string) =>
 
 /** Whether a claim states the form a cited sentence rules out, whole or by one of its own words. */
 export function statesWrongForm(claim: string, lines: string[]) {
-  // A claim that itself says no is left to the negation rules.
-  const bare = rightForm(claim);
+  // What a claim puts after "rather than" is what it sets aside; one that says no is left to negation.
+  const bare = rightForm(claim).replace(/\brather than [^,.;]+/giu, "");
   if (/\b(?:not|no|never|instead)\b|n't\b/iu.test(bare)) return false;
   const said = flat(bare);
   const kept = lines.map((line) => flat(rightForm(line)));
@@ -158,7 +154,11 @@ export function statesWrongForm(claim: string, lines: string[]) {
 
 /** "No mould." denies a claim that there is mould, unless another sentence says there is. */
 export function deniedOutright(claim: string, lines: string[]) {
-  if (/\b(?:no|not|never|none|without|free|clear)\b|n't\b/iu.test(claim))
+  if (
+    /\b(?:no|not|never|none|without|free|clear|gone|missing|left out|stopped)\b|n't\b/iu.test(
+      claim,
+    )
+  )
     return false;
   const whole = /^\s*no\s+(?:\p{L}+\s+)?(\p{L}{3,})\s*[.!]?\s*$/iu;
   return lines.some((line) => {
@@ -201,33 +201,52 @@ export const withoutConversions = (text: string) =>
         : all,
   );
 
-/**
- * "406 - (406 * 0.25)" takes a quarter off 406 and uses the figure once: only where every sentence with a
- * percentage takes it away, and nothing cited adds on top.
- */
-export function percentOff(calc: string, notes: string[]) {
-  const shares = notes.filter((line) => /%|\bpercent\b/iu.test(line));
-  if (
-    !shares.length ||
-    !shares.every((line) =>
-      /\b(?:off|discount\w*|less|reduc\w+|cut|go(?:es)? to)\b/iu.test(line),
-    ) ||
-    notes.some((line) => /\+|\b(?:plus|up|vat|tax\w*|tip\w*)\b/iu.test(line))
-  )
-    return calc;
-  return calc.replace(
-    /(?<!\d)(\d+(?:\.\d+)?)\s*-\s*\(?\s*\1\s*[*x×]\s*(0?\.\d+|\d+(?:\.\d+)?\s*%)\s*\)?/gu,
-    (_, whole: string, share: string) =>
-      `${whole} * (100 - ${share.endsWith("%") ? Number.parseFloat(share) : Number(share) * 100}) / 100`,
-  );
-}
-
 /** The few spellings-out nobody could mean otherwise, where a cited note has the short form. */
 export const spelledShort = (notes: string) =>
   new Set([
     ...(/\bGP\b/u.test(notes) ? ["general", "practitioner"] : []),
     ...(/\b(?:\d{1,3}\.){3}\d{1,3}\b/u.test(notes) ? ["ip"] : []),
   ]);
+
+/**
+ * "Coat is $120. Hat is $40, 25% off.": a sentence with its own amount keeps its percentage to that amount.
+ * True when the claim states what comes of putting it on another sentence's figure in the same note.
+ */
+export function borrowedShare(
+  claim: string,
+  lines: Array<{ note: number; text: string }>,
+) {
+  const figures = (text: string) =>
+    [
+      ...text
+        .replace(/(\d),(?=\d{3})/gu, "$1")
+        .matchAll(/(?<![\p{L}\d.])\d+(?:\.\d+)?(?![\d.]*\s*(?:%|percent\b))/gu),
+    ].map(([figure]) => Number(figure));
+  const stated = figures(claim);
+  const written = new Set(lines.flatMap((line) => figures(line.text)));
+  return lines.some((share) => {
+    const own = figures(share.text);
+    const percents = [
+      ...share.text.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent\b)/giu),
+    ].map((m) => Number(m[1]));
+    if (!own.length || !percents.length) return false;
+    const comes = (amounts: number[], value: number) =>
+      amounts.some((amount) =>
+        percents.some((p) =>
+          [p, 100 - p, 100 + p].some(
+            (part) => Math.abs((amount * part) / 100 - value) < 0.005,
+          ),
+        ),
+      );
+    const others = lines
+      .filter((line) => line.note === share.note && line !== share)
+      .flatMap((line) => figures(line.text));
+    return stated.some(
+      (value) =>
+        !written.has(value) && !comes(own, value) && comes(others, value),
+    );
+  });
+}
 
 /** A figure the notes only give as a percentage, added or taken away as though it were an amount. */
 export const percentAsAmount = (calc: string, notes: string) =>

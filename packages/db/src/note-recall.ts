@@ -71,8 +71,9 @@ const SELECTION_CHARS = 16_000;
 /** The wide scan: how far down the question's ranking it looks, and how much of each note it reads. */
 const SCAN_NOTES = 60;
 const SCAN_NOTE_CHARS = 170;
-/** The answer must not wait long for it. */
+/** The answer must not wait long for it: its own limit, and what is left once planning is done. */
 const SCAN_MS = 15_000;
+const SCAN_GRACE_MS = 5_000;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.4;
 /** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
@@ -744,10 +745,37 @@ export class NoteRecall {
     }
     const main = (await this.rank(owner, [text], vector ? [vector] : []))[0]!;
     // Alongside planning, so it adds little waiting.
-    const [planned, picks] = await Promise.all([
-      this.plan(owner, question, context, main, vector, signal, timeZone),
-      this.scan(owner, question, context, main, vector, signal, timeZone),
+    const late = new AbortController();
+    const planning = this.plan(
+      owner,
+      question,
+      context,
+      main,
+      vector,
+      signal,
+      timeZone,
+    );
+    const scanning = this.scan(
+      owner,
+      question,
+      context,
+      main,
+      vector,
+      AbortSignal.any([signal, late.signal]),
+      timeZone,
+    );
+    const planned = await planning;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const picks = await Promise.race([
+      scanning,
+      new Promise<string[]>((resolve) => {
+        timer = setTimeout(() => {
+          late.abort();
+          resolve([]);
+        }, SCAN_GRACE_MS);
+      }),
     ]);
+    clearTimeout(timer);
     // What the sorting step may not remove. In this order the answer input is also filled.
     const best = [...new Set([...main.slice(0, ALWAYS_KEPT), ...picks])];
     return { ids: [...new Set([...best, ...planned])], best, vector };

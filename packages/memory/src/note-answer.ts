@@ -8,13 +8,13 @@ import type {
 import { checkCalc, type Operand } from "./calc";
 import {
   asserted,
+  borrowedShare,
   crossedList,
   deniedOutright,
   escaped,
   repeatedExceptions,
   spelledShort,
   percentAsAmount,
-  percentOff,
   rightForm,
   spelledOut,
   statesWrongForm,
@@ -1185,18 +1185,7 @@ function substituted(claim: string, cited: Line[], lines: Map<number, Line>) {
   });
 }
 
-/** "Next one in 12 months", dated from the day it was written. */
-const nextIn = /\bnext\b[^.;!?]{0,20}?\bin (\d{1,2}) (week|month|year)s?\b/giu;
-
-/** Whether "next one in N months" counts from the note's day: the sentence gives no other time. */
-const fixesNext = (line: Line) =>
-  !line.dates.length &&
-  !dates(normal(line.text)).length &&
-  !/\b(?:last|ago|yesterday|since|previous\w*|earlier|january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|(?:mon|tues|wednes|thurs|fri|satur|sun)day|in may|\d{1,2}\/\d{1,2})\b/iu.test(
-    line.text,
-  );
-
-/** The days a sentence fixes without writing them: "Sat 24th", "next one in 12 months". */
+/** The days a sentence fixes without writing them: "Sat 24th". */
 function impliedDays(lines: Line[]) {
   return lines
     .filter((line) => !line.changed && !line.label)
@@ -1205,19 +1194,6 @@ function impliedDays(lines: Line[]) {
         .slice(0, 10)
         .split("-")
         .map(Number);
-      const counted = (
-        fixesNext(line) ? [...line.text.matchAll(nextIn)] : []
-      ).map(([, n, unit]) =>
-        unit!.toLowerCase() === "week"
-          ? new Date(Date.UTC(year!, month! - 1, day! + 7 * Number(n)))
-          : new Date(
-              Date.UTC(
-                year! + (unit!.toLowerCase() === "year" ? Number(n) : 0),
-                month! - 1 + (unit!.toLowerCase() === "month" ? Number(n) : 0),
-                day!,
-              ),
-            ),
-      );
       // "Sat 24th": that day of a month near the note's own, when only one within three weeks fits.
       const named = [
         ...line.text.matchAll(
@@ -1240,7 +1216,7 @@ function impliedDays(lines: Line[]) {
           );
         return fits.length === 1 ? fits : [];
       });
-      return [...counted, ...named];
+      return named;
     });
 }
 
@@ -1389,7 +1365,7 @@ function grounded(
   if (percentAsAmount(calc, noteText.join("\n")))
     return fail("a percentage used as an amount");
   const calculated = checkCalc(
-    percentOff(arithmeticText(calc, claim), noteText),
+    arithmeticText(calc, claim),
     (operand) =>
       operandKnown(operand) ||
       (!operand.time &&
@@ -1472,12 +1448,7 @@ function grounded(
       !/^\d{4}-/u.test(date.text) &&
       // The day a note was saved dates what it reports as so, not a sentence with its own date or a plan.
       (cited.some((line) => dates(normal(line.text)).length) ||
-        // "Checked today, next one in 12 months" reports as well as plans.
-        cited.every((line) =>
-          planned.test(
-            fixesNext(line) ? line.text.replace(nextIn, " ") : line.text,
-          ),
-        )) &&
+        cited.every((line) => planned.test(line.text))) &&
       !annotated.some(
         (at) =>
           at.getUTCMonth() + 1 === date.month && at.getUTCDate() === date.day,
@@ -2070,6 +2041,10 @@ function reversed(claim: string, evidence: Line[]) {
   );
 }
 
+/** What the writer did: "I returned it", "we sent them", "Emailed him the photos". */
+const ownAction =
+  /(?:\b(?:I|we) (?:then )?|^\s*)(?:returned|gave|sent|handed|paid|took|brought|dropped|emailed|posted|mailed|texted|forwarded)\b/iu;
+
 /** "Police gave them back" told as "given back to the police". */
 function turnedRound(claim: string, evidence: Line[]) {
   const to =
@@ -2086,11 +2061,7 @@ function turnedRound(claim: string, evidence: Line[]) {
   return (
     evidence.some((line) => gave.test(line.text)) &&
     !evidence.some(
-      (line) =>
-        received.test(line.text) ||
-        /\bI (?:then )?(?:returned|gave|sent|handed|paid|took|brought|dropped)\b/iu.test(
-          line.text,
-        ),
+      (line) => received.test(line.text) || ownAction.test(line.text),
     )
   );
 }
@@ -3025,7 +2996,8 @@ export function judgeNoteAnswer(
     if (statesWrongForm(said, near)) return drop("states the form ruled out");
     if (unprovedException(text, question, evidence))
       return drop("states what the question excludes");
-    if (crossedList(text, quoted)) return drop("mispaired");
+    if (crossedList(text, quoted) || borrowedShare(said, theirNotes))
+      return drop("mispaired");
     // "4B, not 4D" says what it is; it denies nothing, unless the claim repeats it.
     const affirmed = (all: Line[]) =>
       rightForm(said) === said
