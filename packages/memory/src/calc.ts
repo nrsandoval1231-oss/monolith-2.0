@@ -199,6 +199,14 @@ export function checkCalc(
         const parts = from ?? new Map([[value, 1]]);
         return [...parts].some(([figure, count]) => {
           if (CONSTANTS.has(figure)) return false;
+          // "40 * 3" and "10 * 3" share their three nights; only "48 + 6" from "6 * 8" adds one again.
+          if (
+            from &&
+            figure !== value &&
+            worked.has(value) &&
+            !steps[0]!.operands.some((o) => o.value === figure)
+          )
+            return false;
           used.set(figure, (used.get(figure) ?? 0) + count);
           return (
             used.get(figure)! >

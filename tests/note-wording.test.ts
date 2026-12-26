@@ -71,6 +71,24 @@ const stands: Case[] = [
     { calc: "120 * 0.25 = 30; 120 - 30 = 90" },
   ],
   [
+    "a nightly rate and parking over the same nights",
+    "Room is $40 a night and parking $10 a night, for 3 nights.",
+    "The room and parking come to $150.",
+    { calc: "40 * 3 = 120; 10 * 3 = 30; 120 + 30 = 150" },
+  ],
+  [
+    "two prices for the same guests",
+    "5 guests. Meals are $20 each and drinks $6 each.",
+    "Meals and drinks for the guests come to $130.",
+    { calc: "5 * 20 = 100; 5 * 6 = 30; 100 + 30 = 130" },
+  ],
+  [
+    "two days at the same rate",
+    "Worked 8 hours Monday and 6 hours Tuesday at $20 an hour.",
+    "You earned $280 for Monday and Tuesday.",
+    { calc: "8 * 20 = 160; 6 * 20 = 120; 160 + 120 = 280" },
+  ],
+  [
     '"no." before an identifier the claim states',
     "Theo's jersey no. 23 this season.",
     "Theo's jersey number this season is 23.",
