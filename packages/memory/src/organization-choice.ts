@@ -50,7 +50,7 @@ const contraction = /^\p{L}+['’](?:d|re|ll|m|ve|t)$/iu;
 const titles = /^(?:mr|mrs|ms|dr|am|pm|mw|pt|ai)$/iu;
 /** "Told Brandt": an order or report opening the sentence is not part of the name. */
 const opens =
-  /^(?:ask|asked|told|tell|text|texted|call|called|email|buy|met|saw|send)$/iu;
+  /^(?:ask|asked|told|tell|text|texted|call|called|email|buy|met|saw|send|sent|paid|thanks)$/iu;
 const capital = /^[\p{Lu}]/u;
 
 /**
@@ -143,15 +143,23 @@ export function organizationChoiceSchema(text: string) {
   };
 }
 
-/** Someone the note has speaking or acting, so not a project. */
-const acts = (text: string, label: string) =>
+const escaped = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Words beside a name that show it is a person's: "with Theo", "Theo thinks". Not "called". */
+const personCue = (text: string, label: string) =>
   new RegExp(
-    `${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(?:${speaks})\\b`,
+    String.raw`(?:(?<![\p{L}\p{N}])(?:w/|with|told|asked|met|paid)\s*${escaped(label)}(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])${escaped(label)}\s+(?:says|said|thinks|confirmed|pulled|showed|texted|asked|wants|told|emailed|on\s+(?:the\s+)?phone)(?![\p{L}\p{N}]))`,
+    "iu",
+  ).test(text);
+/** "The Annex" is not anyone. */
+const article = (text: string, label: string) =>
+  new RegExp(
+    String.raw`(?<![\p{L}\p{N}])the\s+${escaped(label)}(?![\p{L}\p{N}])`,
     "iu",
   ).test(text);
 
-/** The choices as an organization, without repeats; validateOrganization still decides what is kept. */
-export function chosenOrganization(raw: unknown, text: string) {
+/** The choices as collections, without repeats; mergeOrganization decides what is believed. */
+export function chosenOrganization(raw: unknown) {
   const input =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const list = (value: unknown) => {
@@ -167,16 +175,53 @@ export function chosenOrganization(raw: unknown, text: string) {
       });
     });
   };
-  const projects = list(input.projects).filter((label) => !acts(text, label));
-  const taken = new Set(projects.map((label) => label.toLowerCase()));
-  const others = (value: unknown) =>
-    list(value).filter((label) => !taken.has(label.toLowerCase()));
   return {
     tags: list(input.tags),
     collections: [
-      ...projects.map((label) => ({ kind: "project", label })),
-      ...others(input.people).map((label) => ({ kind: "person", label })),
-      ...others(input.topics).map((label) => ({ kind: "topic", label })),
+      ...list(input.projects).map((label) => ({ kind: "project", label })),
+      ...list(input.people).map((label) => ({ kind: "person", label })),
+      ...list(input.topics).map((label) => ({ kind: "topic", label })),
     ],
+  };
+}
+
+type Labels = {
+  tags: string[];
+  collections: Array<{ kind: string; label: string }>;
+};
+
+/**
+ * What the choice found, over what extraction had: a kind the choice leaves empty keeps extraction's
+ * labels. A name chosen as both person and project is neither; a person is not written with "the", and
+ * a project is not someone this note, or another of the owner's (`others`), shows acting as a person.
+ */
+export function mergeOrganization(
+  extracted: Labels,
+  chosen: Labels,
+  note: string,
+  others: string[],
+): Labels {
+  const names = (kind: string) =>
+    new Set(
+      chosen.collections
+        .filter((c) => c.kind === kind)
+        .map((c) => c.label.toLowerCase()),
+    );
+  const people = names("person");
+  const both = new Set([...names("project")].filter((n) => people.has(n)));
+  const believed = ({ kind, label }: Labels["collections"][number]) => {
+    if (kind !== "person" && kind !== "project") return true;
+    if (both.has(label.toLowerCase())) return false;
+    return kind === "person"
+      ? !article(note, label)
+      : ![note, ...others].some((text) => personCue(text, label));
+  };
+  return {
+    tags: chosen.tags.length ? chosen.tags : extracted.tags,
+    collections: ["person", "project", "topic"].flatMap((kind) => {
+      const of = (labels: Labels) =>
+        labels.collections.filter((c) => c.kind === kind && believed(c));
+      return of(chosen).length ? of(chosen) : of(extracted);
+    }),
   };
 }

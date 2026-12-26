@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
-import { classifyNoteRelationship } from "@monolith/memory";
+import { readFileSync } from "node:fs";
+import { classifyNoteRelationship, needsPairCheck } from "@monolith/memory";
 import {
   chosenOrganization,
+  mergeOrganization,
   noteNames,
   organizationChoiceSchema,
 } from "../packages/memory/src/organization-choice";
@@ -27,28 +29,73 @@ test("choices are only the note's words", () => {
   });
 });
 
-test("a label is one kind, once, and someone speaking is no project", () => {
+test("choices keep the fuller of two labels, once", () => {
   expect(
-    chosenOrganization(
-      {
-        projects: ["Riverside", "Jo"],
-        people: ["Riverside", "Jo"],
-        topics: ["utility service", "service"],
-        tags: ["power", "power"],
-      },
-      "Riverside update. Jo says utility service is late.",
-    ),
+    chosenOrganization({
+      topics: ["utility service", "service"],
+      tags: ["power", "power"],
+    }),
   ).toEqual({
     tags: ["power"],
-    collections: [
-      { kind: "project", label: "Riverside" },
-      { kind: "person", label: "Jo" },
-      { kind: "topic", label: "utility service" },
-    ],
+    collections: [{ kind: "topic", label: "utility service" }],
   });
 });
 
-test("one shared project and a phrase both passages use connect them", () => {
+const labels = (...of: Array<[string, string]>) => ({
+  tags: [],
+  collections: of.map(([kind, label]) => ({ kind, label })),
+});
+const merged = (
+  chosen: Array<[string, string]>,
+  note: string,
+  extracted: Array<[string, string]> = [],
+  others: string[] = [],
+) =>
+  mergeOrganization(labels(...extracted), labels(...chosen), note, others)
+    .collections;
+
+test("a kind the choice leaves empty keeps the extraction's label", () => {
+  expect(
+    merged([["topic", "roof leak"]], "Riverside roof leak.", [
+      ["project", "Riverside"],
+      ["topic", "leak"],
+    ]),
+  ).toEqual([
+    { kind: "project", label: "Riverside" },
+    { kind: "topic", label: "roof leak" },
+  ]);
+});
+
+test.each([
+  "Lunch with Theo on Friday.",
+  "Sent the plan w/ Theo.",
+  "Theo thinks the slab is fine.",
+  "Theo pulled the permit.",
+  "Theo on phone about the slab.",
+  "Paid Theo for the slab.",
+])("someone shown as a person is no project: %s", (note) => {
+  expect(merged([["project", "Theo"]], note)).toEqual([]);
+  expect(merged([["project", "Theo"]], "Theo slab.", [], [note])).toEqual([]);
+});
+
+test("a place called something is not a person cue, the is not a name, both is neither", () => {
+  expect(
+    merged([["project", "Riverside"]], "Riverside called the meeting off."),
+  ).toEqual([{ kind: "project", label: "Riverside" }]);
+  expect(merged([["person", "Annex"]], "Paint for the Annex.")).toEqual([]);
+  expect(
+    merged(
+      [
+        ["project", "Jo"],
+        ["person", "Jo"],
+      ],
+      "Jo slab.",
+      [["project", "Jo"]],
+    ),
+  ).toEqual([]);
+});
+
+test("a phrase both passages use connects them only after the pair check", () => {
   const passage = (quote: string, capturedAt: string, label = "Riverside") => ({
     quote,
     capturedAt,
@@ -59,19 +106,45 @@ test("one shared project and a phrase both passages use connect them", () => {
     "2026-03-03T12:00:00.000Z",
   );
   const later = "2026-03-18T12:00:00.000Z";
-  expect(
-    classifyNoteRelationship(
-      first,
-      passage(
-        "Riverside update. Utility service is now expected in September.",
-        later,
-      ),
-    ),
-  ).toMatchObject({ type: "temporal_follow_up" });
+  const update = passage(
+    "Riverside update. Utility service is now expected in September.",
+    later,
+  );
+  expect(classifyNoteRelationship(first, update)).toBeNull();
+  expect(needsPairCheck(first, update)).toBe(true);
+  expect(classifyNoteRelationship(first, update, true)).toMatchObject({
+    type: "temporal_follow_up",
+  });
   expect(
     classifyNoteRelationship(
       first,
       passage("Riverside lunch order is in.", later),
     ),
   ).toBeNull();
+});
+
+// Probabilities measured once with the local 8B model; half was used to set the threshold of 0.5.
+test("a shared phrase links only what the pair check accepted", () => {
+  const pairs = readFileSync(
+    "tests/recall-benchmark/completion-development/pairs.jsonl",
+    "utf8",
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const linked = (pair: (typeof pairs)[number]) => {
+    const side = (quote: string, day: number) => ({
+      quote,
+      capturedAt: `2026-03-0${day}T12:00:00.000Z`,
+      collections: [{ kind: "project", label: pair.project as string }],
+    });
+    const [left, right] = [side(pair.left, 1), side(pair.right, 2)];
+    // Nothing here links on labels and wording alone.
+    expect(classifyNoteRelationship(left, right)).toBeNull();
+    return needsPairCheck(left, right) && pair.p >= 0.5;
+  };
+  const found = pairs.filter(linked);
+  expect(pairs.filter((pair) => !pair.supported).length).toBeGreaterThan(29);
+  expect(found.filter((pair) => !pair.supported)).toEqual([]);
+  expect(found.filter((pair) => pair.supported).length).toBeGreaterThan(15);
 });

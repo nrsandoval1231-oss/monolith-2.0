@@ -19,6 +19,7 @@ import {
   classifyNoteRelationship,
   isRelationshipPassageEligible,
   sourceHash,
+  needsPairCheck,
 } from "@monolith/memory";
 import { withReadDeadline, type ReadDeadline } from "./deadline";
 import { lockGithub } from "./github-lock";
@@ -750,7 +751,7 @@ async function anchorPassage(
  * as both judged quotes remain in the notes, whatever a later run would suggest. Returns
  * the other note of each pair that extraction must not overwrite.
  */
-async function keepReviewedLinks(
+export async function keepReviewedLinks(
   client: PoolClient,
   owner: string,
   captureId: string,
@@ -820,19 +821,23 @@ async function keepReviewedLinks(
   return kept;
 }
 
-/** Exact evidence establishes a link. Collection and vector matches only nominate passages. */
-export async function publishNoteRelationships(
-  client: PoolClient,
+/** A note whose labels are not yet final: no new link may be made to it. */
+const unfiled = `EXISTS(SELECT 1 FROM note_organization f
+  WHERE f.owner_id=m.owner_id AND f.capture_id=m.capture_id AND f.filing_job_id=m.job_id)`;
+
+/** This note's passages and the other passages that could be linked to them. */
+async function loadCandidates(
+  client: Pool | PoolClient,
   owner: string,
   captureId: string,
   jobId: string,
-  adjudicated?: AdjudicatedLink,
+  partnerId: string | null,
 ) {
   const { rows } = await client.query(
     `WITH fresh AS MATERIALIZED (
        SELECT m.id,m.capture_id,m.entities,org.collections ${eligiblePassages} AND m.capture_id=$2 AND org.job_id=$3
      ), candidates AS MATERIALIZED (
-       SELECT m.id,m.entities,org.collections ${eligiblePassages} AND m.capture_id<>$2
+       SELECT m.id,m.entities,org.collections ${eligiblePassages} AND m.capture_id<>$2 AND NOT ${unfiled}
      ), shared AS (
        SELECT DISTINCT candidate.id FROM candidates candidate CROSS JOIN fresh f
        WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(f.collections) a
@@ -847,8 +852,9 @@ export async function publishNoteRelationships(
        GROUP BY other.id ORDER BY min(CASE WHEN e.dimensions=source.dimensions THEN e.embedding <=> source.embedding END),other.id LIMIT 32
      ), selected AS (SELECT id FROM fresh UNION SELECT id FROM shared UNION SELECT id FROM vector_matches)
      SELECT ${sourceFields},org.collections ${eligiblePassages} AND (m.id IN (SELECT id FROM selected) OR m.id=$4::uuid)
+       AND (m.capture_id=$2 OR NOT ${unfiled})
      ORDER BY m.capture_id,m.span_start,m.span_end,m.id`,
-    [owner, captureId, jobId, adjudicated?.partnerId ?? null],
+    [owner, captureId, jobId, partnerId],
   );
   const validated: Candidate[] = [];
   for (const row of rows) {
@@ -860,6 +866,68 @@ export async function publishNoteRelationships(
         correctionVersion: row.source_revision,
       });
   }
+  return validated;
+}
+
+export type PairCandidate = { key: string; left: string; right: string };
+const pairKey = (low: Candidate, high: Candidate) => `${low.id} ${high.id}`;
+
+/**
+ * Pairs that share a phrase and nothing that links them without a yes from the pair check, at most
+ * one for each other note and eight in all. Passages are given earlier first.
+ */
+export async function pairCandidates(
+  client: Pool | PoolClient,
+  owner: string,
+  captureId: string,
+  jobId: string,
+): Promise<PairCandidate[]> {
+  const all = await loadCandidates(client, owner, captureId, jobId, null);
+  const { rows: linked } = await client.query<{ other_id: string }>(
+    `SELECT CASE WHEN capture_low_id=$2 THEN capture_high_id ELSE capture_low_id END AS other_id
+     FROM note_relationships WHERE owner_id=$1 AND $2 IN (capture_low_id,capture_high_id)`,
+    [owner, captureId],
+  );
+  const done = new Set(linked.map((row) => row.other_id));
+  const found: PairCandidate[] = [];
+  for (const current of all.filter((m) => m.captureId === captureId)) {
+    for (const other of all.filter((m) => m.captureId !== captureId)) {
+      if (done.has(other.captureId) || found.length >= 8) continue;
+      const [low, high] =
+        current.captureId < other.captureId
+          ? [current, other]
+          : [other, current];
+      if (!needsPairCheck(low, high)) continue;
+      const [first, second] =
+        low.capturedAt <= high.capturedAt ? [low, high] : [high, low];
+      found.push({
+        key: pairKey(low, high),
+        left: first.quote,
+        right: second.quote,
+      });
+      done.add(other.captureId);
+    }
+  }
+  return found;
+}
+
+/** Exact evidence establishes a link. Collection and vector matches only nominate passages. */
+export async function publishNoteRelationships(
+  client: PoolClient,
+  owner: string,
+  captureId: string,
+  jobId: string,
+  adjudicated?: AdjudicatedLink,
+  /** Passage pairs the pair check said report on one matter. */
+  confirmed: ReadonlySet<string> = new Set(),
+) {
+  const validated = await loadCandidates(
+    client,
+    owner,
+    captureId,
+    jobId,
+    adjudicated?.partnerId ?? null,
+  );
   const support = new Map<
     string,
     {
@@ -876,7 +944,11 @@ export async function publishNoteRelationships(
         current.captureId < other.captureId
           ? [current, other]
           : [other, current];
-      const deterministic = classifyNoteRelationship(low, high);
+      const deterministic = classifyNoteRelationship(
+        low,
+        high,
+        confirmed.has(pairKey(low, high)),
+      );
       const adjudicatedMatch =
         adjudicated &&
         other.id === adjudicated.partnerId &&
@@ -974,6 +1046,7 @@ export async function backfillNoteRelationships(
     `SELECT org.capture_id,org.job_id FROM current_note_organization org
      JOIN note_organization n USING(owner_id,capture_id)
      WHERE org.owner_id=$1 AND n.related_job_id IS DISTINCT FROM org.job_id
+       AND n.filing_job_id IS DISTINCT FROM org.job_id
      ORDER BY org.capture_id LIMIT 1`,
     [owner],
   );

@@ -68,6 +68,7 @@ function groundedLabels(evidence: NoteRelationshipEvidence, kind: string) {
 function commonProjectContext(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
+  confirmed: boolean,
 ) {
   const rightProjects = groundedLabels(right, "project");
   const projects = [...groundedLabels(left, "project").keys()].filter((label) =>
@@ -75,10 +76,12 @@ function commonProjectContext(
   );
   if (!projects.length) return;
   const rightTopics = groundedLabels(right, "topic");
-  // Both passages' own words for a subject count, whether or not both notes were given the label, but
-  // only where each passage speaks of one project: with two, the words may belong to either.
+  // Both passages' own words for a subject count only once the pair check has said that they report on
+  // one matter, and only where each passage speaks of one project: with two, words may belong to either.
   const single =
-    rightProjects.size === 1 && groundedLabels(left, "project").size === 1;
+    confirmed &&
+    rightProjects.size === 1 &&
+    groundedLabels(left, "project").size === 1;
   const theirs = normalize(right.quote);
   const shared = new Set([
     ...[...groundedLabels(left, "topic").keys()].filter((label) =>
@@ -549,9 +552,22 @@ function inferredComplement(
 }
 
 /** Classify an already validated pair of exact owner-text passages. Similarity is only a shortlist signal. */
+/** Whether only the pair check can connect these: they share a phrase, not a label. */
+export function needsPairCheck(
+  left: NoteRelationshipEvidence,
+  right: NoteRelationshipEvidence,
+) {
+  return (
+    !classifyNoteRelationship(left, right) &&
+    Boolean(classifyNoteRelationship(left, right, true))
+  );
+}
+
 export function classifyNoteRelationship(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
+  /** The pair check said both passages report on the same matter. */
+  confirmed = false,
 ): RelationshipSupport | null {
   if (
     !isRelationshipPassageEligible(left.quote) ||
@@ -562,7 +578,7 @@ export function classifyNoteRelationship(
   if (explicit) return explicit;
   const complementary = inferredComplement(left, right);
   if (complementary) return complementary;
-  const context = commonProjectContext(left, right);
+  const context = commonProjectContext(left, right, confirmed);
   if (context) {
     const leftTime = Date.parse(left.capturedAt);
     const rightTime = Date.parse(right.capturedAt);

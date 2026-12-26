@@ -296,25 +296,26 @@ const writtenDay = (row: NoteRow, timeZone?: string) => {
     : undefined;
 };
 
-/** Words whose meaning depends on the day they were written. */
-const relative =
-  /\b(?:today|tonight|tomorrow|yesterday|now|(?:next|last|this) \p{L}+|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/giu;
+/** Words that can come or go without changing what a sentence reports: no negation, need or number. */
 const small = new Set("a an and at is it of on the to was".split(" "));
 const wordsOf = (text: string) =>
   new Set(
-    (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
-      (word) => !small.has(word),
-    ),
+    (
+      text
+        .toLowerCase()
+        // "4,000" and "4000" are one figure.
+        .replace(/(\d),(?=\d{3}(?!\d))/gu, "$1")
+        .match(/[\p{L}\p{N}]+/gu) ?? []
+    ).filter((word) => !small.has(word)),
   );
-/** Whether a later sentence is an earlier one reworded, adding no word that would move its date. */
+/**
+ * Whether a later sentence says exactly what an earlier one did: the same words, in any order or
+ * punctuation. Any other change may be when the thing happened, so it takes the edit's day.
+ */
 function rewords(earlier: string, later: string) {
   const a = wordsOf(earlier);
   const b = wordsOf(later);
-  const shared = [...b].filter((word) => a.has(word)).length;
-  const moved = (later.match(relative) ?? []).some(
-    (word) => !earlier.toLowerCase().includes(word.toLowerCase()),
-  );
-  return !moved && shared >= 2 && shared >= 0.6 * Math.max(a.size, b.size);
+  return b.size > 0 && a.size === b.size && [...b].every((word) => a.has(word));
 }
 
 /**

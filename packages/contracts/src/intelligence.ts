@@ -106,6 +106,10 @@ export interface ClaimCheckInput {
   /** The server already recomputed the arithmetic. */
   verified?: boolean;
 }
+export interface PairCheckInput {
+  left: string;
+  right: string;
+}
 /** Body of POST /api/recall. */
 export interface RecallRequest {
   question: string;
@@ -193,6 +197,12 @@ export interface OwnerModel {
   checkClaim?(
     owner: string,
     input: ClaimCheckInput,
+    options?: ModelCallOptions,
+  ): Promise<{ p: number; usage: ModelUsage }>;
+  /** Present for a local runtime: the probability that two passages report on one matter. */
+  checkPair?(
+    owner: string,
+    input: PairCheckInput,
     options?: ModelCallOptions,
   ): Promise<{ p: number; usage: ModelUsage }>;
   adjudicateConnection?(

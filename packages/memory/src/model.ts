@@ -21,6 +21,8 @@ import {
   CLAIM_CHECK_PROMPT,
   CLAIM_CHECK_SCHEMA,
   claimCheckMessage,
+  PAIR_CHECK_PROMPT,
+  pairCheckMessage,
   claimProbability,
 } from "./claim-check";
 import {
@@ -65,11 +67,19 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       // it below as a non-OK response.
       redirect: "manual",
     });
-    // The status and operation are content-free; provider bodies stay unread.
+    // The status and operation are content-free. A provider body is read only to tell whether a 400
+    // refuses token probabilities, and is kept nowhere.
     if (!response.ok)
       throw Object.assign(new Error("model_http_error"), {
         status: response.status,
         operation: path,
+        ...(response.status === 400 &&
+        (body as { logprobs?: boolean }).logprobs &&
+        /logprobs/iu.test(
+          (await response.text().catch(() => "")).slice(0, 4096),
+        )
+          ? { logprobs: true }
+          : {}),
       });
     const reader = response.body?.getReader();
     if (!reader) throw new Error("model_empty_response");
@@ -261,6 +271,40 @@ export function createModel(env: ModelEnv): OwnerModel | null {
   const effort = c.effort ?? "provider-default";
   /** Set once a provider answers 400 to a request for token probabilities. */
   let noLogprobs = false;
+  /** A short schema-bound yes or no, with its probability when the server returns token probabilities. */
+  const yesNo = async (
+    name: string,
+    system: string,
+    user: string,
+    signal?: AbortSignal,
+  ) => {
+    const probabilities = !noLogprobs;
+    const reply = await structured(
+      {
+        ...(c.answerEffort ? { reasoning_effort: "none" } : {}),
+        ...noThinking,
+        ...(c.local ? { top_p: 0.95, top_k: 20 } : {}),
+        max_completion_tokens: 100,
+        ...(probabilities ? { logprobs: true, top_logprobs: 5 } : {}),
+      },
+      name,
+      CLAIM_CHECK_SCHEMA,
+      system,
+      user,
+      { signal, timeout: Math.min(c.timeout, 10000) },
+    ).catch((error: unknown) => {
+      // From then on the reply's yes or no is all there is to go by.
+      if (probabilities && (error as { logprobs?: boolean }).logprobs)
+        noLogprobs = true;
+      throw error;
+    });
+    const p = claimProbability(reply.output, reply.logprobs);
+    if (p === null)
+      throw Object.assign(new Error("model_answer_invalid"), {
+        usage: reply.usage,
+      });
+    return { p, usage: reply.usage };
+  };
   return {
     mode: "remote",
     timeoutMs: c.timeout,
@@ -345,10 +389,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
               { signal: options?.signal },
             );
             return {
-              organization: chosenOrganization(
-                reply.output,
-                source.originalText,
-              ),
+              organization: chosenOrganization(reply.output),
               usage: reply.usage,
             };
           },
@@ -404,41 +445,33 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     ...(c.claimCheck
       ? {
           /** A short non-reasoning yes or no on one claim of a written answer. */
-          async checkClaim(
+          checkClaim: (
             _owner: string,
             input: import("@monolith/contracts").ClaimCheckInput,
             options?: import("@monolith/contracts").ModelCallOptions,
-          ) {
-            const probabilities = !noLogprobs;
-            const reply = await structured(
-              {
-                ...(c.answerEffort ? { reasoning_effort: "none" } : {}),
-                ...noThinking,
-                ...(c.local ? { top_p: 0.95, top_k: 20 } : {}),
-                max_completion_tokens: 100,
-                ...(probabilities ? { logprobs: true, top_logprobs: 5 } : {}),
-              },
+          ) =>
+            yesNo(
               "claim_check",
-              CLAIM_CHECK_SCHEMA,
               CLAIM_CHECK_PROMPT,
               claimCheckMessage(input),
-              { signal: options?.signal, timeout: Math.min(c.timeout, 10000) },
-            ).catch((error: unknown) => {
-              // From then on the reply's yes or no is all there is to go by.
-              if (
-                probabilities &&
-                (error as { status?: number }).status === 400
-              )
-                noLogprobs = true;
-              throw error;
-            });
-            const p = claimProbability(reply.output, reply.logprobs);
-            if (p === null)
-              throw Object.assign(new Error("model_answer_invalid"), {
-                usage: reply.usage,
-              });
-            return { p, usage: reply.usage };
-          },
+              options?.signal,
+            ),
+        }
+      : {}),
+    ...(c.local
+      ? {
+          /** Whether two passages report on one matter, before a shared phrase may connect them. */
+          checkPair: (
+            _owner: string,
+            input: import("@monolith/contracts").PairCheckInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            yesNo(
+              "pair_check",
+              PAIR_CHECK_PROMPT,
+              pairCheckMessage(input),
+              options?.signal,
+            ),
         }
       : {}),
     ...(c.noteAnswers

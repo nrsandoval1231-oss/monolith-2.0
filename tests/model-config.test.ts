@@ -294,7 +294,7 @@ test("a provider that refuses token probabilities is asked for them once", async
     const body = JSON.parse(String(init!.body));
     bodies.push(body);
     return "logprobs" in body
-      ? new Response("{}", { status: 400 })
+      ? new Response('{"error":"logprobs is not supported"}', { status: 400 })
       : new Response(
           JSON.stringify({
             usage: { prompt_tokens: 10, completion_tokens: 2 },
@@ -317,4 +317,18 @@ test("a provider that refuses token probabilities is asked for them once", async
   await expect(ask()).rejects.toThrow();
   await expect(ask()).resolves.toMatchObject({ p: 1 });
   expect(bodies.map((body) => "logprobs" in body)).toEqual([true, false]);
+});
+
+test("a 400 about something else leaves token probabilities on", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    bodies.push(JSON.parse(String(init!.body)));
+    return new Response('{"error":"context too long"}', { status: 400 });
+  });
+  const model = createModel({ ...env, RECALL_NOTE_ANSWERS: "true" })!;
+  const ask = () =>
+    model.checkClaim!("owner", { claim: "c", calc: "", notes: [] });
+  await expect(ask()).rejects.toThrow();
+  await expect(ask()).rejects.toThrow();
+  expect(bodies.map((body) => "logprobs" in body)).toEqual([true, true]);
 });

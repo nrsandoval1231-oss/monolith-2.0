@@ -567,3 +567,265 @@ test("a local model's chosen labels replace the first ones, and its failure lose
   await choosing.runBatch(owner);
   expect((await get(enabled, other.id)).status).toBe("ready");
 });
+
+const spent = {
+  inputTokens: 0,
+  outputTokens: 0,
+  embeddingTokens: 0,
+  costMicrousd: 0,
+};
+const outstanding = async (id: string) =>
+  (
+    await pool.query(
+      "SELECT filing_job_id IS NOT NULL AS due,filing_attempts FROM note_organization WHERE capture_id=$1",
+      [id],
+    )
+  ).rows[0];
+
+/**
+ * A local model for notes about a slab: extraction always files them under a project "Theo", and the
+ * later choice reads "Theo says" as a person. `fail` makes the choice fail.
+ */
+function slabModel() {
+  const state = { fail: false, asked: 0 };
+  const chosen = (kind: string) => ({
+    collections: [
+      { kind, label: "Theo" },
+      { kind: "topic", label: "slab pour" },
+    ],
+  });
+  const repository = new ProcessingRepository(pool, {
+    ...model,
+    extract: async (_owner, source) => ({
+      candidates: [
+        {
+          kind: "fact" as const,
+          source: "capture" as const,
+          quote: source.originalText,
+          start: 0,
+          end: source.originalText.length,
+          subject: "slab pour",
+          predicate: "status",
+          value: source.originalText,
+          entities: ["Theo"],
+          temporal: "current" as const,
+          attribution: "owner" as const,
+          confidence: 0.9,
+          durable: true,
+          rationale: false,
+        },
+      ],
+      organization: { title: "Slab", tags: [], ...chosen("project") },
+      usage: spent,
+    }),
+    organize: async (_owner, source) => {
+      state.asked++;
+      if (state.fail) throw new Error("model_http_error");
+      return {
+        organization: chosen(
+          source.originalText.includes("says") ? "person" : "project",
+        ),
+        usage: spent,
+      };
+    },
+  });
+  return { repository, state };
+}
+const booked = "Theo slab pour is booked.";
+const late = "Theo slab pour is late.";
+const says = "Theo says the slab pour is late.";
+const stored = async () =>
+  (await pool.query("SELECT 1 FROM note_relationships")).rowCount;
+const shown = async (id: string) =>
+  (
+    await json<{ relationships: Array<{ id: string; review: unknown }> }>(
+      await enabled.request(`${notePath(id)}/relationships`),
+    )
+  ).relationships;
+const due = () => pool.query("UPDATE note_organization SET filing_after=now()");
+
+test("no link is made from labels the choice then replaces", async () => {
+  const { repository } = slabModel();
+  await create(enabled, booked);
+  await repository.runBatch(owner);
+  const second = await create(enabled, says);
+  await repository.runBatch(owner);
+  expect(
+    (await get(enabled, second.id)).collections.map((c) => c.kind),
+  ).toContain("person");
+  expect(await stored()).toBe(0);
+});
+
+test("a link from an earlier reading of a note is not returned once it is relabelled", async () => {
+  const { repository } = slabModel();
+  await create(enabled, booked);
+  await repository.runBatch(owner);
+  const second = await create(enabled, late);
+  await repository.runBatch(owner);
+  expect(await shown(second.id)).toHaveLength(1);
+  await revise(enabled, second.id, says, 0);
+  await repository.runBatch(owner);
+  // The row is kept, but it belongs to the earlier job.
+  expect(await stored()).toBe(1);
+  expect(await shown(second.id)).toEqual([]);
+});
+
+test("neither a neighbour nor the backfill links a note whose filing is outstanding", async () => {
+  const { repository, state } = slabModel();
+  await create(enabled, booked);
+  await repository.runBatch(owner);
+  state.fail = true;
+  const waiting = await create(enabled, late);
+  await repository.runBatch(owner);
+  state.fail = false;
+  // A neighbour is published and filed, then idle ticks backfill.
+  const catchUp = new ProcessingRepository(pool, model, undefined, false, true);
+  await create(enabled, "Theo slab pour needs rebar.");
+  await repository.runBatch(owner);
+  await catchUp.runBatch(owner);
+  expect(await shown(waiting.id)).toEqual([]);
+  await due();
+  await repository.runBatch(owner);
+  expect((await shown(waiting.id)).length).toBeGreaterThan(0);
+});
+
+test("after the last failed attempt the note is linked from the labels it has", async () => {
+  const { repository, state } = slabModel();
+  await create(enabled, booked);
+  await repository.runBatch(owner);
+  state.fail = true;
+  const second = await create(enabled, late);
+  for (let i = 0; i < 2; i++) {
+    await repository.runBatch(owner);
+    await due();
+    expect(await stored()).toBe(0);
+  }
+  await repository.runBatch(owner);
+  expect(await outstanding(second.id)).toEqual({
+    due: false,
+    filing_attempts: 3,
+  });
+  expect(await shown(second.id)).toHaveLength(1);
+});
+
+test("a link the owner rejected stays rejected while the note waits to be filed", async () => {
+  const { repository, state } = slabModel();
+  await create(enabled, booked);
+  await repository.runBatch(owner);
+  const second = await create(enabled, late);
+  await repository.runBatch(owner);
+  const path = `${notePath(second.id)}/relationships`;
+  const before = await json<{
+    noteVersion: number;
+    relationships: Array<{ id: string; version: number; basis: string }>;
+  }>(await enabled.request(path));
+  const [edge] = before.relationships;
+  await json(
+    await request(enabled, `${path}/${edge!.id}`, "PATCH", {
+      decision: "reject",
+      noteVersion: before.noteVersion,
+      version: edge!.version,
+      basis: edge!.basis,
+      operationId: crypto.randomUUID(),
+    }),
+  );
+  state.fail = true;
+  await revise(enabled, second.id, `${late} Rain.`, 0);
+  await repository.runBatch(owner);
+  const rejected = async () =>
+    (
+      await json<{ relationships: Array<{ id: string }> }>(
+        await enabled.request(`${path}/rejected`),
+      )
+    ).relationships.map((r) => r.id);
+  // While outstanding, and after it is filed, as during any reprocessing.
+  expect(await rejected()).toEqual([edge!.id]);
+  expect(await shown(second.id)).toEqual([]);
+  state.fail = false;
+  await due();
+  await repository.runBatch(owner);
+  expect(await rejected()).toEqual([edge!.id]);
+  expect(await shown(second.id)).toEqual([]);
+});
+
+test("a failed filing is tried again from an idle tick, at most three times", async () => {
+  let fail = true;
+  let calls = 0;
+  const choosing = new ProcessingRepository(pool, {
+    ...model,
+    organize: async () => {
+      calls++;
+      if (fail) throw new Error("model_http_error");
+      return { organization: { collections: [] }, usage: spent };
+    },
+  });
+  const note = await create(enabled, riversideSources.call);
+  await choosing.runBatch(owner);
+  expect(await outstanding(note.id)).toEqual({ due: true, filing_attempts: 1 });
+  const later = () =>
+    pool.query("UPDATE note_organization SET filing_after=now()");
+  await later();
+  await choosing.runBatch(owner);
+  fail = false;
+  await later();
+  await choosing.runBatch(owner);
+  expect(await outstanding(note.id)).toEqual({
+    due: false,
+    filing_attempts: 3,
+  });
+  expect(calls).toBe(3);
+
+  fail = true;
+  const other = await create(enabled, riversideSources.revisedUpdate);
+  for (let i = 0; i < 5; i++) {
+    await choosing.runBatch(owner);
+    await later();
+  }
+  expect(await outstanding(other.id)).toEqual({
+    due: false,
+    filing_attempts: 3,
+  });
+  expect(calls).toBe(6);
+});
+
+test("a shared phrase links two notes only after a yes from the pair check", async () => {
+  let p = 0.1;
+  const asked: Array<{ left: string; right: string }> = [];
+  const choosing = new ProcessingRepository(pool, {
+    ...model,
+    // One project, and topics of their own, so that only the passages' words are shared.
+    organize: async (_owner, source) => ({
+      organization: {
+        collections: [
+          { kind: "project", label: "Riverside" },
+          {
+            kind: "topic",
+            label: source.originalText.includes("September")
+              ? "September"
+              : "slipped",
+          },
+        ],
+      },
+      usage: spent,
+    }),
+    checkPair: async (_owner, input) => {
+      asked.push(input);
+      return { p, usage: spent };
+    },
+  });
+  const links = async () =>
+    (await pool.query("SELECT 1 FROM note_relationships")).rowCount;
+  await create(enabled, riversideSources.call);
+  await choosing.runBatch(owner);
+  const second = await create(enabled, riversideSources.revisedUpdate);
+  await choosing.runBatch(owner);
+  expect(asked.length).toBe(1);
+  expect(await links()).toBe(0);
+  p = 0.9;
+  await pool.query(
+    "UPDATE note_organization SET filing_job_id=job_id,filing_after=now() WHERE capture_id=$1",
+    [second.id],
+  );
+  await choosing.runBatch(owner);
+  expect(await links()).toBe(1);
+});

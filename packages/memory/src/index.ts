@@ -28,6 +28,7 @@ export {
   riversideSources,
 } from "./fixtures";
 export { validateOrganization } from "./organization";
+export { mergeOrganization } from "./organization-choice";
 export {
   validateCandidates,
   anchorCandidates,
@@ -68,6 +69,7 @@ export type { ModelEnv } from "./config";
 export {
   classifyNoteRelationship,
   isRelationshipPassageEligible,
+  needsPairCheck,
 } from "./note-relationships";
 export type {
   NoteRelationshipEvidence,

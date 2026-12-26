@@ -216,10 +216,12 @@ describe("claim guards on real model claims", () => {
     const wrong = passes(sums);
     // 14, 22: the guards refuse a right sum over weights and durations.
     expect(right.rows).toEqual([14, 22]);
-    // Mostly direction ("you owe" for "owes you") and unit ("a batch" for two).
-    expect(wrong.rows).toEqual([2, 11, 13, 17, 21, 25, 33]);
+    // What the check still believes. Debts, per-unit totals and another person's share are refused
+    // by the guards, the right "Ana still owes you" among them: it shows the two amounts instead.
+    // 42: a count of rooms multiplies a price per week; no rule can tell, and the check says yes.
+    expect(wrong.rows).toEqual([17, 25, 42]);
     // Without the check nothing would stop them.
-    expect(passes(guardsAlone(sums)).rows.length).toBeGreaterThan(15);
+    expect(passes(guardsAlone(sums)).rows.length).toBeGreaterThan(8);
   });
 
   it("releases only these wrong claims", () => {
@@ -296,7 +298,10 @@ test.each([
   ["Notes [1] and [2] say the fee is $40.", "The notes say the fee is $40."],
   ["The fee is $40 as described in [2] and in [3].", "The fee is $40."],
   ["The fee is $40 as confirmed by [2].", "The fee is $40."],
-  ["The service was delayed as noted in.", "The service was delayed."],
+  [
+    "The service was delayed as noted in.",
+    "The service was delayed as noted in.",
+  ],
   ["Priya checked in.", "Priya checked in."],
   ["The service is delayed (sentence 2).", "The service is delayed."],
   [
@@ -314,7 +319,16 @@ test.each([
     "The report was turned in notes 3 days late.",
     "The report was turned in notes 3 days late.",
   ],
-  ["You were seen by [2].", "You were seen by."],
+  ["You were seen by [2].", ""],
+  ["It was written in [3].", ""],
+  [
+    "Priya is who the letter was described by.",
+    "Priya is who the letter was described by.",
+  ],
+  [
+    "The lease began [2024] and was signed.",
+    "The lease began [2024] and was signed.",
+  ],
   ["The leak is not mentioned in [1].", ""],
   ["She has hepatitis a.", "She has hepatitis a."],
   ["The plumber came by [2].", "The plumber came by."],
@@ -351,4 +365,13 @@ test.each([
   ["The crew was delayed because [2].", ""],
 ])("a claim is read without its references: %s", (claim, expected) => {
   expect(readable(claim)).toBe(expected);
+});
+
+test("a refused calculation is replaced by the figures it came from", () => {
+  const [row] = cases("claims-calc.jsonl").filter(
+    (r) => r.claim.text === "You owe Ana $200.",
+  );
+  expect(row!.alone.claims.map((claim) => claim.text)).toEqual([
+    'Your notes say: "You lent Ana $300 for the deposit." "Ana paid back $100."',
+  ]);
 });

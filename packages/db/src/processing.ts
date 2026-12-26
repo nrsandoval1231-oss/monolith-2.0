@@ -9,6 +9,7 @@ import type {
 import {
   validateCandidates,
   validateOrganization,
+  mergeOrganization,
   validateVectors,
   sourceHash,
   sourceText,
@@ -20,6 +21,8 @@ import {
   adjudicateCandidatePair,
   backfillNoteRelationships,
   publishNoteRelationships,
+  pairCandidates,
+  keepReviewedLinks,
 } from "./note-relationships";
 // Evaluate under the capture lock. Only a later generation of this exact
 // note and correction can supersede the state update.
@@ -39,6 +42,40 @@ const status = (r: any): ProcessingStatus => ({
   errorCode: r.error_code,
   ...(r.status === "failed" && !r.finished_at ? { retrying: true } : {}),
 });
+const sourceRowSql = `SELECT c.*,r.id correction_id,r.version correction_version,r.text correction_text,r.created_at correction_created,r.note_version correction_note_version,COALESCE(n.text,c.original_text) current_text FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version LEFT JOIN LATERAL (SELECT * FROM corrections WHERE owner_id=c.owner_id AND capture_id=c.id ORDER BY version DESC LIMIT 1) r ON true WHERE c.owner_id=$1 AND c.id=$2`;
+function processingSource(
+  r: any,
+  job: { note_version: number },
+): ProcessingSource {
+  return {
+    captureId: r.id,
+    capturedAt: r.captured_at.toISOString(),
+    originalText: r.current_text,
+    ...(r.source === "web" && r.type === "text" ? { organizeNote: true } : {}),
+    correction:
+      r.correction_id && r.correction_note_version === job.note_version
+        ? {
+            id: r.correction_id,
+            version: r.correction_version,
+            text: r.correction_text,
+            createdAt: r.correction_created.toISOString(),
+          }
+        : null,
+  };
+}
+
+type FilingJob = {
+  id: string;
+  capture_id: string;
+  note_version: number;
+  source_revision: number;
+  filing_attempts?: number;
+};
+/** The pair check's yes must be at least this likely before a shared phrase links two notes. */
+const PAIR_AT = 0.5;
+/** Including the first, made as the note is processed. */
+const FILING_ATTEMPTS = 3;
+
 export class ProcessingRepository {
   constructor(
     readonly pool: Pool,
@@ -90,7 +127,11 @@ export class ProcessingRepository {
     let processed = 0;
     for (let i = 0; i < Math.min(Math.max(limit, 0), 2); i++) {
       const job = await this.claim(owner);
-      if (!job) break;
+      if (!job) {
+        // Idle: a filing that failed or was interrupted gets another try.
+        await this.refile(owner).catch(() => {});
+        break;
+      }
       await this.process(owner, job);
       processed++;
     }
@@ -245,21 +286,64 @@ export class ProcessingRepository {
     );
   }
 
-  /** Ask for labels chosen from the note's words and republish, if the note has not changed. */
-  private async organize(
+  /**
+   * Finish filing a published note: labels chosen from its words, and only then its links, some of
+   * which the pair check must grant. The note stays marked as outstanding until both have happened;
+   * after the last attempt it is linked from the labels it has.
+   */
+  private async file(owner: string, job: FilingJob, source: ProcessingSource) {
+    try {
+      await this.relabel(owner, job, source);
+      const confirmed = new Set<string>();
+      for (const pair of this.model.checkPair
+        ? await pairCandidates(this.pool, owner, job.capture_id, job.id)
+        : []) {
+        const { p } = await this.model.checkPair!(owner, pair, {
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (p >= PAIR_AT) confirmed.add(pair.key);
+      }
+      await this.link(owner, job, confirmed);
+    } catch (e) {
+      // A usage limit is not the note's fault: wait, without counting the attempt.
+      if ((quotaErrorCodes as readonly string[]).includes((e as Error).message))
+        await this.pool.query(
+          "UPDATE note_organization SET filing_attempts=greatest(filing_attempts-1,0),filing_after=now()+interval '1 hour' WHERE owner_id=$1 AND capture_id=$2 AND filing_job_id=$3",
+          [owner, job.capture_id, job.id],
+        );
+      else if ((job.filing_attempts ?? 1) >= FILING_ATTEMPTS)
+        await this.link(owner, job);
+      throw e;
+    }
+  }
+
+  /** Publish the note's links, now that its labels will not change, and clear the mark. */
+  private async link(owner: string, job: FilingJob, confirmed?: Set<string>) {
+    await this.whileCurrent(owner, job, async (c) => {
+      await c.query(
+        "UPDATE note_organization SET filing_job_id=NULL WHERE owner_id=$1 AND capture_id=$2",
+        [owner, job.capture_id],
+      );
+      await publishNoteRelationships(
+        c,
+        owner,
+        job.capture_id,
+        job.id,
+        undefined,
+        confirmed,
+      );
+    });
+  }
+
+  /** Write in one transaction, only over what this job published while it still describes the note. */
+  private async whileCurrent(
     owner: string,
-    job: any,
-    source: ProcessingSource,
-    title: string,
+    job: FilingJob,
+    write: (
+      client: import("pg").PoolClient,
+      published: { title: string; tags: string[]; collections: any[] },
+    ) => Promise<void>,
   ) {
-    const chosen = await this.model.organize!(owner, source, {
-      signal: AbortSignal.timeout(15_000),
-    });
-    const organization = validateOrganization(source, {
-      ...(chosen.organization as object),
-      title,
-    });
-    if (!organization.collections.length) return;
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
@@ -268,21 +352,11 @@ export class ProcessingRepository {
         "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
         [owner, job.capture_id],
       );
-      // Only over what this job published, while it still describes the current note.
       const published = await c.query(
-        "SELECT 1 FROM current_note_organization WHERE owner_id=$1 AND capture_id=$2 AND job_id=$3",
+        "SELECT title,tags,collections FROM current_note_organization WHERE owner_id=$1 AND capture_id=$2 AND job_id=$3",
         [owner, job.capture_id, job.id],
       );
-      if (published.rowCount) {
-        await publishOrganization(
-          c,
-          owner,
-          job,
-          source.capturedAt,
-          organization,
-        );
-        await publishNoteRelationships(c, owner, job.capture_id, job.id);
-      }
+      if (published.rowCount) await write(c, published.rows[0]);
       await c.query("COMMIT");
     } catch (e) {
       await c.query("ROLLBACK");
@@ -292,15 +366,82 @@ export class ProcessingRepository {
     }
   }
 
+  /** Ask for labels chosen from the note's words and publish them over the first ones. */
+  private async relabel(
+    owner: string,
+    job: FilingJob,
+    source: ProcessingSource,
+  ) {
+    const reply = await this.model.organize!(owner, source, {
+      signal: AbortSignal.timeout(15_000),
+    });
+    const chosen = {
+      tags: [],
+      collections: [],
+      ...(reply.organization as object),
+    } as Parameters<typeof mergeOrganization>[1];
+    // How the owner's other notes write a name can show that it is a person's.
+    const { rows: others } = await this.pool.query<{ text: string }>(
+      `SELECT coalesce(r.text,c.original_text) AS text FROM captures c
+       LEFT JOIN note_revisions r ON (r.owner_id,r.capture_id,r.version)=(c.owner_id,c.id,c.note_version)
+       WHERE c.owner_id=$1 AND c.id<>$2 AND EXISTS(SELECT 1 FROM unnest($3::text[]) l
+         WHERE strpos(lower(coalesce(r.text,c.original_text)),lower(l))>0)
+       ORDER BY c.created_at DESC LIMIT 200`,
+      [
+        owner,
+        job.capture_id,
+        chosen.collections
+          .filter((item) => item.kind === "project")
+          .map((item) => item.label),
+      ],
+    );
+    await this.whileCurrent(owner, job, async (c, published) => {
+      const organization = validateOrganization(source, {
+        ...mergeOrganization(
+          published,
+          chosen,
+          source.originalText,
+          others.map((row) => row.text),
+        ),
+        title: published.title,
+      });
+      await publishOrganization(c, owner, job, source.capturedAt, organization);
+    });
+  }
+
+  /** Try once more to file one note whose first attempt failed or was interrupted. */
+  private async refile(owner: string) {
+    const {
+      rows: [job],
+    } = await this.pool.query<FilingJob>(
+      `UPDATE note_organization SET filing_attempts=filing_attempts+1,filing_after=now()+interval '2 minutes'
+       WHERE owner_id=$1 AND capture_id=(
+         SELECT n.capture_id FROM note_organization n
+         JOIN current_note_organization org USING(owner_id,capture_id)
+         WHERE n.owner_id=$1 AND n.filing_job_id=org.job_id AND n.filing_after<=now()
+         ORDER BY n.filing_after LIMIT 1 FOR UPDATE OF n SKIP LOCKED)
+       RETURNING job_id AS id,capture_id,note_version,source_revision,filing_attempts`,
+      [owner],
+    );
+    if (!job) return;
+    // The last attempt was interrupted, or nothing here chooses labels any more.
+    if (!this.model.organize || job.filing_attempts! > FILING_ATTEMPTS)
+      return this.link(owner, job);
+    const {
+      rows: [row],
+    } = await this.pool.query(sourceRowSql, [owner, job.capture_id]);
+    if (row) await this.file(owner, job, processingSource(row, job));
+  }
+
   /** Extract outside transactions, then recheck source, lease, revision, and generation before publishing derivatives. */
   private async process(owner: string, job: any) {
     // The 90 second lease, less time to publish.
     const until = Date.now() + 80_000;
     try {
-      const result = await this.pool.query(
-        `SELECT c.*,r.id correction_id,r.version correction_version,r.text correction_text,r.created_at correction_created,r.note_version correction_note_version,COALESCE(n.text,c.original_text) current_text FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version LEFT JOIN LATERAL (SELECT * FROM corrections WHERE owner_id=c.owner_id AND capture_id=c.id ORDER BY version DESC LIMIT 1) r ON true WHERE c.owner_id=$1 AND c.id=$2`,
-        [owner, job.capture_id],
-      );
+      const result = await this.pool.query(sourceRowSql, [
+        owner,
+        job.capture_id,
+      ]);
       if (!result.rowCount) return;
       const r = result.rows[0];
       if (
@@ -321,23 +462,7 @@ export class ProcessingRepository {
         ],
       );
       if (newer.rowCount) throw new Error("generation_superseded");
-      const source: ProcessingSource = {
-        captureId: r.id,
-        capturedAt: r.captured_at.toISOString(),
-        originalText: r.current_text,
-        ...(r.source === "web" && r.type === "text"
-          ? { organizeNote: true }
-          : {}),
-        correction:
-          r.correction_id && r.correction_note_version === job.note_version
-            ? {
-                id: r.correction_id,
-                version: r.correction_version,
-                text: r.correction_text,
-                createdAt: r.correction_created.toISOString(),
-              }
-            : null,
-      };
+      const source = processingSource(r, job);
       const github = await this.githubSource(owner, job.capture_id);
       if (github) source.github = github.evidence;
       const extracted = await this.bounded(until, (signal) =>
@@ -400,7 +525,8 @@ export class ProcessingRepository {
         vectorsByQuote.get(candidate.quote)!,
       );
       const adjudicated =
-        organization && this.model.adjudicateConnection
+        // With a label choice, links are made after it, by rules and the pair check only.
+        organization && this.model.adjudicateConnection && !this.model.organize
           ? await this.bounded(until, (signal) =>
               adjudicateCandidatePair(
                 this.pool,
@@ -638,13 +764,21 @@ export class ProcessingRepository {
             source.capturedAt,
             organization,
           );
-          await publishNoteRelationships(
-            c,
-            owner,
-            job.capture_id,
-            job.id,
-            adjudicated,
-          );
+          // Links wait for the final labels; only the owner's reviewed ones move to the new memories now.
+          if (this.model.organize) {
+            await c.query(
+              "UPDATE note_organization SET filing_job_id=job_id,filing_attempts=1,filing_after=now()+interval '2 minutes' WHERE owner_id=$1 AND capture_id=$2",
+              [owner, job.capture_id],
+            );
+            await keepReviewedLinks(c, owner, job.capture_id);
+          } else
+            await publishNoteRelationships(
+              c,
+              owner,
+              job.capture_id,
+              job.id,
+              adjudicated,
+            );
         }
         await reconcile(c, owner, job.capture_id);
         await c.query(
@@ -664,9 +798,7 @@ export class ProcessingRepository {
       }
       // The note's memories are saved. A failure here leaves the organization published above.
       if (organization && this.model.organize)
-        await this.organize(owner, job, source, organization.title).catch(
-          () => {},
-        );
+        await this.file(owner, job, source).catch(() => {});
     } catch (error) {
       const safe = [
         "fixture_unknown_source",

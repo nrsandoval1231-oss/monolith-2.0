@@ -164,6 +164,8 @@ export function checkCalc(
       .replace(/%\s*of\s+/giu, "% * ")
       .replace(/(?<=[\d%)])\s*[x×·]\s*(?=[\d(])/giu, " * ")
       .replace(/÷/gu, "/")
+      // 68" is 68 inches. A foot mark stays, so that 6' 2" is left unread.
+      .replace(/(?<=\d)\s*["”″]/gu, " ")
       .replace(/[$€£¥]|\p{L}+\.?/gu, " ")
       .split("=")
       .map(evaluate);

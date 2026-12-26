@@ -954,7 +954,8 @@ function wrongWeekday(
 const span = String.raw`(?:\s*(?:[-\u2010-\u2015\u2212]|to\b|through\b)\s*`;
 const noteNumber = String.raw`\[?\d+${span}\d+)?\]?`;
 const noteNumbers = String.raw`${noteNumber}(?:\s*(?:,\s*(?:and\b|&)?|and\b|&)\s*(?:notes?\s*)?${noteNumber})*`;
-const bracket = String.raw`\[\s*\d+(?:\s*(?:[-\u2010-\u2015,&]|and\b|to\b)\s*\d+)*\s*\]`;
+// Up to three digits: "[2024]" is a year, not a reference.
+const bracket = String.raw`\[\s*\d{1,3}(?:\s*(?:[-\u2010-\u2015,&]|and\b|to\b)\s*\d{1,3})*\s*\]`;
 const reference = String.raw`(?:(?:(?:notes?|lines?)\s*)?${bracket}(?:\s*(?:,\s*(?:and\s+|&\s*)?|and\s+(?:in\s+)?|&\s*|-\s*|to\s+)(?:notes?\s*)?${bracket})*|notes?\s*${noteNumbers}(?=\s*(?:[.,;:!?)\]]|$|(?:and|or|but|so|which|because|says?|states?)\b)))`;
 const told = String.raw`(?:noted|stated|mentioned|recorded|described|listed|indicated|shown|reported|confirmed|outlined|documented|detailed|specified)`;
 /** Words that only ever cite; the bare ones also carry meaning ("moved in [1]") and stay unless a comma precedes. */
@@ -1028,6 +1029,9 @@ const neverLast = /\b(?:and|or|but|because|than|the|an|per|as)\s*[.!?]?$/u;
 // "Came by", "moved in" and "turned on" are whole; these are not.
 const oftenNotLast =
   /\b(of|with|at|to|for|from|see|(?<=\b(?:waiting|depend\w*|rely|relies|relying|based)\s)on)\s*[.!?]?$/iu;
+/** "Seen by." and "written in." are cut short; "came by." and "moved in." are not. */
+const danglingLast =
+  /(?<!\b(?:came|come|comes|stopped|stops?|dropped|drops?|swung|popped|passed|moved?|moves|checked|checks?|called|calls?|filled|handed|turned|signed|sent|brought|let|got|gets?|gave|pitched|chipped|stepped|chimed|weighed))\s+(in|by)\s*[.!?]?$/iu;
 /** Two words that cannot follow each other, or a verb left with nowhere to point. */
 const broken =
   /\b(?:from|of|to|with|at|per|via)\s+(?:to|and|or|until|from|of|per|via)\b|\b(?:per|via|from|of)\s*[,;.]|\b(?:is|are|was|were)\s+(?:in|per|via)\s*[.!?]?$/giu;
@@ -1039,14 +1043,13 @@ const broken =
 export function readable(claim: string): string {
   if (absentThere.test(claim)) return "";
   const cut = unreferenced(claim);
-  const text = cut
-    .replace(hanging, "")
+  const text = (cut.trim() === claim.trim() ? cut : cut.replace(hanging, ""))
     .replace(/\s+([,.;:!?])/gu, "$1")
     .replace(/,(?=[.!?;:])/gu, "")
     .trim();
   if (text === claim.trim()) return text;
   // "…kicking on, as noted in [1]" is whole: a word is left over only where the reference followed it.
-  const last = oftenNotLast.exec(text)?.[1];
+  const last = (oftenNotLast.exec(text) ?? danglingLast.exec(text))?.[1];
   const orphaned =
     last &&
     new RegExp(String.raw`\b${last}\s+${reference}\s*[.!?]?$`, "iu").test(
@@ -1201,8 +1204,17 @@ function grounded(
           support.numbers.has(String(Math.round(operand.value * 100))));
   // A sum may use a figure only as often as the cited sentences state it.
   const figures = sentenceText.flatMap((line) =>
-    (normal(line.text).match(/\d+(?:\.\d+)?/gu) ?? []).map(Number),
+    // "Two rooms, two coats" states 2 twice.
+    (inDigits(line.text).match(/\d+(?:\.\d+)?/gu) ?? []).map(Number),
   );
+  // One step the sum left out: "1430 - 1365" where the cited notes say 1,180 and a 250 interval.
+  const oneStepAway = (value: number) =>
+    figures.flatMap((a, i) =>
+      figures
+        .slice(i + 1)
+        .flatMap((b) => [a + b, Math.abs(a - b)])
+        .filter((made) => Math.abs(made - value) < 1e-6),
+    ).length === 1;
   const timesStated = (value: number) =>
     Math.max(
       figures.filter(
@@ -1211,12 +1223,13 @@ function grounded(
           (value > 0 && value < 1 && f === Math.round(value * 100)),
       ).length,
       // Written in words, or elsewhere in a cited note.
-      support.numbers.has(String(value)) ? 1 : 0,
+      support.numbers.has(String(value)) || oneStepAway(value) ? 1 : 0,
     );
   const overused: number[] = [];
   const calculated = checkCalc(
     arithmeticText(calc, claim),
-    operandKnown,
+    (operand) =>
+      operandKnown(operand) || (!operand.time && oneStepAway(operand.value)),
     timesStated,
     overused,
   );
@@ -1514,6 +1527,102 @@ function grounded(
     }
   }
   return { text, unmet, results };
+}
+
+/** "three pills" reads as "3 pills". */
+const inDigits = (text: string) =>
+  normal(text).replace(/\b\p{L}+\b/gu, (word) => {
+    const small = SMALL.indexOf(word.toLowerCase());
+    if (small >= 0) return String(small);
+    const tens = TENS.indexOf(word.toLowerCase());
+    return tens >= 0 ? String((tens + 2) * 10) : word;
+  });
+
+/** Each figure a text gives "per", "a" or "each" of something, with that unit. */
+function unitFigures(text: string): Array<[number, string]> {
+  const found: Array<[number, string]> = [];
+  const plain = inDigits(text).replace(/(\d),(?=\d{3})/gu, "$1");
+  for (const m of plain.matchAll(
+    /(\d+(?:\.\d+)?)(?:\s+(?!(?:per|a|an|each)\b)\p{L}+)?\s+(?:(?:per|a|an)\s+(\p{L}+)|(each|apiece)\b)/giu,
+  ))
+    found.push([Number(m[1]), m[3] ? "each" : singular(m[2]!.toLowerCase())]);
+  // "Each ticket cost $120": the unit comes first.
+  for (const m of plain.matchAll(
+    /\b(?:each|every)\b[^.;\d]{0,40}?(\d+(?:\.\d+)?)/giu,
+  ))
+    found.push([Number(m[1]), "each"]);
+  return found;
+}
+
+/**
+ * Arithmetic that adds up and still says something false: a debt nobody wrote down, a total given the
+ * unit of one of its parts, or one person's percentage put on another.
+ */
+function miscalculated(
+  claim: string,
+  calc: string,
+  evidence: string[],
+  results: Set<string>,
+): boolean {
+  if (!calc.trim() && !results.size) return false;
+  const computed = (
+    normal(claim)
+      .replace(/(\d),(?=\d{3})/gu, "$1")
+      .match(/\d+(?:\.\d+)?/gu) ?? []
+  )
+    .map((d) => String(Number(d)))
+    // Worked out, even where a note happens to state the same number about something else.
+    .filter((d) => results.has(d));
+  if (!computed.length) return false;
+  if (/\bow(?:e|es|ed|ing)\b/iu.test(claim)) return true;
+  const operands = (
+    inDigits(calc)
+      .replace(/(\d),(?=\d{3})/gu, "$1")
+      .match(/\d+(?:\.\d+)?/gu) ?? []
+  ).map(Number);
+  if (/[*×]|\d\s*x\s*\d/u.test(calc)) {
+    const given = evidence.flatMap(unitFigures);
+    if (
+      unitFigures(claim).some(
+        ([figure, unit]) =>
+          computed.includes(String(figure)) &&
+          given.some(
+            ([of, theirs]) => theirs === unit && operands.includes(of),
+          ),
+      )
+    )
+      return true;
+  }
+  // "Lena pays 60%": the 60 percent of a sum is nobody else's.
+  if (/\b(?:1|100)\s*%?\s*-/u.test(calc)) return false;
+  const names = (text: string) =>
+    (text.match(/\b\p{Lu}\p{Ll}+\b/gu) ?? []).filter(
+      (word) => !common.has(word.toLowerCase()),
+    );
+  const people = new Set(
+    evidence.flatMap((line) =>
+      // Capitalised mid-sentence, or doing something: "Lena pays".
+      [
+        ...(line.match(/(?<=[\p{Ll},] )\p{Lu}\p{Ll}+/gu) ?? []),
+        ...(line.match(
+          /\b\p{Lu}\p{Ll}+(?=(?:'s)?\s+(?:pays?|paid|gets?|owes?|takes?|covers?|has|is|share))/gu,
+        ) ?? []),
+      ].filter((word) => !common.has(word.toLowerCase())),
+    ),
+  );
+  const claimed = names(claim).filter((word) => people.has(word));
+  if (!claimed.length) return false;
+  return evidence.some((line) =>
+    line.split(/[.;]|,|\band\b|\bbut\b/u).some((clause) => {
+      const share = /(\d+(?:\.\d+)?)\s?(?:%|percent\b)/iu.exec(clause);
+      if (!share) return false;
+      const part = Number(share[1]);
+      if (!operands.includes(part) && !operands.includes(part / 100))
+        return false;
+      const beside = names(clause).filter((word) => people.has(word));
+      return beside.length === 1 && !claimed.includes(beside[0]!);
+    }),
+  );
 }
 
 /** "not stated in the lease" reports what a document says, not what the notes lack. */
@@ -2442,6 +2551,8 @@ export function judgeNoteAnswer(
   type Judged = JudgedClaim & {
     /** Shortened, or a correction could not be checked against it: the answer is partial. */
     unsure: boolean;
+    /** The cited figures, shown in place of a refused calculation. */
+    quoted?: string;
   };
   const judged = reply.claims.slice(0, 12).flatMap((claim): Judged[] => {
     let text = readable(unbraced(claim.text));
@@ -2505,6 +2616,21 @@ export function judgeNoteAnswer(
       )
     )
       return drop("mispaired");
+    if (
+      miscalculated(
+        text,
+        claim.calc,
+        evidence.map((line) => line.text),
+        result.results,
+      )
+    ) {
+      const shown = all.filter((n) => /\d/u.test(normal(lines.get(n)!.text)));
+      return drop("miscalculated").map((refused) => ({
+        ...refused,
+        lines: shown,
+        quoted: shown.map((n) => `"${lines.get(n)!.text}"`).join(" "),
+      }));
+    }
     // A doubtful claim may lean on another note, whose corrections then count too.
     const whole = doubt
       ? [...lines.values()].filter((line) =>
@@ -2571,6 +2697,13 @@ export function judgeNoteAnswer(
         if (!ok)
           reason += p === null ? ", check unavailable" : ", not confirmed";
       }
+      if (claim.quoted) {
+        const source = `Your notes say: ${claim.quoted}`;
+        if (!released.has(source)) {
+          released.add(source);
+          claims.push({ text: source, lines: claim.lines });
+        }
+      }
       if (!ok) dropped++;
       else if (!released.has(claim.text)) {
         released.add(claim.text);
@@ -2618,7 +2751,7 @@ export function judgeNoteAnswer(
     return { claims, missing, disposition, dropped, verdicts };
   };
   return {
-    claims: judged.map(({ unsure: _, ...claim }) => claim),
+    claims: judged.map(({ unsure: _, quoted: __, ...claim }) => claim),
     settle,
   };
 }

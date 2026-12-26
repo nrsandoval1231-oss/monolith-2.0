@@ -343,6 +343,9 @@ test("deployed processor grants support idle catch-up and edited note publicatio
         worker.query(`SELECT 1 FROM ${table} LIMIT 1`),
       ).rejects.toMatchObject({ code: "42501" });
     await expect(
+      worker.query("DELETE FROM note_relationships"),
+    ).rejects.toMatchObject({ code: "42501" });
+    await expect(
       worker.query("UPDATE note_organization SET owner_id=owner_id"),
     ).rejects.toMatchObject({ code: "42501" });
   } finally {

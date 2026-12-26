@@ -39,6 +39,7 @@ GRANT SELECT, INSERT ON note_organization TO :"app_role";
 GRANT UPDATE (note_version, source_revision, job_id, title, tags, collections)
   ON note_organization TO :"app_role";
 GRANT UPDATE (related_job_id) ON note_organization TO :"app_role";
+GRANT UPDATE (filing_job_id, filing_attempts, filing_after) ON note_organization TO :"app_role";
 GRANT SELECT, INSERT ON note_relationships TO :"app_role";
 GRANT UPDATE (from_memory_id, to_memory_id, type, rationale, confidence, basis, legacy_rejected, direction, provenance)
   ON note_relationships TO :"app_role";
@@ -86,6 +87,7 @@ BEGIN
     'model_usage.input_tokens','model_usage.output_tokens','model_usage.embedding_tokens','model_usage.cost_microusd','model_usage.cached_input_tokens','model_usage.reasoning_tokens',
     'captures.state','memory_relationships.status','note_organization.note_version','note_organization.source_revision',
     'note_organization.job_id','note_organization.title','note_organization.tags','note_organization.collections','note_organization.related_job_id',
+    'note_organization.filing_job_id','note_organization.filing_attempts','note_organization.filing_after',
     'note_relationships.from_memory_id','note_relationships.to_memory_id','note_relationships.type','note_relationships.rationale',
     'note_relationships.confidence','note_relationships.basis','note_relationships.legacy_rejected',
     'note_relationships.direction','note_relationships.provenance'] LOOP

@@ -1,0 +1,52 @@
+{"project":"Riverside","left":"Riverside parking lot flooded.","right":"Riverside concert tickets sold in the parking lot.","supported":false,"half":"tune","candidate":true,"p":0.000008932}
+{"project":"Riverside","left":"Riverside needs 20 bags of cement.","right":"Riverside volunteers filled 20 bags with litter.","supported":false,"half":"report","candidate":true,"p":0.00002587}
+{"project":"Riverside","left":"Riverside call ran long, Home Depot was closed.","right":"Riverside paint is cheaper at Home Depot.","supported":false,"half":"tune","candidate":true,"p":0.0000319}
+{"project":"Riverside","left":"Riverside boiler quote came in high.","right":"Riverside electrician quote came in late.","supported":false,"half":"report","candidate":true,"p":0.000003096}
+{"project":"Riverside","left":"Riverside budget needs sorting.","right":"Riverside deck needs sorting before guests come.","supported":false,"half":"tune","candidate":true,"p":0.008849}
+{"project":"Riverside","left":"Riverside drainage is fixed. Dentist appointment on Monday.","right":"Riverside lights are in. Dentist appointment moved to Friday.","supported":false,"half":"report","candidate":true,"p":0.2323}
+{"project":"Riverside","left":"Riverside is done; Hillcrest roof repair starts Monday.","right":"Riverside roof repair was quoted.","supported":false,"half":"tune","candidate":true,"p":0.00101}
+{"project":"Annex","left":"Annex fire alarm went off during the site visit.","right":"Annex lease renewal was agreed at the site visit.","supported":false,"half":"report","candidate":true,"p":0.0001689}
+{"project":"Annex","left":"Annex door code is on the key ring.","right":"Annex key ring order for the gift shop arrived.","supported":false,"half":"tune","candidate":true,"p":0.007128}
+{"project":"Lakeview","left":"Lakeview coffee machine broke on Friday afternoon.","right":"Lakeview invoice goes out Friday afternoon.","supported":false,"half":"report","candidate":false,"p":0.001045}
+{"project":"Lakeview","left":"Lakeview survey crew parked on Mill Road.","right":"Lakeview bakery on Mill Road does good rolls.","supported":false,"half":"tune","candidate":true,"p":0.00002006}
+{"project":"Hillcrest","left":"Hillcrest window order is three weeks out.","right":"Hillcrest holiday is three weeks out.","supported":false,"half":"report","candidate":true,"p":0.0001042}
+{"project":"Hillcrest","left":"Hillcrest neighbour complained about the noise level.","right":"Hillcrest water tank noise level sensor was replaced.","supported":false,"half":"tune","candidate":true,"p":0.004437}
+{"project":"Kestrel","left":"Kestrel demo slides are on the shared drive.","right":"Kestrel forklift shared drive belt is squealing.","supported":false,"half":"report","candidate":true,"p":0.002108}
+{"project":"Kestrel","left":"Kestrel spare parts box is in the van.","right":"Kestrel petty cash box is empty.","supported":false,"half":"tune","candidate":false,"p":0.005552}
+{"project":"Marlow","left":"Marlow site manager likes strong tea.","right":"Marlow site manager resigned.","supported":false,"half":"report","candidate":true,"p":0.00001984}
+{"project":"Marlow","left":"Marlow tile samples came by post.","right":"Marlow tile saw blade is blunt.","supported":false,"half":"tune","candidate":false,"p":0.0003561}
+{"project":"Orchard","left":"Orchard fence post holes are dug.","right":"Orchard parcel is at the post office, fence side entrance.","supported":false,"half":"report","candidate":false,"p":0.00004579}
+{"project":"Orchard","left":"Orchard spraying is booked for first thing.","right":"Orchard accountant call is booked for first thing.","supported":false,"half":"tune","candidate":false,"p":0.003787}
+{"project":"Belmont","left":"Belmont tax form needs a signature.","right":"Belmont birthday card needs a signature.","supported":false,"half":"report","candidate":true,"p":0.00004732}
+{"project":"Belmont","left":"Belmont dog barked at the delivery driver.","right":"Belmont gravel delivery driver wants cash.","supported":false,"half":"tune","candidate":true,"p":0.008703}
+{"project":"Harbor","left":"Harbor crane hire cost 900 a day.","right":"Harbor room hire for the party cost 90.","supported":false,"half":"report","candidate":false,"p":0.00003087}
+{"project":"Harbor","left":"Harbor ferry was late this morning.","right":"Harbor concrete pour was late this morning.","supported":false,"half":"tune","candidate":false,"p":0.00005077}
+{"project":"Fairmont","left":"Fairmont lift inspection passed.","right":"Fairmont driving test passed, told the lift crew.","supported":false,"half":"report","candidate":false,"p":0.00674}
+{"project":"Fairmont","left":"Fairmont back office printer is out of toner.","right":"Fairmont back office ceiling is leaking.","supported":false,"half":"tune","candidate":false,"p":2.685e-7}
+{"project":"Stonegate","left":"Stonegate car park barrier is stuck open.","right":"Stonegate car park Christmas market was lovely.","supported":false,"half":"report","candidate":true,"p":0.00005487}
+{"project":"Stonegate","left":"Stonegate electrical panel was labelled.","right":"Stonegate planning panel meets in June.","supported":false,"half":"tune","candidate":false,"p":0.000004973}
+{"project":"Tidewater","left":"Tidewater payment plan is monthly.","right":"Tidewater planting plan is drawn up.","supported":false,"half":"report","candidate":false,"p":0.00001643}
+{"project":"Tidewater","left":"Tidewater hard hats arrived for the new starters.","right":"Tidewater laptops for the new starters are still missing.","supported":false,"half":"tune","candidate":false,"p":0.7005}
+{"project":"Cobalt","left":"Cobalt parking permit expires in May.","right":"Cobalt first aid course expires in May.","supported":false,"half":"report","candidate":false,"p":0.0004486}
+{"project":"Cobalt","left":"Cobalt battery storage quote is in.","right":"Cobalt cold storage unit smells of fish.","supported":false,"half":"tune","candidate":false,"p":0.0003248}
+{"project":"Dorsey","left":"Dorsey school run takes the back road.","right":"Dorsey asphalt for the back road is ordered.","supported":false,"half":"report","candidate":false,"p":0.3402}
+{"project":"Riverside","left":"Riverside call with Jo. Utility service slipped.","right":"Riverside update. Jo says utility service is now expected in September.","supported":true,"half":"tune","candidate":true,"p":0.9997}
+{"project":"Riverside","left":"Riverside boiler quote requested from two firms.","right":"Riverside boiler quote came back at 4200.","supported":true,"half":"report","candidate":true,"p":0.9975}
+{"project":"Annex","left":"Annex roof leak found above the stairwell.","right":"Annex roof leak is patched and dry.","supported":true,"half":"tune","candidate":true,"p":0.9992}
+{"project":"Annex","left":"Annex fire alarm fault reported to the installer.","right":"Annex fire alarm fault was a flat battery.","supported":true,"half":"report","candidate":true,"p":0.9987}
+{"project":"Lakeview","left":"Lakeview window order placed with Carter.","right":"Lakeview window order slips two weeks.","supported":true,"half":"tune","candidate":true,"p":0.9984}
+{"project":"Lakeview","left":"Lakeview planning permit is still pending.","right":"Lakeview planning permit approved today.","supported":true,"half":"report","candidate":true,"p":0.9999}
+{"project":"Hillcrest","left":"Hillcrest concrete pour booked for Tuesday.","right":"Hillcrest concrete pour moved to Friday because of rain.","supported":true,"half":"tune","candidate":true,"p":1}
+{"project":"Kestrel","left":"Kestrel demo slides still need the pricing page.","right":"Kestrel demo slides are finished and sent.","supported":true,"half":"report","candidate":true,"p":0.04026}
+{"project":"Marlow","left":"Marlow site manager is Dana until spring.","right":"Marlow site manager is now Theo.","supported":true,"half":"tune","candidate":true,"p":0.729}
+{"project":"Orchard","left":"Orchard fence post holes need hiring an auger.","right":"Orchard fence post holes are dug.","supported":true,"half":"report","candidate":true,"p":0.1385}
+{"project":"Belmont","left":"Belmont tax form sent to the accountant.","right":"Belmont tax form came back, one signature missing.","supported":true,"half":"tune","candidate":true,"p":0.9989}
+{"project":"Harbor","left":"Harbor crane hire quoted at 900 a day.","right":"Harbor crane hire agreed at 850.","supported":true,"half":"report","candidate":true,"p":0.9998}
+{"project":"Fairmont","left":"Fairmont lift inspection due next month.","right":"Fairmont lift inspection passed with one note on the door sensor.","supported":true,"half":"tune","candidate":true,"p":0.9995}
+{"project":"Stonegate","left":"Stonegate car park barrier is stuck open.","right":"Stonegate car park barrier repaired by the vendor.","supported":true,"half":"report","candidate":true,"p":0.9991}
+{"project":"Tidewater","left":"Tidewater payment plan proposed: three instalments.","right":"Tidewater payment plan accepted by the client.","supported":true,"half":"tune","candidate":true,"p":0.9995}
+{"project":"Cobalt","left":"Cobalt battery storage needs a bigger cabinet.","right":"Cobalt battery storage cabinet arrived.","supported":true,"half":"report","candidate":true,"p":0.7545}
+{"project":"Dorsey","left":"Dorsey asphalt delivery ordered for the back road.","right":"Dorsey asphalt delivery was short by two tonnes.","supported":true,"half":"tune","candidate":true,"p":0.9971}
+{"project":"Riverside","left":"Riverside drainage survey found a blocked pipe.","right":"Riverside drainage survey invoice is 300.","supported":true,"half":"report","candidate":true,"p":0.0002002}
+{"project":"Annex","left":"Annex lease renewal offer is 1800 a month.","right":"Annex lease renewal countered at 1700.","supported":true,"half":"tune","candidate":true,"p":0.9996}
+{"project":"Hillcrest","left":"Hillcrest water tank is losing pressure.","right":"Hillcrest water tank valve replaced, pressure holds.","supported":true,"half":"report","candidate":true,"p":0.9999}
