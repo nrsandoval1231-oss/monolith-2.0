@@ -117,6 +117,12 @@ function NotesAnswer({
   );
 }
 
+/** The server's sentence when it could not write an answer (note-recall.ts). */
+const UNAVAILABLE =
+  "Written answers are unavailable right now. Showing matching passages instead.";
+export const isPassageFallback = (result: RecallResponse) =>
+  result.uncertainties.includes(UNAVAILABLE);
+
 /** Render cited recall and uncertainty without upgrading model interpretations to confirmed personal facts. */
 export function RecallPanel({
   result,
@@ -129,9 +135,26 @@ export function RecallPanel({
 }) {
   const notes = result.answerSource === "notes";
   if (notes) showEvidence = false;
+  const fallback = isPassageFallback(result);
+  const passages = result.directPassages?.length ?? 0;
+  // With no memories cited, the older "no evidence" sentence would contradict
+  // the passages listed beside it.
+  const passagesOnly = fallback && result.evidence.length === 0;
+  const uncertainties = result.uncertainties.filter(
+    (item) => item !== UNAVAILABLE,
+  );
   return (
     <section aria-label="Memory recall">
-      {!notes && <p className="basic-label">SOURCE-GROUNDED RECALL</p>}
+      {!notes && !fallback && (
+        <p className="basic-label">SOURCE-GROUNDED RECALL</p>
+      )}
+      {fallback && (
+        <p className="recall-unavailable">
+          {!passagesOnly || passages
+            ? UNAVAILABLE
+            : "Written answers are unavailable right now, and no matching passages were found."}
+        </p>
+      )}
       {result.mode === "fixture" && (
         <p className="small-note">
           Deterministic fixture recall · live model not verified.
@@ -142,7 +165,7 @@ export function RecallPanel({
           Keyword evidence only · semantic model disabled.
         </p>
       )}
-      {notes ? (
+      {passagesOnly ? null : notes ? (
         <NotesAnswer result={result} onOpen={onOpen} />
       ) : (
         <div className="recall-answer" data-testid="recall-answer">
@@ -163,6 +186,7 @@ export function RecallPanel({
         </div>
       )}
       {!notes &&
+        !fallback &&
         !showEvidence &&
         result.evidence.length === 0 &&
         !!result.directPassages?.length && (
@@ -170,11 +194,11 @@ export function RecallPanel({
             Matching original passages are available under Sources.
           </p>
         )}
-      {result.uncertainties.length > 0 && (
+      {uncertainties.length > 0 && (
         <div className="uncertainty-note">
           <h3>What remains uncertain</h3>
           <ul>
-            {result.uncertainties.map((item, index) => (
+            {uncertainties.map((item, index) => (
               <li key={index}>{item}</li>
             ))}
           </ul>

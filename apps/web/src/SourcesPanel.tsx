@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { MemoryEvidence, RecallResponse } from "@monolith/contracts";
-import { api } from "./api";
+import { api, askRecall } from "./api";
 import { GithubCitation } from "./GithubCitation";
 import { RecallPanel } from "./RecallPanel";
 interface Repo {
@@ -478,19 +478,12 @@ export function SourcesPanel({ onOpen }: { onOpen: (id: string) => void }) {
             e.preventDefault();
             void action(async () =>
               setAnswer(
-                await api<RecallResponse>(
-                  "/api/recall",
-                  {
-                    method: "POST",
-                    body: JSON.stringify({
-                      question,
-                      repositoryIds: status.repositories
-                        .filter((r) => r.selected)
-                        .map((r) => r.repository_id),
-                    }),
-                  },
-                  90000,
-                ),
+                await askRecall({
+                  question,
+                  repositoryIds: status.repositories
+                    .filter((r) => r.selected)
+                    .map((r) => r.repository_id),
+                }),
               ),
             );
           }}

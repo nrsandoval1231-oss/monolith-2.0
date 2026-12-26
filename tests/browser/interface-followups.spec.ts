@@ -68,6 +68,9 @@ test("similar drafts can be told apart and discarded only on confirmation", asyn
   await expect(keep).toBeFocused();
   await keep.press("Enter");
   await expect(items).toHaveCount(2);
+  await expect(
+    blue.getByRole("button", { name: "Discard", exact: true }),
+  ).toBeFocused();
 
   await blue.getByRole("button", { name: "Discard", exact: true }).click();
   await blue.getByRole("button", { name: "Discard permanently" }).click();
@@ -95,6 +98,50 @@ test("a draft another tab is writing is not discarded", async ({ context }) => {
     other.getByRole("region", { name: "Note editor" }).getByRole("status"),
   ).toHaveText("This draft is open in another tab.");
   await expect(item).toHaveCount(1);
+});
+
+test("without Web Locks a draft is kept and not offered for removal", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "locks", {
+      get: () => undefined,
+    }),
+  );
+  const title = "Synthetic unlocked draft " + crypto.randomUUID();
+  await seedDraft(page, title);
+  const item = recovery(page).getByRole("listitem").filter({ hasText: title });
+  await expect(item.getByRole("button", { name: title })).toBeVisible();
+  await expect(
+    item.getByRole("button", { name: "Discard", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("unfinished cleanup stays on screen until dismissed", async ({ page }) => {
+  await page.clock.install();
+  const { id } = await create(page, "Synthetic pending " + crypto.randomUUID());
+  await page.route(`**/api/captures/${id}`, (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({
+          json: {
+            captureId: id,
+            submissionKey: crypto.randomUUID(),
+            activeDataDeleted: true,
+            objectCleanup: "pending",
+          },
+        })
+      : route.fallback(),
+  );
+  await page.goto("/#capture/" + id);
+  await page.getByRole("button", { name: "Delete thought" }).click();
+  await page.getByRole("button", { name: "Delete permanently" }).click();
+  const notice = page.getByText("Object cleanup is still pending.");
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(60_000);
+  await goTo(page, "Remember");
+  await expect(notice).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss", exact: true }).click();
+  await expect(notice).toHaveCount(0);
 });
 
 test("All notes search shows the matching passage and the last saved date", async ({

@@ -230,6 +230,8 @@ function App() {
     return () => cancelAnimationFrame(frame);
   }, [page, view]);
   const [notice, setNotice] = useState("");
+  // Unfinished cleanup is something to act on: it waits to be dismissed.
+  const [cleanupPending, setCleanupPending] = useState(false);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 10_000);
@@ -555,12 +557,8 @@ function App() {
       const match = location.hash.match(/^#capture\/(.+)$/);
       if (match) void loadDetail(match[1]);
     }
-    setNotice(
-      "Thought deleted from active storage." +
-        (receipt.objectCleanup === "pending"
-          ? " Object cleanup is still pending."
-          : ""),
-    );
+    if (receipt.objectCleanup === "pending") setCleanupPending(true);
+    else setNotice("Thought deleted from active storage.");
   }
   function deleted(receipt: DeletionReceipt) {
     receiveDeletion(receipt);
@@ -888,8 +886,22 @@ function App() {
           </Suspense>
         )}
         <p role="status" aria-live="polite" className="save-notice">
-          {notice}
+          {cleanupPending
+            ? "Thought deleted from active storage. Object cleanup is still pending."
+            : notice}
         </p>
+        {cleanupPending && (
+          <button
+            className="text-button"
+            onClick={() => {
+              setCleanupPending(false);
+              setNotice("");
+              main.current?.focus({ preventScroll: true });
+            }}
+          >
+            Dismiss
+          </button>
+        )}
       </main>
       <nav
         className="mobile-nav"

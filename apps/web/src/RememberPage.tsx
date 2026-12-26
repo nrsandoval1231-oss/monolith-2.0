@@ -5,14 +5,14 @@ import type {
   ModelMode,
   RecallResponse,
 } from "@monolith/contracts";
-import { api } from "./api";
+import { api, askRecall } from "./api";
 import {
   connectionSummary,
   directLocation,
   passageLocation,
   type PassageLocation,
 } from "./connection-evidence";
-import { RecallPanel } from "./RecallPanel";
+import { isPassageFallback, RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
 import "./remember.css";
 
@@ -31,6 +31,7 @@ type Props = {
   unavailable?: boolean;
 };
 const tabs = ["Sources", "Timeline", "Related"] as const;
+const outdated = "You marked this outdated";
 const headings = {
   answered: "Answer",
   partial: "Part of the answer",
@@ -128,6 +129,7 @@ export function RememberPage({
       : undefined;
   const result = active?.result;
   const notes = result?.answerSource === "notes";
+  const fallback = !!result && isPassageFallback(result);
   // On by default for an answer from notes; the owner's own choice wins.
   const context = contextChoice ?? notes;
   const keywordCursor = keyword?.nextCursor;
@@ -249,18 +251,11 @@ export function RememberPage({
     recallController.current = controller;
     askedFrom.current = follow ? followInput.current : searchInput.current;
     try {
-      const response = await api<RecallResponse>(
-        "/api/recall",
-        {
-          method: "POST",
-          body: JSON.stringify(
-            priorQuestion
-              ? { question: clean, context: priorQuestion }
-              : { question: clean },
-          ),
-          signal: controller.signal,
-        },
-        90000,
+      const response = await askRecall(
+        priorQuestion
+          ? { question: clean, context: priorQuestion }
+          : { question: clean },
+        controller.signal,
       );
       if (id !== sequence.current) return;
       setTurns((items) => [
@@ -423,6 +418,9 @@ export function RememberPage({
                     {item.correctionId && " · Your correction"}
                   </span>
                   <span className="remember-quotation">{item.quote}</span>
+                  {item.markedOutdated && (
+                    <span className="remember-outdated">{outdated}</span>
+                  )}
                   <span className="remember-source-arrow" aria-hidden="true">
                     →
                   </span>
@@ -449,6 +447,9 @@ export function RememberPage({
                   </time>
                 </span>
                 <span className="remember-quotation">{item.quote}</span>
+                {item.markedOutdated && (
+                  <span className="remember-outdated">{outdated}</span>
+                )}
                 <span className="remember-source-arrow" aria-hidden="true">
                   →
                 </span>
@@ -489,6 +490,9 @@ export function RememberPage({
                   <span className="remember-quotation">{item.quote}</span>
                   {item.correctionId && (
                     <span className="remember-muted">Your correction</span>
+                  )}
+                  {item.markedOutdated && (
+                    <span className="remember-outdated">{outdated}</span>
                   )}
                 </button>
               ))
@@ -722,7 +726,7 @@ export function RememberPage({
                 <div className="remember-progress">
                   <p className="remember-loading" role="status">
                     {slow
-                      ? "Still reading your notes…"
+                      ? "Still reading your notes… An answer often takes up to half a minute."
                       : "Looking for supporting notes…"}
                   </p>
                   <button
@@ -755,7 +759,11 @@ export function RememberPage({
                   <h2>
                     {notes
                       ? headings[result.disposition ?? "answered"]
-                      : "Answer"}
+                      : !fallback
+                        ? "Answer"
+                        : result.evidence.length || directPassages.length
+                          ? "Matching passages"
+                          : "No written answer"}
                   </h2>
                   <RecallPanel
                     result={result}
@@ -831,7 +839,8 @@ export function RememberPage({
               className="remember-context-panel"
               open={
                 window.matchMedia("(min-width: 761px)").matches ||
-                (result.evidence.length === 0 && directPassages.length > 0)
+                (directPassages.length > 0 &&
+                  (fallback || result.evidence.length === 0))
               }
             >
               <summary>

@@ -1,4 +1,5 @@
 import type {
+  RecallResponse,
   CollectionList,
   ContextualRecall,
   NoteOrganization,
@@ -241,4 +242,30 @@ export async function readMarkdownArchive(): Promise<Blob> {
       "Export was incomplete. No file was created. Please retry.",
     );
   return archive;
+}
+
+/**
+ * Ask a question, telling the server which time zone "today" is in. A server
+ * that does not know the field rejects the whole request before answering, so
+ * that one refusal is repeated without it.
+ */
+export async function askRecall(
+  input: { question: string; context?: string; repositoryIds?: string[] },
+  signal?: AbortSignal,
+): Promise<RecallResponse> {
+  const send = (body: object) =>
+    api<RecallResponse>(
+      "/api/recall",
+      { method: "POST", body: JSON.stringify(body), signal },
+      90000,
+    );
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!timeZone) return send(input);
+  try {
+    return await send({ ...input, timeZone });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== "invalid_input")
+      throw error;
+    return send(input);
+  }
 }

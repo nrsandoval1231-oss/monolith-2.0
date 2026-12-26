@@ -128,17 +128,20 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     const contextChoice = page.getByLabel(/Include the previous question/);
     await expect(contextChoice).not.toBeChecked();
     await contextChoice.check();
-    const followupRequest = page.waitForRequest(
-      (request) =>
-        request.url().endsWith("/api/recall") && request.method() === "POST",
+    // A server without the time zone field refuses once before answering.
+    const followupResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/recall") &&
+        response.request().method() === "POST" &&
+        response.status() !== 400,
     );
     await page
       .getByRole("button", { name: "Submit follow-up question", exact: true })
       .click();
-    const followedRequest = await followupRequest;
-    const submitted = followedRequest.postDataJSON();
-    const followedResponse = await followedRequest.response();
-    const recallIds: string[] = (await followedResponse!.json()).evidence.map(
+    const followedResponse = await followupResponse;
+    const submitted = followedResponse.request().postDataJSON();
+    delete submitted.timeZone;
+    const recallIds: string[] = (await followedResponse.json()).evidence.map(
       (item: { id: string }) => item.id,
     );
     expect(submitted).toEqual({

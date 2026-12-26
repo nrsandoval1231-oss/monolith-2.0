@@ -495,3 +495,19 @@
     border-block-start: 1px solid var(--oat);
   }
 }
+
+.remember-conversation .recall-unavailable {
+  margin-block: 0 1rem;
+  border-inline-start: 2px solid var(--clay);
+  padding-inline-start: 0.75rem;
+  line-height: 1.55;
+}
+
+/* Words first; the rule only helps the eye find them. */
+.remember-outdated {
+  justify-self: start;
+  border-inline-start: 2px solid var(--clay);
+  padding-inline-start: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}

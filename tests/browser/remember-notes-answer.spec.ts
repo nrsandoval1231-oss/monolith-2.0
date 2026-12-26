@@ -357,12 +357,16 @@ test("follow-ups keep the subject by default and the owner can turn that off", a
     await expect.poll(() => sent.length).toBe(count);
     await expect(followUp(page)).toHaveValue("");
   };
+  const timeZone = await page.evaluate(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
   await ask(page, "What is the orchard gate code?");
   await expect(context(page)).toBeChecked();
   await follow("Who set it?", 2);
   expect(sent[1]).toEqual({
     question: "Who set it?",
     context: "What is the orchard gate code?",
+    timeZone,
   });
   await follow("When?", 3);
   expect(sent[2]!.context).toBe("What is the orchard gate code? Who set it?");
@@ -375,7 +379,7 @@ test("follow-ups keep the subject by default and the owner can turn that off", a
 
   await context(page).uncheck();
   await follow("Standalone question?", 6);
-  expect(sent[5]).toEqual({ question: "Standalone question?" });
+  expect(sent[5]).toEqual({ question: "Standalone question?", timeZone });
   await expect(context(page)).not.toBeChecked();
 });
 
@@ -437,3 +441,161 @@ test("a failed answer offers a text search for the same words", async ({
   ).toContainText(word);
   await noOverflow(page);
 });
+
+test("a server without the time zone field is asked again without it", async ({
+  page,
+}) => {
+  const sent: Record<string, unknown>[] = [];
+  await page.route("**/api/recall", (route) => {
+    const body = route.request().postDataJSON();
+    sent.push(body);
+    return "timeZone" in body
+      ? route.fulfill({
+          status: 400,
+          json: { error: { code: "invalid_input", message: "Synthetic" } },
+        })
+      : route.fulfill({
+          json: notesAnswer({
+            parts: [{ kind: "claim", text: "Older server answer." }],
+          }),
+        });
+  });
+  await open(page);
+  await ask(page, "Which day?");
+  await expect(answerOf(page)).toContainText("Older server answer.");
+  expect(sent).toHaveLength(2);
+  expect(sent[0]!.timeZone).toBeTruthy();
+  expect(sent[1]).toEqual({ question: "Which day?" });
+});
+
+test("a partly checked answer says what could not be checked", async ({
+  page,
+}, testInfo) => {
+  const passages = await twoNotes(page);
+  await page.route("**/api/recall", (route) =>
+    route.fulfill({
+      json: notesAnswer({
+        disposition: "partial",
+        parts: [
+          {
+            kind: "claim",
+            text: "The north gate code is 4417.",
+            passages: [1],
+          },
+        ],
+        directPassages: passages,
+        uncertainties: ["Part of the answer could not be checked."],
+        missingEvidence: true,
+      }),
+    }),
+  );
+  await open(page);
+  await ask(page, "Gate code and how long has it been?");
+  await expect(
+    page.getByRole("heading", { name: "Part of the answer" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Part of the answer could not be checked."),
+  ).toBeVisible();
+  await noOverflow(page);
+  await page.screenshot({
+    path: `test-results/notes-answer/unchecked-${testInfo.project.name}.png`,
+    fullPage: true,
+  });
+});
+
+for (const found of [true, false]) {
+  test(`an unwritten answer reads as ${found ? "matching passages" : "nothing written"}`, async ({
+    page,
+  }, testInfo) => {
+    const passages = await twoNotes(page);
+    await page.route("**/api/recall", (route) =>
+      route.fulfill({
+        json: {
+          mode: "remote",
+          answer:
+            "I could not find supporting memory evidence for that question.",
+          evidence: [],
+          directPassages: found ? passages : [],
+          relationships: [],
+          uncertainties: [
+            "Written answers are unavailable right now. Showing matching passages instead.",
+          ],
+          missingEvidence: true,
+        },
+      }),
+    );
+    await open(page);
+    await ask(page, "Gate code?");
+    await expect(
+      page.getByRole("heading", {
+        name: found ? "Matching passages" : "No written answer",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        found
+          ? "Showing matching passages instead."
+          : "no matching passages were found.",
+      ),
+    ).toBeVisible();
+    for (const jargon of [
+      "SOURCE-GROUNDED RECALL",
+      "supporting memory evidence",
+      "What remains uncertain",
+    ])
+      await expect(page.getByText(jargon)).toHaveCount(0);
+    if (found)
+      await expect(
+        page.getByRole("button", { name: /Matching passage/ }).first(),
+      ).toBeVisible();
+    await noOverflow(page);
+    await page.screenshot({
+      path: `test-results/notes-answer/fallback-${found ? "passages" : "none"}-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
+  });
+}
+
+for (const written of [true, false]) {
+  test(`a statement marked outdated says so in ${written ? "a written answer" : "matching passages"}`, async ({
+    page,
+  }, testInfo) => {
+    const [gate, feed] = await twoNotes(page);
+    const directPassages = [{ ...gate, markedOutdated: true }, feed];
+    await page.route("**/api/recall", (route) =>
+      route.fulfill({
+        json: written
+          ? notesAnswer({
+              parts: [{ kind: "claim", text: "Synthetic.", passages: [1] }],
+              directPassages,
+            })
+          : {
+              mode: "remote",
+              answer: "Synthetic.",
+              evidence: [],
+              directPassages,
+              relationships: [],
+              uncertainties: [],
+              missingEvidence: true,
+            },
+      }),
+    );
+    await open(page);
+    await ask(page, "Gate code?");
+    const panel = page.getByRole("tabpanel");
+    const marked = panel
+      .getByRole("button")
+      .filter({ hasText: "You marked this outdated" });
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toContainText("The north gate code is 4417.");
+    await noOverflow(page);
+    await page.screenshot({
+      path: `test-results/notes-answer/outdated-${written ? "answer" : "passages"}-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
+    await page.getByRole("tab", { name: "Timeline" }).click();
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toContainText("The north gate code is 4417.");
+  });
+}

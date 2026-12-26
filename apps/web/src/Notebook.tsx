@@ -441,24 +441,32 @@ export function Notebook({
   async function discard(slot: string) {
     let release: (() => void) | null = null;
     try {
-      // Another tab holding the slot may be writing newer text into it.
-      if (navigator.locks) {
-        release = await claim(prefix(owner) + slot);
-        if (!release) {
-          setStatus("This draft is open in another tab.");
-          return;
-        }
+      // Another tab holding the slot may be writing newer text into it. Only
+      // the lock can rule that out, so without it nothing is removed.
+      release = await claim(prefix(owner) + slot);
+      if (!release) {
+        setStatus("This draft is open in another tab.");
+        keepDraft(slot);
+        return;
       }
       localStorage.removeItem(prefix(owner) + slot);
+      setDiscarding(null);
       setStatus("Draft discarded.");
       input.current?.focus();
     } catch {
       setStatus("This draft could not be discarded.");
+      keepDraft(slot);
     } finally {
       release?.();
-      setDiscarding(null);
       scan();
     }
+  }
+  /** Close the confirmation and put focus back where it was opened. */
+  function keepDraft(slot: string) {
+    setDiscarding(null);
+    requestAnimationFrame(() =>
+      document.getElementById(`discard-${slot}`)?.focus(),
+    );
   }
   function checkpointNow() {
     const current = active.current;
@@ -855,19 +863,24 @@ export function Notebook({
                       <button
                         autoFocus
                         className="text-button"
-                        onClick={() => setDiscarding(null)}
+                        onClick={() => keepDraft(item.slot)}
                       >
                         Keep draft
                       </button>
                     </div>
                   ) : (
-                    <button
-                      className="text-button draft-discard-open"
-                      aria-describedby={name}
-                      onClick={() => setDiscarding(item.slot)}
-                    >
-                      Discard
-                    </button>
+                    // Without Web Locks another tab's draft cannot be told
+                    // from an abandoned one, so none is offered for removal.
+                    navigator.locks && (
+                      <button
+                        id={`discard-${item.slot}`}
+                        className="text-button draft-discard-open"
+                        aria-describedby={name}
+                        onClick={() => setDiscarding(item.slot)}
+                      >
+                        Discard
+                      </button>
+                    )
                   )}
                 </li>
               );
