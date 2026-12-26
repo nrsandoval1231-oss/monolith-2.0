@@ -111,6 +111,7 @@ calc: only when a number in the claim is not written in the notes, the arithmeti
 Citations: cite every sentence that supports the claim, including confirmations in other notes and the sentence that says who or what "he", "it" or "they" is.
 
 Accuracy:
+- An "(owner correction)" overrides the sentence it corrects, and a sentence "(marked outdated by owner)" is history: never give either old value as current.
 - Say only what the cited sentences say. A plan, estimate, offer or possibility stays one. A report stays attributed.
 - Silence is not a no. Say something did not happen only if a sentence says so. If the notes only show it was planned or discussed, say that.
 - A rule about one person says nothing about others. Similar names are different things unless a note says they are the same.
@@ -589,7 +590,13 @@ const negativeCue =
 const undecided =
   /\b(?:undecided|unknown|unclear|unresolved|unconfirmed|tbd|pending|open question|no decision|not (?:yet )?(?:been )?(?:decided|settled|chosen|set|known|confirmed|determined|sure)|to be (?:decided|determined|confirmed)|(?:hasn't|haven't|has not|have not) (?:yet )?(?:been )?decided)\b/iu;
 
-type Line = { savedAt: string; note: number; text: string; dates: Date[] };
+type Line = {
+  savedAt: string;
+  note: number;
+  text: string;
+  dates: Date[];
+  label?: NoteAnswerLine["label"];
+};
 
 /** One letter added, missing or changed in a name long enough for that to be a misspelling. */
 function variant(word: string, words: Set<string>) {
@@ -681,6 +688,31 @@ function followsDatedDay(date: DateMention, lines: Line[], savedAt: string[]) {
   );
 }
 
+const counted =
+  /\b(?:(next|following) (?:day|morning|afternoon|evening|night)|(?:day|morning|night) (after|before)|(\d{1,2}|a|one|two|three|four|five|six|seven) (day|week)s? (later|after|earlier|before))\b/giu;
+/** Days that a sentence counts from the date it writes. */
+function countedDays(lines: Line[], savedAt: string[]) {
+  return lines.flatMap((line) => {
+    const text = normal(line.text);
+    return [...text.matchAll(counted)].flatMap((m) => {
+      const word = m[3]?.toLowerCase();
+      const size =
+        !word || word === "a"
+          ? 1
+          : /^\d+$/u.test(word)
+            ? Number(word)
+            : SMALL.indexOf(word);
+      const back = /before|earlier/iu.test(m[2] ?? m[5] ?? "");
+      const days =
+        size * (m[4]?.toLowerCase() === "week" ? 7 : 1) * (back ? -1 : 1);
+      return dates(text).map((from) => {
+        const year = from.year ?? Number(savedAt[0]?.slice(0, 4));
+        return new Date(Date.UTC(year, from.month - 1, from.day + days));
+      });
+    });
+  });
+}
+
 /** Sums written inside the claim itself, such as "1200 - 850 = 350". */
 const inline =
   /\$?\d[\d,.]*(?:\s*[-+*x×÷]\s*\$?\d[\d,.]*%?)+\s*=\s*\$?\d[\d,.]*\d/gu;
@@ -757,15 +789,28 @@ function wrongWeekday(
 }
 
 /** References to numbered notes and sentences mean nothing to the reader. */
-const noteNumbers = String.raw`\[?\d+\]?(?:\s*(?:,|and|&)\s*(?:notes?\s*)?\[?\d+\]?)*`;
-const references = [
-  String.raw`\s*[([]\s*(?:(?:see|per|from|as (?:stated|noted) in|noted in|in)\s+)?notes?\s*${noteNumbers}\s*[)\]]`,
-  String.raw`(?<!\b(?:is|are|was|were)\s*),?\s*(?:(?:as\s+)?(?:stated|noted|recorded|mentioned|described|listed)\s+in|per|according to)\s+notes?\s*${noteNumbers}(?:,?\s+and others)?`,
-  String.raw`,\s*notes?\s+\d+(?=\))`,
-  String.raw`\s*\[\d+\]`,
-].map((source) => new RegExp(source, "giu"));
+const noteNumber = String.raw`\[?\d+(?:\s*-\s*\d+)?\]?`;
+const noteNumbers = String.raw`${noteNumber}(?:\s*(?:,|and|&)\s*(?:notes?\s*)?${noteNumber})*`;
+const references: Array<[RegExp, string]> = (
+  [
+    // A bracket that does nothing but point at notes: "(implied by note 12)".
+    [
+      String.raw`\s*[([]\s*(?:(?:see|per|from|as|also|implied|inferred|stated|noted|mentioned|recorded|listed|in|by|and|cf\.?|via)\s+)*notes?\s*${noteNumbers}\s*[)\]]`,
+      "",
+    ],
+    [
+      String.raw`(?<!\b(?:is|are|was|were)\s*),?\s*(?:(?:as\s+)?(?:stated|noted|recorded|mentioned|described|listed)\s+in|per|according to)\s+notes?\s*${noteNumbers}(?:,?\s+and others)?`,
+      "",
+    ],
+    [String.raw`,\s*notes?\s+\d+(?=\))`, ""],
+    // "Note [11] rejects it" still needs a subject.
+    [String.raw`(?<=^|[.!?]\s)[Nn]ote\s*\[\d+\]`, "The note"],
+    [String.raw`\bnote\s*\[\d+\]`, "the note"],
+    [String.raw`\s*\[\d+(?:\s*-\s*\d+)?\]`, ""],
+  ] as Array<[string, string]>
+).map(([source, by]) => [new RegExp(source, "gu"), by]);
 const unreferenced = (text: string) =>
-  references.reduce((value, pattern) => value.replace(pattern, ""), text);
+  references.reduce((value, [pattern, by]) => value.replace(pattern, by), text);
 
 /** Text addressed to an assistant is never brought in to support anything. */
 const instruction =
@@ -884,6 +929,8 @@ function grounded(
   derived.all.push(...arithmetic.added);
   // Dates the calendar gave the model for the cited sentences.
   const annotated = sentenceText.flatMap((line) => line.dates);
+  // "after the January 27 session and returned it the next morning" names January 28.
+  annotated.push(...countedDays(sentenceText, savedAt));
   derived.all.push(...annotated);
   derived.near.push(...annotated);
   for (const date of annotated) {
@@ -963,15 +1010,13 @@ function grounded(
       ),
     ].flatMap(clock),
   );
-  let otherTime = false;
   text = text.replace(clockPattern, (...args) => {
     const match = args as unknown as RegExpMatchArray;
     if (clock(match).some((at) => times.has(at))) return " ";
     // "3 PM" is not supported by a "3" elsewhere when the notes say 3:30; a sum may still give it.
-    if (match[3] && !results.size) otherTime = true;
+    if (match[3] && !results.size) unmet.push(args[0] as string);
     return args[0] as string;
   });
-  if (otherTime) return null;
   // "(2nd Wednesday of the month)" beside a date that is one.
   text = text.replace(
     /\(?\b([1-5])(?:st|nd|rd|th)? (\p{Lu}\p{Ll}+day)(?: of the month)?\)?/gu,
@@ -1157,6 +1202,7 @@ const absence = new RegExp(
     String.raw`(?:\b(?:is|are|was|were|has been|have been) (?:not|never)(?: been)?|\b(?:isn't|aren't|wasn't|weren't|hasn't been|haven't been))(?: (?:explicitly|directly|specifically))? (?:specified|recorded|mentioned|stated|documented|indicated)\b${elsewhere}`,
     String.raw`\bno [^.;]{1,80}?\b(?:is|are|was|were|has been) (?:specified|recorded|mentioned|stated|given|provided|noted|documented)\b${elsewhere}`,
     String.raw`\bunspecified\b`,
+    String.raw`\b(?:this|that|it) (?:was|is|has been) (?:not|never) (?:explicitly )?(?:cited|given|listed|named|identified|described|linked|mentioned) as\b`,
   ].join("|"),
   "iu",
 );
@@ -1207,6 +1253,9 @@ function negated(
       return true;
     const theirs = contentWords(line.text);
     const shared = [...words].filter((w) => theirs.has(w)).length;
+    // "has not been adopted" is the note's own word for it.
+    const same = negatedWord(claim);
+    if (same && negatedWord(line.text) === same) return true;
     return shared >= Math.max(1, Math.min(2, words.size, theirs.size));
   });
   const quantities = (text: string) =>
@@ -1230,40 +1279,154 @@ const comparison =
 const affirmative =
   /\b(?:(?:do not|don't) (?:forget|miss)|not (?:only|just)|no (?:later|more|less|earlier|sooner) than|nothing but|can't wait|no problem)\b|\b(?:not|never)\b[^.;,]*?\b(?:until|unless)\b/giu;
 
-/** A positive claim whose only matching cited statements say the opposite. */
-function contradicted(claim: string, cited: Line[]) {
-  if (negativeCue.test(claim)) return false;
+/** Saying no without a "not": what was declined or voted down was not allowed. */
+const prohibition =
+  /\b(?:declin\w*|refus\w*|den(?:y|ied|ies)|forbid\w*|forbade|prohibit\w*|banned|vetoed|reject\w*|disallow\w*|unapproved|unauthori[sz]ed|(?:voted|turned|shot|knocked) (?:\w+ )?down)\b/iu;
+/** Words that only say whether something was permitted; the action follows them. */
+const modal =
+  /^(?:allow|permit|authoris|authoriz|approv|abl|been|yet|actual|ever|supposed|given)/u;
+
+/**
+ * Does the cited text say the opposite of the claim? Only the clauses closest to the claim are asked, so
+ * that a sentence which merely shares a name cannot outvote the one about the same action.
+ */
+function contradicted(claim: string, evidence: Line[]) {
+  // "$30, not $40" holds both sides on purpose.
+  if (/,\s*not\s+\$?\d/iu.test(claim)) return false;
   const words = contentWords(claim);
-  const needed = Math.max(1, Math.ceil(words.size * 0.6));
-  const matching = cited
+  const names = contentWords(properNames(claim).join(" "));
+  const clauses = evidence
     .flatMap((line) =>
       normal(line.text).split(
         /[.;!?]\s|,\s|;|[()]|\b(?:but|instead|so|although)\b/iu,
       ),
     )
-    .filter((clause) => {
+    .map((clause) => {
       const theirs = contentWords(clause);
-      const shared = [...words].filter((w) => theirs.has(w)).length;
-      // Calling something off contradicts any claim about it taking place.
-      return shared >= (cancellation.test(clause) ? 1 : needed);
+      const score = [...words]
+        // Whether it was allowed is what is being compared; it does not say what the sentence is about.
+        .filter((w) => theirs.has(w) && !/^(?:allow|permit)/u.test(w))
+        .reduce((sum, w) => sum + (names.has(w) ? 1 : 2), 0);
+      return { clause, theirs, score };
     });
-  return (
-    matching.length > 0 &&
-    matching.every((clause) => {
-      const plain = clause.replace(affirmative, " ");
-      if (cancellation.test(plain) && !cancellation.test(claim)) return true;
-      // The negation must be of something the claim says, not of an aside.
-      const at = negative.exec(plain);
-      if (!at) return false;
-      const next = plain
-        .slice(at.index + at[0].length)
+  const closest = (list: typeof clauses, least: (clause: string) => number) => {
+    const best = Math.max(0, ...list.map((c) => c.score));
+    return list.filter((c) => c.score === best && best >= least(c.clause));
+  };
+  const denial = negative.exec(claim) ?? prohibition.exec(claim);
+  if (!denial) {
+    // Calling something off contradicts any claim about it taking place.
+    const matching = closest(clauses, (c) => (cancellation.test(c) ? 1 : 3));
+    return (
+      matching.length > 0 &&
+      matching.every(({ clause }) => {
+        const plain = clause.replace(affirmative, " ");
+        if (cancellation.test(plain) && !cancellation.test(claim)) return true;
+        // The negation must be of something the claim says, not of an aside.
+        const not = negative.exec(plain);
+        const at = not ?? prohibition.exec(plain);
+        if (!at) return false;
+        // "declined the request to paint it": what was declined can be further on than what was "not".
+        const next = contentWords(
+          plain
+            .slice(at.index + at[0].length)
+            .split(/\s+/u)
+            .filter(Boolean)
+            .slice(0, not ? 3 : 8)
+            .join(" "),
+        );
+        const denied = next.size
+          ? next
+          : contentWords(plain.slice(0, at.index));
+        return [...denied].some((w) => words.has(w));
+      })
+    );
+  }
+  // A denial, against a sentence that says the same action may or did happen.
+  const action = [
+    ...contentWords(
+      claim
+        .slice(denial.index + denial[0].length)
         .split(/\s+/u)
         .filter(Boolean)
         .slice(0, 3)
-        .join(" ");
-      return [...contentWords(next)].some((w) => words.has(w));
-    })
+        .join(" "),
+    ),
+  ].find((w) => !modal.test(w));
+  if (!action) return false;
+  const matching = closest(
+    clauses.filter((c) => c.theirs.has(action)),
+    () => 3,
   );
+  return (
+    matching.length > 0 &&
+    !matching.some(
+      ({ clause }) => negativeCue.test(clause) || prohibition.test(clause),
+    )
+  );
+}
+
+/** Wording that presents an old value as old. */
+const history =
+  /\b(?:previous(?:ly)?|original(?:ly)?|earlier|former(?:ly)?|used to|initial(?:ly)?|at first|before|old(?:er)?|no longer|had been|changed from|replaced|superseded|outdated|corrected from)\b/iu;
+/** The hard values a statement turns on, by kind. */
+function values(text: string) {
+  const plain = normal(text.replace(/ \((?:owner|marked)[^)]*\)$/u, ""));
+  return [
+    new Set(plain.match(/\d+(?:\.\d+)?/gu)),
+    new Set(
+      plain
+        .toLowerCase()
+        .match(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/gu),
+    ),
+    new Set(properNames(plain.replace(/^\W*\p{Lu}\p{Ll}+/u, ""))),
+  ];
+}
+
+/**
+ * Does the claim give as current a value that the owner corrected or marked outdated? A correction names
+ * no sentence, so one is taken as corrected when the correction shares its subject and gives another
+ * value of the same kind.
+ */
+function superseded(claim: string, evidence: Line[], lines: Map<number, Line>) {
+  if (history.test(claim)) return false;
+  const current = evidence.filter(
+    (line) => line.label !== "marked outdated by owner",
+  );
+  if (!current.length) return true;
+  const stated = values(`. ${claim}`);
+  const inCurrent = current.map((line) => values(line.text));
+  const outdated = evidence
+    .filter((line) => !current.includes(line))
+    .map((line) => values(line.text));
+  const onlyOutdated = stated.some((kind, k) =>
+    [...kind].some(
+      (v) =>
+        outdated.some((o) => o[k]!.has(v)) &&
+        !inCurrent.some((c) => c[k]!.has(v)),
+    ),
+  );
+  if (onlyOutdated) return true;
+  return current.some((line) => {
+    if (line.label === "owner correction") return false;
+    const corrections = [...lines.values()].filter(
+      (other) => other.note === line.note && other.label === "owner correction",
+    );
+    const about = contentWords(line.text);
+    const old = values(line.text);
+    return corrections.some((correction) => {
+      const fixed = values(correction.text);
+      const sameSubject = [...contentWords(correction.text)].some((w) =>
+        about.has(w),
+      );
+      return stated.some(
+        (kind, k) =>
+          [...kind].some((v) => old[k]!.has(v) && !fixed[k]!.has(v)) &&
+          [...fixed[k]!].some((v) => !old[k]!.has(v) && !kind.has(v)) &&
+          (sameSubject || old[k]!.size === 1),
+      );
+    });
+  });
 }
 
 /** The stem of the word a sentence negates: "no known allergies" negates "allergi". */
@@ -1280,14 +1443,21 @@ function negatedWord(text: string) {
 }
 
 /** A cited line that negates the same thing makes an absence statement the note's own. */
-function echoed(claim: string, cited: Line[]) {
+function echoed(claim: string, cited: Line[], all: Line[] = cited) {
   const words = contentWords(claim);
   const negatedHere = negatedWord(claim);
+  // What the claim is about must be in the cited notes: "no recording" of something they speak of.
+  const about = contentWords(claim.slice(0, negative.exec(claim)?.index));
+  const theirNotes = contentWords(all.map((line) => line.text).join(" "));
+  const known = [...about].filter((w) => theirNotes.has(w)).length;
   return cited.some((line) => {
     if (!negatedHere || negatedWord(line.text) !== negatedHere) return false;
     const theirs = contentWords(line.text);
     const shared = [...words].filter((w) => theirs.has(w)).length;
-    return shared >= Math.max(1, Math.min(2, words.size, theirs.size));
+    return (
+      shared >= Math.max(1, Math.min(2, words.size, theirs.size)) ||
+      (about.size > 0 && known >= Math.min(2, about.size))
+    );
   });
 }
 
@@ -1322,8 +1492,9 @@ function unrecorded(clause: string) {
 }
 
 /** Cut absence sentences and clauses off a claim: what remains, and what they say is not recorded. */
-function withoutAbsence(text: string, cited: Line[]) {
-  const absent = (part: string) => absence.test(part) && !echoed(part, cited);
+function withoutAbsence(text: string, cited: Line[], theirNotes: Line[]) {
+  const absent = (part: string) =>
+    absence.test(part) && !echoed(part, cited, theirNotes);
   const gone: string[] = [];
   const kept = text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).flatMap((sentence) => {
     if (!absent(sentence)) return [sentence];
@@ -1419,6 +1590,21 @@ function supported(
             !/\d/u.test(item) &&
             written(item, `${input.question} ${input.context ?? ""}`),
         );
+      // A day or time may sit in one sentence of a note that is plainly on the subject.
+      const onSubject =
+        c.holds > 0 &&
+        first.unmet.every(
+          (item) =>
+            WEEKDAYS.some((d) => d.toLowerCase() === item) ||
+            /\d\s?[ap]\.?m|\d:\d\d/iu.test(item),
+        ) &&
+        sharing(words, {
+          ...c.line,
+          text: [...lines.values()]
+            .filter((l) => l.note === c.line.note)
+            .map((l) => l.text)
+            .join(" "),
+        }) >= 2;
       // A time is often the only thing its sentence and the claim have in common.
       const enough = first.unmet.some((item) =>
         /\d\s?(?:h|hr|hour)/iu.test(item),
@@ -1426,7 +1612,8 @@ function supported(
         ? 1
         : 2;
       return (
-        (c.holds > 0 || figures) && (c.same || asked || c.shared >= enough)
+        (c.holds > 0 || figures) &&
+        (c.same || asked || onSubject || c.shared >= enough)
       );
     })
     .sort(
@@ -1458,6 +1645,29 @@ function supported(
   return null;
 }
 
+/**
+ * The claim without an "of the Annex" that no cited note supports, or null. Only a name the question
+ * does not use may go: the rest is then checked as strictly as before.
+ */
+function unqualified(
+  claim: string,
+  theirNotes: Line[],
+  input: NoteAnswerInput,
+) {
+  const asked = `${input.context ?? ""} ${input.question}`;
+  for (const m of claim.matchAll(
+    / (?:of|at|in) the (\p{Lu}\p{Ll}+)(?=[ ,.](?!\p{Lu}))/gu,
+  )) {
+    const name = m[1]!;
+    if (
+      !written(name, asked) &&
+      !theirNotes.some((line) => written(name, line.text))
+    )
+      return claim.slice(0, m.index) + claim.slice(m.index + m[0].length);
+  }
+  return null;
+}
+
 export function validateNoteAnswer(
   raw: unknown,
   input: NoteAnswerInput,
@@ -1471,6 +1681,7 @@ export function validateNoteAnswer(
         note: index,
         text: line.label ? `${line.text} (${line.label})` : line.text,
         dates: annotate(line, note).dates,
+        ...(line.label ? { label: line.label } : {}),
       });
   });
   const seen = new Set<string>();
@@ -1490,14 +1701,22 @@ export function validateNoteAnswer(
       return drop();
     const cited = numbers.map((n) => lines.get(n)!);
     // A statement about what the notes lack moves to what is missing; it is not counted as unverified.
-    const cut = withoutAbsence(text, cited);
+    const theirNotes = [...lines.values()].filter((line) =>
+      cited.some((c) => c.note === line.note),
+    );
+    const cut = withoutAbsence(text, cited, theirNotes);
     unrecordedHere.push(...cut.absent);
     text = cut.text;
     if (!text || seen.has(text)) return [];
     if (text.length > 1000 || !numbers.length || numbers.length > 8)
       return drop();
     if (substituted(text, cited, lines)) return drop();
-    const result = supported(text, claim.calc, cited, lines, input);
+    let result = supported(text, claim.calc, cited, lines, input);
+    const shorter = result ? null : unqualified(text, theirNotes, input);
+    if (shorter) {
+      result = supported(shorter, claim.calc, cited, lines, input);
+      if (result) text = shorter;
+    }
     if (!result) return drop();
     const evidence = [...cited, ...result.added.map((n) => lines.get(n)!)];
     if (
@@ -1507,10 +1726,14 @@ export function validateNoteAnswer(
       )
     )
       return drop();
+    // The rest of a cited note can say the opposite of what one of its sentences seems to.
+    const around = [...new Set([...theirNotes, ...evidence])].filter(
+      (line) => line.label !== "marked outdated by owner",
+    );
     if (
-      negative.test(text)
-        ? !negated(text, result.text, evidence, lines)
-        : contradicted(text, evidence)
+      contradicted(text, around) ||
+      superseded(text, evidence, lines) ||
+      (negative.test(text) && !negated(text, result.text, evidence, lines))
     )
       return drop();
     seen.add(text);

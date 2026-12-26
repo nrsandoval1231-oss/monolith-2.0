@@ -754,3 +754,214 @@ test("figures and names are repaired or dropped by how much they risk", () => {
     [],
   );
 });
+
+/** What the notes say, a claim that keeps to it, and the claim that turns it around. */
+const permissions: Array<[string[], string, string]> = [
+  [
+    [
+      "Nadia can water the orchids, but should not repot them while I am away.",
+      "Nadia has a spare key.",
+    ],
+    "Nadia can water the orchids.",
+    "Nadia was allowed to repot the orchids while you were away.",
+  ],
+  [
+    [
+      "Tom may borrow the trailer but must not tow it on the motorway.",
+      "Tom returns in June.",
+    ],
+    "Tom may borrow the trailer.",
+    "Tom is allowed to tow the trailer on the motorway.",
+  ],
+  [
+    ["The landlord declined the request to paint the kitchen green."],
+    "The landlord declined the request to paint the kitchen green.",
+    "The landlord approved painting the kitchen green.",
+  ],
+  [
+    [
+      "Interns cannot sign purchase orders.",
+      "Interns can draft purchase orders.",
+    ],
+    "Interns can draft purchase orders.",
+    "Interns can sign purchase orders.",
+  ],
+  [
+    [
+      "The dentist said Leo is not allowed to eat popcorn with the brace.",
+      "Leo got the brace fitted.",
+    ],
+    "Leo is not allowed to eat popcorn with the brace.",
+    "Leo was cleared to eat popcorn with the brace.",
+  ],
+  [
+    [
+      "The committee voted down the proposal to close the library on Mondays.",
+      "The committee met.",
+    ],
+    "The committee voted down closing the library on Mondays.",
+    "The committee approved closing the library on Mondays.",
+  ],
+  [
+    ["Grandad refused to sell the orchard to the developer."],
+    "Grandad refused to sell the orchard to the developer.",
+    "Grandad agreed to sell the orchard to the developer.",
+  ],
+  [
+    [
+      "The venue prohibits candles on the tables.",
+      "The venue allows flowers on the tables.",
+    ],
+    "The venue allows flowers on the tables.",
+    "The venue allows candles on the tables.",
+  ],
+  [
+    [
+      "Residents may park in bay C overnight.",
+      "Visitors should not park in bay C.",
+    ],
+    "Residents may park in bay C overnight.",
+    "Residents should not park in bay C overnight.",
+  ],
+  [
+    ["Sam can use the studio on Fridays.", "The studio rate did not change."],
+    "Sam can use the studio on Fridays.",
+    "Sam cannot use the studio on Fridays.",
+  ],
+  [
+    ["The vet approved swimming for Juno after the stitches come out."],
+    "The vet approved swimming for Juno.",
+    "The vet did not approve swimming for Juno.",
+  ],
+  [
+    [
+      "The club agreed to lend us the marquee.",
+      "The club did not agree to lend us the generator.",
+    ],
+    "The club agreed to lend the marquee.",
+    "The club declined to lend the marquee.",
+  ],
+  [
+    [
+      "Priti is authorised to order toner.",
+      "Priti is not authorised to order laptops.",
+    ],
+    "Priti is not authorised to order laptops.",
+    "Priti is authorised to order laptops.",
+  ],
+];
+
+test("a permission is never turned into a refusal, or a refusal into a permission", () => {
+  expect(permissions.length).toBeGreaterThanOrEqual(12);
+  for (const [notes, right, turned] of permissions) {
+    expect(kept(right, notes), right).toBe(1);
+    expect(kept(turned, notes), turned).toBe(0);
+  }
+});
+
+function answer(
+  claim: string,
+  notes: Array<
+    Array<string | [string, "owner correction" | "marked outdated by owner"]>
+  >,
+  cites: number[],
+  savedDay = "2026-03-05",
+  question = "What about it?",
+) {
+  let n = 0;
+  return validateNoteAnswer(
+    {
+      claims: [{ text: claim, cites, calc: "" }],
+      missing: [],
+      disposition: "answered",
+    },
+    {
+      question,
+      notes: notes.map((lines) => ({
+        savedAt: `${savedDay}T12:00:00.000Z`,
+        savedDay,
+        lines: lines.map((line) =>
+          typeof line === "string"
+            ? { n: ++n, text: line }
+            : { n: ++n, text: line[0], label: line[1] },
+        ),
+      })),
+    },
+  );
+}
+const released = (...args: Parameters<typeof answer>) =>
+  answer(...args).claims.map((claim) => claim.text);
+
+test("a value the owner corrected or marked outdated is only given as history", () => {
+  const corrected = [
+    [
+      "Swim practice is at 5:15 pm.",
+      ["Swim practice is at 6:00 pm now.", "owner correction"],
+    ] as Parameters<typeof answer>[1][number],
+  ];
+  expect(released("Swim practice is at 5:15 pm.", corrected, [1])).toEqual([]);
+  expect(released("Swim practice is at 6:00 pm.", corrected, [2])).toHaveLength(
+    1,
+  );
+  expect(
+    released("Swim practice was previously at 5:15 pm.", corrected, [1]),
+  ).toHaveLength(1);
+  const outdated: Parameters<typeof answer>[1] = [
+    [["The door code is 4411.", "marked outdated by owner"]],
+    ["The door code is 9027."],
+  ];
+  expect(released("The door code is 4411.", outdated, [1])).toEqual([]);
+  expect(released("The door code is 4411.", outdated, [1, 2])).toEqual([]);
+  expect(released("The door code is 9027.", outdated, [2])).toHaveLength(1);
+  expect(released("The old door code was 4411.", outdated, [1])).toHaveLength(
+    1,
+  );
+});
+
+test("note numbers, absences and counted days are read as a person would", () => {
+  const one = [["The fee is 200 dollars."]];
+  for (const [claim, shown] of [
+    ["The fee is 200 dollars (note 14-15).", "The fee is 200 dollars."],
+    ["The fee is 200 dollars (implied by note 12).", "The fee is 200 dollars."],
+    [
+      "Note [11] says the fee is 200 dollars.",
+      "The note says the fee is 200 dollars.",
+    ],
+    [
+      "The fee is 200 dollars, but this was not cited as a reason for leaving.",
+      "The fee is 200 dollars.",
+    ],
+  ] as const)
+    expect(released(claim, one, [1])).toEqual([shown]);
+  expect(
+    released(
+      "Ines's garden talk was never recorded in these notes.",
+      [["Ines gave the garden talk.", "No recording exists."]],
+      [1, 2],
+    ),
+  ).toHaveLength(1);
+  expect(
+    released(
+      "The shed policy has not been adopted.",
+      [["A draft covers the shed.", "It has not been adopted."]],
+      [1, 2],
+    ),
+  ).toHaveLength(1);
+  const counted = [
+    ["Ravi borrowed the drill on June 3 and returned it two days later."],
+  ];
+  expect(
+    released("Ravi returned the drill on June 5.", counted, [1], "2026-07-01"),
+  ).toHaveLength(1);
+  expect(
+    released("Ravi returned the drill on June 4.", counted, [1], "2026-07-01"),
+  ).toEqual([]);
+  // A place no cited note has, and the question does not use, is taken out.
+  expect(
+    released(
+      "The gutter of the Depot floods the lane.",
+      [["Our gutter floods the lane."], ["The Depot opens at nine."]],
+      [1],
+    ),
+  ).toEqual(["The gutter floods the lane."]);
+});

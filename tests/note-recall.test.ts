@@ -278,6 +278,18 @@ test("corrections are labelled and owner review decisions shape the input", asyn
     },
   ]);
   expect(corrected.directPassages![0]!.correctionId).toBeDefined();
+  // The planning step is told which sentence is the correction too.
+  const seen: string[] = [];
+  await new NoteRecall(pool, {
+    ...model,
+    planSearch: async (_owner, input) => {
+      seen.push(...input.notes.map((n) => n.text));
+      return { output: { need: "", queries: [] }, usage: null as never };
+    },
+  }).recall(owner, "What about the interface?");
+  expect(seen.join()).toContain(
+    "(owner correction) The interface may show a timeline.",
+  );
 });
 
 test.each(["delete", "edit", "correct"] as const)(

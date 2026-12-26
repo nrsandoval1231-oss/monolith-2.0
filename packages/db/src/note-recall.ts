@@ -288,9 +288,7 @@ const overview = (
       text: Array.from(
         noteLines(row, question)
           .map((line) =>
-            line.label === "marked outdated by owner"
-              ? `(${line.label}) ${line.text}`
-              : line.text,
+            line.label ? `(${line.label}) ${line.text}` : line.text,
           )
           .join(" "),
       )
