@@ -1,5 +1,9 @@
 import { GithubCitation } from "./GithubCitation";
-import { directLocation, type PassageLocation } from "./connection-evidence";
+import {
+  directLocation,
+  evidenceLocation,
+  type PassageLocation,
+} from "./connection-evidence";
 import type { RecallResponse } from "@monolith/contracts";
 
 type OpenSource = (id: string, passage?: PassageLocation) => void;
@@ -30,18 +34,7 @@ function citedAnswer(
         className="recall-citation"
         key={marker.index}
         aria-label={`Open cited passage ${marker[1]}`}
-        onClick={() =>
-          onOpen(
-            source.captureId,
-            source.sourceKind === "capture"
-              ? {
-                  version: source.noteVersion ?? 0,
-                  start: source.spanStart,
-                  end: source.spanEnd,
-                }
-              : undefined,
-          )
-        }
+        onClick={() => onOpen(source.captureId, evidenceLocation(source))}
       >
         {marker[0]}
       </button>,
@@ -55,6 +48,16 @@ const savedDate = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeZone: "UTC",
 });
+
+/** When the cited text was saved, and when the note was captured if another day. */
+function citedDate(passage: { capturedAt: string; savedAt?: string }) {
+  const captured = savedDate.format(new Date(passage.capturedAt));
+  if (!passage.savedAt) return `note captured ${captured}`;
+  const saved = savedDate.format(new Date(passage.savedAt));
+  return saved === captured
+    ? `note saved ${saved}`
+    : `note saved ${saved}, captured ${captured}`;
+}
 
 /** An answer written from the owner's notes: one paragraph per claim, each cited. */
 function NotesAnswer({
@@ -95,7 +98,7 @@ function NotesAnswer({
               className="notes-citation"
               data-reach={reach(position)}
               key={number}
-              aria-label={`Open cited passage ${number}, note saved ${savedDate.format(new Date(passage.capturedAt))}`}
+              aria-label={`Open cited passage ${number}, ${citedDate(passage)}`}
               onClick={() => onOpen(passage.captureId, directLocation(passage))}
             >
               <span>{number}</span>
@@ -239,7 +242,14 @@ export function RecallPanel({
               <button
                 className="text-button"
                 aria-label={"Inspect source " + (index + 1)}
-                onClick={() => onOpen(item.captureId)}
+                onClick={() =>
+                  onOpen(
+                    item.captureId,
+                    item.sourceKind === "correction"
+                      ? evidenceLocation(item)
+                      : undefined,
+                  )
+                }
               >
                 {item.sourceKind === "correction"
                   ? "Inspect interpretation source →"

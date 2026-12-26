@@ -9,6 +9,8 @@ import { api, askRecall } from "./api";
 import {
   connectionSummary,
   directLocation,
+  evidenceLocation,
+  keywordLocation,
   passageLocation,
   type PassageLocation,
 } from "./connection-evidence";
@@ -32,6 +34,7 @@ type Props = {
 };
 const tabs = ["Sources", "Timeline", "Related"] as const;
 const outdated = "You marked this outdated";
+const corrected = "You corrected this note";
 const headings = {
   answered: "Answer",
   partial: "Part of the answer",
@@ -291,16 +294,7 @@ export function RememberPage({
   }
 
   function inspect(item: MemoryEvidence) {
-    onOpen(
-      item.captureId,
-      item.sourceKind === "capture"
-        ? {
-            version: item.noteVersion ?? 0,
-            start: item.spanStart,
-            end: item.spanEnd,
-          }
-        : undefined,
-    );
+    onOpen(item.captureId, evidenceLocation(item));
   }
 
   const directPassages = result?.directPassages ?? [];
@@ -418,6 +412,9 @@ export function RememberPage({
                     {item.correctionId && " · Your correction"}
                   </span>
                   <span className="remember-quotation">{item.quote}</span>
+                  {item.hasOwnerCorrection && (
+                    <span className="remember-outdated">{corrected}</span>
+                  )}
                   {item.markedOutdated && (
                     <span className="remember-outdated">{outdated}</span>
                   )}
@@ -435,18 +432,25 @@ export function RememberPage({
               <button
                 type="button"
                 className="remember-source"
-                key={`${item.captureId}:${item.spanStart}`}
+                key={`${item.captureId}:${item.correctionId}:${item.spanStart}`}
                 onClick={() => onOpen(item.captureId, directLocation(item))}
               >
                 <span className="remember-eyebrow">
                   Matching passage ·{" "}
-                  {item.noteVersion ? "Note revision" : "Original capture"}
+                  {item.correctionId
+                    ? "Your correction"
+                    : item.noteVersion
+                      ? "Note revision"
+                      : "Original capture"}
                   {" · "}
                   <time dateTime={item.capturedAt}>
                     {date.format(new Date(item.capturedAt))}
                   </time>
                 </span>
                 <span className="remember-quotation">{item.quote}</span>
+                {item.hasOwnerCorrection && (
+                  <span className="remember-outdated">{corrected}</span>
+                )}
                 {item.markedOutdated && (
                   <span className="remember-outdated">{outdated}</span>
                 )}
@@ -490,6 +494,9 @@ export function RememberPage({
                   <span className="remember-quotation">{item.quote}</span>
                   {item.correctionId && (
                     <span className="remember-muted">Your correction</span>
+                  )}
+                  {item.hasOwnerCorrection && (
+                    <span className="remember-outdated">{corrected}</span>
                   )}
                   {item.markedOutdated && (
                     <span className="remember-outdated">{outdated}</span>
@@ -688,7 +695,21 @@ export function RememberPage({
                 return (
                   <li key={item.id}>
                     <h2>
-                      <button onClick={() => onOpen(item.id)}>{title}</button>
+                      <button
+                        onClick={() => {
+                          // Offsets are into the stored text, so it is not trimmed.
+                          const at = keywordLocation(
+                            item.currentText ?? item.originalText,
+                            keywordQuery,
+                          );
+                          onOpen(
+                            item.id,
+                            at && { version: item.noteVersion ?? 0, ...at },
+                          );
+                        }}
+                      >
+                        {title}
+                      </button>
                     </h2>
                     {snippet && snippet !== title && <p>{snippet}</p>}
                     <time dateTime={item.capturedAt}>

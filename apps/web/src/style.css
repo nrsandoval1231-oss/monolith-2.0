@@ -644,7 +644,7 @@ textarea::placeholder {
   display: block;
   margin-bottom: 0.25rem;
 }
-.note-organization label :is(input, textarea),
+.note-organization label :is(input, textarea, select),
 .collection-filter select {
   min-height: 44px;
   min-width: 0;
@@ -657,7 +657,7 @@ textarea::placeholder {
   color: inherit;
   font: inherit;
 }
-.note-organization :is(summary, input, textarea, button):focus-visible,
+.note-organization :is(summary, input, textarea, select, button):focus-visible,
 .collection-filter :is(select, button):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -682,14 +682,19 @@ textarea::placeholder {
 }
 .note-collections li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
   border-bottom: 1px solid var(--stone);
 }
 .note-collections li span {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.note-collections li form {
+  flex-basis: 100%;
 }
 .note-organization button,
 .collection-filter button {

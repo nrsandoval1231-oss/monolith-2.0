@@ -8,6 +8,12 @@ import type {
   ModelMode,
 } from "@monolith/contracts";
 import { api, ApiError } from "./api";
+
+const quotaLabels: Partial<Record<string, string>> = {
+  model_quota_exceeded: "Daily model usage limit reached",
+  model_quota_monthly_exceeded: "Monthly model usage limit reached",
+  model_quota_total_exceeded: "Total model usage limit reached",
+};
 /** Inspect source-derived interpretations and human review history while retaining retry-safe actions. */
 export function SourceMemoryPanel({
   captureId,
@@ -41,7 +47,8 @@ export function SourceMemoryPanel({
     setStalled(false);
     let alive = true,
       timer: ReturnType<typeof setTimeout> | undefined,
-      polls = 0;
+      polls = 0,
+      unsettled = false;
     /** Refresh bounded processing detail and poll unsettled work only while this view remains mounted. */
     async function load() {
       try {
@@ -51,16 +58,23 @@ export function SourceMemoryPanel({
         if (!alive) return;
         setDetail(result);
         setError("");
-        if (
+        const latest = result.jobs[0];
+        // A usage limit lasts until the next period, so it is not polled.
+        unsettled =
           result.jobs.some(
             (j) => j.status === "pending" || j.status === "running",
-          )
-        ) {
+          ) ||
+          Boolean(latest?.retrying && !quotaLabels[latest.errorCode ?? ""]);
+        if (unsettled) {
           if (++polls < 40) timer = setTimeout(() => void load(), 1500);
           else setStalled(true);
         } else setStalled(false);
       } catch (e) {
-        if (alive) setError((e as Error).message);
+        if (!alive) return;
+        setError((e as Error).message);
+        // A failed read must not end the watch on unfinished work.
+        if (unsettled && ++polls < 40)
+          timer = setTimeout(() => void load(), 1500);
       }
     }
     void load();
@@ -69,6 +83,17 @@ export function SourceMemoryPanel({
       if (timer) clearTimeout(timer);
     };
   }, [captureId, revision, refresh]);
+  useEffect(() => {
+    const returned = () => {
+      if (document.visibilityState === "visible") setRefresh((n) => n + 1);
+    };
+    window.addEventListener("focus", returned);
+    document.addEventListener("visibilitychange", returned);
+    return () => {
+      window.removeEventListener("focus", returned);
+      document.removeEventListener("visibilitychange", returned);
+    };
+  }, []);
   /** Queue reprocessing with a stable retry key, rotating it only after acknowledged success. */
   async function process() {
     setBusy(true);
@@ -180,16 +205,25 @@ export function SourceMemoryPanel({
           {latestJob.status === "completed"
             ? "Processing complete"
             : latestJob.status === "failed"
-              ? latestJob.errorCode === "model_quota_exceeded"
-                ? "Daily model usage limit reached"
-                : latestJob.errorCode === "model_request_over_budget"
+              ? (quotaLabels[latestJob.errorCode ?? ""] ??
+                (latestJob.errorCode === "model_request_over_budget"
                   ? "This thought is larger than the daily model limit"
-                  : "Processing needs attention"
+                  : latestJob.retrying
+                    ? "Processing did not finish. It will be retried."
+                    : "Processing needs attention"))
               : stalled
                 ? "Still processing — refresh to check"
                 : latestJob.status === "running"
                   ? "Understanding this thought…"
                   : "Waiting to process…"}
+        </p>
+      )}
+      {detail?.answerIndex && (
+        <p className="small-note">
+          Not ready for answers yet. Your note is saved and searchable;{" "}
+          {detail.answerIndex === "paused"
+            ? "it will be prepared when model usage allows."
+            : "preparing it will be retried."}
         </p>
       )}
       {detail?.current.map((memory) => (

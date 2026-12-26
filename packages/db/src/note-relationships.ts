@@ -616,14 +616,9 @@ export async function adjudicateCandidatePair(
        ${eligiblePassages}
        AND m.capture_id<>$2 AND m.attribution='owner' AND m.temporal_state='current'
        AND NOT EXISTS (
-         SELECT 1 FROM note_relationships n
-         LEFT JOIN LATERAL (
-           SELECT status FROM note_relationship_reviews rr
-           WHERE rr.owner_id=n.owner_id AND rr.relationship_id=n.id ORDER BY version DESC LIMIT 1
-         ) review ON true
+         SELECT 1 FROM reviewed_note_relationships n
          WHERE n.owner_id=$1 AND n.capture_low_id=least(m.capture_id,$2::uuid)
            AND n.capture_high_id=greatest(m.capture_id,$2::uuid)
-           AND coalesce(review.status, CASE WHEN n.legacy_rejected THEN 'rejected' END) IN ('accepted','rejected')
        )
        AND m.memory_type IN ('project','relationship','commitment','decision','goal')
        AND EXISTS (SELECT 1 FROM jsonb_array_elements(org.collections) x
@@ -688,6 +683,137 @@ export async function adjudicateCandidatePair(
         : undefined;
     }
   }
+}
+
+type StoredPassage = { id: string; capture_id: string; text: string };
+
+/** Point a reviewed endpoint at a passage of the current note with exactly the judged words. */
+async function anchorPassage(
+  client: PoolClient,
+  owner: string,
+  stored: StoredPassage & { span_start: number; rejected: boolean },
+  note: { text: string; job_id: string; source_revision: number },
+): Promise<string | undefined> {
+  const {
+    rows: [existing],
+  } = await client.query<{ id: string }>(
+    `SELECT id FROM memories WHERE owner_id=$1 AND capture_id=$2 AND job_id=$3 AND is_current
+       AND source_kind='capture' AND text=$4 ORDER BY (id=$5) DESC,id LIMIT 1`,
+    [owner, stored.capture_id, note.job_id, stored.text, stored.id],
+  );
+  if (existing) return existing.id;
+  // This extraction did not bound the passage the same way. Keep the judged one,
+  // unless the owner rejected its interpretation.
+  if (stored.rejected) return;
+  const starts: number[] = [];
+  for (
+    let at = note.text.indexOf(stored.text);
+    at >= 0;
+    at = note.text.indexOf(stored.text, at + 1)
+  )
+    starts.push(Array.from(note.text.slice(0, at)).length);
+  starts.sort(
+    (a, b) => Math.abs(a - stored.span_start) - Math.abs(b - stored.span_start),
+  );
+  const id = crypto.randomUUID();
+  await client.query(
+    `INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,model,prompt_version,version,confidence,review_state,memory_type,source_kind,subject,predicate,value,entities,temporal_state,attribution,processing_version,source_revision,job_id,is_current,candidate_key,has_rationale,claim_status)
+     SELECT $3,owner_id,capture_id,kind,text,evidence_kind,$4,$5,$6,model,prompt_version,version,confidence,'unreviewed',memory_type,source_kind,subject,predicate,value,entities,temporal_state,attribution,processing_version,$7,$8,true,$9,has_rationale,claim_status
+     FROM memories WHERE owner_id=$1 AND id=$2`,
+    [
+      owner,
+      stored.id,
+      id,
+      starts[0],
+      starts[0]! + Array.from(stored.text).length,
+      await sourceHash(note.text),
+      note.source_revision,
+      note.job_id,
+      `carried:${id}`,
+    ],
+  );
+  await client.query(
+    `INSERT INTO memory_embeddings(id,owner_id,memory_id,embedding,model,dimensions)
+     SELECT gen_random_uuid(),owner_id,$3,embedding,model,dimensions FROM memory_embeddings
+     WHERE owner_id=$1 AND memory_id=$2`,
+    [owner, stored.id, id],
+  );
+  return id;
+}
+
+/**
+ * A link the owner confirmed or rejected keeps its type, direction and basis for as long
+ * as both judged quotes remain in the notes, whatever a later run would suggest. Returns
+ * the other note of each pair that extraction must not overwrite.
+ */
+async function keepReviewedLinks(
+  client: PoolClient,
+  owner: string,
+  captureId: string,
+): Promise<Set<string>> {
+  const { rows: pairs } = await client.query<{
+    id: string;
+    other_id: string;
+    from_memory_id: string;
+    to_memory_id: string;
+  }>(
+    `SELECT id,from_memory_id,to_memory_id,
+       CASE WHEN capture_low_id=$2 THEN capture_high_id ELSE capture_low_id END AS other_id
+     FROM reviewed_note_relationships
+     WHERE owner_id=$1 AND $2 IN (capture_low_id,capture_high_id)`,
+    [owner, captureId],
+  );
+  const kept = new Set<string>();
+  for (const pair of pairs) {
+    const { rows: ends } = await client.query<
+      StoredPassage & { span_start: number; rejected: boolean }
+    >(
+      `SELECT m.id,m.capture_id,m.text,m.span_start,NOT (${notRejectedSql}) AS rejected
+       FROM memories m WHERE m.owner_id=$1 AND m.id=ANY($2::uuid[]) AND m.source_kind='capture'`,
+      [owner, [pair.from_memory_id, pair.to_memory_id]],
+    );
+    const { rows: notes } = await client.query<{
+      id: string;
+      text: string;
+      job_id: string | null;
+      source_revision: number | null;
+    }>(
+      `SELECT c.id,coalesce(r.text,c.original_text) AS text,org.job_id,org.source_revision
+       FROM captures c
+       LEFT JOIN note_revisions r ON (r.owner_id,r.capture_id,r.version)=(c.owner_id,c.id,c.note_version)
+       LEFT JOIN current_note_organization org ON (org.owner_id,org.capture_id)=(c.owner_id,c.id)
+       WHERE c.owner_id=$1 AND c.id=ANY($2::uuid[])`,
+      [owner, ends.map((end) => end.capture_id)],
+    );
+    const current = ends.map((end) => ({
+      end,
+      note: notes.find((note) => note.id === end.capture_id),
+    }));
+    if (
+      current.length !== 2 ||
+      current.some(({ end, note }) => !note?.text.includes(end.text))
+    )
+      continue;
+    kept.add(pair.other_id);
+    for (const { end, note } of current) {
+      // An unprocessed edit is anchored when that note's own job publishes.
+      if (!note!.job_id) continue;
+      const id = await anchorPassage(client, owner, end, {
+        text: note!.text,
+        job_id: note!.job_id,
+        source_revision: note!.source_revision!,
+      });
+      if (id && id !== end.id)
+        await client.query(
+          `UPDATE note_relationships SET
+             from_memory_id=CASE WHEN from_memory_id=$3 THEN $4 ELSE from_memory_id END,
+             to_memory_id=CASE WHEN to_memory_id=$3 THEN $4 ELSE to_memory_id END
+           WHERE owner_id=$1 AND id=$2`,
+          [owner, pair.id, end.id, id],
+        );
+    }
+  }
+  return kept;
 }
 
 /** Exact evidence establishes a link. Collection and vector matches only nominate passages. */
@@ -780,7 +906,9 @@ export async function publishNoteRelationships(
         support.set(other.captureId, { low, high, match });
     }
   }
-  for (const { low, high, match } of support.values()) {
+  const kept = await keepReviewedLinks(client, owner, captureId);
+  for (const [other, { low, high, match }] of support) {
+    if (kept.has(other)) continue;
     const basis = await sourceHash(
       JSON.stringify([
         match.type,

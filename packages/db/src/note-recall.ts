@@ -108,6 +108,7 @@ type NoteRow = {
   correction_id: string | null;
   correction_version: number;
   correction: string | null;
+  correction_saved_at: Date | null;
   review_order: string;
   rejected: DecidedQuote[] | null;
   superseded: DecidedQuote[] | null;
@@ -742,6 +743,11 @@ export class NoteRecall {
           captureId: row.id,
           noteVersion: row.note_version,
           capturedAt: new Date(row.captured_at).toISOString(),
+          savedAt: new Date(
+            line.kind === "correction"
+              ? row.correction_saved_at!
+              : row.saved_at,
+          ).toISOString(),
           quote: line.text,
           spanStart: line.start,
           spanEnd: line.end,

@@ -23,6 +23,7 @@ type CaptureRow = {
   title?: string;
   note_version?: number;
   edited_at?: Date;
+  exact_match?: boolean;
   captured_at: Date;
   created_at: Date;
 };
@@ -38,6 +39,7 @@ function fromRow(row: CaptureRow): Capture {
     capturedAt: row.captured_at.toISOString(),
     createdAt: row.created_at.toISOString(),
     source: row.source,
+    ...(row.exact_match === undefined ? {} : { exactMatch: row.exact_match }),
     ...(row.github ? { github: row.github } : {}),
     state: row.state,
   };
@@ -45,6 +47,22 @@ function fromRow(row: CaptureRow): Capture {
 const currentNoteJoin = `LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version`;
 const currentNoteText = "COALESCE(n.text,c.original_text)";
 const activity = "COALESCE(c.edited_at,c.created_at)";
+/** A literal ILIKE substring pattern: the owner's wildcards are ordinary text. */
+const containing = (text: string) =>
+  "%" + text.replace(/[\\%_]/g, "\\$&") + "%";
+/** The words a keyword search must all find, without the punctuation around them. */
+const searchWords = (query: string) => [
+  ...new Set(
+    query
+      .split(/\s+/u)
+      .map((word) =>
+        word.replace(/^[,.;:!?"'()[\]{}“”‘’…]+|[,.;:!?"'()[\]{}“”‘’…]+$/gu, ""),
+      )
+      .filter(Boolean),
+  ),
+];
+/** Current text, effective title and effective tags, as one searchable value. */
+const searchedText = `(${currentNoteText} || E'\\n' || COALESCE(choice.title,org.title,'') || E'\\n' || COALESCE(array_to_string(COALESCE(choice.tags,org.tags),E'\\n'),''))`;
 type RevisionRow = { version: number; text: string; created_at: Date | string };
 function noteRevision(row: RevisionRow): NoteRevision {
   return {
@@ -194,28 +212,44 @@ export class CaptureRepository {
   async list(
     owner: string,
     query: string,
-    cursor?: { createdAt: string; id: string },
+    cursor?: { createdAt: string; id: string; exact?: boolean },
     collection?: string,
   ): Promise<Capture[]> {
-    // Literal substring matching, never semantic recall; escape LIKE metacharacters.
-    const pattern = "%" + query.replace(/[\\%_]/g, "\\$&") + "%";
-    const result = await this.pool.query<CaptureRow>(
-      `SELECT c.*,${currentNoteText} AS current_text,COALESCE(choice.title,org.title) AS title,${githubEvidenceSql} AS github FROM captures c ${currentNoteJoin} ${organizationJoins} CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND ${currentNoteText} ILIKE $2 AND ${githubEligibleSql}
-      AND ($3::timestamptz IS NULL OR (${activity},c.id) < ($3::timestamptz,$4::uuid))
+    // Literal matching, never semantic recall, and independent of any processing:
+    // the whole query first, then notes holding every word in any order.
+    const search = query.trim();
+    const values: unknown[] = [owner];
+    const bind = (value: unknown) => "$" + values.push(value);
+    let exact = "";
+    let matches = "";
+    if (search) {
+      exact = `${searchedText} ILIKE ${bind(containing(search))}::text`;
+      const words = searchWords(search);
+      // One JSON value, so the deadline read below can carry the list.
+      matches = words.length
+        ? `AND (${exact} OR ${searchedText} ILIKE ALL(ARRAY(SELECT jsonb_array_elements_text(${bind(JSON.stringify(words.map(containing)))}::jsonb))))`
+        : `AND ${exact}`;
+    }
+    const after = cursor
+      ? search
+        ? `AND ((${exact}),${activity},c.id) < (${bind(cursor.exact ?? false)}::boolean,${bind(cursor.createdAt)}::timestamptz,${bind(cursor.id)}::uuid)`
+        : `AND (${activity},c.id) < (${bind(cursor.createdAt)}::timestamptz,${bind(cursor.id)}::uuid)`
+      : "";
+    const inCollection = collection ? bind(collection) : "";
+    // Scanning many notes is cheaper interpreted than JIT-compiled.
+    const result = await queryWithDeadline<CaptureRow>(
+      this.pool,
+      `SELECT c.*,${currentNoteText} AS current_text,COALESCE(choice.title,org.title) AS title,${githubEvidenceSql} AS github${search ? `,${exact} AS exact_match` : ""} FROM captures c ${currentNoteJoin} ${organizationJoins} CROSS JOIN LATERAL (SELECT c.owner_id,c.id AS capture_id) m WHERE c.owner_id=$1 AND ${githubEligibleSql} ${matches} ${after}
       ${
         collection
-          ? `AND org.collections @> jsonb_build_array(jsonb_build_object('id',$5::text))
-      AND NOT $5=ANY(COALESCE(choice.excluded_collections,'{}'))`
+          ? `AND org.collections @> jsonb_build_array(jsonb_build_object('id',${inCollection}::text))
+      AND NOT ${inCollection}=ANY(COALESCE(choice.excluded_collections,'{}'))`
           : ""
       }
-      ORDER BY ${activity} DESC, c.id DESC LIMIT 31`,
-      [
-        owner,
-        pattern,
-        cursor?.createdAt ?? null,
-        cursor?.id ?? null,
-        ...(collection ? [collection] : []),
-      ],
+      ORDER BY ${search ? "exact_match DESC, " : ""}${activity} DESC, c.id DESC LIMIT 31`,
+      values,
+      this.options.readDeadline,
+      { jit: false },
     );
     return result.rows.map(fromRow);
   }

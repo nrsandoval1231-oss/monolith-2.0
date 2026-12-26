@@ -4,6 +4,9 @@ import { createModel, configuration, type ModelEnv } from "@monolith/memory";
 import type { QueryResultRow } from "pg";
 
 const MAX_MONTHLY_COST_MICROUSD = 24_000_000;
+/** One error for every limit, so budget handling never depends on which; `cap` only informs status. */
+const exhausted = (cap: "daily" | "monthly" | "total") =>
+  Object.assign(new Error("model_quota_exceeded"), { cap });
 /**
  * A call to an unpriced loopback model: every rate and cost is exactly zero. Configuration refuses a
  * zero cache-write rate for any remote provider, so such a row never hides paid spend.
@@ -157,11 +160,10 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             remote.cacheWritePrice,
           ],
         );
-        if (spent.rows[0].valid !== true)
-          throw new Error("model_quota_exceeded");
+        if (spent.rows[0].valid !== true) throw exhausted("total");
         const totalSpent = BigInt(spent.rows[0].cost);
         if (totalSpent + BigInt(cost) > BigInt(remote.totalCostMicroUsd))
-          throw new Error("model_quota_exceeded");
+          throw exhausted("total");
       }
       if (remote.monthlyCostMicroUsd !== undefined) {
         // This lock is global and precedes the lifetime and owner-day locks.
@@ -201,13 +203,12 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             remote.cacheWritePrice,
           ],
         );
-        if (monthly.rows[0].valid !== true)
-          throw new Error("model_quota_exceeded");
+        if (monthly.rows[0].valid !== true) throw exhausted("monthly");
         if (
           BigInt(monthly.rows[0].cost) + BigInt(cost) >
           BigInt(remote.monthlyCostMicroUsd)
         )
-          throw new Error("model_quota_exceeded");
+          throw exhausted("monthly");
       }
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtextextended($1,0))",
@@ -232,7 +233,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
         used.rows[0].tokens + tokens > remote.dailyTokens ||
         used.rows[0].cost + cost > remote.dailyCost
       )
-        throw new Error("model_quota_exceeded");
+        throw exhausted("daily");
       await client.query(
         `INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost,input_price_microusd_per_million,output_price_microusd_per_million,embedding_price_microusd_per_million,cached_input_price_microusd_per_million,cache_write_price_microusd_per_million)
          VALUES($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$9,$10)`,

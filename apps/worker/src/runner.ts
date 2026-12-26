@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import { createOwnerModel } from "@monolith/db/model";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { NoteIndex } from "@monolith/db/note-index";
-import { unclaimableJobs } from "@monolith/db/jobs";
+import { quotaErrorCodes, unclaimableJobs } from "@monolith/db/jobs";
 
 /** Content-free structured line for an operator that has disabled or unconfigured processing. */
 export const processingDisabledLine = JSON.stringify({
@@ -22,8 +22,8 @@ export function idlePollMs(env: Record<string, string | undefined>) {
   return n * 1000;
 }
 /** Failure codes that retry after the short (5 s) backoff; the others are deferred to tomorrow or finished for good. */
-const SHORT_RETRY_EXCLUDED = new Set([
-  "model_quota_exceeded",
+const SHORT_RETRY_EXCLUDED = new Set<string>([
+  ...quotaErrorCodes,
   "model_request_over_budget",
   "source_revision_changed",
   "generation_superseded",

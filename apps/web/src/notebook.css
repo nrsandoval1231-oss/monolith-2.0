@@ -131,6 +131,11 @@
   text-decoration: none;
 }
 
+.note-recovery .draft-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .draft-discard {
   display: flex;
   flex-wrap: wrap;

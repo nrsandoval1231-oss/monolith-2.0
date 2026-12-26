@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   Correction,
   CorrectionHistory,
@@ -11,12 +11,15 @@ interface Props {
   onDeleted: (receipt: DeletionReceipt) => void;
   onState: (busy: boolean, dirty: boolean) => void;
   onCorrected?: () => void;
+  /** Changes when the note or its interpretations may have changed. */
+  revision?: number;
 }
 export function MemoryControls({
   captureId,
   onDeleted,
   onState,
   onCorrected,
+  revision,
 }: Props) {
   const [versions, setVersions] = useState<Correction[]>([]),
     [nextVersion, setNextVersion] = useState<number | null>(null);
@@ -31,7 +34,18 @@ export function MemoryControls({
     [confirmDelete, setConfirmDelete] = useState(false),
     [conflict, setConflict] = useState(false);
   const [attempt, setAttempt] = useState<CorrectionInput | null>(null);
+  const [noteVersion, setNoteVersion] = useState<number>();
   const path = "/api/captures/" + captureId;
+  const clean = useRef(true);
+  clean.current = text === baseline && attempt === null;
+  const latest = versions[0];
+  // Answers use a correction only for the version it was made for.
+  const unused = Boolean(
+    latest?.text &&
+    latest.noteVersion !== undefined &&
+    noteVersion !== undefined &&
+    latest.noteVersion !== noteVersion,
+  );
   useEffect(() => {
     onState(busy, text !== baseline || attempt !== null);
   }, [busy, text, baseline, attempt, onState]);
@@ -42,6 +56,7 @@ export function MemoryControls({
         if (!alive) return;
         setVersions(result.corrections);
         setNextVersion(result.nextVersion);
+        setNoteVersion(result.noteVersion);
         const latest = result.corrections[0];
         setText(latest?.text ?? "");
         setBaseline(latest?.text ?? "");
@@ -56,16 +71,38 @@ export function MemoryControls({
       onState(false, false);
     };
   }, [path, onState]);
-  async function save() {
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    api<CorrectionHistory>(path + "/corrections")
+      .then((result) => {
+        if (!alive) return;
+        setNoteVersion(result.noteVersion);
+        // Unsaved words stay; a competing save is reported when they are saved.
+        if (!clean.current) return;
+        const latest = result.corrections[0];
+        setVersions(result.corrections);
+        setNextVersion(result.nextVersion);
+        setText(latest?.text ?? "");
+        setBaseline(latest?.text ?? "");
+        setBaseVersion(latest?.version ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [revision]);
+  async function save(reuse?: CorrectionInput) {
     if (busy || !ready) return;
     setBusy(true);
     setError("");
     setNotice("");
-    const input = attempt ?? {
-      text,
-      expectedVersion: baseVersion,
-      idempotencyKey: crypto.randomUUID(),
-    };
+    const input = attempt ??
+      reuse ?? {
+        text,
+        expectedVersion: baseVersion,
+        idempotencyKey: crypto.randomUUID(),
+      };
     setAttempt(input);
     try {
       const { correction } = await api<{ correction: Correction }>(
@@ -77,6 +114,7 @@ export function MemoryControls({
         ...previous.filter((x) => x.id !== correction.id),
       ]);
       setBaseVersion(correction.version);
+      setNoteVersion(correction.noteVersion);
       setBaseline(correction.text);
       setText(correction.text);
       setAttempt(null);
@@ -103,6 +141,7 @@ export function MemoryControls({
       const latest = result.corrections[0];
       setVersions(result.corrections);
       setNextVersion(result.nextVersion);
+      setNoteVersion(result.noteVersion);
       setBaseVersion(latest?.version ?? 0);
       setBaseline(latest?.text ?? "");
       // Initial load never populated the editor; a conflict keeps the user's text.
@@ -147,6 +186,29 @@ export function MemoryControls({
       <p className="small-note">
         Add context or correct your understanding. The original stays untouched.
       </p>
+      {unused && (
+        <div className="unused-correction">
+          <p className="small-note" role="status">
+            Made for an earlier version, not used in answers.
+          </p>
+          {text === baseline && !attempt && (
+            <button
+              className="text-button"
+              disabled={busy || conflict}
+              onClick={() =>
+                void save({
+                  text: latest!.text,
+                  expectedVersion: latest!.version,
+                  noteVersion,
+                  idempotencyKey: crypto.randomUUID(),
+                })
+              }
+            >
+              Use for this version
+            </button>
+          )}
+        </div>
+      )}
       <label className="sr-only" htmlFor="interpretation">
         Your interpretation
       </label>

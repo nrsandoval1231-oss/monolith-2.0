@@ -159,7 +159,10 @@ test("Remember, Explore and JSON share current grounded links, rejection and del
   });
   expect((await project()).relationships).toEqual([]);
   expect((await graph.projection(owner))?.edges).toEqual([]);
-  expect((await readExport()).noteRelationships).toEqual([]);
+  // The reviewed link is kept for its history, marked as no longer current.
+  expect((await readExport()).noteRelationships).toMatchObject([
+    { id: link.id, current: false },
+  ]);
   expect(await jobs.runBatch(owner)).toBe(1);
   const [current] = (await notes.get(owner, second.id))!.relationships;
   expect(current.id).toBe(link.id);

@@ -42,7 +42,7 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
     );
     await admin.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await admin.query(
-      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,memory_connection_projection,note_passages,note_index_attempts TO ${role}`,
+      `GRANT SELECT ON users,captures,audit_events,corrections,note_revisions,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,github_connections,github_repositories,github_sync_runs,github_documents,github_versions,github_observations,current_note_organization,note_organization,note_organization_overrides,note_relationships,current_note_relationships,note_relationship_reviews,reviewed_note_relationships,memory_connection_projection,note_passages,note_index_attempts TO ${role}`,
     );
     await admin.query(
       `GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage,note_organization,note_organization_overrides,note_relationships,note_passages,note_index_attempts TO ${role}`,
@@ -73,7 +73,7 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
       `GRANT UPDATE(from_memory_id,to_memory_id,type,rationale,confidence,basis,legacy_rejected) ON note_relationships TO ${role}`,
     );
     await admin.query(
-      `GRANT UPDATE(version,title,tags,excluded_collections) ON note_organization_overrides TO ${role}`,
+      `GRANT UPDATE(version,title,tags,excluded_collections,added_collections) ON note_organization_overrides TO ${role}`,
     );
     expect(
       (

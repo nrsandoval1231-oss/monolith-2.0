@@ -136,7 +136,16 @@ const sections = [
   ],
   [
     "noteRelationships",
-    "SELECT to_jsonb(t)-'owner_id' AS data FROM current_note_relationships t WHERE owner_id=$1 ORDER BY id",
+    // A review can outlive its link. Such a link is listed by its identity alone,
+    // without the model's rationale, so no passage text comes back with it.
+    `SELECT data FROM (
+       SELECT t.id,to_jsonb(t)-'owner_id' AS data FROM current_note_relationships t WHERE t.owner_id=$1
+       UNION ALL
+       SELECT n.id,(to_jsonb(n)-'owner_id'-'rationale') || jsonb_build_object('current',false) AS data
+       FROM note_relationships n WHERE n.owner_id=$1
+         AND EXISTS(SELECT 1 FROM note_relationship_reviews r WHERE r.owner_id=n.owner_id AND r.relationship_id=n.id)
+         AND NOT EXISTS(SELECT 1 FROM current_note_relationships c WHERE c.owner_id=$1 AND c.id=n.id)
+     ) t ORDER BY id`,
   ],
   [
     "noteRelationshipReviews",

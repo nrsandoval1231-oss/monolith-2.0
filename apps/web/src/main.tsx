@@ -137,11 +137,17 @@ function Modal({
 function queueNotice(queue: QueueHealth | null): string | null {
   if (!queue) return null;
   if (queue.quotaFailed > 0)
-    return "Daily model usage limit reached; waiting thoughts will retry tomorrow.";
+    return queue.quotaCap === "total"
+      ? "Total model usage limit reached; waiting thoughts stay queued until the limit is raised."
+      : queue.quotaCap === "monthly"
+        ? "Monthly model usage limit reached; waiting thoughts will retry when it resets."
+        : "Daily model usage limit reached; waiting thoughts will retry tomorrow.";
   if (queue.waiting > 0 && queue.oldestWaitingSeconds > 600)
     return `${queue.waiting} ${queue.waiting === 1 ? "thought has" : "thoughts have"} waited over 10 minutes to process — the processor may be stopped or set to a different model.`;
   if (queue.failed > 0)
     return `${queue.failed} ${queue.failed === 1 ? "thought needs" : "thoughts need"} processing attention.`;
+  if (queue.answerIndexFailed)
+    return `${queue.answerIndexFailed} ${queue.answerIndexFailed === 1 ? "note is" : "notes are"} not ready for answers yet. Everything stays saved and searchable.`;
   return null;
 }
 const pageName = (page: string) => page[0].toUpperCase() + page.slice(1);
@@ -315,6 +321,32 @@ function App() {
     initialSignInStarted.current = true;
     void signIn();
   }, []);
+  // Processing moves on while the owner is away: read it again on their return.
+  useEffect(() => {
+    if (!session) return;
+    let alive = true;
+    const returned = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const status = await api<IntelligenceStatus>(
+          "/api/intelligence/status",
+        );
+        if (!alive) return;
+        setModelMode(status.mode);
+        setModelUnavailable(false);
+        setQueue(status.queue ?? null);
+      } catch {
+        // Keep what was last known; the next return reads again.
+      }
+    };
+    window.addEventListener("focus", returned);
+    document.addEventListener("visibilitychange", returned);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", returned);
+      document.removeEventListener("visibilitychange", returned);
+    };
+  }, [session]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (navigation.current.dirty || navigation.current.busy) {
@@ -1144,6 +1176,7 @@ function App() {
                 onDeleted={deleted}
                 onState={onLifecycleState}
                 onCorrected={() => sourceChanged(capture.id, true)}
+                revision={sourcePanelRevision}
               />
             </>
           )}

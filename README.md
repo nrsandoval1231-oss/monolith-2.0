@@ -30,8 +30,8 @@ See [Windows personal deployment](docs/PERSONAL_DEPLOYMENT.md) and its
 
 Write a thought, save it, close the browser, and return to **Saved thoughts**.
 Open a capture to inspect the exact original and both capture/save timestamps.
-Detail URLs are bookmarkable. With default processing disabled, the question field performs literal substring
-search. With an explicitly configured model, it recalls source-backed memories,
+Detail URLs are bookmarkable. With default processing disabled, the question field performs keyword
+search over note text, titles and tags. With an explicitly configured model, it recalls source-backed memories,
 quotes evidence and states uncertainty instead of inventing missing answers.
 
 For the deterministic synthetic corpus, run `MEMORY_MODE=fixture npm run

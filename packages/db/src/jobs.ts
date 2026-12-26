@@ -1,5 +1,23 @@
 import type { Pool, PoolClient } from "pg";
 import type { QueueHealth } from "@monolith/contracts";
+
+/** Stored failure codes for an exhausted usage limit. The first is the daily one. */
+export const quotaErrorCodes = [
+  "model_quota_exceeded",
+  "model_quota_monthly_exceeded",
+  "model_quota_total_exceeded",
+] as const;
+export const quotaErrorSql = `(${quotaErrorCodes.map((code) => `'${code}'`).join(",")})`;
+
+/** Notes whose current version failed answer indexing and has not been indexed since. */
+export const unindexedNotesSql = `SELECT a.capture_id,a.attempts FROM note_index_attempts a
+  JOIN captures c ON c.owner_id=a.owner_id AND c.id=a.capture_id
+  WHERE a.owner_id=$1 AND a.note_version=c.note_version
+    AND a.correction_version=COALESCE((SELECT max(x.version) FROM corrections x
+      WHERE x.owner_id=c.owner_id AND x.capture_id=c.id AND x.note_version=c.note_version),0)
+    AND NOT EXISTS(SELECT 1 FROM note_passages p WHERE p.owner_id=a.owner_id AND p.capture_id=a.capture_id
+      AND p.note_version=a.note_version AND p.correction_version=a.correction_version
+      AND (p.model=a.model OR p.created_at>a.failed_at))`;
 /** Atomically enqueue the latest source revision under a capture lock, preserving request-key replay and generation order. */
 export async function enqueueJob(
   client: PoolClient,
@@ -78,16 +96,34 @@ export async function queueHealth(
          count(*) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))::int AS waiting,
          COALESCE(EXTRACT(EPOCH FROM now()-min(created_at) FILTER (WHERE status='pending' OR (status='failed' AND finished_at IS NULL) OR (status='running' AND lease_expires_at<now()))),0)::int AS oldest,
          count(*) FILTER (WHERE state='failed' AND status='failed' AND finished_at IS NOT NULL)::int AS failed,
-         count(*) FILTER (WHERE status='failed' AND finished_at IS NULL AND error_code='model_quota_exceeded')::int AS quota_failed
+         count(*) FILTER (WHERE status='failed' AND finished_at IS NULL AND error_code IN ${quotaErrorSql})::int AS quota_failed,
+         bool_or(status='failed' AND finished_at IS NULL AND error_code='model_quota_total_exceeded') AS total_cap,
+         bool_or(status='failed' AND finished_at IS NULL AND error_code='model_quota_monthly_exceeded') AS monthly_cap
        FROM latest`,
       [owner],
     )
   ).rows[0];
+  const unindexed = (
+    await pool.query(
+      `SELECT count(DISTINCT capture_id)::int AS n FROM (${unindexedNotesSql}) u`,
+      [owner],
+    )
+  ).rows[0].n as number;
   return {
     waiting: row.waiting,
     oldestWaitingSeconds: Math.max(0, row.oldest),
     failed: row.failed,
     quotaFailed: row.quota_failed,
+    ...(row.quota_failed
+      ? {
+          quotaCap: row.total_cap
+            ? ("total" as const)
+            : row.monthly_cap
+              ? ("monthly" as const)
+              : ("daily" as const),
+        }
+      : {}),
+    ...(unindexed ? { answerIndexFailed: unindexed } : {}),
   };
 }
 

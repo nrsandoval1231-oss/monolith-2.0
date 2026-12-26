@@ -43,6 +43,8 @@ GRANT SELECT, INSERT ON note_relationships TO :"app_role";
 GRANT UPDATE (from_memory_id, to_memory_id, type, rationale, confidence, basis, legacy_rejected, direction, provenance)
   ON note_relationships TO :"app_role";
 GRANT SELECT ON memory_connection_projection, current_note_relationships TO :"app_role";
+-- Publication skips links the owner reviewed, so that it never overwrites their decision.
+GRANT SELECT ON reviewed_note_relationships TO :"app_role";
 -- Note recall index: rows are replaced, never updated.
 GRANT SELECT, INSERT, DELETE ON note_passages, note_index_attempts TO :"app_role";
 
@@ -62,7 +64,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks','artifacts',
     'processing_jobs','memories','memory_embeddings','memory_relationships','memory_reviews','model_usage',
     'note_organization','current_note_organization','note_revisions','github_connections','github_repositories',
-    'github_documents','github_versions','github_observations','note_relationships','memory_connection_projection','current_note_relationships','note_passages','note_index_attempts'] LOOP
+    'github_documents','github_versions','github_observations','note_relationships','reviewed_note_relationships','memory_connection_projection','current_note_relationships','note_passages','note_index_attempts'] LOOP
     IF NOT has_table_privilege(r, t, 'SELECT') THEN bad := bad || ('missing SELECT on ' || t); END IF;
   END LOOP;
   FOREACH t IN ARRAY ARRAY['users','captures','audit_events','corrections','capture_tombstones','object_deletion_tasks'] LOOP

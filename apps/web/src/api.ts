@@ -89,6 +89,14 @@ export function readContextualRecall(
   );
 }
 
+/** A null name returns the collection to its automatic name. */
+export function renameCollection(collectionId: string, name: string | null) {
+  return api<{ renamed: boolean }>(
+    `/api/collections/${encodeURIComponent(collectionId)}`,
+    { method: "PATCH", body: JSON.stringify({ name }) },
+  );
+}
+
 export function readCollections(cursor?: string) {
   const params = new URLSearchParams(cursor ? { cursor } : {});
   return api<CollectionList>("/api/collections?" + params);

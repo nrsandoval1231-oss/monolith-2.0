@@ -40,8 +40,14 @@ test("download a portable Markdown folder and keep structured export available",
     const archive = await downloaded;
     expect(archive.suggestedFilename()).toBe("monolith-notes.zip");
     const files = unzipSync(await readFile((await archive.path())!));
-    const name = `2026-03-18-${capture.id}.md`;
-    expect(strFromU8(files["Monolith/README.md"])).toContain(`./notes/${name}`);
+    const name = Object.keys(files)
+      .find((path) => path.endsWith(`-${capture.id.slice(0, 8)}.md`))!
+      .split("/")
+      .at(-1)!;
+    expect(name).toMatch(/^2026-03-18-/);
+    expect(strFromU8(files["Monolith/README.md"])).toContain(
+      `./notes/${encodeURIComponent(name)}`,
+    );
     expect(strFromU8(files[`Monolith/notes/${name}`])).toContain(current);
     for (const [path, body] of Object.entries(files)) {
       expect(path).not.toContain("supersededbrowsercapture");

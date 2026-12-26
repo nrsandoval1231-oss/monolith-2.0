@@ -251,6 +251,10 @@ export interface DirectRecallPassage {
   correctionId?: string;
   /** Set when the owner marked the quoted statement outdated. */
   markedOutdated?: boolean;
+  /** When the quoted revision or correction was saved. */
+  savedAt?: string;
+  /** Set on a note's own passage when the owner has a correction for this version. */
+  hasOwnerCorrection?: boolean;
 }
 export type AnswerDisposition =
   "answered" | "partial" | "unknown" | "clarify" | "conflict";
@@ -302,7 +306,11 @@ export interface ProcessingStatus {
   sourceRevision: number;
   generation: number;
   errorCode: string | null;
+  /** Present on a failed attempt that will run again without the owner doing anything. */
+  retrying?: boolean;
 }
+/** Which configured model usage limit stopped processing. */
+export type ModelQuotaCap = "daily" | "monthly" | "total";
 /** Owner-scoped, content-free processing queue numbers. */
 export interface QueueHealth {
   /** Captures whose newest request is pending or retryable. */
@@ -310,8 +318,12 @@ export interface QueueHealth {
   oldestWaitingSeconds: number;
   /** Captures whose newest request ended terminally and are marked failed. */
   failed: number;
-  /** Captures whose newest request failed on the daily model usage limit. */
+  /** Captures whose newest request failed on a model usage limit. */
   quotaFailed: number;
+  /** The longest-lasting limit among them; present when quotaFailed is not zero. */
+  quotaCap?: ModelQuotaCap;
+  /** Current notes that could not yet be prepared for answers; omitted when none. */
+  answerIndexFailed?: number;
 }
 /** Response of GET /api/intelligence/status; queue is null if it could not be read. */
 export interface IntelligenceStatus {
@@ -326,6 +338,8 @@ export interface IntelligenceStatus {
 }
 export interface CaptureIntelligence {
   mode: ModelMode;
+  /** Set while this note is not ready for answers: a failure to retry, or a usage pause. */
+  answerIndex?: "retrying" | "paused";
   jobs: ProcessingStatus[];
   current: MemoryEvidence[];
   history: MemoryEvidence[];

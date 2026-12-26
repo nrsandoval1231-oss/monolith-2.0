@@ -12,6 +12,23 @@ function label(text: string) {
     .replace(/[\\`*_\[\]<>#!&|]/g, "\\$&");
 }
 
+/** A filename part from a title: letters and digits of any script, within a byte budget. */
+function slug(title: string) {
+  const words = title
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-");
+  let kept = "";
+  let size = 0;
+  for (const point of words.replace(/^-+/u, "")) {
+    size += Buffer.byteLength(point, "utf8");
+    // Room is left for the date, the ID and the extension.
+    if (size > 100) break;
+    kept += point;
+  }
+  return kept.replace(/-+$/u, "") || "untitled";
+}
+
 function literalNote(text: string) {
   let length = 3;
   for (const run of text.matchAll(/~{3,}/g))
@@ -34,21 +51,31 @@ export function createMarkdownArchive({
     files[`Monolith/${path}`] = encoded;
   }
 
+  const named = notes.map((note) => {
+    const date = note.captured_at.toISOString().slice(0, 10);
+    const title =
+      note.title ??
+      [...note.text.trim().split(/\r?\n/, 1)[0]].slice(0, 120).join("");
+    const stem = `${date}-${slug(title)}`;
+    return {
+      note,
+      title,
+      stem,
+      short: `${stem}-${note.id.slice(0, 8)}`.toUpperCase(),
+    };
+  });
+  const uses = new Map<string, number>();
+  for (const { short } of named) uses.set(short, (uses.get(short) ?? 0) + 1);
   const entries = new Map(
-    notes.map((note) => {
+    named.map(({ note, title, stem, short }) => {
       const capturedAt = note.captured_at.toISOString();
       const date = capturedAt.slice(0, 10);
       return [
         note.id,
         {
-          filename: `${date}-${note.id}.md`,
-          title:
-            label(
-              note.title ??
-                [...note.text.trim().split(/\r?\n/, 1)[0]]
-                  .slice(0, 120)
-                  .join(""),
-            ) || "Untitled note",
+          // Two names that differ only in case would be one file on many systems.
+          filename: `${stem}-${uses.get(short)! > 1 ? note.id : note.id.slice(0, 8)}.md`,
+          title: label(title) || "Untitled note",
           date,
           capturedAt,
           links: [] as string[],

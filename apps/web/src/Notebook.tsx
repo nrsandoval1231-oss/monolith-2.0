@@ -127,6 +127,9 @@ export function Notebook({
   const [storageOk, setStorageOk] = useState(true);
   const [recovery, setRecovery] = useState<Draft[]>([]);
   const [discarding, setDiscarding] = useState<string | null>(null);
+  // Drafts whose note the server says was deleted, and those shown anyway.
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const [revealed, setRevealed] = useState<readonly string[]>([]);
   const [latest, setLatest] = useState<{
     capture: Capture;
     slot: string;
@@ -479,6 +482,33 @@ export function Notebook({
     return true;
   }
 
+  const recoverySlots = recovery.map((item) => item.slot).join();
+  useEffect(() => {
+    let alive = true;
+    // Only the server's word counts; offline or unsure leaves a draft as it is.
+    function check() {
+      for (const item of recovery)
+        void api<{ deleted: boolean }>(
+          item.noteId
+            ? `/api/captures/${item.noteId}/deletion`
+            : `/api/submissions/${submissionKeyOf(item)}`,
+        )
+          .then(({ deleted }) => {
+            if (alive && deleted === true)
+              setGone((slots) =>
+                slots.includes(item.slot) ? slots : [...slots, item.slot],
+              );
+          })
+          .catch(() => {});
+    }
+    check();
+    window.addEventListener("online", check);
+    return () => {
+      alive = false;
+      window.removeEventListener("online", check);
+    };
+  }, [recoverySlots]);
+
   useEffect(() => {
     mounted.current = true;
     reserve(active.current.slot);
@@ -823,27 +853,51 @@ export function Notebook({
               const text = item.text || item.saved;
               const name = `draft-${item.slot}`;
               const edited = item.editedAt || item.capturedAt;
+              const deleted = gone.includes(item.slot);
+              const shown = revealed.includes(item.slot);
               return (
                 <li key={item.slot}>
-                  <button
-                    className="text-button"
-                    aria-labelledby={name}
-                    aria-describedby={`${name}-detail`}
-                    onClick={() => {
-                      if (checkpointNow()) void recover(item.slot);
-                    }}
-                  >
-                    <span id={name}>{title(text)}</span>
-                    <span className="draft-detail" id={`${name}-detail`}>
-                      {edited && (
-                        <time dateTime={edited}>
-                          {draftDate.format(new Date(edited))}
-                        </time>
-                      )}
-                      {edited && " · "}
-                      {clip(text.trim().replace(/\s+/gu, " "))}
-                    </span>
-                  </button>
+                  {deleted ? (
+                    <>
+                      <p className="small-note" id={name}>
+                        This draft belongs to a deleted note.
+                      </p>
+                      {shown && <p className="draft-text">{text}</p>}
+                      <button
+                        className="text-button"
+                        aria-expanded={shown}
+                        onClick={() =>
+                          setRevealed((slots) =>
+                            shown
+                              ? slots.filter((slot) => slot !== item.slot)
+                              : [...slots, item.slot],
+                          )
+                        }
+                      >
+                        {shown ? "Hide draft text" : "Show draft text"}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="text-button"
+                      aria-labelledby={name}
+                      aria-describedby={`${name}-detail`}
+                      onClick={() => {
+                        if (checkpointNow()) void recover(item.slot);
+                      }}
+                    >
+                      <span id={name}>{title(text)}</span>
+                      <span className="draft-detail" id={`${name}-detail`}>
+                        {edited && (
+                          <time dateTime={edited}>
+                            {draftDate.format(new Date(edited))}
+                          </time>
+                        )}
+                        {edited && " · "}
+                        {clip(text.trim().replace(/\s+/gu, " "))}
+                      </span>
+                    </button>
+                  )}
                   {discarding === item.slot ? (
                     <div
                       className="draft-discard"
@@ -878,7 +932,7 @@ export function Notebook({
                         aria-describedby={name}
                         onClick={() => setDiscarding(item.slot)}
                       >
-                        Discard
+                        {deleted ? "Remove draft" : "Discard"}
                       </button>
                     )
                   )}

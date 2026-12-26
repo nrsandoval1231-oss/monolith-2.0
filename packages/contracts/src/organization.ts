@@ -18,19 +18,29 @@ export const organizationPatchSchema = z
     title: label(120).nullable().optional(),
     tags: z.array(label(48)).max(5).nullable().optional(),
     excludedCollections: z.array(collectionIdSchema).max(128).optional(),
+    /** Keep this note in one of the owner's existing collections. */
+    addCollection: collectionIdSchema.optional(),
   })
   .refine(
     (value) =>
       value.title !== undefined ||
       value.tags !== undefined ||
-      value.excludedCollections !== undefined,
+      value.excludedCollections !== undefined ||
+      value.addCollection !== undefined,
   );
 export type OrganizationPatch = z.infer<typeof organizationPatchSchema>;
+
+/** A name of null returns a collection to its automatic name. */
+export const collectionRenameSchema = z.strictObject({
+  name: label(64).nullable(),
+});
 
 export interface NoteCollection {
   id: string;
   kind: "person" | "project" | "topic" | "date";
   label: string;
+  /** Present when the label is the owner's name for the collection. */
+  renamed?: boolean;
 }
 export type CollectionList = {
   collections: Array<

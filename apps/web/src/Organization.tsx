@@ -8,6 +8,7 @@ import {
   ApiError,
   readCollections,
   readOrganization,
+  renameCollection,
   saveOrganization,
 } from "./api";
 
@@ -55,6 +56,10 @@ export function NoteOrganizationPanel({
   const [busy, setBusy] = useState(false);
   const [pollsPaused, setPollsPaused] = useState(false);
   const [reload, setReload] = useState(0);
+  const [renaming, setRenaming] = useState<{ id: string; name: string }>();
+  // Loaded when the owner asks to add this note to a collection.
+  const [choices, setChoices] = useState<NoteCollection[]>();
+  const [choice, setChoice] = useState("");
   const active = useRef(false);
   const writing = useRef(false);
   const readGeneration = useRef(0);
@@ -153,6 +158,50 @@ export function NoteOrganizationPanel({
     }
   }
 
+  async function rename(id: string, name: string | null) {
+    if (writing.current) return;
+    writing.current = true;
+    ++readGeneration.current;
+    setBusy(true);
+    setSaveError("");
+    setNotice("");
+    try {
+      await renameCollection(id, name);
+      if (active.current) {
+        setRenaming(undefined);
+        if (choices) void loadChoices();
+        setNotice("Collection name saved.");
+        onChange.current();
+      }
+    } catch {
+      if (active.current)
+        setSaveError("Could not confirm the collection name. Try again.");
+    } finally {
+      writing.current = false;
+      if (active.current) {
+        setBusy(false);
+        setReload((count) => count + 1);
+      }
+    }
+  }
+
+  async function loadChoices() {
+    try {
+      const all: NoteCollection[] = [];
+      let cursor: string | undefined;
+      // Bounded: ten pages is 300 collections.
+      for (let page = 0; page < 10; page++) {
+        const result = await readCollections(cursor);
+        all.push(...result.collections);
+        if (!result.nextCursor) break;
+        cursor = result.nextCursor;
+      }
+      if (active.current) setChoices(all);
+    } catch {
+      if (active.current) setSaveError("Collections could not be loaded.");
+    }
+  }
+
   const current =
     organization?.noteVersion === noteVersion ? organization : null;
   const cannotEdit = busy || hasUnsavedText || loadingError;
@@ -164,6 +213,11 @@ export function NoteOrganizationPanel({
         ? "Reopen the latest saved version to manage organization."
         : "";
   const titleValue = titleDraft ?? current?.title ?? "";
+  const available = (choices ?? []).filter(
+    ({ id, kind }) =>
+      kind !== "date" &&
+      !current?.collections.some((collection) => collection.id === id),
+  );
 
   return (
     <section className="note-organization" aria-label="Note organization">
@@ -206,6 +260,23 @@ export function NoteOrganizationPanel({
                         {hidden ? " · Hidden" : ""}
                       </small>
                     </span>
+                    {collection.kind !== "date" && !hidden && (
+                      <button
+                        className="text-button"
+                        disabled={cannotEdit}
+                        aria-label={`Rename ${collection.label} collection`}
+                        aria-expanded={renaming?.id === collection.id}
+                        onClick={() =>
+                          setRenaming(
+                            renaming?.id === collection.id
+                              ? undefined
+                              : { id: collection.id, name: collection.label },
+                          )
+                        }
+                      >
+                        Rename
+                      </button>
+                    )}
                     <button
                       className="text-button"
                       disabled={cannotEdit}
@@ -220,11 +291,103 @@ export function NoteOrganizationPanel({
                     >
                       {hidden ? "Restore" : "Hide"}
                     </button>
+                    {renaming?.id === collection.id && !hidden && (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          if (renaming.name.trim())
+                            void rename(collection.id, renaming.name.trim());
+                        }}
+                      >
+                        <label>
+                          Collection name
+                          <input
+                            value={renaming.name}
+                            maxLength={64}
+                            disabled={busy}
+                            onChange={(event) =>
+                              setRenaming({
+                                id: collection.id,
+                                name: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <p className="small-note">
+                          Renames this collection for every note in it.
+                        </p>
+                        <div className="organization-actions">
+                          <button
+                            className="text-button"
+                            disabled={cannotEdit || !renaming.name.trim()}
+                          >
+                            Save name
+                          </button>
+                          {collection.renamed && (
+                            <button
+                              type="button"
+                              className="text-button"
+                              disabled={cannotEdit}
+                              onClick={() => void rename(collection.id, null)}
+                            >
+                              Use automatic name
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => setRenaming(undefined)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </li>
                 );
               })}
             </ul>
           )}
+          <details
+            onToggle={(event) => {
+              if (event.currentTarget.open) void loadChoices();
+            }}
+          >
+            <summary>Add to a collection</summary>
+            {choices && !available.length ? (
+              <p className="small-note">No other collections yet.</p>
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (choice)
+                    void change({ addCollection: choice }, () => setChoice(""));
+                }}
+              >
+                <label>
+                  Collection to add
+                  <select
+                    value={choice}
+                    disabled={busy || !choices}
+                    onChange={(event) => setChoice(event.target.value)}
+                  >
+                    <option value="">Choose a collection</option>
+                    {available.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label} · {collectionNames[item.kind]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className="text-button"
+                  disabled={cannotEdit || !choice}
+                >
+                  Add
+                </button>
+              </form>
+            )}
+          </details>
           <details>
             <summary>Edit title and tags</summary>
             <form

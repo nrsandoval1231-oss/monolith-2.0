@@ -20,6 +20,7 @@ type CorrectionRow = {
   text: string;
   created_at: Date;
   base_version: number;
+  note_version: number;
 };
 function correction(row: CorrectionRow): Correction {
   return {
@@ -29,6 +30,7 @@ function correction(row: CorrectionRow): Correction {
     text: row.text,
     createdAt: row.created_at.toISOString(),
     author: "user",
+    noteVersion: row.note_version,
   };
 }
 export async function lockSubmission(
@@ -54,6 +56,17 @@ export class LifecycleRepository {
         await this.pool.query(
           "SELECT 1 FROM capture_tombstones WHERE owner_id=$1 AND idempotency_key=$2",
           [owner, key],
+        )
+      ).rowCount,
+    );
+  }
+  /** Whether the owner deleted this note. Unknown and foreign IDs are not. */
+  async captureDeleted(owner: string, id: string): Promise<boolean> {
+    return Boolean(
+      (
+        await this.pool.query(
+          "SELECT 1 FROM capture_tombstones WHERE owner_id=$1 AND capture_id=$2",
+          [owner, id],
         )
       ).rowCount,
     );
@@ -144,7 +157,7 @@ export class LifecycleRepository {
       await c.query("BEGIN");
       await lockGithub(c, owner);
       const found = await c.query(
-        "SELECT id FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
+        "SELECT note_version FROM captures WHERE owner_id=$1 AND id=$2 FOR UPDATE",
         [owner, id],
       );
       if (!found.rowCount) {
@@ -161,7 +174,9 @@ export class LifecycleRepository {
         if (
           replay.capture_id !== id ||
           replay.text !== input.text ||
-          replay.base_version !== input.expectedVersion
+          replay.base_version !== input.expectedVersion ||
+          (input.noteVersion !== undefined &&
+            replay.note_version !== input.noteVersion)
         )
           throw new CorrectionConflictError();
         await c.query("COMMIT");
@@ -175,7 +190,11 @@ export class LifecycleRepository {
           )
         ).rows[0].version,
       );
-      if (version !== input.expectedVersion)
+      if (
+        version !== input.expectedVersion ||
+        (input.noteVersion !== undefined &&
+          found.rows[0].note_version !== input.noteVersion)
+      )
         throw new CorrectionConflictError();
       const row = (
         await c.query<CorrectionRow>(
@@ -223,7 +242,7 @@ export class LifecycleRepository {
     // One statement: existence and history are taken from the same MVCC snapshot.
     const result = await queryWithDeadline(
       this.pool,
-      `SELECT c.id,COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.version DESC) FROM
+      `SELECT c.id,c.note_version,COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.version DESC) FROM
     (SELECT * FROM corrections WHERE owner_id=$1 AND capture_id=$2 AND ($3::integer IS NULL OR version<$3) ORDER BY version DESC LIMIT 31) r),'[]'::jsonb) AS versions
     FROM captures c WHERE c.owner_id=$1 AND c.id=$2`,
       [owner, id, before ?? null],
@@ -239,6 +258,7 @@ export class LifecycleRepository {
         correction({ ...row, created_at: new Date(row.created_at) }),
       );
     return {
+      noteVersion: result.rows[0].note_version,
       corrections: items,
       nextVersion: rows.length > 30 ? items.at(-1)!.version : null,
     };

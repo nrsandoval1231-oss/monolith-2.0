@@ -9,6 +9,7 @@ import {
   createCaptureSchema,
   isSearchText,
   collectionIdSchema,
+  collectionRenameSchema,
   organizationPatchSchema,
   noteRelationshipReviewSchema,
   correctionSchema,
@@ -44,7 +45,11 @@ import {
   NoteRelationshipConflictError,
   NoteRelationshipRepository,
 } from "@monolith/db/note-relationships";
-const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() });
+const cursorSchema = z.object({
+  createdAt: z.iso.datetime(),
+  id: z.uuid(),
+  exact: z.boolean().optional(),
+});
 const contextualRecallQuery = z.strictObject({
   version: z
     .string()
@@ -190,6 +195,14 @@ export function createApp(
     );
     c.header("Content-Length", String(archive.byteLength));
     return c.body(archive);
+  });
+  app.get("/api/captures/:id/deletion", async (c) => {
+    const id = z.uuid().safeParse(c.req.param("id"));
+    if (!id.success)
+      return c.json(error("not_found", "Capture not found."), 404);
+    return c.json({
+      deleted: await lifecycle.captureDeleted(c.get("user").id, id.data),
+    });
   });
   app.delete("/api/captures/:id", async (c) => {
     if (!z.uuid().safeParse(c.req.param("id")).success)
@@ -342,6 +355,25 @@ export function createApp(
       await organization.collections(c.get("user").id, cursor.data ?? null),
     );
   });
+  app.patch("/api/collections/:id", async (c) => {
+    const id = collectionIdSchema.safeParse(c.req.param("id"));
+    const input = collectionRenameSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    // Dates record when notes were captured and keep their own names.
+    if (!id.success || id.data.startsWith("date:") || !input.success)
+      return c.json(
+        error("invalid_input", "Use a name of up to 64 characters."),
+        400,
+      );
+    return (await organization.rename(
+      c.get("user").id,
+      id.data,
+      input.data.name,
+    ))
+      ? c.json({ renamed: true })
+      : c.json(error("not_found", "Collection not found."), 404);
+  });
   app.get("/api/captures/:id/relationships", async (c) => {
     const id = z.uuid().safeParse(c.req.param("id"));
     const result =
@@ -488,6 +520,7 @@ export function createApp(
               JSON.stringify({
                 createdAt: last.updatedAt ?? last.createdAt,
                 id: last.id,
+                exact: last.exactMatch,
               }),
             )
           : null,

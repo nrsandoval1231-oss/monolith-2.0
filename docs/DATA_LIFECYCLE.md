@@ -15,14 +15,23 @@ version and save time, even if a later revision exists. A competing write return
 Restoring a first or earlier version saves its text as a new revision of the same note.
 
 Recents and keyword search read the current owner text directly from PostgreSQL.
-The browse cursor orders by latest save time and capture UUID. Search uses a literal
-case-insensitive match and does not require an interpretation or a model.
+The browse cursor orders by latest save time and capture UUID. Keyword search covers the
+current text, the effective title and the effective tags. It returns notes holding the whole
+query as written first, then notes holding every word in any order, each group newest first.
+Matching is literal and case-insensitive (wildcard characters are ordinary text) and does not
+require an interpretation or a model. A result opens at the matching text of the version
+searched; a match found only in a title or tag opens the note.
 
 An interpretation correction is separate. It has a stable UUID, version, server
 correction timestamp and `author: user`. An empty correction clears the current
 interpretation while preserving history. Previous corrections remain visible after a
 note edit. Corrections contribute to new evidence only when they apply to the
-current note version.
+current note version. A correction made for an earlier version is shown as unused;
+**Use for this version** appends it again as a new correction of the current version,
+and is refused if the note or its corrections changed in the meantime. Nothing reapplies
+it automatically. Without a written answer, a current correction is returned as its own
+passage labelled as the owner's correction, it accompanies any matching passage of the note
+it corrects, and that passage is marked as corrected.
 
 Editing a note retires its previous evidence in the same transaction. With configured
 processing, the transaction also queues the new note version. The processor reads
@@ -93,7 +102,9 @@ Deletion clears matching browser entries for the note ID and shared submission k
 The same-origin lifecycle channel sends only identifiers and lifecycle metadata
 and refreshes open search and evidence views. When opening a recovery draft, the
 client checks the server if reachable. A confirmed submission tombstone or a
-`410 capture_deleted` response clears its matching draft. Generic missing-resource
+`410 capture_deleted` response clears its matching draft. The list of recoverable drafts
+also asks the server whether each draft's note was deleted. Such a draft is labelled, its
+text is hidden until asked for, and it is removed only when the owner chooses. Generic missing-resource
 or gateway responses leave the exact write and newer text available for retry.
 A stale write for a deleted capture cannot recreate the note. A separate new
 note requires a deliberate new identity.
@@ -293,6 +304,9 @@ SQL names shown in migrations (timestamps carry timezone offsets):
 - `relationships`: suggested/conflicting/superseding links with owner-preserving
   memory IDs, explicit type, rationale, confidence and review status. Their source
   provenance is linked through exported memory IDs.
+- `noteRelationships`: current links between notes. A link that is no longer current but
+  has owner reviews is also listed, with `current: false` and without its rationale, so
+  review history never points at a missing link. Deleting either note removes both.
 - `embeddings`: metadata only (`id`, `memory_id`, `model`, `dimensions`,
   `created_at`); `capabilities.embeddings` is `"metadata"`. Regenerable full vector
   values are deliberately excluded from the standard export so they do not consume
@@ -340,9 +354,13 @@ open `Monolith/README.md` in a Markdown reader. The `notes` folder holds one fil
 per current saved web text note. The index and confirmed or suggested grounded
 relationships use relative paths, so moving the unpacked folder keeps links
 working. Dates are in UTC. Each file has the note's stable ID, capture time, save
-time and current revision number. Its filename uses the UTC capture date and the
-full stable ID in the form `YYYY-MM-DD-<note-id>.md`. Edits and title overrides
-leave that path stable. The heading and link labels use the current effective title.
+time and current revision number. Its filename is
+`YYYY-MM-DD-<title>-<short-id>.md`: the UTC capture date, the current effective title
+(or first line) reduced to letters, numbers and hyphens in any script and cut to 100 bytes,
+`untitled` if nothing remains, and the first eight characters of the note ID. Notes whose
+names would differ only in letter case use the full ID. Because the name follows the title,
+it can change between exports when the note or its title changes; the ID inside the file
+does not. The heading and link labels use the current effective title.
 
 Owner-authored text is stored verbatim inside a literal text block with a fence
 chosen to preserve any markup in the note. Use the structured JSON export for
@@ -386,7 +404,17 @@ revisions and processing runs. JSON v1 adds `noteOrganization` for the current
 generated projection and `noteOrganizationOverrides` for owner choices, including
 empty tag overrides and dismissed collection IDs. Both are owner-scoped.
 
-Apply migrations 011 and 012 before the matching runtime. The
+Migration 021 adds the owner's collection memberships and collection names to the
+same override row (`added_collections`: collection ID, kind, label, and the owner's
+name when renamed). They apply without regard to processing state, so they survive
+edits, reprocessing and different machine wording. Renaming a collection also keeps
+the notes then in it as owner memberships. A name is stored on those memberships, so
+it is forgotten when the last such note is deleted. Deleting a note removes its
+memberships with the row. JSON export carries them in `noteOrganizationOverrides`.
+
+Apply migrations 011, 012 and 021 before the matching runtime, then the notebook and
+processing grants: owner choices cannot be saved until the API role may update
+`added_collections`, and publication reads `reviewed_note_relationships`. The
 [notebook grants](../infra/cloudflare/notebook-grants.sql) enable reads and owner
 choices with processing disabled. Enable generated-organization writes only with
 the [processing grants](../infra/cloudflare/processing-grants.sql) and the existing
@@ -396,8 +424,13 @@ processing opt-in. Backups can contain metadata until operator retention expires
 
 Migration 013 stores a stable note pair, references to the two supporting memory
 passages and append-only owner reviews. A rejection applies to the pair through
-reprocessing and edits. Confirmation carries while the same evidence basis is
-still current. Undo restores the prior applicable decision. Rejected relationships
+reprocessing and edits. While both quoted passages remain word for word in the
+current notes, a confirmed or rejected link keeps its type, direction and evidence
+identity, whatever a later run would suggest; processing moves it onto the current
+passages, copying a quoted passage into the new interpretation set when extraction
+bounded the text differently (unless the owner rejected that interpretation). If a
+quote is gone the link is no longer shown as confirmed; the decision is retained and
+applies again if the words return before another link replaces the stored one. Undo restores the prior applicable decision. Rejected relationships
 have their own paginated list and require explicit undo before returning to
 active suggestions. Current reads require
 both endpoint revisions and correction generations to remain eligible. Deleting

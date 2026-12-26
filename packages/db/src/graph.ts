@@ -154,16 +154,16 @@ export class GraphRepository {
           : [];
       });
       let captures: Capture[] = [];
+      // Notes with nothing interpreted yet are listed as they were written.
       if (
         !options.repositoryIds &&
-        !selected.length &&
         !options.focus &&
         !options.ids &&
         (!options.cluster || options.cluster === "captures")
       ) {
         const originals = (
           await client.query(
-            "SELECT c.id,c.original_text,COALESCE(n.text,c.original_text) current_text,c.captured_at,c.created_at,c.state,c.source FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version WHERE c.owner_id=$1 AND c.type='text' AND c.source='web' ORDER BY c.captured_at DESC,c.id LIMIT 31",
+            `SELECT c.id,c.original_text,COALESCE(n.text,c.original_text) current_text,c.captured_at,c.created_at,c.state,c.source FROM captures c LEFT JOIN note_revisions n ON n.owner_id=c.owner_id AND n.capture_id=c.id AND n.version=c.note_version WHERE c.owner_id=$1 AND c.type='text' AND c.source='web' AND NOT EXISTS(SELECT 1 FROM memories m WHERE m.owner_id=c.owner_id AND m.capture_id=c.id AND ${eligibleSql} AND ${notRejectedSql}) ORDER BY c.captured_at DESC,c.id LIMIT 31`,
             [owner],
           )
         ).rows;
@@ -181,7 +181,7 @@ export class GraphRepository {
         if (captures.length)
           clusters.push({
             id: "captures",
-            label: "Originals",
+            label: selected.length ? "Originals only" : "Originals",
             memoryIds: [],
             captureCount: captures.length,
           });

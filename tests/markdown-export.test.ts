@@ -72,7 +72,7 @@ async function downloadArchive(application = app) {
 
 function pathOf(archive: Record<string, string>, id: string) {
   const paths = Object.keys(archive).filter((name) =>
-    name.endsWith(`-${id}.md`),
+    name.endsWith(`-${id.slice(0, 8)}.md`),
   );
   expect(paths).toHaveLength(1);
   return paths[0];
@@ -124,9 +124,10 @@ test("ZIP paths remain distinct on a case-insensitive filesystem and links resol
     new Set(names.map((name) => name.normalize("NFD").toUpperCase())).size,
   ).toBe(2);
   expect(names).toEqual([
-    `Monolith/notes/2026-03-03-${id}.md`,
-    `Monolith/notes/2026-03-03-${other}.md`,
+    `Monolith/notes/2026-03-03-current-name-notes-c7f71870.md`,
+    `Monolith/notes/2026-03-03-current-name-notes-ce3c2171.md`,
   ]);
+  expect(strFromU8(files[names[0]])).toContain(`Note ID \`${id}\``);
   expect(strFromU8(files[names[0]])).toContain(
     `~~~~~~text\n${literal}\n~~~~~~\n`,
   );
@@ -209,8 +210,8 @@ test("a superseded original never leaks into current Markdown paths, index, link
   );
   const ownApp = createApp(notes, { ...config, DEV_USER_ID: redactionOwner });
   const initial = await downloadArchive(ownApp);
-  const revisedPath = pathOf(initial, revised.id);
-  const relatedPath = pathOf(initial, related.id);
+  let revisedPath = pathOf(initial, revised.id);
+  let relatedPath = pathOf(initial, related.id);
   expect(initial[revisedPath]).toContain(original);
 
   await notes.revise(redactionOwner, revised.id, {
@@ -227,13 +228,22 @@ test("a superseded original never leaks into current Markdown paths, index, link
       expect(content).not.toContain("supersededcapturemarker");
     }
   };
+  // The name follows the current text, never the superseded one.
+  const renamedPath = pathOf(await downloadArchive(ownApp), revised.id);
+  expect(renamedPath).not.toBe(revisedPath);
+  revisedPath = renamedPath;
   checkNoOriginal(await downloadArchive(ownApp));
 
   await new ProcessingRepository(pool, model).runBatch(redactionOwner);
   const archive = await downloadArchive(ownApp);
+  // Processing gives each note a title, and its filename follows.
+  revisedPath = pathOf(archive, revised.id);
+  relatedPath = pathOf(archive, related.id);
   checkNoOriginal(archive);
   const filename = revisedPath.split("/").at(-1)!;
-  expect(revisedPath).toBe(`Monolith/notes/2026-03-18-${revised.id}.md`);
+  expect(filename).toBe(
+    `2026-03-18-riverside-update-${revised.id.slice(0, 8)}.md`,
+  );
   expect(archive["Monolith/README.md"]).toContain(`./notes/${filename}`);
   expect(archive[relatedPath]).toContain(`./${filename}`);
   const structured = await (await ownApp.request("/api/export")).json();
@@ -265,7 +275,7 @@ test("Markdown projects current Riverside text and evidence, suppresses rejectio
   const [link] = (await relationships.get(owner, first.id))!.relationships;
   expect(link.status).toBe("suggested");
   let archive = await downloadArchive();
-  const initialPath = pathOf(archive, second.id);
+  let initialPath = pathOf(archive, second.id);
   const firstPath = pathOf(archive, first.id);
   expect(archive[firstPath]).toContain(
     `./${encodeURIComponent(initialPath.split("/").at(-1)!)}`,
@@ -295,7 +305,8 @@ test("Markdown projects current Riverside text and evidence, suppresses rejectio
   );
   expect(override.ok).toBe(true);
   const renamed = await downloadArchive();
-  expect(pathOf(renamed, second.id)).toBe(initialPath);
+  initialPath = pathOf(renamed, second.id);
+  expect(initialPath).toContain("owner-s-riverside-title");
   expect(renamed[initialPath]).toContain("# Owner's Riverside title\n");
   expect(renamed[firstPath]).toContain("[Owner's Riverside title](./");
 
@@ -358,6 +369,51 @@ test("Markdown projects current Riverside text and evidence, suppresses rejectio
   expect(Object.keys(archive)).toHaveLength(2);
   expect(Object.values(archive).join()).not.toContain(second.id);
   expect(archive[firstPath]).not.toContain("Connected notes");
+});
+
+test("Markdown filenames stay readable and safe for any title", () => {
+  const date = new Date("2026-03-02T12:00:00Z");
+  const entry = (id: string, title: string | null, text = "body") => ({
+    id,
+    title,
+    text,
+    note_version: 0,
+    captured_at: date,
+    saved_at: date,
+  });
+  const files = unzipSync(
+    createMarkdownArchive({
+      notes: [
+        entry("aaaaaaaa-0000-4000-8000-000000000001", "../../etc/passwd"),
+        entry("bbbbbbbb-0000-4000-8000-000000000002", "CON"),
+        entry("cccccccc-0000-4000-8000-000000000003", "会議の記録 नमस्ते"),
+        entry("dddddddd-0000-4000-8000-000000000004", "長".repeat(120)),
+        entry("eeeeeeee-0000-4000-8000-000000000005", "?<>:|*", "   "),
+        entry("ffffffff-0000-4000-8000-000000000006", null, "First line\nmore"),
+        entry("ABABABAB-0000-4000-8000-000000000007", "Same"),
+        entry("abababab-0000-4000-8000-000000000008", "same"),
+      ],
+      connections: [],
+    }),
+  );
+  const names = Object.keys(files)
+    .filter((name) => name.startsWith("Monolith/notes/"))
+    .map((name) => name.slice("Monolith/notes/".length));
+  expect(names).toEqual([
+    "2026-03-02-etc-passwd-aaaaaaaa.md",
+    "2026-03-02-con-bbbbbbbb.md",
+    "2026-03-02-会議の記録-नमस्ते-cccccccc.md",
+    expect.stringMatching(/^2026-03-02-長+-dddddddd\.md$/u),
+    "2026-03-02-untitled-eeeeeeee.md",
+    "2026-03-02-first-line-ffffffff.md",
+    "2026-03-02-same-ABABABAB-0000-4000-8000-000000000007.md",
+    "2026-03-02-same-abababab-0000-4000-8000-000000000008.md",
+  ]);
+  for (const name of names)
+    expect(Buffer.byteLength(name, "utf8")).toBeLessThanOrEqual(180);
+  expect(
+    new Set(names.map((name) => name.normalize("NFD").toUpperCase())).size,
+  ).toBe(names.length);
 });
 
 test("the Markdown snapshots share one read view with concurrent capture writes", async () => {

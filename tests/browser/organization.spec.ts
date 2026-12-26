@@ -139,3 +139,93 @@ test("a delayed organization read cannot replace metadata for the newer revision
     });
   }
 });
+
+test("the owner renames a collection and adds the note to another", async ({
+  page,
+}) => {
+  const works = {
+    id: "topic:works",
+    kind: "topic",
+    label: "Utility upgrade",
+  };
+  const garden = { id: "topic:garden", kind: "topic", label: "Garden" };
+  let collections: Array<Record<string, unknown>> = [works];
+  const sent: unknown[] = [];
+  await page.route("**/api/captures/*/organization", async (route) => {
+    const request = route.request();
+    if (request.method() === "PATCH") {
+      sent.push(request.postDataJSON());
+      collections = [...collections, garden];
+    }
+    await route.fulfill({
+      json: {
+        organization: {
+          noteVersion: 0,
+          operationVersion: 0,
+          title: null,
+          tags: [],
+          collections,
+          overrides: { title: null, tags: null, excludedCollections: [] },
+          status: "ready",
+        },
+      },
+    });
+  });
+  await page.route("**/api/collections**", async (route) => {
+    const request = route.request();
+    if (request.method() === "PATCH") {
+      sent.push(request.postDataJSON());
+      collections = [{ ...works, label: "Riverside works", renamed: true }];
+      return route.fulfill({ json: { renamed: true } });
+    }
+    await route.fulfill({
+      json: {
+        collections: [...collections, garden].map((collection) => ({
+          ...collection,
+          noteCount: 1,
+        })),
+        nextCursor: null,
+      },
+    });
+  });
+  await page.goto("/");
+  const create = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/captures") &&
+      response.request().method() === "POST" &&
+      response.status() === 201,
+  );
+  await page
+    .getByRole("textbox", { name: "Note text", exact: true })
+    .fill("Synthetic collection note " + crypto.randomUUID());
+  const { capture } = await (await create).json();
+  try {
+    const panel = page.getByRole("region", { name: "Note organization" });
+    const rename = panel.getByRole("button", {
+      name: "Rename Utility upgrade collection",
+    });
+    expect((await rename.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await rename.click();
+    await panel.getByLabel("Collection name").fill("Riverside works");
+    await panel.getByRole("button", { name: "Save name" }).click();
+    await expect(panel.getByText("Collection name saved.")).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "Hide Riverside works collection" }),
+    ).toBeVisible();
+
+    await panel.getByText("Add to a collection").click();
+    const select = panel.getByLabel("Collection to add");
+    expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await select.selectOption("topic:garden");
+    await panel.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(
+      panel.getByRole("button", { name: "Hide Garden collection" }),
+    ).toBeVisible();
+    expect(sent).toEqual([
+      { name: "Riverside works" },
+      { noteVersion: 0, operationVersion: 0, addCollection: "topic:garden" },
+    ]);
+  } finally {
+    await page.request.delete(`/api/captures/${capture.id}`, { headers });
+  }
+});

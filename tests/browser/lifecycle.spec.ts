@@ -188,14 +188,13 @@ test("deletion retry clears matching browser drafts and old keys cannot resurrec
     { input, owner },
   );
   await other.reload();
-  await other
-    .getByRole("region", { name: "Recover drafts" })
-    .getByRole("button", { name: input.originalText })
-    .click();
+  const recovery = other.getByRole("region", { name: "Recover drafts" });
+  await expect(recovery).toContainText("This draft belongs to a deleted note.");
+  await expect(recovery).not.toContainText(input.originalText);
+  await recovery.getByRole("button", { name: "Remove draft" }).click();
+  await recovery.getByRole("button", { name: "Discard permanently" }).click();
   await expect(other.getByLabel("Note text")).toHaveValue("");
-  await expect(
-    other.getByRole("region", { name: "Recover drafts" }),
-  ).toHaveCount(0);
+  await expect(recovery).toHaveCount(0);
   await other.close();
 });
 

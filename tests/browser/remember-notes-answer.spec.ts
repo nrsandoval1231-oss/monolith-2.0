@@ -29,6 +29,7 @@ function passage(note: Note, quote: string, capturedAt: string) {
     quote,
     spanStart: start,
     spanEnd: start + [...quote].length,
+    savedAt: capturedAt,
   };
 }
 

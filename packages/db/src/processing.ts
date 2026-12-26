@@ -13,7 +13,7 @@ import {
   sourceHash,
   sourceText,
 } from "@monolith/memory";
-import { enqueueJob } from "./jobs";
+import { enqueueJob, quotaErrorCodes, quotaErrorSql } from "./jobs";
 import { reconcile } from "./reconcile";
 import { publishOrganization } from "./organization";
 import {
@@ -37,6 +37,7 @@ const status = (r: any): ProcessingStatus => ({
   sourceRevision: r.source_revision,
   generation: r.generation,
   errorCode: r.error_code,
+  ...(r.status === "failed" && !r.finished_at ? { retrying: true } : {}),
 });
 export class ProcessingRepository {
   constructor(
@@ -230,7 +231,7 @@ export class ProcessingRepository {
        WHERE c.owner_id=$1 AND c.source='web' AND c.type='text' AND org.capture_id IS NULL
          AND (latest.status IS NULL OR latest.status='completed')
          AND NOT EXISTS (SELECT 1 FROM processing_jobs b WHERE b.owner_id=c.owner_id AND b.status='failed'
-           AND b.finished_at IS NULL AND b.error_code='model_quota_exceeded' AND b.available_at>now())
+           AND b.finished_at IS NULL AND b.error_code IN ${quotaErrorSql} AND b.available_at>now())
        ORDER BY COALESCE(c.edited_at,c.created_at) DESC,c.id DESC FOR UPDATE OF c SKIP LOCKED LIMIT 1`,
       [owner],
     );
@@ -630,9 +631,13 @@ export class ProcessingRepository {
         "model_response_too_large",
         "model_output_truncated",
       ];
+      const cap = (error as { cap?: unknown }).cap;
       const code =
         error instanceof Error && safe.includes(error.message)
-          ? error.message
+          ? error.message === "model_quota_exceeded" &&
+            (cap === "monthly" || cap === "total")
+            ? `model_quota_${cap}_exceeded`
+            : error.message
           : "processing_failed";
       const e = error as { status?: unknown; operation?: unknown };
       this.onFailure?.(
@@ -652,7 +657,7 @@ export class ProcessingRepository {
       // An exhausted daily budget is not this job's fault: keep it retryable, return
       // the attempt, and wait for the next quota period. The boundary is the exact
       // expression the quota check uses (model.ts: date_trunc('day', now())).
-      const deferred = code === "model_quota_exceeded";
+      const deferred = (quotaErrorCodes as readonly string[]).includes(code);
       const c = await this.pool.connect();
       try {
         await c.query("BEGIN");

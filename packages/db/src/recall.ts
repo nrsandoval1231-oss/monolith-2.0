@@ -26,6 +26,7 @@ import {
   namesRelationshipEndpoint,
 } from "./recall-graph-paths";
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
+import { unindexedNotesSql } from "./jobs";
 import {
   type MemoryConnectionRow,
   toMemoryConnection,
@@ -786,7 +787,7 @@ export class RecallRepository {
         });
         for (const passage of result.directPassages ?? [])
           direct.set(
-            `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}`,
+            `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}:${passage.correctionId ?? ""}`,
             passage,
           );
         for (const link of result.relationships) {
@@ -2745,7 +2746,16 @@ export class RecallRepository {
           sourceRevision: r.source_revision,
           generation: r.generation,
           errorCode: r.error_code,
+          ...(r.status === "failed" && !r.finished_at
+            ? { retrying: true }
+            : {}),
         }));
+        const {
+          rows: [unindexed],
+        } = await client.query<{ attempts: number }>(
+          `${unindexedNotesSql} AND a.capture_id=$2 ORDER BY a.attempts DESC LIMIT 1`,
+          [owner, captureId],
+        );
         const reviews = (
           await client.query(
             "SELECT * FROM memory_reviews WHERE owner_id=$1 AND memory_id=ANY($2::uuid[]) ORDER BY created_at DESC LIMIT 30",
@@ -2755,6 +2765,14 @@ export class RecallRepository {
         return {
           mode: this.model?.mode ?? "disabled",
           jobs,
+          ...(unindexed
+            ? {
+                // Zero attempts records a usage pause, not a failure of the note.
+                answerIndex: unindexed.attempts
+                  ? ("retrying" as const)
+                  : ("paused" as const),
+              }
+            : {}),
           current: current.slice(0, 30),
           history: history.slice(0, 30),
           relationships,

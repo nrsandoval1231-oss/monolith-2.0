@@ -25,6 +25,8 @@ export interface Capture {
   title?: string;
   noteVersion?: number;
   updatedAt?: string;
+  /** Set on keyword search results: the whole query appears as written. */
+  exactMatch?: boolean;
   capturedAt: string;
   createdAt: string;
   source: "web" | "github";
@@ -82,6 +84,8 @@ export const correctionSchema = z.strictObject({
   text: z.string().max(10000),
   expectedVersion: z.number().int().min(0).max(2147483646),
   idempotencyKey: z.uuid(),
+  /** When given, the correction is recorded only if the note is still at this version. */
+  noteVersion: z.number().int().min(0).max(2147483646).optional(),
 });
 export type CorrectionInput = z.infer<typeof correctionSchema>;
 export interface Correction {
@@ -91,8 +95,12 @@ export interface Correction {
   text: string;
   createdAt: string;
   author: "user";
+  /** The note version it was made for. Answers use it only while that is current. */
+  noteVersion?: number;
 }
 export interface CorrectionHistory {
+  /** The note's current version. */
+  noteVersion?: number;
   corrections: Correction[];
   nextVersion: number | null;
 }

@@ -24,8 +24,8 @@ human reviews are distinct. AI candidates remain unreviewed; model suggestions n
 become verified user facts. Historical decisions, proposed conflicts/supersessions
 and user overrides are inspectable with provenance. The UI adds Home, Remember, and a lazy React Three Fiber Explore scene. A read-only
 owner-scoped /api/graph projection reuses source validation and persisted relationships:
-120 interpretation nodes, 200 edges, or 30 original captures when no valid processed
-evidence exists. Counts are projection-scoped. Kind grouping and spatial proximity
+120 interpretation nodes, 200 edges, and up to 30 original captures that have no valid
+processed evidence. Counts are projection-scoped. Kind grouping and spatial proximity
 are presentation, not new relationship inference. No unconstrained synthesis layer
 is introduced.
 
@@ -36,7 +36,9 @@ Project and topic IDs group normalized labels within an owner. Date memberships 
 the original UTC capture day. Person mentions use note scope unless the original
 supplies an explicit matching contact identifier. Labels alone never join people.
 A separate owner override row survives revisions and processing. Reads fence
-metadata by current note version and correction generation. Enabled workers can
+metadata by current note version and correction generation. The same row holds the
+owner's collection memberships and names, which browsing and collection filters
+combine with the machine's memberships. Enabled workers can
 admit one existing eligible note at a time when idle, including notes saved with
 processing disabled. Search continues to match the latest owner-authored text.
 
@@ -47,7 +49,10 @@ shared people require the same explicitly attached contact identifier. An explic
 temporal follow-up points from the later recorded note toward the earlier note.
 The relationship is a possible connection and carries no claim of causation or
 supersession. A stable pair stores the current evidence references, with immutable
-owner review events. Revision and correction fences and endpoint deletion apply to
+owner review events. Publication leaves a reviewed link's judgement in place while
+both quoted passages remain in the current notes and only re-points it at current
+passages; it reads which links are reviewed from `reviewed_note_relationships`, not
+from the review history. Revision and correction fences and endpoint deletion apply to
 editor, Remember, Explore and the current relationship export. The editor reads a
 bounded active list and pages eligible rejections independently by stable
 relationship ID from either endpoint. Idle workers can
@@ -66,6 +71,12 @@ same saved revision with adaptive backoff. A server hint for deferred work sets
 the earliest retry. Each context gets at most 14 reads in a 105-second window
 starting at the first read. Completion, terminal failure, focus loss, and
 source or editor invalidation end the lifecycle.
+
+Processing status separates a failed attempt that will retry from one that needs
+the owner, and records which usage limit (daily, monthly or total) deferred a job.
+The web app reads status again when the window regains focus or becomes visible.
+Notes whose current version could not be indexed for answers are counted in queue
+health and marked in the note's interpretation panel.
 
 Security: verified identity and owner predicates at runtime boundaries, strict
 requests, private responses, composite owner foreign keys, source/hash validation,
