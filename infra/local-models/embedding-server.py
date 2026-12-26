@@ -1,4 +1,4 @@
-"""Loopback-only, OpenAI-compatible embeddings for MiniLM (mean pooling, unit length, 384 dimensions).
+"""Loopback-only, OpenAI-compatible embeddings for small ONNX models (mean pooling, unit length): nomic, MiniLM.
 
     python embedding-server.py --model-dir <dir with model.onnx and tokenizer.json> [--port 55915]
 

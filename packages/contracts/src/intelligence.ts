@@ -101,6 +101,18 @@ export interface ConnectionAdjudication {
   leftEvidence: string;
   rightEvidence: string;
 }
+/** Whether an embedded text is a question or stored writing; some models need to be told. */
+export type EmbedRole = "query" | "document";
+export interface ModelCallOptions {
+  /** Aborting it must abort the provider request. */
+  signal?: AbortSignal;
+}
+export interface SearchPlanInput {
+  question: string;
+  context?: string;
+  /** The best notes found so far, oldest first. */
+  notes: Array<{ savedAt: string; text: string }>;
+}
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -111,11 +123,24 @@ export interface OwnerModel {
   /** Explicit compatible predecessor job versions; never inferred by string ordering. */
   readonly compatibleVersions?: readonly string[];
   extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
-  embed(owner: string, texts: string[]): Promise<EmbedResult>;
+  embed(
+    owner: string,
+    texts: string[],
+    role?: EmbedRole,
+    options?: ModelCallOptions,
+  ): Promise<EmbedResult>;
+  /** Present with note answers: suggests follow-up searches. Returns unvalidated model JSON. */
+  planSearch?(
+    owner: string,
+    input: SearchPlanInput,
+    options?: ModelCallOptions,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
   /** Present only when note answers are enabled. Returns unvalidated model JSON. */
   answerFromNotes?(
     owner: string,
     input: NoteAnswerInput,
+    /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
+    options?: ModelCallOptions & { reasoning?: boolean },
   ): Promise<{ output: unknown; usage: ModelUsage }>;
   adjudicateConnection?(
     owner: string,

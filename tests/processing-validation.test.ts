@@ -188,3 +188,33 @@ test("rationale is true only for an explicit boolean true", () => {
   expect(make("yes")).toBe(false);
   expect(make(undefined)).toBe(false);
 });
+
+test("one malformed candidate is dropped; none well-formed is still a failure", () => {
+  const source = {
+    captureId: crypto.randomUUID(),
+    capturedAt: new Date().toISOString(),
+    originalText: "The pump stays at 49.",
+    correction: null,
+  };
+  const good = {
+    kind: "fact" as const,
+    source: "capture" as const,
+    start: 0,
+    end: 21,
+    subject: "pump",
+    predicate: "stays at",
+    value: "49",
+    entities: [],
+    temporal: "current" as const,
+    attribution: "owner" as const,
+    confidence: 1,
+    durable: true,
+  };
+  const bad = [
+    { ...good, end: 500 },
+    { ...good, source: "correction" as const },
+  ];
+  expect(validateCandidates(source, [...bad, good])).toHaveLength(1);
+  expect(() => validateCandidates(source, bad)).toThrow("invalid_provenance");
+  expect(validateCandidates(source, [])).toEqual([]);
+});

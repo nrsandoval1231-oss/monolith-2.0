@@ -78,7 +78,7 @@ export class NoteIndex {
       try {
         for (let i = 0; i < windows.length; i += 8) {
           const batch = windows.slice(i, i + 8).map((w) => w.text);
-          const result = await this.model.embed(owner, batch);
+          const result = await this.model.embed(owner, batch, "document");
           vectors.push(
             ...validateVectors(
               result.vectors,

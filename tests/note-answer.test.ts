@@ -4,6 +4,7 @@ import {
   noteAnswerMessage,
   sentences,
   validateNoteAnswer,
+  validateSearchPlan,
 } from "@monolith/memory";
 
 const texts = (value: string) => sentences(value).map((s) => s.text);
@@ -74,7 +75,7 @@ const input = (question = "What happened?"): NoteAnswerInput => ({
 const check = (text: string, cites: number[], question?: string) =>
   validateNoteAnswer(
     {
-      claims: [{ text, cites }],
+      claims: [{ text, cites, calc: "" }],
       missing: [],
       disposition: "answered",
     },
@@ -146,7 +147,7 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
     expect(() => validateNoteAnswer(bad, input())).toThrow(
       "invalid_note_answer",
     );
-  const claim = { text: "We have two spares.", cites: [4, 4, 99] };
+  const claim = { text: "We have two spares.", cites: [4, 4, 99], calc: "" };
   const long = {
     n: 0,
     lines: Array.from({ length: 9 }, (_, i) => i + 1),
@@ -166,7 +167,7 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
   expect(
     validateNoteAnswer(
       {
-        claims: [{ text: "Spare.", cites: long.lines }],
+        claims: [{ text: "Spare.", cites: long.lines, calc: "" }],
         missing: [],
         disposition: "answered",
       },
@@ -176,6 +177,7 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
   const many = Array.from({ length: 20 }, (_, i) => ({
     text: `We have two spares${" indeed".repeat(i)}.`,
     cites: [4],
+    calc: "",
   }));
   expect(
     validateNoteAnswer(
@@ -189,7 +191,7 @@ test("unknown abstains unless a claim records that the matter is undecided", () 
   const reply = (text: string, cites: number[]) =>
     validateNoteAnswer(
       {
-        claims: [{ text, cites }],
+        claims: [{ text, cites, calc: "" }],
         missing: ["a".repeat(300), "b", "c", "d", "e"],
         disposition: "unknown",
       },
@@ -208,11 +210,153 @@ test("unknown abstains unless a claim records that the matter is undecided", () 
   expect(
     validateNoteAnswer(
       {
-        claims: [{ text: "Marco left.", cites: [1] }],
+        claims: [{ text: "Marco left.", cites: [1], calc: "" }],
         missing: [],
         disposition: "conflict",
       },
       input(),
     ),
   ).toEqual({ claims: [], missing: [], disposition: "unknown" });
+});
+
+/** One note per sentence, all saved on Thursday 2026-03-05; the claim cites every one. */
+function kept(
+  claim: string,
+  notes: string[],
+  calc = "",
+  question = "What about it?",
+) {
+  return validateNoteAnswer(
+    {
+      claims: [{ text: claim, cites: notes.map((_, i) => i + 1), calc }],
+      missing: [],
+      disposition: "answered",
+    },
+    {
+      question,
+      notes: [
+        {
+          savedAt: "2026-03-05T09:00:00.000Z",
+          lines: notes.map((text, i) => ({ n: i + 1, text })),
+        },
+      ],
+    },
+  ).claims.length;
+}
+
+test("a computed number needs a correct calculation over grounded operands", () => {
+  const meter = ["The meter read 14200 today.", "It read 11340 in January."];
+  const used = "You used 2860 units.";
+  expect(kept(used, meter, "14200 - 11340 = 2860")).toBe(1);
+  expect(kept(used, meter)).toBe(0);
+  expect(kept("You used 2900 units.", meter, "14200 - 11340 = 2900")).toBe(0);
+  // A correct sum over a number no note has supports nothing.
+  expect(kept(used, meter, "14200 - 11340 = 2860; 9999 + 1 = 10000")).toBe(1);
+  expect(kept("You used 5000 units.", meter, "14200 - 9200 = 5000")).toBe(0);
+  // Unit constants need no source; a calculation of constants alone proves nothing.
+  expect(
+    kept("That is 48 hours.", ["The repair takes 2 days."], "2 * 24 = 48"),
+  ).toBe(1);
+  expect(kept("It takes 1440 minutes.", meter, "60 * 24 = 1440")).toBe(0);
+  // Chains and ordinary rounding.
+  expect(
+    kept(
+      "Each of the three pays 33.33 dollars.",
+      ["Dinner was 100 dollars for three of us."],
+      "100 / 3 = 33.33",
+    ),
+  ).toBe(1);
+  expect(
+    kept(
+      "Annual cost is 1200 dollars, 1296 with tax.",
+      ["Rent is 100 a month.", "Tax is 8%."],
+      "100 * 12 = 1200, 1200 + 8% = 1296",
+    ),
+  ).toBe(1);
+  expect(
+    kept("You are at 25%.", ["20 of 80 boxes packed."], "20 / 80 = 25%"),
+  ).toBe(1);
+});
+
+test("times, mixed fractions and date differences are checked", () => {
+  const shift = ["I left at 11:35 am.", "I got back at 3 p.m."];
+  expect(
+    kept("You were out for 3 hours 25 minutes.", shift, "15:00 - 11:35 = 3:25"),
+  ).toBe(1);
+  expect(kept("You were out 3:25.", shift, "3:00 pm - 11:35 am = 3h 25m")).toBe(
+    1,
+  );
+  expect(kept("You were out 4:25.", shift, "15:00 - 11:35 = 4:25")).toBe(0);
+  const fit = ["The shelf is 68 inches.", "The alcove is 66 3/4 inches."];
+  expect(kept("It will not fit: it needs 68 against 66 3/4 inches.", fit)).toBe(
+    1,
+  );
+  expect(kept("It is 1 1/4 inches too wide.", fit, "68 - 66 3/4 = 1 1/4")).toBe(
+    1,
+  );
+  expect(kept("It is 2 1/4 inches too wide.", fit, "68 - 66 3/4 = 2 1/4")).toBe(
+    0,
+  );
+  const dates = ["The permit was filed March 2.", "It was issued March 14."];
+  expect(kept("It took 12 days.", dates)).toBe(1);
+  expect(kept("It took 13 days.", dates)).toBe(0);
+});
+
+test("calculation text is never executed and cannot smuggle numbers in", () => {
+  const notes = ["The count is 7."];
+  for (const calc of [
+    "process.exit(1) = 999",
+    "constructor.constructor('return 999')() = 999",
+    "7 ** 999 = 999",
+    "7e2 = 999",
+    "7 / 0 = 999",
+    "7 = 999",
+    "999 = 999",
+    "7 + 0x3e0 = 999",
+    "(".repeat(5000) + "7" + ")".repeat(5000) + " = 999",
+    "-".repeat(150) + "7 = 999",
+    "7 + 992 = 999",
+    "__proto__ = 999",
+  ])
+    expect(kept("The total is 999.", notes, calc), calc.slice(0, 40)).toBe(0);
+});
+
+test("statements that the notes lack something are removed; real negatives stay", () => {
+  const notes = [
+    "She has no known allergies.",
+    "The lease was never signed.",
+    "The kickoff is in May.",
+  ];
+  for (const absent of [
+    "The duration is not specified.",
+    "There is no record of the kickoff duration.",
+    "The notes do not say how long the kickoff lasts.",
+    "Your notes don't mention a venue for the kickoff.",
+    "No duration is recorded for the kickoff.",
+    "The kickoff venue hasn't been mentioned.",
+  ])
+    expect(kept(absent, notes), absent).toBe(0);
+  expect(kept("She has no allergies.", notes)).toBe(1);
+  expect(kept("The lease was never signed.", notes)).toBe(1);
+});
+
+test("a negative needs a cited negative about the same thing", () => {
+  const notes = [
+    "The pump order was approved.",
+    "The gate inspection did not happen.",
+  ];
+  // Another sentence's "not" no longer licenses this.
+  expect(kept("The pump order was not approved.", notes)).toBe(0);
+  expect(kept("The gate inspection did not happen.", notes)).toBe(1);
+  expect(kept("The gate was not inspected.", notes)).toBe(1);
+});
+
+test("planner output is bounded untrusted text", () => {
+  expect(
+    validateSearchPlan({
+      queries: ["  a\n\u0000 b ", "x".repeat(900), 7, "a b", "c", "d"],
+    }),
+  ).toEqual(["a b", "x".repeat(160), "c"]);
+  for (const bad of [null, "q", {}, { queries: "all" }, { queries: [] }])
+    expect(validateSearchPlan(bad)).toEqual([]);
 });

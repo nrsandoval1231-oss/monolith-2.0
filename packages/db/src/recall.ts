@@ -1004,6 +1004,7 @@ export class RecallRepository {
         const embedded = await this.model.embed(
           owner,
           priorQuestion ? [`${priorQuestion} ${q}`, q] : [q],
+          "query",
         );
         const valid = (v: unknown): string => {
           if (

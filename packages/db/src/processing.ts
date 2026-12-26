@@ -335,7 +335,7 @@ export class ProcessingRepository {
         const missing = quotes.filter((quote) => !vectorsByQuote.has(quote));
         if (missing.length) {
           const embedded = await this.bounded(() =>
-            this.model.embed(owner, missing),
+            this.model.embed(owner, missing, "document"),
           );
           validateVectors(
             embedded.vectors,

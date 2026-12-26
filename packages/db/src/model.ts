@@ -4,6 +4,11 @@ import { createModel, configuration, type ModelEnv } from "@monolith/memory";
 import type { QueryResultRow } from "pg";
 
 const MAX_MONTHLY_COST_MICROUSD = 24_000_000;
+/**
+ * A call to an unpriced loopback model: every rate and cost is exactly zero. Configuration refuses a
+ * zero cache-write rate for any remote provider, so such a row never hides paid spend.
+ */
+const unpricedRow = `(input_price_microusd_per_million=0 AND output_price_microusd_per_million=0 AND embedding_price_microusd_per_million=0 AND cached_input_price_microusd_per_million=0 AND cache_write_price_microusd_per_million=0 AND reserved_cost=0 AND coalesce(cost_microusd,0)=0)`;
 
 /** Global calendar-month budget status. Amounts are decimal strings to avoid JS integer overflow. */
 export async function getMonthlyModelUsage(pool: Pool, now = new Date()) {
@@ -125,6 +130,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
                ELSE NULL
              END),0)::text AS cost,
              coalesce(bool_and(coalesce(CASE
+               WHEN ${unpricedRow} THEN true
                WHEN status IN ('reserved','failed')
                  THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND
                    (${legacyUnrated} OR ${legacyFourRates} OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NOT NULL AND cache_write_price_microusd_per_million>0))
@@ -179,6 +185,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
              WHEN status='completed' THEN CASE WHEN NOT cache_write_accounted THEN cost_microusd::numeric ELSE GREATEST(cost_microusd::numeric, CEIL(((input_tokens::numeric-cached_input_tokens::numeric-cache_write_tokens::numeric)*input_price_microusd_per_million::numeric+cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric+cache_write_tokens::numeric*cache_write_price_microusd_per_million::numeric+output_tokens::numeric*output_price_microusd_per_million::numeric+embedding_tokens::numeric*embedding_price_microusd_per_million::numeric)/1000000::numeric)) END
              ELSE NULL END),0)::text AS cost,
              coalesce(bool_and(coalesce(CASE
+               WHEN ${unpricedRow} THEN true
                WHEN status IN ('reserved','failed') THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND ((input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL AND cache_write_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NOT NULL AND cache_write_price_microusd_per_million>0))
                WHEN status='completed' AND NOT cache_write_accounted THEN cost_microusd IS NOT NULL AND cost_microusd>=0 AND reserved_cost IS NOT NULL AND cost_microusd<=reserved_cost
                WHEN status='completed' THEN reserved_tokens IS NOT NULL AND reserved_tokens>=20000 AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost AND input_tokens IS NOT NULL AND input_tokens>=0 AND output_tokens IS NOT NULL AND output_tokens>=0 AND embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=reserved_tokens AND input_price_microusd_per_million>0 AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million>0 AND cache_write_tokens IS NOT NULL AND cache_write_tokens>=0 AND cached_input_tokens IS NOT NULL AND cached_input_tokens>=0 AND cached_input_tokens+cache_write_tokens<=input_tokens AND reasoning_tokens IS NOT NULL AND reasoning_tokens>=0 AND reasoning_tokens<=output_tokens AND CEIL(((input_tokens::numeric-cached_input_tokens::numeric-cache_write_tokens::numeric)*input_price_microusd_per_million::numeric+cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric+cache_write_tokens::numeric*cache_write_price_microusd_per_million::numeric+output_tokens::numeric*output_price_microusd_per_million::numeric+embedding_tokens::numeric*embedding_price_microusd_per_million::numeric)/1000000::numeric)<=reserved_cost
@@ -331,20 +338,38 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
           answerFromNotes: (
             owner: string,
             input: import("@monolith/contracts").NoteAnswerInput,
+            options?: import("@monolith/contracts").ModelCallOptions & {
+              reasoning?: boolean;
+            },
           ) =>
             reserved(
               owner,
               "answer",
-              () => model.answerFromNotes!(owner, input),
+              () => model.answerFromNotes!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }
       : {}),
-    embed: (owner, texts) =>
+    ...(model.planSearch
+      ? {
+          planSearch: (
+            owner: string,
+            input: import("@monolith/contracts").SearchPlanInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "plan",
+              () => model.planSearch!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
+    embed: (owner, texts, role, options) =>
       reserved(
         owner,
         "embed",
-        () => model.embed(owner, texts),
+        () => model.embed(owner, texts, role, options),
         new TextEncoder().encode(JSON.stringify(texts)).length,
       ),
   };

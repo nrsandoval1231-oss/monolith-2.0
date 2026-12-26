@@ -100,7 +100,12 @@ export function memoryRoutes(services: IntelligenceServices) {
     // Repository scoping exists only in memory recall.
     return c.json(
       services.noteRecall && !repositoryIds
-        ? await services.noteRecall.recall(c.get("user").id, question, context)
+        ? await services.noteRecall.recall(
+            c.get("user").id,
+            question,
+            context,
+            c.req.raw.signal,
+          )
         : await services.recall.recall(
             c.get("user").id,
             question,

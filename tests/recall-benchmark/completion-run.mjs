@@ -3,17 +3,25 @@
  * environment-configured model, on a disposable loopback *_test database. Never prints note text.
  *
  *   TEST_DATABASE_URL=... npx tsx --env-file=.env tests/recall-benchmark/completion-run.mjs \
- *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--parallel 2] [--extract]
+ *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--concurrency 3] [--extract]
+ *
+ * The output is rewritten after every question; running again with the same notes, questions, prompts
+ * and models keeps the answered ones and asks only the rest.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { parseArgs } from "node:util";
 import { serve } from "@hono/node-server";
 import pg from "pg";
 import { parseConfig } from "@monolith/config";
-import { configuration, NOTE_ANSWER_PROMPT } from "@monolith/memory";
+import {
+  configuration,
+  NOTE_ANSWER_PROMPT,
+  SEARCH_PLAN_PROMPT,
+} from "@monolith/memory";
 import { CaptureRepository } from "../../packages/db/src/captures.ts";
 import { LifecycleRepository } from "../../packages/db/src/lifecycle.ts";
 import { migrate } from "../../packages/db/src/migrate.ts";
@@ -26,21 +34,21 @@ const { values: options } = parseArgs({
     notes: { type: "string" },
     questions: { type: "string" },
     output: { type: "string" },
-    parallel: { type: "string", default: "2" },
+    concurrency: { type: "string", default: "3" },
     extract: { type: "boolean", default: false },
   },
 });
 if (!options.notes || !options.questions || !options.output)
   throw new Error(
-    "Supply --notes --questions --output [--parallel 2] [--extract]",
+    "Supply --notes --questions --output [--concurrency 3] [--extract]",
   );
 // Judgment keys must never reach a run.
 for (const path of [options.notes, options.questions])
   if (/key/iu.test(basename(path)))
     throw new Error("Refusing to read an answer key file");
-const parallel = Number(options.parallel);
-if (!Number.isInteger(parallel) || parallel < 1 || parallel > 8)
-  throw new Error("--parallel must be 1 to 8");
+const concurrency = Number(options.concurrency);
+if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8)
+  throw new Error("--concurrency must be 1 to 8");
 const database = new URL(process.env.TEST_DATABASE_URL ?? "");
 if (
   !["postgres:", "postgresql:"].includes(database.protocol) ||
@@ -67,6 +75,32 @@ const notes = await readJsonl(options.notes);
 const questions = await readJsonl(options.questions);
 const config = configuration(process.env);
 if (!config) throw new Error("Configure a model in the environment");
+
+const hashes = {
+  notes: notes.sha256,
+  questions: questions.sha256,
+  prompt: sha256(NOTE_ANSWER_PROMPT),
+  planPrompt: sha256(SEARCH_PLAN_PROMPT),
+};
+const models = {
+  mode: config.mode,
+  extraction: config.model ?? null,
+  answer: config.answerModel ?? null,
+  embedding: config.embeddingModel ?? null,
+};
+// Answers already recorded for exactly this input are kept; errors are asked again.
+const done = new Map();
+const previous = await readFile(options.output, "utf8").catch(() => null);
+if (previous) {
+  const { receipt, results } = JSON.parse(previous);
+  if (
+    JSON.stringify([receipt.sha256, receipt.models]) !==
+    JSON.stringify([hashes, models])
+  )
+    throw new Error("--output holds a different run; choose another file");
+  for (const result of results)
+    if (result && !result.error) done.set(result.id, result);
+}
 
 const owner = `benchmark-${randomUUID()}`;
 const pool = new pg.Pool({ connectionString: database.toString(), max: 8 });
@@ -125,6 +159,60 @@ try {
     if (note.deleted) await lifecycle.delete(owner, captureIds.get(note.id));
   const ingestionSeconds = (performance.now() - started) / 1000;
 
+  // Observe what each request retrieved and spent without giving the product a benchmark path.
+  const asking = new AsyncLocalStorage();
+  const sourceOf = (line) =>
+    notes.rows.find((note) =>
+      [note.body, note.title, ...(note.edits ?? []).map((e) => e.body)].some(
+        (text) => text?.includes(line),
+      ),
+    )?.id;
+  const observed = new Map();
+  const model = intelligence.model;
+  for (const operation of ["embed", "planSearch", "answerFromNotes"]) {
+    const call = model[operation]?.bind(model);
+    if (!call) continue;
+    model[operation] = async (...args) => {
+      const seen = asking.getStore();
+      if (seen && operation === "answerFromNotes")
+        seen.retrieved = [
+          ...new Set(args[1].notes.map((n) => sourceOf(n.lines[0].text))),
+        ];
+      const count = (usage) => {
+        if (!seen || !usage) return;
+        seen.calls[operation] = (seen.calls[operation] ?? 0) + 1;
+        for (const key of Object.keys(seen.usage))
+          seen.usage[key] += usage[key] ?? 0;
+      };
+      try {
+        const result = await call(...args);
+        count(result.usage);
+        return result;
+      } catch (error) {
+        count(error.usage);
+        throw error;
+      }
+    };
+  }
+  const noteRecall = intelligence.noteRecall;
+  if (noteRecall) {
+    const recall = noteRecall.recall.bind(noteRecall);
+    noteRecall.recall = (who, question, context, signal) => {
+      const seen = {
+        retrieved: [],
+        calls: {},
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          reasoningTokens: 0,
+          embeddingTokens: 0,
+        },
+      };
+      observed.set(JSON.stringify([question, context ?? ""]), seen);
+      return asking.run(seen, () => recall(who, question, context, signal));
+    };
+  }
+
   const origin = "http://localhost:5173";
   const app = createApp(
     captures,
@@ -144,12 +232,38 @@ try {
       (info) => resolve(info.port),
     );
   });
-  const results = new Array(questions.rows.length);
+  const results = questions.rows.map((row) => done.get(row.id) ?? null);
+  const receipt = {
+    sha256: hashes,
+    models,
+    noteAnswers: Boolean(model.answerFromNotes),
+    extracted: options.extract,
+    notes: notes.rows.length,
+    resumed: done.size,
+  };
+  let writing = Promise.resolve();
+  const save = () =>
+    (writing = writing.then(async () => {
+      const partial = `${options.output}.partial`;
+      await writeFile(
+        partial,
+        JSON.stringify({ receipt, results: results.filter(Boolean) }, null, 2) +
+          "\n",
+      );
+      await rename(partial, options.output);
+    }));
   let next = 0;
   async function worker() {
     while (next < questions.rows.length) {
       const at = next++;
-      const { id, question, context } = questions.rows[at];
+      if (results[at]) continue;
+      const { id, question } = questions.rows[at];
+      // The question's context is the previous question of the conversation.
+      const context = [questions.rows[at].context ?? []]
+        .flat()
+        .join(" ")
+        .trim()
+        .slice(0, 350);
       const asked = performance.now();
       const response = await fetch(`http://127.0.0.1:${port}/api/recall`, {
         method: "POST",
@@ -158,26 +272,34 @@ try {
       });
       const body = await response.json();
       const latencyMs = Math.round(performance.now() - asked);
+      const seen =
+        observed.get(JSON.stringify([question.trim(), context])) ?? {};
+      const passages = (body.directPassages ?? []).map((p) => ({
+        noteId: noteIds.get(p.captureId),
+        quote: p.quote,
+      }));
       results[at] = response.ok
         ? {
             id,
             question,
             answer: body.answer,
-            parts: body.parts ?? [],
-            passages: (body.directPassages ?? []).map((p) => ({
-              noteId: noteIds.get(p.captureId),
-              quote: p.quote,
+            parts: (body.parts ?? []).map((part) => ({
+              ...part,
+              quotes: (part.passages ?? []).map((n) => passages[n - 1]),
             })),
+            passages,
             disposition: body.disposition ?? null,
             answerSource: body.answerSource ?? null,
             uncertainties: body.uncertainties,
             latencyMs,
+            ...seen,
           }
-        : { id, question, error: response.status, latencyMs };
+        : { id, question, error: response.status, latencyMs, ...seen };
+      await save();
       sample();
     }
   }
-  await Promise.all(Array.from({ length: parallel }, worker));
+  await Promise.all(Array.from({ length: concurrency }, worker));
 
   const tableBytes = {};
   for (const table of [
@@ -196,34 +318,24 @@ try {
     latencies[Math.max(0, Math.ceil((p / 100) * latencies.length) - 1)];
   const git = (...args) =>
     execFileSync("git", args, { encoding: "utf8" }).trim();
-  const receipt = {
+  Object.assign(receipt, {
     gitSha: git("rev-parse", "HEAD"),
     dirty: Boolean(git("status", "--porcelain")),
-    sha256: {
-      notes: notes.sha256,
-      questions: questions.sha256,
-      prompt: sha256(NOTE_ANSWER_PROMPT),
-    },
-    models: {
-      mode: config.mode,
-      extraction: config.model ?? null,
-      answer: config.answerModel ?? null,
-      embedding: config.embeddingModel ?? null,
-    },
-    noteAnswers: Boolean(intelligence.model.answerFromNotes),
-    extracted: options.extract,
-    notes: notes.rows.length,
     questions: results.length,
     errors: results.filter((r) => r.error).length,
     ingestionSeconds: Number(ingestionSeconds.toFixed(2)),
     latencyMs: { p50: percentile(50), p95: percentile(95) },
+    // Everything this run spent, indexing included.
+    usage: (
+      await pool.query(
+        "SELECT operation,count(*)::int AS calls,coalesce(sum(input_tokens),0)::int AS input,coalesce(sum(output_tokens),0)::int AS output,coalesce(sum(embedding_tokens),0)::int AS embedding,count(*) FILTER (WHERE status<>'completed')::int AS failed FROM model_usage WHERE owner_id=$1 GROUP BY operation ORDER BY operation",
+        [owner],
+      )
+    ).rows,
     peakRssBytes: peakRss,
     tableBytes,
-  };
-  await writeFile(
-    options.output,
-    JSON.stringify({ receipt, results }, null, 2) + "\n",
-  );
+  });
+  await save();
   console.log(JSON.stringify(receipt));
 } finally {
   clearInterval(sampler);

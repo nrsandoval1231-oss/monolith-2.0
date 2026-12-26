@@ -39,6 +39,10 @@ export {
   sentences,
   validateNoteAnswer,
   noteAnswerMessage,
+  searchPlanMessage,
+  validateSearchPlan,
+  SEARCH_PLAN_PROMPT,
+  SEARCH_PLAN_SCHEMA,
   NOTE_ANSWER_PROMPT,
   NOTE_ANSWER_SCHEMA,
 } from "./note-answer";

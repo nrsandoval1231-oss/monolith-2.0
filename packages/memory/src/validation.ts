@@ -84,68 +84,78 @@ export function validateCandidates(
 ) {
   if (!Array.isArray(inputs) || inputs.length > 8)
     throw new Error("invalid_candidates");
-  return inputs
-    .map((c) => {
-      const text = sourceText(source, c.source);
-      const points = Array.from(text);
-      if (
-        (c.claimStatus !== undefined &&
-          !["proposed", "reported_implemented", "uncertain"].includes(
-            c.claimStatus,
-          )) ||
-        !kinds.includes(c.kind) ||
-        !["capture", "correction"].includes(c.source) ||
-        !Number.isInteger(c.start) ||
-        !Number.isInteger(c.end) ||
-        c.start < 0 ||
-        c.end <= c.start ||
-        c.end > points.length ||
-        !Number.isFinite(c.confidence) ||
-        c.confidence < 0 ||
-        c.confidence > 1 ||
-        !["current", "historical", "uncertain"].includes(c.temporal) ||
-        !["owner", "third_party", "uncertain"].includes(c.attribution) ||
-        !Array.isArray(c.entities) ||
-        c.entities.length > 12 ||
-        [c.subject, c.predicate, c.value, ...c.entities].some(
-          (s) => typeof s !== "string" || s.length > 200,
-        )
+  // One malformed candidate is dropped; a reply with none that is well-formed is a failure.
+  let invalid = 0;
+  const check = (c: CandidateInput) => {
+    const text = sourceText(source, c.source);
+    const points = Array.from(text);
+    if (
+      (c.claimStatus !== undefined &&
+        !["proposed", "reported_implemented", "uncertain"].includes(
+          c.claimStatus,
+        )) ||
+      !kinds.includes(c.kind) ||
+      !["capture", "correction"].includes(c.source) ||
+      !Number.isInteger(c.start) ||
+      !Number.isInteger(c.end) ||
+      c.start < 0 ||
+      c.end <= c.start ||
+      c.end > points.length ||
+      !Number.isFinite(c.confidence) ||
+      c.confidence < 0 ||
+      c.confidence > 1 ||
+      !["current", "historical", "uncertain"].includes(c.temporal) ||
+      !["owner", "third_party", "uncertain"].includes(c.attribution) ||
+      !Array.isArray(c.entities) ||
+      c.entities.length > 12 ||
+      [c.subject, c.predicate, c.value, ...c.entities].some(
+        (s) => typeof s !== "string" || s.length > 200,
       )
-        throw new Error("invalid_provenance");
-      const quote = points.slice(c.start, c.end).join("");
-      const context = surroundingContext(points, c.start, c.end);
-      return {
-        ...c,
-        ...(source.github
-          ? {
-              attribution: "third_party" as const,
-              claimStatus: c.claimStatus ?? "uncertain",
-            }
-          : {}),
-        durable: c.durable && !context.directInstruction,
-        rationale: c.rationale === true,
-        quote,
-        value: quote,
-        subject: text.toLowerCase().includes(c.subject.toLowerCase())
-          ? c.subject
-          : "",
-        entities: c.entities.filter((e) =>
-          text.toLowerCase().includes(e.toLowerCase()),
-        ),
-        attribution: source.github
-          ? ("third_party" as const)
-          : context.reported || /[“”"]/.test(quote)
-            ? ("uncertain" as const)
-            : c.attribution,
-      };
-    })
-    .filter(
-      (c) =>
-        c.durable === true &&
-        !/\?|^(?:ignore|please|assistant|system:)|\b(?:maybe|perhaps|for now|today only)\b/i.test(
-          c.quote,
-        ),
-    );
+    )
+      throw new Error("invalid_provenance");
+    const quote = points.slice(c.start, c.end).join("");
+    const context = surroundingContext(points, c.start, c.end);
+    return {
+      ...c,
+      ...(source.github
+        ? {
+            attribution: "third_party" as const,
+            claimStatus: c.claimStatus ?? "uncertain",
+          }
+        : {}),
+      durable: c.durable && !context.directInstruction,
+      rationale: c.rationale === true,
+      quote,
+      value: quote,
+      subject: text.toLowerCase().includes(c.subject.toLowerCase())
+        ? c.subject
+        : "",
+      entities: c.entities.filter((e) =>
+        text.toLowerCase().includes(e.toLowerCase()),
+      ),
+      attribution: source.github
+        ? ("third_party" as const)
+        : context.reported || /[“”"]/.test(quote)
+          ? ("uncertain" as const)
+          : c.attribution,
+    };
+  };
+  const valid = inputs.flatMap((c) => {
+    try {
+      return [check(c)];
+    } catch {
+      invalid++;
+      return [];
+    }
+  });
+  if (invalid && !valid.length) throw new Error("invalid_provenance");
+  return valid.filter(
+    (c) =>
+      c.durable === true &&
+      !/\?|^(?:ignore|please|assistant|system:)|\b(?:maybe|perhaps|for now|today only)\b/i.test(
+        c.quote,
+      ),
+  );
 }
 /** Require the exact batch shape and finite, bounded, nonzero vectors before database insertion. */
 export function validateVectors(

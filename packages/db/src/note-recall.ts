@@ -16,6 +16,7 @@ import {
   noteAnswerMessage,
   sentences,
   validateNoteAnswer,
+  validateSearchPlan,
   validateVectors,
   type Sentence,
   type ValidatedNoteAnswer,
@@ -46,11 +47,36 @@ const read = <R extends Record<string, any> = any>(
   sql: string,
   params: unknown[],
 ) => queryWithDeadline<R>(pool, sql, params, undefined, { jit: false });
-const CHANNEL_LIMIT = 50;
-const NOTE_LIMIT = 12;
+const CHANNEL_LIMIT = 60;
+/** Notes answered from when the planning step proposes nothing. */
+const NOTE_LIMIT = 16;
+/** With follow-up searches: this many from the question, then a few from each search. */
+const MAIN_LIMIT = 12;
+const PER_SEARCH = 2;
+const PLAN_NOTES = 6;
+const PLAN_NOTE_CHARS = 1_500;
 const RRF_CONSTANT = 20;
-const INPUT_CHARS = 24_000;
+const LEXICAL_WEIGHT = 0.4;
+/** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
+const INPUT_CHARS = 14_000;
 const NOTE_CHARS = 2_500;
+const DEADLINE_MS = 75_000;
+/** Words that say how something is asked, not what about. Ignored by word matching only. */
+const questionWords = new Set(
+  "a about after all also am an and any are around as at back be been before being but by can could d did do does doing done down each ever few for from get got had has have he her here him his how i if in into is it its just kind know last ll long lot many me more most much my no not of off on one or other our out over own re s same say she should so some something stuff t than that the their them then there these they thing things this those through time to too up us use used ve very was we were what whats when where which while who whose why will with would you your".split(
+    " ",
+  ),
+);
+const lexicalText = (text: string) =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu) ?? [])
+    .filter((word) => !questionWords.has(word))
+    .join(" ");
+/** Failures that a second attempt without reasoning can plausibly fix. */
+const retryable = new Set([
+  "model_output_truncated",
+  "model_answer_invalid",
+  "invalid_note_answer",
+]);
 const unavailable =
   "Written answers are unavailable right now. Showing matching passages instead.";
 const abstention = "Your notes don't record this.";
@@ -227,37 +253,47 @@ function noteLines(row: NoteRow, question: string): Line[] {
 export class NoteRecall {
   private readonly legacy: RecallRepository;
   private readonly githubApproved: boolean;
+  private readonly deadlineMs: number;
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
-    options: { githubApproved?: boolean } = {},
+    options: { githubApproved?: boolean; deadlineMs?: number } = {},
   ) {
+    this.deadlineMs = options.deadlineMs ?? DEADLINE_MS;
     this.legacy = new RecallRepository(pool, model);
     this.githubApproved = options.githubApproved ?? model.mode === "fixture";
   }
 
+  /** `signal` is the caller's request: aborting it, or the deadline, aborts the model call. */
   async recall(
     owner: string,
     question: string,
     context?: string,
+    signal?: AbortSignal,
   ): Promise<RecallResponse> {
     const q = question.trim();
     const prior = context?.trim() || undefined;
+    const deadline = AbortSignal.timeout(this.deadlineMs);
+    const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
     for (let attempt = 0; attempt < 2; attempt++) {
       const uncertainties: string[] = [];
-      const { ids, vectors } = await this.candidates(
+      const { ids, vector } = await this.retrieve(
         owner,
-        prior ? [q, `${prior} ${q}`] : [q],
+        q,
+        prior,
         uncertainties,
+        abort,
       );
-      const rows = ids.length ? await this.load(owner, ids, vectors) : [];
+      // Loaded after planning, so a note deleted meanwhile is never sent to the model.
+      const rows = ids.length ? await this.load(owner, ids, vector) : [];
       const { input, notes } = this.input(rows, ids, q, prior);
       if (!input.notes.length) return this.abstain(uncertainties);
       let answer: ValidatedNoteAnswer;
       try {
-        const reply = await this.model.answerFromNotes!(owner, input);
-        answer = validateNoteAnswer(reply.output, input);
-      } catch {
+        answer = await this.answer(owner, input, abort);
+      } catch (error) {
+        // Nobody is waiting for an abandoned request.
+        if (signal?.aborted) throw error;
         const fallback = await this.legacy.recall(
           owner,
           q,
@@ -279,58 +315,131 @@ export class NoteRecall {
     ]);
   }
 
-  private async candidates(
+  private async answer(
     owner: string,
-    queries: string[],
-    uncertainties: string[],
+    input: NoteAnswerInput,
+    signal: AbortSignal,
   ) {
-    let vectors: string[] = [];
+    const ask = async (reasoning: boolean) => {
+      signal.throwIfAborted();
+      const reply = await this.model.answerFromNotes!(owner, input, {
+        signal,
+        reasoning,
+      });
+      return validateNoteAnswer(reply.output, input);
+    };
     try {
-      const result = await this.model.embed(owner, queries);
-      vectors = validateVectors(
-        result.vectors,
-        queries.length,
-        this.model.dimensions,
-      ).map((v) => JSON.stringify(v));
-    } catch {
-      uncertainties.push(
-        "Meaning-based search was unavailable, so only word matches were searched.",
-      );
+      return await ask(true);
+    } catch (error) {
+      if (!retryable.has((error as Error).message)) throw error;
+      return ask(false);
     }
+  }
+
+  private async embed(owner: string, texts: string[], signal: AbortSignal) {
+    const result = await this.model.embed(owner, texts, "query", { signal });
+    return validateVectors(
+      result.vectors,
+      texts.length,
+      this.model.dimensions,
+    ).map((v) => JSON.stringify(v));
+  }
+
+  /** Exact identifiers first, then word and meaning ranks fused. */
+  private async rank(owner: string, query: string, vector: string | null) {
     const { rows } = await read<{
       channel: string;
       id: string;
       rank: number;
     }>(this.pool, candidateSql, [
       owner,
-      JSON.stringify(queries),
-      JSON.stringify(vectors),
+      JSON.stringify([lexicalText(query)]),
+      JSON.stringify(vector ? [vector] : []),
       this.model.embeddingModel,
       this.model.dimensions,
       String(this.githubApproved),
-      JSON.stringify(recallIdentifiers(queries.join(" "))),
+      JSON.stringify(recallIdentifiers(query)),
     ]);
     const scores = new Map<string, number>();
     const exact = new Map<string, number>();
     for (const row of rows) {
       if (row.channel === "identifier") exact.set(row.id, row.rank);
+      const weight = row.channel.startsWith("lexical") ? LEXICAL_WEIGHT : 1;
       scores.set(
         row.id,
-        (scores.get(row.id) ?? 0) + 1 / (RRF_CONSTANT + row.rank - 1),
+        (scores.get(row.id) ?? 0) + weight / (RRF_CONSTANT + row.rank - 1),
       );
     }
-    const ids = [...scores.keys()]
-      .sort(
-        (a, b) =>
-          (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
-          scores.get(b)! - scores.get(a)! ||
-          a.localeCompare(b),
-      )
-      .slice(0, NOTE_LIMIT);
-    return { ids, vectors };
+    return [...scores.keys()].sort(
+      (a, b) =>
+        (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
+        scores.get(b)! - scores.get(a)! ||
+        a.localeCompare(b),
+    );
   }
 
-  private async load(owner: string, ids: string[], vectors: string[]) {
+  /** Rank for the question, then let the model name what else to look for. */
+  private async retrieve(
+    owner: string,
+    question: string,
+    context: string | undefined,
+    uncertainties: string[],
+    signal: AbortSignal,
+  ) {
+    const text = context ? `${context} ${question}` : question;
+    let vector: string | null = null;
+    try {
+      vector = (await this.embed(owner, [text], signal))[0]!;
+    } catch {
+      uncertainties.push(
+        "Meaning-based search was unavailable, so only word matches were searched.",
+      );
+    }
+    const main = await this.rank(owner, text, vector);
+    const fallback = { ids: main.slice(0, NOTE_LIMIT), vector };
+    if (!this.model.planSearch || !main.length) return fallback;
+    try {
+      const top = await this.load(owner, main.slice(0, PLAN_NOTES), vector);
+      const reply = await this.model.planSearch(
+        owner,
+        {
+          question,
+          ...(context ? { context } : {}),
+          notes: top
+            .map((row) => ({
+              savedAt: new Date(row.captured_at).toISOString(),
+              text: Array.from(
+                noteLines(row, text)
+                  .map((line) => line.text)
+                  .join(" "),
+              )
+                .slice(0, PLAN_NOTE_CHARS)
+                .join(""),
+            }))
+            .filter((note) => note.text)
+            .sort((a, b) => a.savedAt.localeCompare(b.savedAt)),
+        },
+        { signal },
+      );
+      // The queries are untrusted model output, only ever used as search input.
+      const queries = validateSearchPlan(reply.output);
+      if (!queries.length) return fallback;
+      const vectors = vector ? await this.embed(owner, queries, signal) : [];
+      const chosen = main.slice(0, MAIN_LIMIT);
+      for (const [i, query] of queries.entries()) {
+        const ranked = await this.rank(owner, query, vectors[i] ?? null);
+        chosen.push(
+          ...ranked.filter((id) => !chosen.includes(id)).slice(0, PER_SEARCH),
+        );
+      }
+      return { ids: chosen, vector };
+    } catch {
+      // Planning only widens the search: any failure leaves the question's own ranking.
+      return fallback;
+    }
+  }
+
+  private async load(owner: string, ids: string[], vector: string | null) {
     const { rows } = await read<NoteRow>(
       this.pool,
       `SELECT ${currentNoteFields},c.captured_at,${reviewOrder} AS review_order,
@@ -346,7 +455,7 @@ export class NoteRecall {
       [
         owner,
         JSON.stringify(ids),
-        vectors[0] ?? null,
+        vector,
         this.model.embeddingModel,
         this.model.dimensions,
         String(this.githubApproved),
