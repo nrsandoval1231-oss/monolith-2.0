@@ -12,6 +12,7 @@ import {
   crossedList,
   deniedOutright,
   escaped,
+  keptNo,
   repeatedExceptions,
   spelledShort,
   percentAsAmount,
@@ -3003,13 +3004,15 @@ export function judgeNoteAnswer(
       rightForm(said) === said
         ? all.map((line) => ({ ...line, text: rightForm(line.text) }))
         : all;
+    const refusing = (all: Line[]) =>
+      all.map((line) => ({ ...line, text: keptNo(line.text, said) }));
     if (
-      contradicted(said, affirmed(around)) ||
+      contradicted(said, refusing(affirmed(around))) ||
       // A correction is judged on its own: what it replaces must not outvote it.
-      contradicted(said, affirmed(corrections), 1) ||
+      contradicted(said, refusing(affirmed(corrections)), 1) ||
       deniedOutright(said, quoted) ||
-      denied(said, corrections) ||
-      reversed(said, around) ||
+      denied(said, refusing(corrections)) ||
+      reversed(said, refusing(around)) ||
       turnedRound(said, around)
     )
       return drop("contradicted");

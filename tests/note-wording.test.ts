@@ -47,6 +47,59 @@ const list = (notes: string | string[]) => [notes].flat();
 
 const stands: Case[] = [
   [
+    "a rise after a month and a year",
+    "Rent is $800. From May 2026 it rises 5%.",
+    "The rent will be $840 from May 2026.",
+    { calc: "800 * 0.05 = 40; 800 + 40 = 840" },
+  ],
+  [
+    "a tip with a head count",
+    "Bill was $200. The 4 of us left a 10% tip.",
+    "The bill came to $220 with the tip.",
+    { calc: "200 * 0.1 = 20; 200 + 20 = 220" },
+  ],
+  [
+    "tax with a number of days",
+    "Quote is $800. Add 10% tax within 30 days.",
+    "The quote comes to $880 with tax.",
+    { calc: "800 * 0.1 = 80; 800 + 80 = 880" },
+  ],
+  [
+    "a percentage off over a threshold",
+    "Coat is $120. Members get 25% off over $100.",
+    "The coat comes to $90 for members.",
+    { calc: "120 * 0.25 = 30; 120 - 30 = 90" },
+  ],
+  [
+    '"no." before an identifier the claim states',
+    "Theo's jersey no. 23 this season.",
+    "Theo's jersey number this season is 23.",
+  ],
+  [
+    "a tip added once",
+    "Dinner was $50 plus a 20% tip.",
+    "Dinner came to $60 with the tip.",
+    { calc: "50 * 0.2 = 10; 50 + 10 = 60" },
+  ],
+  [
+    "tax added once",
+    "Tickets are $80 plus 20% VAT.",
+    "The tickets come to $96.",
+    { calc: "80 * 0.2 = 16; 80 + 16 = 96" },
+  ],
+  [
+    "packs counted",
+    "Bought 6 packs of 8 rolls.",
+    "You bought 48 rolls.",
+    { calc: "6 * 8 = 48" },
+  ],
+  [
+    "packs and loose ones",
+    "Bought 6 packs of 8 rolls and 5 loose.",
+    "You bought 53 rolls.",
+    { calc: "6 * 8 = 48; 48 + 5 = 53" },
+  ],
+  [
     "a count of months from a check today",
     "Boiler checked today, next one in 12 months.",
     "The next boiler check is due February 10, 2027.",
@@ -195,6 +248,33 @@ const stands: Case[] = [
 ];
 
 const refused: Case[] = [
+  [
+    '"no." answering about a claim',
+    "Did they accept the claim no. 3 letters sent since.",
+    "They accepted the claim.",
+  ],
+  [
+    '"no." answering about a policy',
+    "Will the insurer honour the policy no. 40 days late.",
+    "The insurer will honour the policy.",
+  ],
+  [
+    '"no." answering about a room',
+    "Can Sam have the room no. 6 already sharing.",
+    "Sam can have the room.",
+  ],
+  [
+    "a tip added twice",
+    "Dinner was $50 plus a 20% tip.",
+    "Dinner came to $70 with the tip.",
+    { calc: "50 * 0.2 = 10; 50 + 10 = 60; 60 + 10 = 70" },
+  ],
+  [
+    "packs counted again as rolls",
+    "Bought 6 packs of 8 rolls.",
+    "You bought 54 rolls.",
+    { calc: "6 * 8 = 48; 48 + 6 = 54" },
+  ],
   [
     "a refusal that reads like a number",
     "The policy no longer covers the shed.",

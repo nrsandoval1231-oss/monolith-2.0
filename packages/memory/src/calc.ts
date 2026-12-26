@@ -150,6 +150,8 @@ export function checkCalc(
   /** The figures each earlier result was made from, with how often. */
   const spent: Array<[number, Map<number, number>]> = [];
   const known: number[] = [];
+  /** Results of a product or a share: notes may not write them, and a sum takes each once. */
+  const worked = new Set<number>();
   const have = (value: number) => known.some((k) => Math.abs(k - value) < 1e-6);
   for (const segment of calc.slice(0, 600).split(/;|\n|,(?!\d)|\bthen\b/iu)) {
     if (months.test(segment)) continue;
@@ -198,17 +200,32 @@ export function checkCalc(
         return [...parts].some(([figure, count]) => {
           if (CONSTANTS.has(figure)) return false;
           used.set(figure, (used.get(figure) ?? 0) + count);
-          return used.get(figure)! > times(figure);
+          return (
+            used.get(figure)! >
+            Math.max(times(figure), worked.has(figure) ? 1 : 0)
+          );
         });
       });
       if (over.length) {
         overused.push(...over.map((operand) => operand.value));
         continue;
       }
+      // A share of a figure is not the figure: "50 * 0.2 = 10; 50 + 10 = 60" adds a tip once. A count
+      // of packs does use up how many there are.
+      const product = /[*x×\/÷%]/u.test(segment);
+      const share =
+        /[\/÷%]/u.test(segment) ||
+        steps[0]!.operands.some(({ value }) => value < 1);
       for (const made of [steps[0]!.value, steps.at(-1)!.value])
-        if (!spent.some(([value]) => value === made))
-          // A share of a figure is not the figure: "50 * 0.2 = 10; 50 + 10 = 60" adds a tip once.
-          spent.push([made, /[*x×\/÷%]/u.test(segment) ? new Map() : used]);
+        if (!spent.some(([value]) => value === made)) {
+          if (product) worked.add(made);
+          spent.push([
+            made,
+            product
+              ? new Map([...(share ? [] : used), [made, 1] as const])
+              : used,
+          ]);
+        }
     }
     const last = steps.at(-1)!;
     known.push(steps[0]!.value, last.value);

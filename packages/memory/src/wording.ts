@@ -12,6 +12,31 @@ const counted = /\b[Nn]os?\.(?=\s*of\b)/gu;
 const numberWord = (text: string) =>
   text.replace(numbered, "number").replace(counted, "number");
 
+/**
+ * A note as read for contradiction and refusal: "no. 3" is a number only where the claim states that 3.
+ * Elsewhere it may be the answer "no", so it is marked to stay one.
+ */
+export const keptNo = (text: string, claim: string) =>
+  [numbered, counted].reduce(
+    (read, pattern) =>
+      read.replace(pattern, (word: string, at: number, whole: string) => {
+        const after = whole.slice(at + word.length);
+        const id = /^\s*#?\s*([\p{L}\p{N}/-]*\p{N}[\p{L}\p{N}/-]*)/u.exec(
+          after,
+        )?.[1];
+        // "no. of chairs" is always a count.
+        return !id ||
+          new RegExp(
+            `(?<![\\p{L}\\p{N}])${escaped(id)}(?![\\p{L}\\p{N}])`,
+            "iu",
+          ).test(claim)
+          ? word
+          : // An invisible mark before the stop: still "no", no longer read as "number".
+            word.replace(/(?=\.?$)/u, "\u2063");
+      }),
+    text,
+  );
+
 /** A word as a pattern that matches only itself. */
 export const escaped = (word: string) =>
   word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -223,9 +248,21 @@ export function borrowedShare(
         .matchAll(/(?<![\p{L}\d.])\d+(?:\.\d+)?(?![\d.]*\s*(?:%|percent\b))/gu),
     ].map(([figure]) => Number(figure));
   const stated = figures(claim);
+  // For money, a sentence's own amounts carry a currency sign; "over $100" is a condition, not one.
+  const money = /[$£€]/u.test(claim);
+  const amounts = (text: string) =>
+    money
+      ? [
+          ...text
+            .replace(/(\d),(?=\d{3})/gu, "$1")
+            .matchAll(
+              /(?<!\b(?:over|under|above|below)\s)[$£€]\s?(\d+(?:\.\d+)?)/giu,
+            ),
+        ].map((m) => Number(m[1]))
+      : figures(text);
   const written = new Set(lines.flatMap((line) => figures(line.text)));
   return lines.some((share) => {
-    const own = figures(share.text);
+    const own = amounts(share.text);
     const percents = [
       ...share.text.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent\b)/giu),
     ].map((m) => Number(m[1]));
