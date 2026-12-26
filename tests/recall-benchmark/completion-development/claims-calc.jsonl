@@ -41,3 +41,5 @@
 {"text":"TG-4417 had 65 hours left before its next oil change as of the October 16 reading.","calc":"1430 - 1365 = 65","notes":["Gus did oil + filters on TG-4417 at 1,180 hrs.","We're on a 250 hr interval w/ these.","Meter readings Ridgeline: 4417 at 1,365."],"cites":[[0,0],[1,0],[2,0]],"correct":true,"kind":"calc","saved":"2025-10-16","p":0.015}
 {"text":"The storage for both rooms comes to $80 a week.","calc":"40 * 2 = 80","notes":["Storage is $40 a week.","Two rooms of boxes to go in it."],"cites":[[0,0],[1,0]],"correct":false,"kind":"calc"}
 {"text":"The storage comes to $80.","calc":"40 * 2 = 80","notes":["Storage is $40 a week.","Two rooms of boxes to go in it."],"cites":[[0,0],[1,0]],"correct":false,"kind":"calc","p":0.976}
+{"text":"The key and refund come to $95.","calc":"55 + 40 = 95","notes":["Paid $40 for the key.","Still waiting on the $15 refund."],"cites":[[0,0],[1,0]],"correct":false,"kind":"calc"}
+{"text":"The hall holds 720 people.","calc":"60 * 12 = 720","notes":["The hall has 48 seats.","There are 12 tables."],"cites":[[0,0],[1,0]],"correct":false,"kind":"calc","p":0.000003148}

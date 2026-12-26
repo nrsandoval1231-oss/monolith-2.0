@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type {
   Capture,
@@ -13,6 +14,7 @@ import { migrate } from "@monolith/db/migrate";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { parseConfig } from "@monolith/config";
 import { fixtureModel, riversideSources } from "@monolith/memory";
+import { notePhrases } from "../packages/memory/src/organization-choice";
 import { createApp } from "../apps/api/src/app";
 import { createIntelligence } from "../apps/api/src/intelligence";
 import { runOwnerBatch } from "../apps/worker/src/runner";
@@ -596,6 +598,7 @@ function slabModel() {
   });
   const repository = new ProcessingRepository(pool, {
     ...model,
+    checkPair: async () => ({ p: 0.9, usage: spent }),
     extract: async (_owner, source) => ({
       candidates: [
         {
@@ -689,7 +692,7 @@ test("neither a neighbour nor the backfill links a note whose filing is outstand
   expect((await shown(waiting.id)).length).toBeGreaterThan(0);
 });
 
-test("after the last failed attempt the note is linked from the labels it has", async () => {
+test("after the last failed attempt, labels alone link nothing", async () => {
   const { repository, state } = slabModel();
   await create(enabled, booked);
   await repository.runBatch(owner);
@@ -705,7 +708,7 @@ test("after the last failed attempt the note is linked from the labels it has", 
     due: false,
     filing_attempts: 3,
   });
-  expect(await shown(second.id)).toHaveLength(1);
+  expect(await shown(second.id)).toEqual([]);
 });
 
 test("a link the owner rejected stays rejected while the note waits to be filed", async () => {
@@ -829,3 +832,138 @@ test("a shared phrase links two notes only after a yes from the pair check", asy
   await choosing.runBatch(owner);
   expect(await links()).toBe(1);
 });
+
+test("an edited note gets its pair-checked link again", async () => {
+  const { repository } = slabModel();
+  await create(enabled, booked);
+  await repository.runBatch(owner);
+  const second = await create(enabled, late);
+  await repository.runBatch(owner);
+  await revise(enabled, second.id, `${late} Rain.`, 0);
+  await repository.runBatch(owner);
+  expect(await shown(second.id)).toHaveLength(1);
+});
+
+test("a stalled worker cannot overwrite a finished filing", async () => {
+  let release = () => {};
+  let started = () => {};
+  const waiting = new Promise<void>((resolve) => (started = resolve));
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const choose = (label: string, hold: boolean) =>
+    new ProcessingRepository(pool, {
+      ...model,
+      organize: async () => {
+        if (hold) {
+          started();
+          await gate;
+        }
+        return {
+          organization: { collections: [{ kind: "project", label }] },
+          usage: spent,
+        };
+      },
+    });
+  const note = await create(enabled, riversideSources.call);
+  const stalled = choose("Utility", true).runBatch(owner);
+  await waiting;
+  await pool.query("UPDATE note_organization SET filing_after=now()");
+  await choose("Riverside", false).runBatch(owner);
+  release();
+  await stalled;
+  expect(
+    (await get(enabled, note.id)).collections
+      .filter((c) => c.kind === "project")
+      .map((c) => c.label),
+  ).toEqual(["Riverside"]);
+});
+
+test("a name chosen as a person is no project, so nothing links through it", async () => {
+  const late = "Theo is late with the kitchen tiles.";
+  const mum = "Theo picked up kitchen tiles for his mum.";
+  const repository = linking(
+    [
+      { kind: "project", label: "Theo" },
+      { kind: "topic", label: "kitchen tiles" },
+    ],
+    [{ kind: "person", label: "Theo" }],
+    0.9,
+  );
+  await create(enabled, late);
+  await repository.runBatch(owner);
+  await create(enabled, mum);
+  await repository.runBatch(owner);
+  expect(await stored()).toBe(0);
+});
+
+// Worst case: both notes carry the project and every phrase they share as a topic. The probabilities
+// were measured once with the local 8B model.
+test("through publication, no unsupported pair links and the supported ones do", async () => {
+  const pairs = readFileSync(
+    "tests/recall-benchmark/completion-development/pairs.jsonl",
+    "utf8",
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const linked = { false: 0, true: 0 };
+  for (const pair of pairs) {
+    await pool.query("TRUNCATE users CASCADE");
+    const topics = notePhrases(pair.left, 2)
+      .filter((phrase) =>
+        pair.right.toLowerCase().includes(phrase.toLowerCase()),
+      )
+      .slice(0, 2);
+    const repository = linking(
+      [
+        { kind: "project", label: pair.project },
+        ...topics.map((label) => ({ kind: "topic", label })),
+      ],
+      [],
+      pair.p,
+    );
+    await create(enabled, pair.left);
+    await repository.runBatch(owner);
+    await create(enabled, pair.right, "2026-03-04");
+    await repository.runBatch(owner);
+    if (await stored()) linked[`${pair.supported as boolean}`]++;
+  }
+  expect(linked).toEqual({ false: 0, true: 17 });
+}, 60_000);
+
+/** Every passage is extracted whole under `labels`; the choice gives `chosen` and the pair check `p`. */
+function linking(
+  labels: Array<{ kind: string; label: string }>,
+  chosen: Array<{ kind: string; label: string }>,
+  p: number,
+) {
+  return new ProcessingRepository(pool, {
+    ...model,
+    extract: async (_owner, source) => ({
+      candidates: [
+        {
+          kind: "fact" as const,
+          source: "capture" as const,
+          quote: source.originalText,
+          start: 0,
+          end: source.originalText.length,
+          subject: "note",
+          predicate: "says",
+          value: source.originalText,
+          entities: [],
+          temporal: "current" as const,
+          attribution: "owner" as const,
+          confidence: 0.9,
+          durable: true,
+          rationale: false,
+        },
+      ],
+      organization: { title: "Note", tags: [], collections: labels },
+      usage: spent,
+    }),
+    organize: async () => ({
+      organization: { collections: chosen },
+      usage: spent,
+    }),
+    checkPair: async () => ({ p, usage: spent }),
+  });
+}

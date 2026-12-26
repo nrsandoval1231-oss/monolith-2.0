@@ -68,7 +68,7 @@ function groundedLabels(evidence: NoteRelationshipEvidence, kind: string) {
 function commonProjectContext(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
-  confirmed: boolean,
+  phrases: boolean,
 ) {
   const rightProjects = groundedLabels(right, "project");
   const projects = [...groundedLabels(left, "project").keys()].filter((label) =>
@@ -76,18 +76,13 @@ function commonProjectContext(
   );
   if (!projects.length) return;
   const rightTopics = groundedLabels(right, "topic");
-  // Both passages' own words for a subject count only once the pair check has said that they report on
-  // one matter, and only where each passage speaks of one project: with two, words may belong to either.
-  const single =
-    confirmed &&
-    rightProjects.size === 1 &&
-    groundedLabels(left, "project").size === 1;
   const theirs = normalize(right.quote);
   const shared = new Set([
     ...[...groundedLabels(left, "topic").keys()].filter((label) =>
       rightTopics.has(label),
     ),
-    ...(single ? notePhrases(left.quote, 2) : [])
+    // Both passages' own words for a subject, which only the pair check may act on.
+    ...(phrases ? notePhrases(left.quote, 2) : [])
       .map(normalize)
       .filter((phrase) => containsTerm(theirs, phrase)),
   ]);
@@ -551,23 +546,26 @@ function inferredComplement(
   };
 }
 
-/** Classify an already validated pair of exact owner-text passages. Similarity is only a shortlist signal. */
-/** Whether only the pair check can connect these: they share a phrase, not a label. */
+/** Whether only the pair check can connect these. */
 export function needsPairCheck(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
 ) {
   return (
-    !classifyNoteRelationship(left, right) &&
+    !classifyNoteRelationship(left, right, false) &&
     Boolean(classifyNoteRelationship(left, right, true))
   );
 }
 
+/**
+ * Classify an already validated pair of exact owner-text passages. Similarity is only a shortlist signal.
+ * Where there is a pair check, `confirmed` is its answer, and only statements and contacts that the
+ * passages spell out link without its yes. Without one, shared labels link.
+ */
 export function classifyNoteRelationship(
   left: NoteRelationshipEvidence,
   right: NoteRelationshipEvidence,
-  /** The pair check said both passages report on the same matter. */
-  confirmed = false,
+  confirmed?: boolean,
 ): RelationshipSupport | null {
   if (
     !isRelationshipPassageEligible(left.quote) ||
@@ -576,9 +574,11 @@ export function classifyNoteRelationship(
     return null;
   const explicit = explicitSupport(left, right);
   if (explicit) return explicit;
-  const complementary = inferredComplement(left, right);
+  const inferred = confirmed !== false;
+  const complementary = inferred && inferredComplement(left, right);
   if (complementary) return complementary;
-  const context = commonProjectContext(left, right, confirmed);
+  const context =
+    inferred && commonProjectContext(left, right, confirmed === true);
   if (context) {
     const leftTime = Date.parse(left.capturedAt);
     const rightTime = Date.parse(right.capturedAt);

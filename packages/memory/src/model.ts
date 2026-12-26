@@ -305,6 +305,10 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       });
     return { p, usage: reply.usage };
   };
+  if (c.local && env.MODEL_RELATIONSHIP_ADJUDICATION === "true")
+    console.warn(
+      "MODEL_RELATIONSHIP_ADJUDICATION is ignored: a local runtime links notes by rules and its pair check.",
+    );
   return {
     mode: "remote",
     timeoutMs: c.timeout,
@@ -313,7 +317,12 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     dimensions: c.dimensions,
     // Adopt the matching v7 effort and retain the pre-effort predecessors that v7 already claimed.
     compatibleVersions: [
-      ...(c.local ? [`extract-v8:${modelVersion}:effort=${effort}`] : []),
+      ...(c.local
+        ? [
+            `extract-v9:${modelVersion}:effort=${effort}`,
+            `extract-v8:${modelVersion}:effort=${effort}`,
+          ]
+        : []),
       `extract-v7:${modelVersion}:effort=${effort}`,
       `extract-v7:${modelVersion}`,
       `extract-v6:${modelVersion}`,
@@ -324,7 +333,8 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     // The output-token cap is not: it only decides whether a response is cut off
     // (surfaced as model_output_truncated), never what a complete response says.
     // v9: a local runtime also chooses organization labels from the note's own words.
-    version: `extract-v${c.local ? 9 : 8}:${modelVersion}:effort=${effort}`,
+    // v10: there, every link from a shared label or phrase needs the pair check's yes.
+    version: `extract-v${c.local ? 10 : 8}:${modelVersion}:effort=${effort}`,
     /** Request bounded classifications from untrusted source text; provenance is validated before persistence. */
     async extract(_owner, source: ProcessingSource, options) {
       const organize = source.organizeNote === true && !source.github;

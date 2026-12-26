@@ -145,18 +145,21 @@ export function organizationChoiceSchema(text: string) {
 
 const escaped = (label: string) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Words beside a name that show it is a person's: "with Theo", "Theo thinks". Not "called". */
-const personCue = (text: string, label: string) =>
-  new RegExp(
-    String.raw`(?:(?<![\p{L}\p{N}])(?:w/|with|told|asked|met|paid)\s*${escaped(label)}(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])${escaped(label)}\s+(?:says|said|thinks|confirmed|pulled|showed|texted|asked|wants|told|emailed|on\s+(?:the\s+)?phone)(?![\p{L}\p{N}]))`,
-    "iu",
+const whole = (pattern: string) =>
+  new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern})(?![\p{L}\p{N}])`, "iu");
+/** The name speaking or acting: "Theo thinks". Not "called", which places are. */
+const acts = (text: string, label: string) =>
+  whole(
+    String.raw`${escaped(label)}\s+(?:says|said|thinks|confirmed|pulled|showed|texted|asked|wants|told|emailed|on\s+(?:the\s+)?phone)`,
   ).test(text);
+/** In the note itself, also someone it is done with or to: "with Theo". */
+const addressed = (text: string, label: string) =>
+  whole(String.raw`(?:w/|with|told|asked|met|paid)\s*${escaped(label)}`).test(
+    text,
+  );
 /** "The Annex" is not anyone. */
 const article = (text: string, label: string) =>
-  new RegExp(
-    String.raw`(?<![\p{L}\p{N}])the\s+${escaped(label)}(?![\p{L}\p{N}])`,
-    "iu",
-  ).test(text);
+  whole(String.raw`the\s+${escaped(label)}`).test(text);
 
 /** The choices as collections, without repeats; mergeOrganization decides what is believed. */
 export function chosenOrganization(raw: unknown) {
@@ -192,8 +195,9 @@ type Labels = {
 
 /**
  * What the choice found, over what extraction had: a kind the choice leaves empty keeps extraction's
- * labels. A name chosen as both person and project is neither; a person is not written with "the", and
- * a project is not someone this note, or another of the owner's (`others`), shows acting as a person.
+ * labels. A name the choice gave as a person is not kept as a project, nor the reverse; a person is not
+ * written with "the", and a project is not someone shown acting as a person, here or in another of the
+ * owner's notes (`others`).
  */
 export function mergeOrganization(
   extracted: Labels,
@@ -208,13 +212,16 @@ export function mergeOrganization(
         .map((c) => c.label.toLowerCase()),
     );
   const people = names("person");
-  const both = new Set([...names("project")].filter((n) => people.has(n)));
+  const projects = names("project");
   const believed = ({ kind, label }: Labels["collections"][number]) => {
-    if (kind !== "person" && kind !== "project") return true;
-    if (both.has(label.toLowerCase())) return false;
-    return kind === "person"
-      ? !article(note, label)
-      : ![note, ...others].some((text) => personCue(text, label));
+    const name = label.toLowerCase();
+    if (kind === "person") return !projects.has(name) && !article(note, label);
+    if (kind !== "project") return true;
+    return !(
+      people.has(name) ||
+      addressed(note, label) ||
+      [note, ...others].some((text) => acts(text, label))
+    );
   };
   return {
     tags: chosen.tags.length ? chosen.tags : extracted.tags,

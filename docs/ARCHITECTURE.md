@@ -52,8 +52,10 @@ Grounded note relationships reuse the worker's validated owner-text passages,
 embeddings and leases. Matching collection IDs and pgvector distance nominate
 passages. Shared projects require independently quoted project labels and a shared
 topic: a label of both notes, or, where each passage names one project, a two or three
-word phrase both passages use, which a local yes or no pair check must also accept as one matter
-(yes at 0.5 or more);
+word phrase both passages use. Where there is a local yes or no pair check (a local runtime), these
+only nominate a pair: every shared-project, shared-topic, complementary or follow-up link needs the
+check to say the passages report on one matter (yes at 0.5 or more). Without a check, shared labels
+link and phrases do not;
 shared people require the same explicitly attached contact identifier. An explicit
 temporal follow-up points from the later recorded note toward the earlier note.
 The relationship is a possible connection and carries no claim of causation or
@@ -71,7 +73,8 @@ Where the model chooses labels (a local runtime), publishing a note makes no new
 re-points reviewed ones. The worker then files the note: labels, pair checks, and only then links, from
 the final labels. Until then neither another note's publication nor the backfill links to it. A failed
 filing is retried from idle ticks, three attempts in all (usage limits are not counted); after the last,
-the note is linked by rules alone from the labels it has. Model adjudication of relationships is not
+only links the passages spell out (an explicit statement or a shared contact) are made. Backfilled
+links are limited in the same way. Model adjudication of relationships is not
 used in that configuration.
 
 Contextual recall runs while writing, once a short pause and the exact save
@@ -184,17 +187,22 @@ more often than the cited sentences state it. Without an answer (check off, fail
 of the request left) claims in doubt are dropped and accepted ones stay; where the check is
 on, the response then says that some of it was not double-checked.
 
-Three further kinds of sum are never shown as written, even when they add up: a worked-out debt
-("owes"), a product given the same per, a or each unit as one of its operands, and one person's
-percentage put on another. The answer quotes the cited figures instead.
+Three further kinds of sum are refused even when they add up: a worked-out debt, a product given the
+same per, a or each unit as one of its operands, and one person's percentage put on another. If
+nothing else remains, the passages are shown, corrections included. A sum may take one unstated
+step, the single sum or difference of two cited figures of one unit, neither used again in it.
 
-On 468 labelled synthetic claims measured with the local 8B model, the combination loses 19
-of 403 correct claims (4.7%) and releases 3 of 65 wrong ones (the wording rules alone, with doubt
-counted as dropped, lose 31 and release 16). A further 5 correct claims are computed debts shown as
-source quotes, so 24 of 403 (6.0%) are not shown as written. On 43 sums written to be half wrong, a
-claim whose figure was recomputed is removed below 0.005: 5 of 21 right ones are not shown as written
-(3 debts, 2 lost to the wording rules) and 3 of 22 wrong ones are still shown ("used" for "left",
-"cost" for "saved", and a count of rooms multiplying a price per week). These claims were available while the rules and prompt were
+In an edited note a sentence kept word for word keeps the day it was first saved, and one unlike
+anything removed has the edit's day. One that resembles a removed sentence has no known day: both
+models are shown when it was first written and when it changed, its relative words are not
+resolved, and no claim may date it by either day unless a cited note writes that date.
+
+On 468 labelled synthetic claims measured with the local 8B model, the combination loses 24 of 403
+correct claims (6.0%, five of them computed debts) and releases 3 of 65 wrong ones (the wording
+rules alone, with doubt counted as dropped, lose 36 and release 16). On 45 sums, a claim whose
+figure was recomputed is removed below 0.005: 5 of 21 right ones are lost (3 debts, 2 to the wording
+rules) and 3 of 24 wrong ones are still shown ("used" for "left", "cost" for "saved", and a count of
+rooms multiplying a price per week). These claims were available while the rules and prompt were
 written, so unseen results will be worse. The check costs one
 call per claim, about a second each on the local machine, and on a hosted provider its
 input tokens for every claim. It is the same model that wrote the answer, so it shares its

@@ -75,7 +75,10 @@ test.each([
   "Paid Theo for the slab.",
 ])("someone shown as a person is no project: %s", (note) => {
   expect(merged([["project", "Theo"]], note)).toEqual([]);
-  expect(merged([["project", "Theo"]], "Theo slab.", [], [note])).toEqual([]);
+  // From another note only what Theo says or does counts, not "with" or "met".
+  expect(merged([["project", "Theo"]], "Theo slab.", [], [note])).toEqual(
+    /^Theo /u.test(note) ? [] : [{ kind: "project", label: "Theo" }],
+  );
 });
 
 test("a place called something is not a person cue, the is not a name, both is neither", () => {
@@ -93,6 +96,15 @@ test("a place called something is not a person cue, the is not a name, both is n
       [["project", "Jo"]],
     ),
   ).toEqual([]);
+});
+
+test("a name the choice gave as one kind does not come back as the other", () => {
+  expect(
+    merged([["person", "Theo"]], "Theo is late.", [["project", "Theo"]]),
+  ).toEqual([{ kind: "person", label: "Theo" }]);
+  expect(
+    merged([["project", "Annex"]], "Annex is late.", [["person", "Annex"]]),
+  ).toEqual([{ kind: "project", label: "Annex" }]);
 });
 
 test("a phrase both passages use connects them only after the pair check", () => {

@@ -296,48 +296,47 @@ const writtenDay = (row: NoteRow, timeZone?: string) => {
     : undefined;
 };
 
-/** Words that can come or go without changing what a sentence reports: no negation, need or number. */
+/** Words two sentences may share without being about the same thing. */
 const small = new Set("a an and at is it of on the to was".split(" "));
 const wordsOf = (text: string) =>
   new Set(
-    (
-      text
-        .toLowerCase()
-        // "4,000" and "4000" are one figure.
-        .replace(/(\d),(?=\d{3}(?!\d))/gu, "$1")
-        .match(/[\p{L}\p{N}]+/gu) ?? []
-    ).filter((word) => !small.has(word)),
+    (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+      (word) => !small.has(word),
+    ),
   );
-/**
- * Whether a later sentence says exactly what an earlier one did: the same words, in any order or
- * punctuation. Any other change may be when the thing happened, so it takes the edit's day.
- */
-function rewords(earlier: string, later: string) {
+/** Whether one sentence may be the other changed: half the words of the shorter are in the longer. */
+function resembles(earlier: string, later: string) {
   const a = wordsOf(earlier);
   const b = wordsOf(later);
-  return b.size > 0 && a.size === b.size && [...b].every((word) => a.has(word));
+  const shared = [...b].filter((word) => a.has(word)).length;
+  return shared > 0 && shared * 2 >= Math.min(a.size, b.size);
 }
 
 /**
- * The day a sentence of an edited note was first saved. A rewording of a sentence since removed keeps
- * that sentence's day: the edit is not when what it reports happened.
+ * When a sentence of an edited note was first saved. One that was there word for word keeps that day.
+ * One that resembles a sentence the edit removed may report the same thing or a new one, so its day is
+ * unknown: both days are given.
  */
 const firstSaved = (row: NoteRow, text: string, timeZone?: string) => {
+  const day = (at: Date | string) =>
+    timeZone
+      ? localDay(new Date(at), timeZone)
+      : new Date(at).toISOString().slice(0, 10);
   const versions = [
     { at: row.captured_at, text: row.original },
     ...(row.history ?? []),
     { at: row.saved_at, text: row.text },
-  ];
-  const at = versions.find(
-    (version) =>
-      version.text.includes(text) ||
-      sentences(version.text).some(
-        (old) => !row.text.includes(old.text) && rewords(old.text, text),
-      ),
-  )!.at;
-  return timeZone
-    ? localDay(new Date(at), timeZone)
-    : new Date(at).toISOString().slice(0, 10);
+  ].map(({ at, text }) => ({ at, said: sentences(text).map((s) => s.text) }));
+  const found = versions.findIndex((version) => version.said.includes(text));
+  const { at, said } = versions.at(found)!;
+  const before = versions
+    .slice(0, Math.max(found, 0))
+    .find((version) =>
+      version.said.some((old) => !said.includes(old) && resembles(old, text)),
+    );
+  return before && day(before.at) !== day(at)
+    ? { changed: [day(before.at), day(at)] as [string, string] }
+    : { day: day(at) };
 };
 
 /** Each note's eligible text, clipped, oldest first: what the short sorting calls read. */
@@ -829,7 +828,7 @@ export class NoteRecall {
             text: line.text,
             ...(line.label ? { label: line.label } : {}),
             ...(writtenDay(note.row, timeZone) && line.kind === "note"
-              ? { day: firstSaved(note.row, line.text, timeZone) }
+              ? firstSaved(note.row, line.text, timeZone)
               : {}),
           })),
         })),

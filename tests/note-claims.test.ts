@@ -190,7 +190,8 @@ describe("claim guards on real model claims", () => {
   };
 
   it.each([
-    ["claims.jsonl", rows, 200, 28, 0.07],
+    // Computed debts, right or wrong, are not stated: three of these.
+    ["claims.jsonl", rows, 200, 28, 0.073],
     ["claims-2.jsonl", later, 100, 4, 0.03],
     ["claims-3.jsonl", hand, 30, 33, 0.07],
   ] as const)(
@@ -215,7 +216,7 @@ describe("claim guards on real model claims", () => {
     const right = losses(sums);
     const wrong = passes(sums);
     // 14, 22: the guards refuse a right sum over weights and durations.
-    expect(right.rows).toEqual([14, 22]);
+    expect(right.rows).toEqual([3, 12, 14, 22, 36]);
     // What the check still believes. Debts, per-unit totals and another person's share are refused
     // by the guards, the right "Ana still owes you" among them: it shows the two amounts instead.
     // 42: a count of rooms multiplies a price per week; no rule can tell, and the check says yes.
@@ -320,6 +321,8 @@ test.each([
     "The report was turned in notes 3 days late.",
   ],
   ["You were seen by [2].", ""],
+  ["You logged in [1].", "You logged in."],
+  ["The plumber dug in [2].", "The plumber dug in."],
   ["It was written in [3].", ""],
   [
     "Priya is who the letter was described by.",
@@ -367,11 +370,24 @@ test.each([
   expect(readable(claim)).toBe(expected);
 });
 
-test("a refused calculation is replaced by the figures it came from", () => {
-  const [row] = cases("claims-calc.jsonl").filter(
-    (r) => r.claim.text === "You owe Ana $200.",
-  );
-  expect(row!.alone.claims.map((claim) => claim.text)).toEqual([
-    'Your notes say: "You lent Ana $300 for the deposit." "Ana paid back $100."',
-  ]);
+test.each([
+  "You owe the framer $450.",
+  "Your debt to the framer is $450.",
+  "You have to pay the framer $450.",
+  "You need to pay the framer $450.",
+  "The framer is still to pay $450.",
+  "The $450 is due to the framer.",
+  "You still pay back the framer $450.",
+])("a worked-out debt is never stated: %s", (text) => {
+  const { alone } = replayCase({
+    text,
+    calc: "900 - 450 = 450",
+    correct: false,
+    notes: ["The framer quoted $900.", "Paid the framer $450."],
+    cites: [
+      [0, 0],
+      [1, 0],
+    ],
+  });
+  expect(alone.claims).toEqual([]);
 });

@@ -80,6 +80,8 @@ export interface NoteAnswerLine {
   label?: "owner correction" | "marked outdated by owner";
   /** In an edited note, the day these words were first saved. */
   day?: string;
+  /** Instead, for words changed in place: when first written and when changed. Their day is unknown. */
+  changed?: [first: string, changed: string];
 }
 /** Current owner-authored notes, oldest first, that an answer may rely on. */
 export interface NoteAnswerInput {
@@ -99,7 +101,9 @@ export interface ClaimCheckInput {
   notes: Array<{
     savedDay: string;
     writtenDay?: string;
-    lines: Array<Omit<NoteAnswerLine, "n" | "day"> & { added?: string }>;
+    lines: Array<
+      Omit<NoteAnswerLine, "n" | "day" | "changed"> & { mark?: string }
+    >;
   }>;
   claim: string;
   calc: string;

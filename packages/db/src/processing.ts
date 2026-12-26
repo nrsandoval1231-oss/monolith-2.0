@@ -69,7 +69,7 @@ type FilingJob = {
   capture_id: string;
   note_version: number;
   source_revision: number;
-  filing_attempts?: number;
+  filing_attempts: number;
 };
 /** The pair check's yes must be at least this likely before a shared phrase links two notes. */
 const PAIR_AT = 0.5;
@@ -77,6 +77,8 @@ const PAIR_AT = 0.5;
 const FILING_ATTEMPTS = 3;
 
 export class ProcessingRepository {
+  /** Jobs whose filing labels this process has already published. */
+  private readonly labelled = new Set<string>();
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
@@ -129,7 +131,7 @@ export class ProcessingRepository {
       const job = await this.claim(owner);
       if (!job) {
         // Idle: a filing that failed or was interrupted gets another try.
-        await this.refile(owner).catch(() => {});
+        await this.refile(owner).catch(() => this.onFailure?.("filing_failed"));
         break;
       }
       await this.process(owner, job);
@@ -219,7 +221,8 @@ export class ProcessingRepository {
       if (!ready && this.catchUpOrganization)
         ready = await this.enqueueOrganizationCatchup(c, owner);
       if (!ready) {
-        if (this.catchUpOrganization) await backfillNoteRelationships(c, owner);
+        if (this.catchUpOrganization)
+          await backfillNoteRelationships(c, owner, this.unchecked());
         await c.query("COMMIT");
         return null;
       }
@@ -293,7 +296,11 @@ export class ProcessingRepository {
    */
   private async file(owner: string, job: FilingJob, source: ProcessingSource) {
     try {
-      await this.relabel(owner, job, source);
+      // A limit reached among the pair checks does not ask for the labels again.
+      if (!this.labelled.has(job.id)) {
+        await this.relabel(owner, job, source);
+        this.labelled.add(job.id);
+      }
       const confirmed = new Set<string>();
       for (const pair of this.model.checkPair
         ? await pairCandidates(this.pool, owner, job.capture_id, job.id)
@@ -308,17 +315,26 @@ export class ProcessingRepository {
       // A usage limit is not the note's fault: wait, without counting the attempt.
       if ((quotaErrorCodes as readonly string[]).includes((e as Error).message))
         await this.pool.query(
-          "UPDATE note_organization SET filing_attempts=greatest(filing_attempts-1,0),filing_after=now()+interval '1 hour' WHERE owner_id=$1 AND capture_id=$2 AND filing_job_id=$3",
-          [owner, job.capture_id, job.id],
+          "UPDATE note_organization SET filing_attempts=greatest(filing_attempts-1,0),filing_after=now()+interval '1 hour' WHERE owner_id=$1 AND capture_id=$2 AND filing_job_id=$3 AND filing_attempts=$4",
+          [owner, job.capture_id, job.id, job.filing_attempts],
         );
-      else if ((job.filing_attempts ?? 1) >= FILING_ATTEMPTS)
+      else if (job.filing_attempts >= FILING_ATTEMPTS)
         await this.link(owner, job);
       throw e;
     }
   }
 
+  /** Where there is a pair check, nothing is confirmed until it has been asked. */
+  private unchecked() {
+    return this.model.checkPair ? new Set<string>() : undefined;
+  }
+
   /** Publish the note's links, now that its labels will not change, and clear the mark. */
-  private async link(owner: string, job: FilingJob, confirmed?: Set<string>) {
+  private async link(
+    owner: string,
+    job: FilingJob,
+    confirmed = this.unchecked(),
+  ) {
     await this.whileCurrent(owner, job, async (c) => {
       await c.query(
         "UPDATE note_organization SET filing_job_id=NULL WHERE owner_id=$1 AND capture_id=$2",
@@ -332,10 +348,14 @@ export class ProcessingRepository {
         undefined,
         confirmed,
       );
+      this.labelled.delete(job.id);
     });
   }
 
-  /** Write in one transaction, only over what this job published while it still describes the note. */
+  /**
+   * Write in one transaction, only over what this job published while it still describes the note, and
+   * only for the attempt still in charge: a stalled one changes nothing.
+   */
   private async whileCurrent(
     owner: string,
     job: FilingJob,
@@ -353,8 +373,10 @@ export class ProcessingRepository {
         [owner, job.capture_id],
       );
       const published = await c.query(
-        "SELECT title,tags,collections FROM current_note_organization WHERE owner_id=$1 AND capture_id=$2 AND job_id=$3",
-        [owner, job.capture_id, job.id],
+        `SELECT title,tags,collections FROM current_note_organization o WHERE owner_id=$1 AND capture_id=$2
+           AND job_id=$3 AND EXISTS(SELECT 1 FROM note_organization f WHERE (f.owner_id,f.capture_id)=(o.owner_id,o.capture_id)
+             AND f.filing_job_id=$3 AND f.filing_attempts=$4)`,
+        [owner, job.capture_id, job.id, job.filing_attempts],
       );
       if (published.rowCount) await write(c, published.rows[0]);
       await c.query("COMMIT");
@@ -425,7 +447,7 @@ export class ProcessingRepository {
     );
     if (!job) return;
     // The last attempt was interrupted, or nothing here chooses labels any more.
-    if (!this.model.organize || job.filing_attempts! > FILING_ATTEMPTS)
+    if (!this.model.organize || job.filing_attempts > FILING_ATTEMPTS)
       return this.link(owner, job);
     const {
       rows: [row],
@@ -778,6 +800,7 @@ export class ProcessingRepository {
               job.capture_id,
               job.id,
               adjudicated,
+              this.unchecked(),
             );
         }
         await reconcile(c, owner, job.capture_id);
@@ -798,7 +821,9 @@ export class ProcessingRepository {
       }
       // The note's memories are saved. A failure here leaves the organization published above.
       if (organization && this.model.organize)
-        await this.file(owner, job, source).catch(() => {});
+        await this.file(owner, { ...job, filing_attempts: 1 }, source).catch(
+          () => this.onFailure?.("filing_failed"),
+        );
     } catch (error) {
       const safe = [
         "fixture_unknown_source",

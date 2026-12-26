@@ -884,8 +884,11 @@ export async function pairCandidates(
 ): Promise<PairCandidate[]> {
   const all = await loadCandidates(client, owner, captureId, jobId, null);
   const { rows: linked } = await client.query<{ other_id: string }>(
+    // A row left by an earlier job is hidden, and may be granted again.
     `SELECT CASE WHEN capture_low_id=$2 THEN capture_high_id ELSE capture_low_id END AS other_id
-     FROM note_relationships WHERE owner_id=$1 AND $2 IN (capture_low_id,capture_high_id)`,
+     FROM (SELECT owner_id,capture_low_id,capture_high_id FROM current_note_relationships
+       UNION SELECT owner_id,capture_low_id,capture_high_id FROM reviewed_note_relationships) linked
+     WHERE owner_id=$1 AND $2 IN (capture_low_id,capture_high_id)`,
     [owner, captureId],
   );
   const done = new Set(linked.map((row) => row.other_id));
@@ -918,8 +921,8 @@ export async function publishNoteRelationships(
   captureId: string,
   jobId: string,
   adjudicated?: AdjudicatedLink,
-  /** Passage pairs the pair check said report on one matter. */
-  confirmed: ReadonlySet<string> = new Set(),
+  /** Where there is a pair check, the passage pairs it said report on one matter. */
+  confirmed?: ReadonlySet<string>,
 ) {
   const validated = await loadCandidates(
     client,
@@ -947,7 +950,7 @@ export async function publishNoteRelationships(
       const deterministic = classifyNoteRelationship(
         low,
         high,
-        confirmed.has(pairKey(low, high)),
+        confirmed?.has(pairKey(low, high)),
       );
       const adjudicatedMatch =
         adjudicated &&
@@ -1039,6 +1042,7 @@ export async function publishNoteRelationships(
 export async function backfillNoteRelationships(
   client: PoolClient,
   owner: string,
+  confirmed?: ReadonlySet<string>,
 ) {
   const {
     rows: [source],
@@ -1056,5 +1060,7 @@ export async function backfillNoteRelationships(
       owner,
       source.capture_id,
       source.job_id,
+      undefined,
+      confirmed,
     );
 }

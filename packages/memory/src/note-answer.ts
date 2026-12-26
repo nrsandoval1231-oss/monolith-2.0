@@ -249,7 +249,7 @@ type Note = NoteAnswerInput["notes"][number];
 const dayOf = (note: Note) => note.savedDay ?? note.savedAt.slice(0, 10);
 /** A correction was written later than its note, so its "tomorrow" cannot be worked out. */
 const annotate = (line: NoteAnswerLine, note: Note) =>
-  line.label === "owner correction"
+  line.label === "owner correction" || line.changed
     ? { text: "", dates: [] }
     : // Relative words count from the revision that first had them.
       calendarNote(
@@ -258,9 +258,16 @@ const annotate = (line: NoteAnswerLine, note: Note) =>
         note.savedDay !== undefined,
       );
 
-/** Marks a sentence that was saved after the rest of its note. */
-export const addedDay = (line: { day?: string }, writtenDay?: string) =>
-  line.day && writtenDay && line.day !== writtenDay ? line.day : undefined;
+/** What a prompt says about a sentence that was saved after the rest of its note. */
+export const dayMark = (
+  { day, changed }: Pick<NoteAnswerLine, "day" | "changed">,
+  writtenDay?: string,
+) =>
+  changed
+    ? `first written ${changed[0]}, changed ${changed[1]}`
+    : day && writtenDay && day !== writtenDay
+      ? `added ${day}`
+      : undefined;
 
 /** The user message: notes grouped under their saved date, numbered sentences, then the question. */
 
@@ -270,9 +277,9 @@ export function noteAnswerMessage(input: NoteAnswerInput): string {
     parts.push(`\n## Note saved ${noteDay(dayOf(note), note.writtenDay)}`);
     for (const line of note.lines) {
       const { text } = annotate(line, note);
-      const added = addedDay(line, note.writtenDay);
+      const mark = dayMark(line, note.writtenDay);
       parts.push(
-        `[${line.n}]${line.label ? ` (${line.label})` : ""}${added ? ` (added ${added})` : ""} ${line.text}${text ? ` ${text}` : ""}`,
+        `[${line.n}]${line.label ? ` (${line.label})` : ""}${mark ? ` (${mark})` : ""} ${line.text}${text ? ` ${text}` : ""}`,
       );
     }
   }
@@ -659,6 +666,7 @@ type Line = {
   text: string;
   dates: Date[];
   label?: NoteAnswerLine["label"];
+  changed?: NoteAnswerLine["changed"];
 };
 
 /** One letter added, missing or changed in a name long enough for that to be a misspelling. */
@@ -1029,9 +1037,9 @@ const neverLast = /\b(?:and|or|but|because|than|the|an|per|as)\s*[.!?]?$/u;
 // "Came by", "moved in" and "turned on" are whole; these are not.
 const oftenNotLast =
   /\b(of|with|at|to|for|from|see|(?<=\b(?:waiting|depend\w*|rely|relies|relying|based)\s)on)\s*[.!?]?$/iu;
-/** "Seen by." and "written in." are cut short; "came by." and "moved in." are not. */
+/** "Was seen by." and "is written in." are cut short; "came by." and "logged in." are not. */
 const danglingLast =
-  /(?<!\b(?:came|come|comes|stopped|stops?|dropped|drops?|swung|popped|passed|moved?|moves|checked|checks?|called|calls?|filled|handed|turned|signed|sent|brought|let|got|gets?|gave|pitched|chipped|stepped|chimed|weighed))\s+(in|by)\s*[.!?]?$/iu;
+  /(?<=\b(?:is|are|was|were|be|been|being)\s+\p{L}+\s+)(in|by)\s*[.!?]?$/iu;
 /** Two words that cannot follow each other, or a verb left with nowhere to point. */
 const broken =
   /\b(?:from|of|to|with|at|per|via)\s+(?:to|and|or|until|from|of|per|via)\b|\b(?:per|via|from|of)\s*[,;.]|\b(?:is|are|was|were)\s+(?:in|per|via)\s*[.!?]?$/giu;
@@ -1166,6 +1174,15 @@ function grounded(
     ...added.map((line) => line.text),
   ];
   const sentenceText = [...cited, ...added];
+  // A sentence changed in place has no known day, so neither of its two days dates what it says.
+  if (
+    datedBy(
+      claim,
+      cited.flatMap((line) => line.changed ?? []),
+      noteText.join("\n"),
+    )
+  )
+    return null;
   const unmet: string[] = [];
   // The question's own words are not evidence: facts come from the cited notes or a checked sum.
   const support = supportSet([...noteText, ...alsoSupports]);
@@ -1207,12 +1224,29 @@ function grounded(
     // "Two rooms, two coats" states 2 twice.
     (inDigits(line.text).match(/\d+(?:\.\d+)?/gu) ?? []).map(Number),
   );
-  // One step the sum left out: "1430 - 1365" where the cited notes say 1,180 and a 250 interval.
+  // One step the sum left out: "1430 - 1365" where the cited notes say 1,180 hrs and a 250 hr
+  // interval. Both figures have one unit, and neither is used again in the sum.
+  const inSum = new Set(
+    (normal(arithmeticText(calc, claim)).match(/\d+(?:\.\d+)?/gu) ?? []).map(
+      Number,
+    ),
+  );
+  const measured = sentenceText
+    .flatMap((line) => [
+      ...inDigits(line.text).matchAll(/(\$)?(\d+(?:\.\d+)?)(?:\s*(\p{L}+))?/gu),
+    ])
+    .map(([, money, figure, word]) => ({
+      figure: Number(figure),
+      // "1,180 hrs" and "250 hr" are one unit.
+      unit: money ?? word?.toLowerCase().replace(/(?<=\p{L}{2})s$/u, ""),
+    }))
+    .filter(({ figure }) => !inSum.has(figure));
   const oneStepAway = (value: number) =>
-    figures.flatMap((a, i) =>
-      figures
+    measured.flatMap((a, i) =>
+      measured
         .slice(i + 1)
-        .flatMap((b) => [a + b, Math.abs(a - b)])
+        .filter((b) => a.unit && a.unit === b.unit)
+        .flatMap((b) => [a.figure + b.figure, Math.abs(a.figure - b.figure)])
         .filter((made) => Math.abs(made - value) < 1e-6),
     ).length === 1;
   const timesStated = (value: number) =>
@@ -1554,6 +1588,27 @@ function unitFigures(text: string): Array<[number, string]> {
   return found;
 }
 
+const debt =
+  /\b(?:ow(?:e|es|ed|ing)|debts?|(?:have|has|had|need|needs) to pay|still to pay|due to|pay(?:s|ing)? back)\b/iu;
+
+/** Whether a claim dates something by one of `days`, which no note writes: the date, or its weekday or month. */
+function datedBy(claim: string, days: string[], notes: string) {
+  const written = dates(normal(notes));
+  const said = normal(claim);
+  return days.some((day) => {
+    const month = Number(day.slice(5, 7));
+    const date = Number(day.slice(8, 10));
+    const same = (d: { month: number; day: number }) =>
+      d.month === month && d.day === date;
+    if (written.some(same)) return false;
+    const named = new RegExp(
+      String.raw`\b(?:${WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]}|(?:in|during|since)\s+${MONTHS[month - 1]})\b`,
+      "iu",
+    );
+    return dates(said).some(same) || (named.test(said) && !named.test(notes));
+  });
+}
+
 /**
  * Arithmetic that adds up and still says something false: a debt nobody wrote down, a total given the
  * unit of one of its parts, or one person's percentage put on another.
@@ -1574,7 +1629,7 @@ function miscalculated(
     // Worked out, even where a note happens to state the same number about something else.
     .filter((d) => results.has(d));
   if (!computed.length) return false;
-  if (/\bow(?:e|es|ed|ing)\b/iu.test(claim)) return true;
+  if (debt.test(claim)) return true;
   const operands = (
     inDigits(calc)
       .replace(/(\d),(?=\d{3})/gu, "$1")
@@ -2542,6 +2597,7 @@ export function judgeNoteAnswer(
         text: line.label ? `${line.text} (${line.label})` : line.text,
         dates: annotate(line, note).dates,
         ...(line.label ? { label: line.label } : {}),
+        ...(line.changed ? { changed: line.changed } : {}),
       });
   });
   const seen = new Set<string>();
@@ -2551,8 +2607,6 @@ export function judgeNoteAnswer(
   type Judged = JudgedClaim & {
     /** Shortened, or a correction could not be checked against it: the answer is partial. */
     unsure: boolean;
-    /** The cited figures, shown in place of a refused calculation. */
-    quoted?: string;
   };
   const judged = reply.claims.slice(0, 12).flatMap((claim): Judged[] => {
     let text = readable(unbraced(claim.text));
@@ -2623,14 +2677,8 @@ export function judgeNoteAnswer(
         evidence.map((line) => line.text),
         result.results,
       )
-    ) {
-      const shown = all.filter((n) => /\d/u.test(normal(lines.get(n)!.text)));
-      return drop("miscalculated").map((refused) => ({
-        ...refused,
-        lines: shown,
-        quoted: shown.map((n) => `"${lines.get(n)!.text}"`).join(" "),
-      }));
-    }
+    )
+      return drop("miscalculated");
     // A doubtful claim may lean on another note, whose corrections then count too.
     const whole = doubt
       ? [...lines.values()].filter((line) =>
@@ -2697,13 +2745,6 @@ export function judgeNoteAnswer(
         if (!ok)
           reason += p === null ? ", check unavailable" : ", not confirmed";
       }
-      if (claim.quoted) {
-        const source = `Your notes say: ${claim.quoted}`;
-        if (!released.has(source)) {
-          released.add(source);
-          claims.push({ text: source, lines: claim.lines });
-        }
-      }
       if (!ok) dropped++;
       else if (!released.has(claim.text)) {
         released.add(claim.text);
@@ -2751,7 +2792,7 @@ export function judgeNoteAnswer(
     return { claims, missing, disposition, dropped, verdicts };
   };
   return {
-    claims: judged.map(({ unsure: _, quoted: __, ...claim }) => claim),
+    claims: judged.map(({ unsure: _, ...claim }) => claim),
     settle,
   };
 }

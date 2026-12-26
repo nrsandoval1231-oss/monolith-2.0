@@ -1816,52 +1816,84 @@ test("a sentence added by an edit is dated by that day, the rest by the note's",
   expect(check).toContain("(added 2026-04-10) Signed the lease.");
 });
 
-test("rewording a sentence does not make the edit day the day it happened", async () => {
-  const id = await note("Toured the Alder Street flat.", "2026-03-03");
-  await revisedAt(
-    id,
-    0,
-    "Toured the flat on Alder Street.",
-    "2026-04-10T19:00:00Z",
-  );
-  const { released, input } = await asked([
-    ["You toured the flat on April 10, 2026.", "Toured"],
-    ["You toured the flat on March 3, 2026.", "Toured"],
-  ]);
-  expect(released).toEqual(["You toured the flat on March 3, 2026."]);
-  expect(noteAnswerMessage(input)).not.toContain("(added ");
-});
-
 test.each([
-  [
-    "The deposit for the flat is not paid.",
-    "The deposit for the flat is paid.",
-  ],
-  ["Need to sign the flat lease.", "Signed the flat lease."],
-  ["The flat boiler will cost $4,000.", "The flat boiler will cost $5,200."],
+  ["Sent teh flat deposit.", "Sent the flat deposit."],
+  ["Ate Ramen at the flat.", "Ate Raman at the flat."],
+  ["Toured the flat.", "Toured the flat with Jo."],
+  ["The flat fee was $320.", "The flat fee was $230."],
+  ["Flat boiler fixed?", "Flat boiler fixed."],
+  ["- [ ] Paint the flat.", "- [x] Paint the flat."],
+  ["Flat rent paid by Jo next week.", "Flat rent paid."],
+  ["The flat deposit is not paid.", "The flat deposit is paid."],
 ])(
-  "a sentence changed in place is dated by the edit: %s",
+  "a sentence changed in place has no known day: %s",
   async (before, after) => {
     const id = await note(before, "2026-03-03");
     await revisedAt(id, 0, after, "2026-04-10T19:00:00Z");
-    const { input } = await asked([["x", after.slice(0, 6)]]);
-    expect(noteAnswerMessage(input)).toContain(`(added 2026-04-10) ${after}`);
+    const fact = after.replace("- [x] ", "");
+    const dated = (day: string) => `${fact.slice(0, -1)} on ${day}, 2026.`;
+    const { released, input } = await asked(
+      [fact, dated("March 3"), dated("April 10")].map((claim) => [
+        claim,
+        "lat",
+      ]),
+    );
+    expect(released).toEqual([fact]);
+    const changed = "(first written 2026-03-03, changed 2026-04-10)";
+    expect(noteAnswerMessage(input)).toContain(`${changed} ${after}`);
+    expect(
+      claimCheckMessage(
+        claimCheckInput(input, { text: "x", calc: "", lines: [1] }),
+      ),
+    ).toContain(`${changed} ${after}`);
   },
 );
 
-test("a change of word order or punctuation keeps the sentence's day", async () => {
-  const id = await note(
-    "The flat lease, signed by Jo, is 4,000.",
-    "2026-03-03",
-  );
+test("a date written in a changed sentence still dates it", async () => {
+  const id = await note("Flat keys come April 2.", "2026-03-03");
   await revisedAt(
     id,
     0,
-    "Signed by Jo: the flat lease is 4000!",
+    "Flat keys come April 2 with Jo.",
     "2026-04-10T19:00:00Z",
   );
-  const { input } = await asked([["x", "Signed"]]);
-  expect(noteAnswerMessage(input)).not.toContain("(added ");
+  const { released } = await asked([["Flat keys come April 2.", "keys"]]);
+  expect(released).toEqual(["Flat keys come April 2."]);
+});
+
+test("a refused calculation leaves the passages, corrections included", async () => {
+  const id = await note("You lent Ana $300 for the flat. Ana paid back $100.");
+  await lifecycle.correct(owner, id, {
+    text: "It was $250 I lent Ana, not $300.",
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const base = stub("");
+  const result = await new NoteRecall(pool, {
+    ...base.model,
+    answerFromNotes: async (_owner, input) => ({
+      output: {
+        claims: [
+          {
+            text: "Ana still owes you $200.",
+            cites: lines(input).map((line) => line.n),
+            calc: "300 - 100 = 200",
+          },
+        ],
+        missing: [],
+        disposition: "answered",
+      },
+      usage: {
+        inputTokens: 0,
+        outputTokens: 0,
+        embeddingTokens: 0,
+        costMicrousd: 0,
+      },
+    }),
+  }).recall(owner, "what does Ana owe for the flat?");
+  expect(result.answer).not.toContain("$200");
+  expect(result.answer).not.toContain("Your notes say");
+  expect(JSON.stringify(result)).toContain("It was $250 I lent Ana");
 });
 
 test("the day an edit's words were added is the owner's day, not the UTC one", async () => {
