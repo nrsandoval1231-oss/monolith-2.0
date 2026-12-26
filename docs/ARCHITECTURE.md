@@ -135,6 +135,10 @@ cite, only a name can be repaired, by a sentence that has no other name and none
 claim's figures or days. This loses some correct claims on purpose: showing a wrong one is
 worse.
 
+A year must be written in a cited sentence or title, be the one the calendar gives that
+date for its note, follow from "last year", "this year" or "next year", or be calculated.
+A value an owner correction only denies ("2 pm, not 11") is not given as current.
+
 A claim is dropped when the cited text says the opposite: a refusal, a failure, something
 only planned or possible, or an owner correction of a cited note that negates it, judged
 on the correction alone. A correction that shares no word, figure or day with the claim

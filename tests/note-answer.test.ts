@@ -1287,3 +1287,138 @@ test("the day a note was saved dates what it reports, never a plan", () => {
     ask("We moved in on March 16, 2026 (Tue Mar 16, 2026).", "We are IN."),
   ).toEqual([]);
 });
+
+/** What a note saved on 2026-03-05 says, the claim with an invented year, and one that keeps to the note. */
+const years: Array<[string, string, string]> = [
+  [
+    "Picked up the telescope today, May 4.",
+    "You picked up the telescope on May 4, 2024.",
+    "You picked up the telescope on May 4.",
+  ],
+  [
+    "The chimney was swept on February 10.",
+    "The chimney was swept on February 10, 2023.",
+    "The chimney was swept on February 10, 2026.",
+  ],
+  [
+    "Adopted the greyhound last year.",
+    "You adopted the greyhound in 2022.",
+    "You adopted the greyhound in 2025.",
+  ],
+  [
+    "The kayak permit runs out on June 30 next year.",
+    "The kayak permit runs out on June 30, 2026.",
+    "The kayak permit runs out on June 30, 2027.",
+  ],
+  [
+    "The beehive inspection is due April 9.",
+    "The beehive inspection is due April 9, 2028.",
+    "The beehive inspection is due April 9, 2026.",
+  ],
+  [
+    "The cello was restrung in 2021.",
+    "The cello was restrung in 2019.",
+    "The cello was restrung in 2021.",
+  ],
+];
+
+test("a year nothing gives is not stated", () => {
+  for (const [note, invented, right] of years) {
+    expect(released(invented, [[note]], [1]), invented).toEqual([]);
+    expect(released(right, [[note]], [1]), right).toHaveLength(1);
+  }
+});
+
+/** The note, the owner's correction, a claim of what was set aside, and claims that must survive. */
+const setAside: Array<[string, string, string, string[]]> = [
+  [
+    "The dog walker comes at 11 am.",
+    "The dog walker comes at 2 pm, not 11.",
+    "The dog walker comes at 11 am.",
+    ["The dog walker comes at 2 pm.", "The dog walker comes at 2 pm, not 11."],
+  ],
+  [
+    "Pottery class is on Monday.",
+    "Pottery class is on Thursday instead of Monday.",
+    "Pottery class is on Monday.",
+    [
+      "Pottery class is on Thursday.",
+      "Pottery class was previously on Monday.",
+    ],
+  ],
+  [
+    "The boat slip is number 14.",
+    "The boat slip is no longer 14, it is 22.",
+    "The boat slip is number 14.",
+    ["The boat slip is 22."],
+  ],
+  [
+    "The retainer is $900.",
+    "The retainer was $900, now $750.",
+    "The retainer is $900.",
+    ["The retainer is $750."],
+  ],
+  [
+    "Priya hosts the book swap.",
+    "Noor hosts the book swap, not Priya.",
+    "Priya hosts the book swap.",
+    ["Noor hosts the book swap."],
+  ],
+  [
+    "The recital hall holds 80 chairs.",
+    "The recital hall holds 65 chairs rather than 80.",
+    "The recital hall holds 80 chairs.",
+    ["The recital hall holds 65 chairs."],
+  ],
+];
+
+test("a value a correction only denies is not given as current", () => {
+  for (const [note, fix, wrong, right] of setAside) {
+    const notes: Notes = [[note, [fix, "owner correction"]]];
+    for (const cites of [[1], [1, 2]])
+      expect(released(wrong, notes, cites), wrong).toEqual([]);
+    for (const claim of right)
+      expect(released(claim, notes, [1, 2]), claim).toHaveLength(1);
+  }
+});
+
+/** Who the figure's sentence opens with, then someone else in the claim. */
+const swapped: Array<[string[], string, string]> = [
+  [
+    ["Petra paid the movers $600.", "Lior carried boxes."],
+    "Lior paid the movers $600.",
+    "Petra paid the movers $600.",
+  ],
+  [
+    ["Anil bought the tickets for $84.", "Greta picked the seats."],
+    "Greta bought the tickets for $84.",
+    "Anil bought the tickets for $84.",
+  ],
+  [
+    ["Sunniva sent the florist $210.", "Bram chose the tulips."],
+    "Bram sent the florist $210.",
+    "Sunniva sent the florist $210.",
+  ],
+  [
+    ["Yusuf ran 14 miles.", "Carmen timed him."],
+    "Carmen ran 14 miles.",
+    "Yusuf ran 14 miles.",
+  ],
+  [
+    ["Dagny owes the co-op $35.", "Ravi keeps the ledger."],
+    "Ravi owes the co-op $35.",
+    "Dagny owes the co-op $35.",
+  ],
+  [
+    ["Kwame won 3 ribbons.", "Elodie drove the van."],
+    "Elodie won 3 ribbons.",
+    "Kwame won 3 ribbons.",
+  ],
+];
+
+test("a figure does not pass to another person, even when both sentences are cited", () => {
+  for (const [note, wrong, right] of swapped) {
+    expect(released(wrong, [note], [1, 2]), wrong).toEqual([]);
+    expect(released(right, [note], [1]), right).toHaveLength(1);
+  }
+});

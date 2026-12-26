@@ -780,6 +780,102 @@ function derivable(wanted: number, cited: Line[], money: boolean) {
   );
 }
 
+const isTitle = (line: Line) =>
+  !/[.!?]$/u.test(line.text) && line.text.length <= 80;
+
+/** "in 2025" or "October 2025": a year on its own rather than a quantity. */
+const loneYear = new RegExp(
+  String.raw`\b(?:in|since|during|until|by|from|before|after|early|late|mid|year|of|spring|summer|fall|autumn|winter|${MONTHS.join("|")})[\s,-]+((?:19|20)\d\d)\b(?![-/.]\d)`,
+  "giu",
+);
+
+/** The years that "last year", "this year" and "next year" name, counted from the day of saving. */
+function relativeYears(text: string, sources: Line[]) {
+  return (
+    [
+      [/\blast year\b/iu, -1],
+      [/\bthis year\b/iu, 0],
+      [/\bnext year\b/iu, 1],
+    ] as const
+  ).flatMap(([words, offset]) =>
+    words.test(text)
+      ? sources.map((line) => Number(line.savedAt.slice(0, 4)) + offset)
+      : [],
+  );
+}
+
+/**
+ * The years of a claim that nothing gives. A year must be written in a cited sentence or title, be the one
+ * the calendar gives that date for its note, follow from "next year" or "last year", or be calculated.
+ */
+function inventedYears(
+  claim: string,
+  sources: Line[],
+  dated: { written: Date[]; window: Date[] },
+  results: Set<string>,
+) {
+  const text = normal(sources.map((line) => line.text).join("\n"));
+  const saved = sources.map((line) => ({
+    year: Number(line.savedAt.slice(0, 4)),
+    month: Number(line.savedAt.slice(5, 7)),
+    day: Number(line.savedAt.slice(8, 10)),
+    planned: planned.test(line.text),
+  }));
+  // Written dates without a year, resolved as the calendar resolves them; corrections included.
+  const calendar = [
+    ...dated.written,
+    ...sources.flatMap(
+      (line) => calendarNote(line.text, line.savedAt, false).dates,
+    ),
+  ];
+  const offsets = relativeYears(text, sources);
+  const writtenDays = dates(text);
+  // A day no sentence writes may be counted from a saved day; a written one has the calendar's year only.
+  const known = (month: number, day: number) =>
+    writtenDays.some((d) => d.month === month && d.day === day)
+      ? calendar
+      : [...calendar, ...dated.window];
+  const given = (year: number) =>
+    new RegExp(`(?<!\\d)${year}(?!\\d)`, "u").test(text) ||
+    results.has(String(year)) ||
+    offsets.includes(year);
+  const out: number[] = [];
+  const full = dates(claim);
+  for (const date of full) {
+    if (!date.year || given(date.year)) continue;
+    const at = Date.UTC(date.year, date.month - 1, date.day);
+    const resolved =
+      // The date itself, or a weekday counted on from a written one.
+      known(date.month, date.day).some((d) => {
+        const after = (at - d.getTime()) / DAY;
+        return after >= 0 && after <= 6 && d.getUTCFullYear() === date.year;
+      }) ||
+      // The day of saving dates what a note reports, not what it plans.
+      saved.some(
+        (s) =>
+          !s.planned &&
+          s.year === date.year &&
+          s.month === date.month &&
+          s.day === date.day,
+      );
+    if (!resolved) out.push(date.year);
+  }
+  const rest = full.reduce((value, d) => value.replace(d.text, " "), claim);
+  for (const [, digits] of rest.matchAll(loneYear)) {
+    const year = Number(digits);
+    if (
+      !given(year) &&
+      ![...calendar, ...dated.window].some(
+        (d) => d.getUTCFullYear() === year,
+      ) &&
+      // The year a note was saved in dates what it reports, not what it plans.
+      !saved.some((s) => s.year === year && !s.planned)
+    )
+      out.push(year);
+  }
+  return out.map(String);
+}
+
 /** A weekday written beside the claim's one date must be that date's. */
 function wrongWeekday(
   text: string,
@@ -929,6 +1025,13 @@ function grounded(
   for (const saved of savedAt) {
     support.numbers.add(String(Number(saved.slice(0, 4))));
   }
+  for (const year of relativeYears(noteText.join("\n"), cited))
+    support.numbers.add(String(year));
+  // Where a year may be written: the cited sentences and the title of each cited note.
+  const titles = [...notes].flatMap((note) => {
+    const first = [...lines.values()].find((line) => line.note === note)!;
+    return isTitle(first) ? [first] : [];
+  });
   const operandKnown = (operand: Operand) =>
     operand.time
       ? support.times.has(operand.value)
@@ -1062,6 +1165,15 @@ function grounded(
   });
   // "1 1/4" is 1.25.
   text = decimals(text);
+  // A year is never taken from nowhere: see `inventedYears`.
+  unmet.push(
+    ...inventedYears(
+      normal(claim),
+      [...sentenceText, ...titles],
+      { written: annotated, window: derived.all },
+      results,
+    ),
+  );
   // "$30, not $40": the figure set aside only has to be one a note holds.
   text = text.replace(
     /,\s*not\s+\$?(\d[\d,]*)/iu,
@@ -1513,6 +1625,37 @@ function superseded(claim: string, evidence: Line[], lines: Map<number, Line>) {
   });
 }
 
+/** What a correction sets aside: "not 11", "instead of Tuesday", "no longer 40", "was 11, now 2". */
+const setAside =
+  /\b(?:not|instead of|rather than|no longer(?: (?:at|on|in|with|the))?)\s+[^,.;()]+|\bwas\s+[^,.;()]+(?=[,;]?\s*(?:but\s+)?(?:it(?: is|'s) )?now\b)/giu;
+
+/**
+ * Does the claim give as current a value its note's correction only names to deny it? "2 pm, not 11" is no
+ * support for 11.
+ */
+function denied(claim: string, corrections: Line[]) {
+  if (history.test(claim)) return false;
+  const bare = (text: string) =>
+    normal(text.replace(/ \((?:owner|marked)[^)]*\)$/u, ""));
+  // Numbers, weekdays and names, the opening one included.
+  const given = (text: string) => [
+    ...values(text).slice(0, 2),
+    new Set(properNames(text)),
+  ];
+  // The claim may itself say "2 pm, not 11".
+  const stated = given(bare(claim).replace(setAside, " "));
+  return corrections.some((correction) => {
+    const text = bare(correction.text);
+    const aside = text.match(setAside);
+    if (!aside) return false;
+    const gone = given(aside.join(" . "));
+    const stands = given(text.replace(setAside, " "));
+    return stated.some((kind, k) =>
+      [...kind].some((v) => gone[k]!.has(v) && !stands[k]!.has(v)),
+    );
+  });
+}
+
 /** The stem of the word a sentence negates: "no known allergies" negates "allergi". */
 function negatedWord(text: string) {
   const at = negative.exec(text);
@@ -1811,7 +1954,7 @@ const subjectless = (text: string) =>
 /** The person or thing a sentence opens by being about, when it is a name. */
 function owning(text: string) {
   const found =
-    /^\W*(?:The )?(\p{Lu}\p{Ll}+)(?:'s(?![\p{L}])|(?:\s\p{Lu}\p{Ll}+)?\s+(?:is|was|has|had|can|cannot|will|would|does|did|got|said|says|may|might|\p{Ll}+(?:ed|s))(?![\p{L}]))/u.exec(
+    /^\W*(?:The )?(\p{Lu}\p{Ll}+)(?:'s(?![\p{L}])|(?:\s\p{Lu}\p{Ll}+)?\s+(?:is|was|has|had|can|cannot|will|would|does|did|got|said|says|may|might|paid|bought|sold|sent|made|took|gave|left|went|came|ran|won|lost|told|found|built|brought|put|owes|\p{Ll}+(?:ed|s))(?![\p{L}]))/u.exec(
       text,
     )?.[1];
   return found &&
@@ -1944,12 +2087,7 @@ function attributed(
     const same = theirs.filter((l) => l.note === line.note);
     const own = same.indexOf(line);
     const title = same[0]!;
-    if (
-      !/[.!?]$/u.test(title.text) &&
-      title.text.length <= 80 &&
-      shares(words, title)
-    )
-      return true;
+    if (isTitle(title) && shares(words, title)) return true;
     if (same[own + 1] && shares(words, same[own + 1]!)) return true;
     for (let i = own - 1; i >= 0; i--) {
       if (shares(words, same[i]!)) return true;
@@ -2106,6 +2244,7 @@ export function validateNoteAnswer(
       contradicted(text, around) ||
       // A correction is judged on its own: what it replaces must not outvote it.
       contradicted(text, corrections, 1) ||
+      denied(text, corrections) ||
       reversed(text, around) ||
       superseded(text, evidence, lines) ||
       (negative.test(text) && !negated(text, result.text, evidence, lines))
