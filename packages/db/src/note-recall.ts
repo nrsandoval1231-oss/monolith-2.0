@@ -17,7 +17,6 @@ import {
   judgeNoteAnswer,
   noteAnswerMessage,
   sentences,
-  validateNoteScan,
   validateNoteSelection,
   validateSearchPlan,
   validateVectors,
@@ -68,12 +67,6 @@ const PLAN_NOTE_CHARS = 1_500;
 /** The sorting step never removes this many of the question's own best notes. */
 const ALWAYS_KEPT = 6;
 const SELECTION_CHARS = 16_000;
-/** The wide scan: how far down the question's ranking it looks, and how much of each note it reads. */
-const SCAN_NOTES = 60;
-const SCAN_NOTE_CHARS = 170;
-/** The answer must not wait long for it: its own limit, and what is left once planning is done. */
-const SCAN_MS = 15_000;
-const SCAN_GRACE_MS = 5_000;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.4;
 /** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
@@ -655,77 +648,7 @@ export class NoteRecall {
     });
   }
 
-  /**
-   * One clipped line of each note far down the question's ranking, for the model to name those worth
-   * reading. Any failure names none.
-   */
-  private async scan(
-    owner: string,
-    question: string,
-    context: string | undefined,
-    ranked: string[],
-    vector: string | null,
-    signal: AbortSignal,
-    timeZone?: string,
-  ): Promise<string[]> {
-    // A small notebook is read whole anyway.
-    if (!this.model.scanNotes || ranked.length <= MAIN_LIMIT) return [];
-    try {
-      const text = context ? `${context} ${question}` : question;
-      const limit = AbortSignal.any([signal, AbortSignal.timeout(SCAN_MS)]);
-      const wide = ranked.slice(0, SCAN_NOTES);
-      const rows = new Map(
-        (await this.load(owner, wide, vector, timeZone)).map((row) => [
-          row.id,
-          row,
-        ]),
-      );
-      const notes = wide.flatMap((id) => {
-        const row = rows.get(id);
-        if (!row) return [];
-        const lines = noteLines(row, text);
-        // Corrections lead, so clipping cannot hide them.
-        const shown = [
-          ...lines.filter((line) => line.kind === "correction"),
-          ...lines.filter((line) => line.kind === "note"),
-        ]
-          .map((line) =>
-            line.label ? `(${line.label}) ${line.text}` : line.text,
-          )
-          .join(" ")
-          .replace(/\s+/gu, " ");
-        const day = timeZone
-          ? localDay(new Date(row.captured_at), timeZone)
-          : new Date(row.captured_at).toISOString().slice(0, 10);
-        return shown
-          ? [
-              {
-                id,
-                day,
-                text: Array.from(shown).slice(0, SCAN_NOTE_CHARS).join(""),
-              },
-            ]
-          : [];
-      });
-      limit.throwIfAborted();
-      const reply = await this.model.scanNotes(
-        owner,
-        {
-          question,
-          ...(context ? { context } : {}),
-          notes: notes.map(({ day, text }) => ({ day, text })),
-        },
-        { signal: limit },
-      );
-      return validateNoteScan(reply.output, notes.length).map(
-        (i) => notes[i]!.id,
-      );
-    } catch {
-      return [];
-    }
-  }
-
-  /** Rank for the question, then let the model name what else to look for and look further down. */
+  /** Rank for the question, then let the model name what else to look for. */
   private async retrieve(
     owner: string,
     question: string,
@@ -744,55 +667,8 @@ export class NoteRecall {
       );
     }
     const main = (await this.rank(owner, [text], vector ? [vector] : []))[0]!;
-    // Alongside planning, so it adds little waiting.
-    const late = new AbortController();
-    const planning = this.plan(
-      owner,
-      question,
-      context,
-      main,
-      vector,
-      signal,
-      timeZone,
-    );
-    const scanning = this.scan(
-      owner,
-      question,
-      context,
-      main,
-      vector,
-      AbortSignal.any([signal, late.signal]),
-      timeZone,
-    );
-    const planned = await planning;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const picks = await Promise.race([
-      scanning,
-      new Promise<string[]>((resolve) => {
-        timer = setTimeout(() => {
-          late.abort();
-          resolve([]);
-        }, SCAN_GRACE_MS);
-      }),
-    ]);
-    clearTimeout(timer);
-    // What the sorting step may not remove. In this order the answer input is also filled.
-    const best = [...new Set([...main.slice(0, ALWAYS_KEPT), ...picks])];
-    return { ids: [...new Set([...best, ...planned])], best, vector };
-  }
-
-  /** The notes to answer from: the question's own best, then what follow-up searches add. */
-  private async plan(
-    owner: string,
-    question: string,
-    context: string | undefined,
-    main: string[],
-    vector: string | null,
-    signal: AbortSignal,
-    timeZone?: string,
-  ) {
-    const text = context ? `${context} ${question}` : question;
-    const fallback = main.slice(0, NOTE_LIMIT);
+    const best = main.slice(0, ALWAYS_KEPT);
+    const fallback = { ids: main.slice(0, NOTE_LIMIT), best, vector };
     if (!this.model.planSearch || !main.length) return fallback;
     try {
       const top = await this.load(
@@ -821,7 +697,7 @@ export class NoteRecall {
         chosen.push(
           ...ranked.filter((id) => !chosen.includes(id)).slice(0, PER_SEARCH),
         );
-      return chosen;
+      return { ids: chosen, best, vector };
     } catch {
       // Planning only widens the search: any failure leaves the question's own ranking.
       return fallback;

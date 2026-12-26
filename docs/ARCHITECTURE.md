@@ -139,11 +139,6 @@ current note into `note_passages`; a failed note is retried with backoff, three 
 per version and then once a day, counted in `note_index_attempts`. `POST /api/recall` then ranks whole
 notes (word, meaning and identifier channels), lets the model propose follow-up
 searches and set aside unrelated notes, and asks for claims over numbered sentences.
-When the question's own ranking holds more than twelve notes, a wide scan runs beside
-planning: one short call reads a clipped line (170 characters, corrections first) of each
-of the top 60 and names up to six. Those join the candidates, the sorting step cannot
-remove them, and the answer input is filled with the question's best six first, then
-them. A bad reply, failure, time or usage limit leaves retrieval as without it.
 The server checks every claim against the sentences it cites and rebuilds citations
 from stored offsets. Numbers, dates, times, identifiers, sums, negation and which
 identifier goes with what are strict.
@@ -245,3 +240,9 @@ by one without reasoning, and any failure falls back to the extractive recall.
 The optional request field `timeZone` (IANA) reads relative words such as "tomorrow"
 from the day the current text was saved; it is not stored or logged. Without it only
 written dates are resolved.
+
+Rejected experiments:
+
+- A scan of 60 ranked notes found the needed notes for 190 instead of 185 of 200 questions, yet
+  answers fell from 71 to 64 of 80 on the development set, because more notes confused the local
+  model.

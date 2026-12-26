@@ -52,12 +52,6 @@ export {
   NOTE_ANSWER_PROMPT,
   NOTE_ANSWER_SCHEMA,
 } from "./note-answer";
-export {
-  NOTE_SCAN_PROMPT,
-  NOTE_SCAN_SCHEMA,
-  noteScanMessage,
-  validateNoteScan,
-} from "./note-scan";
 export type {
   Sentence,
   ValidatedNoteAnswer,
