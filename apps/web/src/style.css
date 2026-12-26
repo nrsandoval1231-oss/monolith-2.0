@@ -1,6 +1,13 @@
 * {
   box-sizing: border-box;
 }
+html {
+  -webkit-tap-highlight-color: color-mix(
+    in srgb,
+    var(--accent) 18%,
+    transparent
+  );
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -10,12 +17,6 @@ button,
 input,
 textarea {
   font: inherit;
-}
-button,
-a,
-input,
-textarea {
-  -webkit-tap-highlight-color: transparent;
 }
 button {
   cursor: pointer;
@@ -28,13 +29,15 @@ button:disabled {
 button,
 a,
 input,
-textarea {
+textarea,
+summary {
   outline-offset: 5px;
 }
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent);
 }
 a {

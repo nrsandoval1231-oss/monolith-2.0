@@ -305,3 +305,60 @@ test("exhausting automatic save retries keeps the same operation available for m
     ),
   ).toBe(true);
 });
+
+// Typing can beat the new slot's Web Lock. Granting it late, or never before the
+// reload, must not leave a saved draft on offer.
+for (const [name, delay] of [
+  ["is granted late", 300],
+  ["is not granted before the reload", 60_000],
+] as const) {
+  test(`a draft typed before its lock ${name} is offered once and not after saving`, async ({
+    page,
+  }) => {
+    await page.route("**/api/captures", (route) =>
+      route.request().method() === "POST"
+        ? route.abort("internetdisconnected")
+        : route.fallback(),
+    );
+    await page.goto("/");
+    await editor(page).fill("Earlier note " + crypto.randomUUID());
+    await page.evaluate((delay) => {
+      const request = navigator.locks.request.bind(navigator.locks);
+      navigator.locks.request = ((...args: Parameters<typeof request>) =>
+        new Promise((done) => setTimeout(done, delay)).then(() =>
+          request(...args),
+        )) as typeof request;
+    }, delay);
+    await page.getByRole("button", { name: /^New note/ }).click();
+    const text = "Typed at once " + crypto.randomUUID();
+    await editor(page).fill(text);
+    if (delay < 1_000)
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (text) =>
+              Object.values(localStorage)
+                .map((value) => JSON.parse(value))
+                .find((draft) => draft.text === text)?.requiresCopy,
+            text,
+          ),
+        )
+        .toBe(false);
+    await page.unroute("**/api/captures");
+    await page.route("**/api/captures", (route) =>
+      route.request().method() === "POST"
+        ? route.abort("internetdisconnected")
+        : route.fallback(),
+    );
+    await page.reload();
+    await recover(page, text).click();
+    await expect(editor(page)).toHaveValue(text);
+    await page.unroute("**/api/captures");
+    await editor(page).fill(text + " and finished");
+    await expect(status(page)).toHaveText("Saved");
+    await expect(recover(page, text)).toHaveCount(0);
+    await page.reload();
+    await expect(editor(page)).toBeVisible();
+    await expect(recover(page, text)).toHaveCount(0);
+  });
+}

@@ -165,8 +165,8 @@ budget, or under 3 seconds of the request left) claims in doubt are dropped and 
 ones stay.
 
 On 468 labelled synthetic claims measured once with the local 8B model, the combination
-drops 19 of 403 correct claims (4.7%; the wording rules alone, with doubt counted as
-dropped, 32) and releases 6 of 65 wrong ones (alone, 16). These claims were available while
+drops 22 of 403 correct claims (5.5%; the wording rules alone, with doubt counted as
+dropped, 32) and releases 4 of 65 wrong ones (alone, 16). These claims were available while
 the rules and prompt were written, so unseen results will be worse. The check costs one
 call per claim, about a second each on the local machine, and on a hosted provider its
 input tokens for every claim. It is the same model that wrote the answer, so it shares its

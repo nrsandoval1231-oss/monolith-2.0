@@ -121,6 +121,9 @@ type NoteRow = {
   /** When the current text was saved: the revision's own time once a note has been edited. */
   saved_at: string;
   spans: Array<[number, number]> | null;
+  /** The text as first captured, and the last revision of each later day. */
+  original: string;
+  history: Array<{ at: string; text: string }> | null;
 };
 
 type Line = Sentence & {
@@ -280,6 +283,29 @@ const savedDay = (row: NoteRow, timeZone?: string) =>
     ? localDay(new Date(row.saved_at), timeZone)
     : new Date(row.saved_at).toISOString().slice(0, 10);
 
+/** The day the note was written, when its current text was saved on another. */
+const writtenDay = (row: NoteRow, timeZone?: string) => {
+  const day = (at: string) =>
+    timeZone
+      ? localDay(new Date(at), timeZone)
+      : new Date(at).toISOString().slice(0, 10);
+  const written = day(row.captured_at);
+  return row.note_version && written !== day(row.saved_at)
+    ? written
+    : undefined;
+};
+
+/** The day a sentence of an edited note was first saved. */
+const firstSaved = (row: NoteRow, text: string, timeZone?: string) => {
+  const at = row.original.includes(text)
+    ? row.captured_at
+    : (row.history?.find((revision) => revision.text.includes(text))?.at ??
+      row.saved_at);
+  return timeZone
+    ? localDay(new Date(at), timeZone)
+    : new Date(at).toISOString().slice(0, 10);
+};
+
 /** Each note's eligible text, clipped, oldest first: what the short sorting calls read. */
 const overview = (
   rows: NoteRow[],
@@ -292,6 +318,7 @@ const overview = (
       id: row.id,
       at: new Date(row.saved_at).toISOString(),
       savedAt: savedDay(row, timeZone),
+      writtenDay: writtenDay(row, timeZone),
       text: Array.from(
         noteLines(row, question)
           .map((line) =>
@@ -593,7 +620,7 @@ export class NoteRecall {
           question,
           ...(context ? { context } : {}),
           notes: overview(top, text, PLAN_NOTE_CHARS, timeZone).map(
-            ({ savedAt, text }) => ({ savedAt, text }),
+            ({ savedAt, writtenDay, text }) => ({ savedAt, writtenDay, text }),
           ),
         },
         { signal },
@@ -642,7 +669,11 @@ export class NoteRecall {
         {
           question,
           ...(context ? { context } : {}),
-          notes: notes.map(({ savedAt, text }) => ({ savedAt, text })),
+          notes: notes.map(({ savedAt, writtenDay, text }) => ({
+            savedAt,
+            writtenDay,
+            text,
+          })),
         },
         { signal },
       );
@@ -660,7 +691,11 @@ export class NoteRecall {
   private async load(owner: string, ids: string[], vector: string | null) {
     const { rows } = await read<NoteRow>(
       this.pool,
-      `SELECT ${currentNoteFields},c.captured_at,COALESCE(n.created_at,c.captured_at) AS saved_at,${reviewOrder} AS review_order,
+      `SELECT ${currentNoteFields},c.captured_at,c.original_text AS original,
+         (SELECT jsonb_agg(jsonb_build_object('at',v.created_at,'text',v.text) ORDER BY v.version) FROM (
+            SELECT DISTINCT ON ((r.created_at AT TIME ZONE 'UTC')::date) r.version,r.created_at,r.text
+            FROM note_revisions r WHERE r.owner_id=c.owner_id AND r.capture_id=c.id AND r.version<=c.note_version
+            ORDER BY (r.created_at AT TIME ZONE 'UTC')::date,r.version DESC) v) AS history,COALESCE(n.created_at,c.captured_at) AS saved_at,${reviewOrder} AS review_order,
          ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
          ${decidedQuotes("'active','superseded'", "superseded")} AS superseded,
          (SELECT jsonb_agg(jsonb_build_array(s.span_start,s.span_end)) FROM (
@@ -723,10 +758,16 @@ export class NoteRecall {
         notes: notes.map((note) => ({
           savedAt: note.savedAt,
           ...day(note.row),
+          ...(writtenDay(note.row, timeZone)
+            ? { writtenDay: writtenDay(note.row, timeZone) }
+            : {}),
           lines: note.lines.map((line) => ({
             n: ++n,
             text: line.text,
             ...(line.label ? { label: line.label } : {}),
+            ...(writtenDay(note.row, timeZone) && line.kind === "note"
+              ? { day: firstSaved(note.row, line.text, timeZone) }
+              : {}),
           })),
         })),
       };

@@ -15,6 +15,7 @@ import type {
 } from "@monolith/contracts";
 import {
   claimCheckInput,
+  claimCheckMessage,
   createModel,
   fixtureModel,
   fixtureVector,
@@ -1466,14 +1467,14 @@ test("the check releases a doubtful claim and can veto an accepted one", async (
   expect(JSON.stringify(yes.inputs)).not.toContain("Carol");
 
   const low = await released(
-    checked((claim) => (claim === UNSURE ? 0.49 : 0.02)).model,
+    checked((claim) => (claim === UNSURE ? 0.49 : 0.05)).model,
   );
   expect(low.claims).toEqual([RIGHT]);
   expect(low.result).toMatchObject({
     disposition: "partial",
     missingEvidence: true,
   });
-  const veto = await released(checked(() => 0.019).model);
+  const veto = await released(checked(() => 0.049).model);
   expect(veto.claims).toEqual([]);
   expect(veto.result.fallback).toBe("unverified");
 });
@@ -1681,4 +1682,45 @@ test("the check call is short, without thinking, and reads token probabilities w
   await expect(model.checkClaim!(owner, input)).rejects.toThrow(
     "model_answer_invalid",
   );
+});
+
+test("an edited note is dated by the day it was written, and its old words keep that day", async () => {
+  const id = await note("The inspector came today.", "2026-03-18");
+  await captures.revise(owner, id, {
+    text: "The inspector came today.\nThe crew starts tomorrow.",
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  // Revisions are immutable, so the edit happens now.
+  const edited = new Date(
+    (
+      await pool.query(
+        "SELECT created_at FROM note_revisions WHERE capture_id=$1",
+        [id],
+      )
+    ).rows[0].created_at,
+  );
+  const { model, inputs } = stub("");
+  await new NoteRecall(pool, model).recall(
+    owner,
+    "when did the crew start?",
+    undefined,
+    undefined,
+    "UTC",
+  );
+  const header = `Note saved 2026-03-18 (Wednesday), edited ${edited.toISOString().slice(0, 10)} (the day of the change, not of anything it reports)`;
+  const next = new Date(edited.getTime() + 86_400_000).toUTCString().split(" ");
+  const prompt = noteAnswerMessage(inputs[0]!);
+  expect(prompt).toContain(`## ${header}`);
+  expect(prompt).toContain("{today = Wed Mar 18, 2026}");
+  // "Thu, 03 Sep 2026" as the annotation writes it.
+  expect(prompt).toContain(
+    `{tomorrow = ${next[0]!.slice(0, 3)} ${next[2]} ${Number(next[1])}, ${next[3]}}`,
+  );
+  const checked = claimCheckInput(inputs[0]!, {
+    text: "The inspector came on March 18.",
+    lines: [1],
+    calc: "",
+  });
+  expect(claimCheckMessage(checked)).toContain(header);
 });

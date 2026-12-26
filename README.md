@@ -55,6 +55,10 @@ npm run format:check
 # Optional, briefly restarts the local DB. Needs npm run dev started with
 # API_PORT=8941 WEB_PORT=5373 APP_ORIGIN=http://localhost:5373
 npm run test:restart
+# Whole owner journey on desktop and phone against the running app and the local
+# models (infra/local-models/README.md); receipt and screenshots go to --out or a
+# temporary folder. Needs TEST_DATABASE_URL, pg_dump/pg_restore/psql and age.
+npm run test:journey -- --out <folder>
 ```
 
 If the test database already exists, omit `createdb`. Test and development

@@ -78,6 +78,8 @@ export interface NoteAnswerLine {
   text: string;
   /** Set when the line comes from the owner's correction or a temporal review. */
   label?: "owner correction" | "marked outdated by owner";
+  /** In an edited note, the day these words were first saved. */
+  day?: string;
 }
 /** Current owner-authored notes, oldest first, that an answer may rely on. */
 export interface NoteAnswerInput {
@@ -87,6 +89,8 @@ export interface NoteAnswerInput {
     savedAt: string;
     /** The calendar day in the owner's time zone. Without it relative words are not resolved. */
     savedDay?: string;
+    /** The day the note was written, when its text was changed on a later day. */
+    writtenDay?: string;
     lines: NoteAnswerLine[];
   }>;
 }
@@ -94,7 +98,8 @@ export interface NoteAnswerInput {
 export interface ClaimCheckInput {
   notes: Array<{
     savedDay: string;
-    lines: Array<Omit<NoteAnswerLine, "n">>;
+    writtenDay?: string;
+    lines: Array<Omit<NoteAnswerLine, "n" | "day">>;
   }>;
   claim: string;
   calc: string;
@@ -133,7 +138,7 @@ export interface SearchPlanInput {
   question: string;
   context?: string;
   /** The best notes found so far, oldest first. */
-  notes: Array<{ savedAt: string; text: string }>;
+  notes: Array<{ savedAt: string; writtenDay?: string; text: string }>;
 }
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {

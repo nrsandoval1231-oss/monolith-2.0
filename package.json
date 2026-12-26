@@ -24,6 +24,7 @@
     "format": "prettier --write '**/*.{ts,tsx,css,json,jsonc,yml,html}'",
     "format:check": "prettier --check '**/*.{ts,tsx,css,json,jsonc,yml,html}'",
     "test:restart": "tsx tests/restart.ts",
+    "test:journey": "tsx tests/journey.ts",
     "evidence:github-evaluation": "tsx tests/update-github-evidence.ts",
     "backup": "tsx infra/backup/backup.ts",
     "restore-check": "tsx infra/backup/restore-check.ts",

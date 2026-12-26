@@ -1,6 +1,7 @@
 /** Replays labelled real model claims (synthetic notes) through the claim guards. */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
+import { readable } from "../packages/memory/src/note-answer.js";
 import { judgeNoteAnswer, sentences } from "../packages/memory/src/index.js";
 
 const DIR = new URL("./recall-benchmark/", import.meta.url);
@@ -240,4 +241,61 @@ describe("claim guards on real model claims", () => {
         .map((r) => r.row),
     ).toEqual([]);
   });
+});
+
+test.each([
+  ["The service was delayed as noted in [1].", "The service was delayed."],
+  [
+    "The service was delayed, as stated in [2] and [3].",
+    "The service was delayed.",
+  ],
+  ["The service is delayed according to [4].", "The service is delayed."],
+  ["The service is delayed (see [5]).", "The service is delayed."],
+  ["The service is delayed per note 3.", "The service is delayed."],
+  ["The service was delayed as noted in note 3.", "The service was delayed."],
+  [
+    "The delay is as mentioned in notes 2 and 3.",
+    "The delay is as mentioned in the notes.",
+  ],
+  ["The delay is noted in [1].", "The delay is noted in the notes."],
+  [
+    "The crew starts Friday as recorded in [1], [2].",
+    "The crew starts Friday.",
+  ],
+  ["The crew starts Friday based on [1].", "The crew starts Friday."],
+  ["The crew starts Friday as per [1].", "The crew starts Friday."],
+  ["The crew starts Friday (as stated in [1]).", "The crew starts Friday."],
+  ["The crew starts Friday [1, 2].", "The crew starts Friday."],
+  ["The crew starts Friday [1-3].", "The crew starts Friday."],
+  ["According to [4], the crew starts Friday.", "The crew starts Friday."],
+  ["As stated in [2] and [3], the fee is $40.", "The fee is $40."],
+  ["In note 3: the fee is $40.", "The fee is $40."],
+  ["The fee, according to [4], is $40.", "The fee is $40."],
+  [
+    "The fee is $40, as noted in [1], and is unpaid.",
+    "The fee is $40, and is unpaid.",
+  ],
+  [
+    "Marco agreed in [1] that the fee is $40.",
+    "Marco agreed that the fee is $40.",
+  ],
+  ["[2] says the fee is $40.", "The note says the fee is $40."],
+  ["Notes [1] and [2] say the fee is $40.", "The notes say the fee is $40."],
+  ["The fee is $40 as described in [2] and in [3].", "The fee is $40."],
+  ["The fee is $40 as confirmed by [2].", "The fee is $40."],
+  ["The service was delayed as noted in.", "The service was delayed."],
+  ["Priya checked in.", "Priya checked in."],
+  [
+    "The lights dimmed with the motor kicking on, as noted in note 13.",
+    "The lights dimmed with the motor kicking on.",
+  ],
+  [
+    "The meetings are mentioned in notes 4, 16, and others, without a date.",
+    "The meetings are mentioned in the notes, without a date.",
+  ],
+  ["Sam is the person to talk to.", "Sam is the person to talk to."],
+  ["The crew is waiting on [2].", ""],
+  ["The crew was delayed because [2].", ""],
+])("a claim is read without its references: %s", (claim, expected) => {
+  expect(readable(claim)).toBe(expected);
 });

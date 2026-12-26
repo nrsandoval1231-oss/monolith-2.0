@@ -3,6 +3,7 @@
  * guards decide what may never be released; this decides the claims that wording cannot.
  */
 import type { ClaimCheckInput, NoteAnswerInput } from "@monolith/contracts";
+import { noteDay } from "./note-day";
 
 export const CLAIM_CHECK_PROMPT = `You check one statement against a person's own notes. "I" in a note is the person; the statement may call them "you", "I" or "the user". Reply "yes" only if the notes say every part of the statement. Reply "no" if any part is wrong or not said. Judge the statement as a careful friend would who has read all these notes together. Look for these faults: the fact belongs to another person or thing; the number, amount or date is about something else; the notes say the opposite; a plan, offer or possibility is told as done; a year, reason or detail the notes do not give. Short, incomplete notes are normal: what a sentence is about may come from the sentence or title before it. A note describes the day it was saved unless it says otherwise: what it reports as done, decided, confirmed or true "as of today" has that date, and a day without a year has the year that fits the saved date. A thing may be renamed in one note and called by either name in the others. Relative days (today, next Friday) count from the date the note was saved. Different wording for the same meaning is fine, and so is a correct sum, difference or share of numbers in the notes.`;
 
@@ -38,6 +39,7 @@ export function claimCheckInput(
       const note = input.notes[i]!;
       return {
         savedDay: note.savedDay ?? note.savedAt.slice(0, 10),
+        ...(note.writtenDay ? { writtenDay: note.writtenDay } : {}),
         lines: note.lines.map(({ text, label }) => ({
           text,
           ...(label ? { label } : {}),
@@ -48,11 +50,6 @@ export function claimCheckInput(
     calc: claim.calc,
   };
 }
-
-const WEEKDAY = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  timeZone: "UTC",
-});
 
 /** The notes come first so a server can reuse its prompt cache for the next claim. */
 export function claimCheckMessage(input: ClaimCheckInput): string {
@@ -70,8 +67,7 @@ export function claimCheckMessage(input: ClaimCheckInput): string {
       first.text.length <= 80
         ? lines.shift()
         : undefined;
-    const day = WEEKDAY.format(new Date(`${note.savedDay}T12:00:00Z`));
-    return `Note saved ${note.savedDay} (${day})${title ? ` — ${title}` : ""}\n${lines.join(" ")}`;
+    return `Note saved ${noteDay(note.savedDay, note.writtenDay)}${title ? ` — ${title}` : ""}\n${lines.join(" ")}`;
   });
   return (
     `${notes.join("\n\n")}\n\nStatement: ${input.claim}` +

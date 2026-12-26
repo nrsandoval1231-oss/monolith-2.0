@@ -29,6 +29,8 @@ type Draft = {
   version: number;
   pending?: Operation;
   conflict?: boolean;
+  /** Entries this draft was copied from, with the text they held then. */
+  origins?: Array<{ slot: string; text: string }>;
 };
 const prefix = (owner: string) =>
   `monolith:v2:draft:${encodeURIComponent(owner)}:`;
@@ -80,6 +82,27 @@ function recoverable(owner: string): Draft[] {
       });
   } catch {
     return [];
+  }
+}
+
+/**
+ * A saved copy retires the entries it was copied from. One that has changed since, or that a tab still
+ * holds, stays: nothing that was never saved or copied is removed.
+ */
+async function retire(owner: string, origins: Draft["origins"] = []) {
+  for (const { slot, text } of origins) {
+    const key = prefix(owner) + slot;
+    let release: (() => void) | null = null;
+    try {
+      release = await claim(key);
+      if (navigator.locks && !release) continue;
+      if (recoverable(owner).find((item) => item.slot === slot)?.text === text)
+        localStorage.removeItem(key);
+    } catch {
+      /* The entry stays on offer. */
+    } finally {
+      release?.();
+    }
   }
 }
 
@@ -259,7 +282,11 @@ export function Notebook({
         version: result.version,
         saved: result.text,
         pending: undefined,
+        origins: undefined,
       };
+      void retire(owner, working.origins).then(() => {
+        if (mounted.current) scan();
+      });
       if (isActive()) {
         apply(next);
         setStatus(
@@ -329,9 +356,12 @@ export function Notebook({
         if (
           (mounted.current && active.current.slot === slot) ||
           writing.current.has(slot)
-        )
+        ) {
           releases.current.set(slot, release);
-        else release();
+          // Text typed before the lock was granted was stored as unowned.
+          if (active.current.slot === slot && dirty(active.current))
+            persist(active.current);
+        } else release();
       })
       .catch(() => {});
   }
@@ -426,6 +456,10 @@ export function Notebook({
           ...available,
           slot: crypto.randomUUID(),
           submissionKey: submissionKeyOf(available),
+          origins: [
+            ...(available.origins ?? []),
+            { slot: available.slot, text: available.text },
+          ],
         });
       }
       setStatus(

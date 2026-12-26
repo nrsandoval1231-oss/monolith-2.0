@@ -7,6 +7,7 @@ import type {
 } from "@monolith/contracts";
 import { checkCalc, type Operand } from "./calc";
 import { calendarNote } from "./calendar";
+import { noteDay } from "./note-day";
 import { mispaired } from "./identifiers";
 
 export interface Sentence {
@@ -156,7 +157,7 @@ export function noteSelectionMessage(input: SearchPlanInput): string {
     input.notes
       .map(
         (n, i) =>
-          `\n## Note ${i + 1}, saved ${n.savedAt.slice(0, 10)}\n${n.text}`,
+          `\n## Note ${i + 1}, saved ${noteDay(n.savedAt, n.writtenDay, false)}\n${n.text}`,
       )
       .join("\n") +
     (input.context ? `\n\nPREVIOUS QUESTION: ${input.context}` : "") +
@@ -250,17 +251,19 @@ const dayOf = (note: Note) => note.savedDay ?? note.savedAt.slice(0, 10);
 const annotate = (line: NoteAnswerLine, note: Note) =>
   line.label === "owner correction"
     ? { text: "", dates: [] }
-    : calendarNote(line.text, dayOf(note), note.savedDay !== undefined);
+    : // Relative words count from the revision that first had them.
+      calendarNote(
+        line.text,
+        line.day ?? dayOf(note),
+        note.savedDay !== undefined,
+      );
 
 /** The user message: notes grouped under their saved date, numbered sentences, then the question. */
 
 export function noteAnswerMessage(input: NoteAnswerInput): string {
   const parts = ["NOTES"];
   for (const note of input.notes) {
-    const day = new Date(`${dayOf(note)}T00:00:00Z`);
-    parts.push(
-      `\n## Note saved ${day.toISOString().slice(0, 10)} (${WEEKDAYS[day.getUTCDay()]})`,
-    );
+    parts.push(`\n## Note saved ${noteDay(dayOf(note), note.writtenDay)}`);
     for (const line of note.lines) {
       const { text } = annotate(line, note);
       parts.push(
@@ -280,7 +283,7 @@ export function searchPlanMessage(input: SearchPlanInput): string {
   return (
     "NOTES FOUND\n" +
     input.notes
-      .map((n) => `\n## ${n.savedAt.slice(0, 10)}\n${n.text}`)
+      .map((n) => `\n## ${noteDay(n.savedAt, n.writtenDay, false)}\n${n.text}`)
       .join("\n") +
     `\n\nQUESTION: ${input.context ? `${input.context} ` : ""}${input.question}`
   );
@@ -643,7 +646,10 @@ const undecided =
   /\b(?:undecided|unknown|unclear|unresolved|unconfirmed|tbd|pending|open question|no decision|not (?:yet )?(?:been )?(?:decided|settled|chosen|set|known|confirmed|determined|sure)|to be (?:decided|determined|confirmed)|(?:hasn't|haven't|has not|have not) (?:yet )?(?:been )?decided)\b/iu;
 
 type Line = {
+  /** The day the note was written: what it reports without saying when happened then. */
   savedAt: string;
+  /** The day these words were first saved, which their "today" counts from, when that is another. */
+  said?: string;
   note: number;
   text: string;
   dates: Date[];
@@ -837,7 +843,9 @@ function relativeYears(text: string, sources: Line[]) {
     ] as const
   ).flatMap(([words, offset]) =>
     words.test(text)
-      ? sources.map((line) => Number(line.savedAt.slice(0, 4)) + offset)
+      ? sources.map(
+          (line) => Number((line.said ?? line.savedAt).slice(0, 4)) + offset,
+        )
       : [],
   );
 }
@@ -943,6 +951,67 @@ function wrongWeekday(
 const span = String.raw`(?:\s*(?:[-\u2010-\u2015\u2212]|to\b|through\b)\s*`;
 const noteNumber = String.raw`\[?\d+${span}\d+)?\]?`;
 const noteNumbers = String.raw`${noteNumber}(?:\s*(?:,\s*(?:and\b|&)?|and\b|&)\s*(?:notes?\s*)?${noteNumber})*`;
+const bracket = String.raw`\[\s*\d+(?:\s*(?:[-\u2010-\u2015,&]|and\b|to\b)\s*\d+)*\s*\]`;
+const reference = String.raw`(?:(?:(?:notes?|lines?)\s*)?${bracket}(?:\s*(?:,\s*(?:and\s+|&\s*)?|and\s+(?:in\s+)?|&\s*|-\s*|to\s+)(?:notes?\s*)?${bracket})*|notes?\s*${noteNumbers})`;
+const told = String.raw`(?:noted|stated|mentioned|recorded|described|listed|indicated|shown|reported|confirmed|outlined|documented|detailed|specified|written|seen)`;
+const leadIn = String.raw`(?:(?:as\s+)?(?:(?:also|previously)\s+)?${told}\s+(?:in|by|on)|as\s+per|per|according\s+to|based\s+on|as\s+in|see(?:\s+also)?|cf\.?|from|in|via)`;
+const start = String.raw`(?<=^|[.!?]\s)`;
+
+/** A reference goes with the words that lead up to it, leaving the sentence whole. */
+const leadIns: Array<[string, string]> = [
+  // "is noted in [1]" keeps its verb and needs something to point at.
+  [
+    String.raw`\b((?:is|are|was|were|be|been)\s+(?:(?:also|not)\s+)?(?:(?:as\s+)?${told}\s+(?:in|by|on)|according\s+to|based\s+on|from|in))\s+${reference}(?:,?\s+and others)?`,
+    "$1 the notes",
+  ],
+  [String.raw`\s*[([]\s*(?:${leadIn}\s+)?${reference}\s*[)\]]`, ""],
+  [
+    String.raw`${start}${reference}\s+(?=(?:says|states|notes|mentions|reports|records|indicates|shows|confirms)\b)`,
+    "The note ",
+  ],
+  [
+    String.raw`${start}${reference}\s+(?=(?:say|state|mention|report|record|indicate|show|confirm)\b)`,
+    "The notes ",
+  ],
+  [String.raw`,\s*${leadIn}\s+${reference}\s*,(?!\s*(?:and|but|or|so)\b)`, ""],
+  [
+    String.raw`,?\s*(?<![\p{L}])(?:which\s+(?:is|was)\s+)?${leadIn}\s+${reference}(?:,?\s+and others)?`,
+    "",
+  ],
+];
+/** "According to [4], the pump…" loses its opening and keeps a capital letter. */
+const opening = new RegExp(
+  String.raw`${start}${leadIn}\s+${reference}\s*[,:]\s*(\p{L})`,
+  "giu",
+);
+/** A lead-in left pointing at nothing. */
+const hanging = new RegExp(
+  String.raw`(?<!\b(?:is|are|was|were|be|been))[\s,]*\b(?:(?:as\s+)?${told}\s+(?:in|by)|as\s+per|according\s+to|based\s+on)(?=\s*(?:[.!?]|$))`,
+  "giu",
+);
+// Lower case only: "Unit A." is a whole sentence.
+const neverLast = /\b(?:and|or|but|because|than|the|a|an|per|as)\s*[.!?]?$/u;
+const oftenNotLast = /\b(in|on|at|by|to|of|for|from|with|see)\s*[.!?]?$/iu;
+
+/** A claim as the reader sees it, or "" when what is left is not a whole sentence. */
+export function readable(claim: string): string {
+  const cut = unreferenced(claim);
+  const text = cut
+    .replace(hanging, "")
+    .replace(/\s+([,.;:!?])/gu, "$1")
+    .replace(/,(?=[.!?;:])/gu, "")
+    .trim();
+  // "She checked in." is whole, and so is "…kicking on, as noted in [1]": a preposition is left over
+  // only where the reference was what followed it.
+  const last = oftenNotLast.exec(text)?.[1];
+  const orphaned =
+    last &&
+    new RegExp(String.raw`\b${last}\s+${reference}\s*[.!?]?$`, "iu").test(
+      claim.trim(),
+    );
+  return neverLast.test(text) || orphaned ? "" : text;
+}
+
 const references: Array<[RegExp, string]> = (
   [
     // A bracket that does nothing but point at notes: "(implied by note 12)".
@@ -959,11 +1028,21 @@ const references: Array<[RegExp, string]> = (
     [String.raw`(?<=^|[.!?]\s)[Nn]ote\s*\[\d+\]`, "The note"],
     [String.raw`\b([Tt]he\s+)note\s*\[\d+\]`, "$1note"],
     [String.raw`\bnote\s*\[\d+\]`, "the note"],
-    [String.raw`\s*\[\d+(?:\s*-\s*\d+)?\]`, ""],
+    [String.raw`\s*${bracket}`, ""],
   ] as Array<[string, string]>
 ).map(([source, by]) => [new RegExp(source, "gu"), by]);
-const unreferenced = (text: string) =>
-  references.reduce((value, [pattern, by]) => value.replace(pattern, by), text);
+const leading = leadIns.map(
+  ([source, by]) => [new RegExp(source, "giu"), by] as const,
+);
+function unreferenced(text: string): string {
+  const opened = text.replace(opening, (_, first: string) =>
+    first.toUpperCase(),
+  );
+  return [...leading, ...references].reduce(
+    (value, [pattern, by]) => value.replace(pattern, by),
+    opened,
+  );
+}
 
 /** Text addressed to an assistant is never brought in to support anything. */
 const instruction =
@@ -2286,7 +2365,10 @@ export function judgeNoteAnswer(
   input.notes.forEach((note, index) => {
     for (const line of note.lines)
       lines.set(line.n, {
-        savedAt: dayOf(note),
+        savedAt: note.writtenDay ?? dayOf(note),
+        ...((line.day ?? dayOf(note)) !== (note.writtenDay ?? dayOf(note))
+          ? { said: line.day ?? dayOf(note) }
+          : {}),
         note: index,
         text: line.label ? `${line.text} (${line.label})` : line.text,
         dates: annotate(line, note).dates,
@@ -2302,7 +2384,7 @@ export function judgeNoteAnswer(
     unsure: boolean;
   };
   const judged = reply.claims.slice(0, 12).flatMap((claim): Judged[] => {
-    let text = unreferenced(unbraced(claim.text)).trim();
+    let text = readable(unbraced(claim.text));
     const drop = (reason: string): Judged[] => [
       {
         text,
@@ -2315,7 +2397,8 @@ export function judgeNoteAnswer(
       },
     ];
     const numbers = [...new Set(claim.cites.filter((n) => lines.has(n)))];
-    if (!text || text.endsWith("?")) return [];
+    if (!text) return claim.text.trim() ? drop("fragment") : [];
+    if (text.endsWith("?")) return [];
     // A fragment that begins mid-sentence is not an answer anyone can read.
     if (/^(?:about|of|that|which|because|and|but|or)\b/u.test(text))
       return drop("fragment");

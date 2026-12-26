@@ -57,6 +57,19 @@ test("Riverside notes autosave, reopen, retain history and remain searchable wit
   await reopened.getByText("Note history", { exact: true }).click();
   await reopened.getByText(/^First version/).click();
   await expect(reopened.getByTestId("original-text")).toHaveText(march18);
+  // Tapping or tabbing to a history entry uses the palette, not the browser's blue.
+  const summary = reopened.locator("summary", { hasText: /^First version/ });
+  expect(
+    await summary.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("-webkit-tap-highlight-color"),
+    ),
+  ).not.toMatch(/51, 181, 229|0, 0, 0, 0\.18/);
+  await summary.press("Shift+Tab");
+  await reopened.keyboard.press("Tab");
+  await expect(summary).toBeFocused();
+  expect(
+    await summary.evaluate((element) => getComputedStyle(element).outlineStyle),
+  ).toBe("solid");
   await reopened.screenshot({ path: info.outputPath("note-history.png") });
   await close(reopened).click();
   await reopened.getByRole("button", { name: "Remember", exact: true }).click();
