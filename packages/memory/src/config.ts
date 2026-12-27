@@ -94,14 +94,11 @@ export function configuration(env: ModelEnv) {
     if (env.NODE_ENV === "production")
       throw new Error("Fixture model forbidden in production");
     flag(env, "RECALL_NOTE_ANSWERS");
-    flag(env, "NOTE_CLAIM_CHECK");
     return { mode: "fixture" as const };
   }
   if (env.MEMORY_MODE !== "remote") throw new Error("Invalid MEMORY_MODE");
   const local = flag(env, "MODEL_LOCAL");
   const noteAnswers = flag(env, "RECALL_NOTE_ANSWERS");
-  // On with note answers unless set to false.
-  const claimCheck = flag(env, "NOTE_CLAIM_CHECK");
   for (const key of [
     // A local server needs no credential.
     ...(local ? [] : ["MODEL_API_KEY"]),
@@ -197,8 +194,6 @@ export function configuration(env: ModelEnv) {
     embeddingBase,
     model,
     noteAnswers,
-    claimCheck:
-      noteAnswers && (env.NOTE_CLAIM_CHECK === undefined || claimCheck),
     answerModel: env.ANSWER_MODEL || model,
     answerEffort: reasoningEffort(env, "ANSWER_REASONING_EFFORT", effort),
     // Reasoning and reply together. A local slot holds 8192 tokens, input included.

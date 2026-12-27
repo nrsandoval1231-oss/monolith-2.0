@@ -150,6 +150,14 @@ export interface SearchPlanInput {
   /** The best notes found so far, oldest first. */
   notes: Array<{ savedAt: string; writtenDay?: string; text: string }>;
 }
+export interface NoteScanInput {
+  question: string;
+  context?: string;
+  /** A clipped line of each of the best notes already read. */
+  read: string[];
+  /** A clipped line of each note further down the question's ranking, best match first. */
+  notes: Array<{ day: string; text: string }>;
+}
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -184,7 +192,14 @@ export interface OwnerModel {
     input: SearchPlanInput,
     options?: ModelCallOptions,
   ): Promise<{ output: unknown; usage: ModelUsage }>;
-  /** Present only when note answers are enabled. Returns unvalidated model JSON. */
+  /** Present with note answers: names notes worth reading far down the ranking. Returns unvalidated model JSON. */
+  scanNotes?(
+    owner: string,
+    input: NoteScanInput,
+    options?: ModelCallOptions,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
+  /** How many `scanNotes` calls may run at once. */
+  readonly scanConcurrency?: number;
   /** Present with note answers: judges each retrieved note. Returns unvalidated model JSON. */
   selectNotes?(
     owner: string,
@@ -197,7 +212,7 @@ export interface OwnerModel {
     /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
     options?: ModelCallOptions & { reasoning?: boolean },
   ): Promise<{ output: unknown; usage: ModelUsage }>;
-  /** Present with note answers unless turned off: the probability that the notes say the claim. */
+  /** Present with note answers: the probability that the notes say the claim. No claim is released without it. */
   checkClaim?(
     owner: string,
     input: ClaimCheckInput,

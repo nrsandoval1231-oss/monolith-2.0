@@ -3,7 +3,7 @@ import { judgeNoteAnswer, sentences } from "../packages/memory/src/index.js";
 
 type Options = { question?: string; calc?: string; saved?: string };
 
-/** Whether the guards leave standing a claim citing every line of these notes. */
+/** Whether the support check leaves standing a claim citing every line of these notes. */
 function shown(
   notes: string[],
   claim: string,
@@ -145,11 +145,6 @@ const stands: Case[] = [
     { calc: "260 - 235 = 25" },
   ],
   [
-    "a compact duration in minutes",
-    "Drive north took 4h20.",
-    "The drive north took 260 minutes.",
-  ],
-  [
     "account endings",
     "Holiday fund ends 8820.",
     "The last four digits of the holiday fund are 8820.",
@@ -228,11 +223,6 @@ const stands: Case[] = [
     "The Printer IP address is 192.168.1.20.",
   ],
   [
-    "an everyday short form",
-    "GP appointment moved.",
-    "The General Practitioner appointment moved.",
-  ],
-  [
     "one's own return",
     "Ana lent me the drill. I returned it.",
     "The drill was returned to Ana.",
@@ -266,48 +256,6 @@ const stands: Case[] = [
 ];
 
 const refused: Case[] = [
-  [
-    '"no." answering about a claim',
-    "Did they accept the claim no. 3 letters sent since.",
-    "They accepted the claim.",
-  ],
-  [
-    '"no." answering about a policy',
-    "Will the insurer honour the policy no. 40 days late.",
-    "The insurer will honour the policy.",
-  ],
-  [
-    '"no." answering about a room',
-    "Can Sam have the room no. 6 already sharing.",
-    "Sam can have the room.",
-  ],
-  [
-    "a tip added twice",
-    "Dinner was $50 plus a 20% tip.",
-    "Dinner came to $70 with the tip.",
-    { calc: "50 * 0.2 = 10; 50 + 10 = 60; 60 + 10 = 70" },
-  ],
-  [
-    "packs counted again as rolls",
-    "Bought 6 packs of 8 rolls.",
-    "You bought 54 rolls.",
-    { calc: "6 * 8 = 48; 48 + 6 = 54" },
-  ],
-  [
-    "a refusal that reads like a number",
-    "The policy no longer covers the shed.",
-    "The policy covers the shed.",
-  ],
-  [
-    '"no good" is a refusal',
-    "Bed in the spare room no good for Dad.",
-    "The bed in the spare room is good for Dad.",
-  ],
-  [
-    "a numbered thing denied",
-    "Serial no. of the mower is KT-4471.",
-    "The mower has no serial number KT-4471.",
-  ],
   [
     "a date from the question",
     "Dentist some time in March, waiting for them to ring.",
@@ -357,92 +305,9 @@ const refused: Case[] = [
     "Dana's medial collateral ligament (ACL) is healing.",
   ],
   [
-    "an overlap nothing works out",
-    ["Our leave is May 4-9.", "Sam's leave is May 8-12."],
-    "They do not overlap.",
-  ],
-  [
-    "an exception over another sentence's value",
-    "Garage key is with Omar. Shed key is missing.",
-    "The shed key (not the garage one) is with Omar.",
-    { question: "where is the shed key, not the garage one?" },
-  ],
-  [
-    "an exception over another clause's colour",
-    "Front door mat is green, back door mat is torn.",
-    "The back door mat (not the front one) is green.",
-    { question: "what colour is the back mat, not the front one?" },
-  ],
-  [
-    "an exception that swaps the values",
-    "Kitchen tap washer is 12mm. Bath tap washer is 19mm.",
-    "The kitchen tap washer (not the bath one) is 19mm.",
-    { question: "what size is the kitchen washer, not the bath one?" },
-  ],
-  [
-    "the excluded one's own value",
-    "Loft boiler serial BX-9043.",
-    "The boiler (not the loft one) has serial BX-9043.",
-    { question: "serial of the boiler, not the loft one?" },
-  ],
-  [
-    '"no." answering about opening',
-    "Dentist open Saturday: no. 9 to 5 weekdays only.",
-    "The dentist is open Saturday.",
-  ],
-  [
-    '"no." answering about food',
-    "Does Ana eat fish: no. 2 veggie meals please.",
-    "Ana eats fish.",
-  ],
-  [
-    '"no." before a count of bays',
-    "Parking at the unit: no. 2 bays nearby.",
-    "There is parking at the unit.",
-  ],
-  [
-    '"no." after a dash',
-    "Is the pool open to guests - no. 2 pools for members.",
-    "The pool is open to guests.",
-  ],
-  [
-    "a day counted from the note's own",
-    "Boiler serviced in spring, next one in 12 months.",
-    "The next service is due February 10, 2027.",
-  ],
-  [
-    "a percentage off in one sum",
-    ["Stall fee is 80.", "Early bookers get 25% off."],
-    "With 25% off, the stall fee comes to 60.",
-    { calc: "80 - (80 * 0.25) = 60" },
-  ],
-  [
-    "another item's percentage",
-    "Coat is $120. Hat is $40, 25% off.",
-    "The coat comes to $90.",
-    { calc: "120 * 0.25 = 30; 120 - 30 = 90" },
-  ],
-  [
-    '"rather than" the wrong way round',
-    "Paid Ferris, not Alder Plumbing.",
-    "You paid Alder rather than Ferris.",
-  ],
-  [
-    "tax added, not taken off",
-    "Tickets are $80 plus 20% VAT.",
-    "The tickets come to $64.",
-    { calc: "80 - (80 * 0.2) = 64" },
-  ],
-  [
     "tax added, with no sum shown",
     "Tickets are $80 plus 20% VAT.",
     "The tickets come to $64.",
-  ],
-  [
-    "a percentage that says nothing about taking off",
-    ["Order was $80.", "Deposit 20%."],
-    "The order comes to $64.",
-    { calc: "80 - (80 * 0.2) = 64" },
   ],
   [
     "a total of minutes read as money",
@@ -450,62 +315,14 @@ const refused: Case[] = [
     "Petrol cost $190.",
   ],
   [
-    "a year after ends",
-    "The lease ends 2027.",
-    "The last four digits of the lease are 2027.",
-  ],
-  [
-    '"four" outside the phrase',
-    "Holiday fund ends 8820.",
-    "The holiday fund has four owners.",
-  ],
-  [
     "another account's digits",
     "Holiday fund ends 8820.",
     "The last four digits of the holiday fund are 8802.",
   ],
   [
-    "next one counted past another date",
-    "Serviced last November, next one in 12 months.",
-    "The next service is due February 10, 2027.",
-  ],
-  [
-    "next one counted past a day of doing",
-    "Done January 20, next one in 1 year.",
-    "The next one is due February 10, 2027.",
-  ],
-  [
     "another day than the weekday's",
     "Skip hire ends Fri 13th.",
     "The skip hire ends on March 13, 2026.",
-  ],
-  [
-    "police giving back",
-    "The police gave them back.",
-    "They were given back to the police.",
-  ],
-  [
-    "a council giving back",
-    "The council returned the bins.",
-    "The bins were returned to the council.",
-  ],
-  [
-    "the payee ruled out",
-    "Paid Ferris, not Alder Plumbing.",
-    "You paid Alder.",
-  ],
-  ["one of two ruled out", "Invite Sam, not Ana or Ben.", "Invite Ben."],
-  ["a dose ruled out", "Give the dog 20 ml, not 30ml.", "Give the dog 30 ml."],
-  [
-    "a flat no in its own sentence",
-    "Checked the spare room. No mould.",
-    "There is mould in the spare room.",
-  ],
-  ["another person's sum", "Ana owes 40, Ben owes 55.", "Ana owes 55."],
-  [
-    "another item's value",
-    "Addresses: desk 10.2.0.5, projector 10.2.0.9.",
-    "The projector address is 10.2.0.5.",
   ],
   [
     "another lunchtime figure",
@@ -519,7 +336,7 @@ const refused: Case[] = [
   ],
 ];
 
-describe("wording the guards read", () => {
+describe("how notes and claims are read", () => {
   it.each(stands)("shows: %s", (_, notes, claim, options) => {
     expect(shown(list(notes), claim, options)).toBe(true);
   });
@@ -546,7 +363,7 @@ describe("wording the guards read", () => {
     let n = 0;
     const lines = sentences(digits).map(({ text }) => ({ n: ++n, text }));
     const started = performance.now();
-    // One cited piece, so the guards run over the whole note rather than stopping early.
+    // One cited piece, so the check runs over the whole note rather than stopping early.
     judgeNoteAnswer(
       {
         claims: [{ text: "The code is 1.", cites: [1], calc: "" }],

@@ -10,6 +10,7 @@ import {
 import type {
   ClaimCheckInput,
   NoteAnswerInput,
+  NoteScanInput,
   SearchPlanInput,
   OwnerModel,
 } from "@monolith/contracts";
@@ -65,6 +66,16 @@ function stub(
   const model: OwnerModel = {
     ...base,
     embed: (who, texts) => base.embed(who, texts),
+    // No claim is released without the check; this one agrees with all of them.
+    checkClaim: async () => ({
+      p: 1,
+      usage: {
+        inputTokens: 0,
+        outputTokens: 0,
+        embeddingTokens: 0,
+        costMicrousd: 0,
+      },
+    }),
     answerFromNotes: async (_owner, input) => {
       inputs.push(input);
       await during(inputs.length);
@@ -1049,7 +1060,8 @@ test("a slow or unaffordable reasoning answer gives way to one without", async (
     owner,
     "pump",
   );
-  expect(result.answerSource).toBe("notes");
+  // The quick answer is asked for, and with no time left to check it nothing is released.
+  expect(result.fallback).toBe("unverified");
   expect(asked).toEqual([true, false]);
   // Earlier steps used the time: only the quick call is made.
   asked.length = 0;
@@ -1063,7 +1075,7 @@ test("a slow or unaffordable reasoning answer gives way to one without", async (
     { deadlineMs: 1600 },
   ).recall(owner, "pump");
   expect(asked).toEqual([false]);
-  expect(late.answerSource).toBe("notes");
+  expect(late.fallback).toBe("unverified");
 });
 
 test("a ranking or loading failure falls back to the earlier recall", async () => {
@@ -1403,9 +1415,9 @@ test("a rejection still applies when a new version states the same fact again", 
   expect(result.directPassages).toEqual([]);
 });
 
-/** One claim the guards accept and one they doubt: the figure sits in another person's sentence. */
+/** One claim whose facts are all written, and one with a count only the check can vouch for. */
 const RIGHT = "Ben paid $40 for paint.";
-const UNSURE = "Anna paid $40 for paint.";
+const UNSURE = "Ben paid $40 for paint three times.";
 function checked(
   p?: (claim: string, signal: AbortSignal) => number | Promise<number>,
   claims: Array<{ text: string; calc?: string }> = [
@@ -1416,6 +1428,7 @@ function checked(
   const inputs: ClaimCheckInput[] = [];
   const model: OwnerModel = {
     ...stub().model,
+    checkClaim: undefined,
     answerFromNotes: async (_owner, input) => ({
       output: {
         claims: claims.map((claim) => ({
@@ -1503,7 +1516,7 @@ test("a sum may not use a figure more often than the note states it", async () =
   expect(inputs).toEqual([]);
 });
 
-test("without a usable check, accepted claims stay and doubtful ones are dropped", async () => {
+test("without a usable check nothing is released", async () => {
   await paint();
   const failed = () => {
     throw new Error("model_http_error");
@@ -1519,29 +1532,23 @@ test("without a usable check, accepted claims stay and doubtful ones are dropped
     [() => Number.NaN, undefined],
     [hang, 3600],
   ] as const) {
-    const { claims, result } = await released(checked(p).model, deadline);
-    expect(claims).toEqual([RIGHT]);
-    expect(result.disposition).toBe("partial");
+    const { result } = await released(checked(p).model, deadline);
+    expect(result.fallback).toBe("unverified");
   }
   // Too little of the request is left to start it.
   const late = checked(() => 0.9);
-  expect((await released(late.model, 2500)).claims).toEqual([RIGHT]);
+  expect((await released(late.model, 2500)).result.fallback).toBe("unverified");
   expect(late.inputs).toEqual([]);
 }, 20_000);
 
-test("one failed check stops the rest, and the answer says so", async () => {
+test("one failed check stops the rest", async () => {
   await paint();
   const failing = checked(() => {
     throw new Error("model_http_error");
   });
-  const { claims, result } = await released(failing.model);
-  expect(claims).toEqual([RIGHT]);
+  const { result } = await released(failing.model);
+  expect(result.fallback).toBe("unverified");
   expect(failing.inputs).toHaveLength(1);
-  expect(result.uncertainties).toContain(
-    "Some of this was not double-checked against your notes.",
-  );
-  const worked = await released(checked(() => 0.9).model);
-  expect(worked.result.uncertainties.join()).not.toContain("double-checked");
 });
 
 test("a check over the usage limit is skipped, and one that runs is recorded", async () => {
@@ -1599,7 +1606,7 @@ test("a check over the usage limit is skipped, and one that runs is recorded", a
     ...checked().model,
     checkClaim: capped.checkClaim!,
   });
-  expect(over.claims).toEqual([RIGHT]);
+  expect(over.result.fallback).toBe("unverified");
   expect(fetched).not.toHaveBeenCalled();
 });
 
@@ -1631,12 +1638,8 @@ test("a note deleted during the check is not answered from, and an abort ends th
 test("the check call is short, without thinking, and reads token probabilities when given", async () => {
   expect(createModel(local)!.checkClaim).toBeDefined();
   expect(
-    createModel({ ...local, NOTE_CLAIM_CHECK: "false" })!.checkClaim,
-  ).toBeUndefined();
-  expect(
     createModel({ ...local, RECALL_NOTE_ANSWERS: "false" })!.checkClaim,
   ).toBeUndefined();
-  expect(() => createModel({ ...local, NOTE_CLAIM_CHECK: "off" })).toThrow();
   let logprobs: unknown;
   let content = '{"supported":"no"}';
   const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(
@@ -1972,7 +1975,9 @@ test("a changed sentence is not dated by its title, or by naming the month", asy
       "You paid the Alder deposit by card.",
     ].map((claim) => [claim, "Paid"]),
   );
-  expect(released).toEqual(["You paid the Alder deposit by card."]);
+  // A day or month the changed sentence was never dated by is refused; "today" is left to the check.
+  expect(released).toContain("You paid the Alder deposit by card.");
+  expect(released.join()).not.toContain("March");
 });
 
 test("a rewrite beyond recognition has no known day either", async () => {
@@ -1993,7 +1998,7 @@ test('"3/3" written in a note allows March 3', async () => {
   expect(released).toEqual(["You paid the flat deposit on March 3."]);
 });
 
-test("a title cited alone does not lend its day to a changed sentence", async () => {
+test("only the day of what is cited dates a claim, never that of a changed sentence", async () => {
   const id = await note("Alder flat deposit\nNot paid yet.", "2026-03-03");
   await revisedAt(
     id,
@@ -2005,5 +2010,132 @@ test("a title cited alone does not lend its day to a changed sentence", async ()
     ["The Alder flat deposit was made on March 3, 2026.", "Alder"],
     ["The Alder flat deposit was made on April 10, 2026.", "Alder"],
   ]);
-  expect(released).toEqual([]);
+  // The title was written on March 3; whether it dates the payment is the check's question.
+  expect(released).toEqual([
+    "The Alder flat deposit was made on March 3, 2026.",
+  ]);
+});
+
+/**
+ * The first answer reads only the note with "pump"; the second look lists the rest and names the first of
+ * them. `scanNotes` and `during` override how it goes.
+ */
+async function lookedAgain(
+  options: {
+    find?: string;
+    scanNotes?: NonNullable<OwnerModel["scanNotes"]>;
+    during?: (call: number) => Promise<unknown>;
+  } = {},
+) {
+  const first = await note("The pump is red.");
+  const later = await note("The pump warranty ends in May.", "2026-03-04");
+  await note("Their pump warranty ends in June.", "2026-03-04", "other-owner");
+  const scanned: NoteScanInput[] = [];
+  const { model, inputs } = stub(options.find ?? "warranty", options.during);
+  const usage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    embeddingTokens: 0,
+    costMicrousd: 0,
+  };
+  const recall = new NoteRecall(pool, {
+    ...model,
+    scanNotes: async (who, input, call) => {
+      scanned.push(input);
+      return options.scanNotes
+        ? options.scanNotes(who, input, call)
+        : { output: { notes: [1] }, usage };
+    },
+  });
+  vi.spyOn(recall as any, "select").mockImplementationOnce(async () => [first]);
+  return { recall, scanned, inputs, first, later };
+}
+const answeredFrom = async (recall: NoteRecall) =>
+  (await recall.recall(owner, "pump")).parts?.map((part) => part.text) ?? [];
+
+test("a second look reads one line of the notes not read and answers again", async () => {
+  const { recall, scanned, inputs } = await lookedAgain();
+  expect(await answeredFrom(recall)).toEqual([
+    "The pump warranty ends in May.",
+  ]);
+  expect(scanned).toMatchObject([
+    {
+      question: "pump",
+      read: ["The pump is red."],
+      notes: [{ day: "2026-03-04", text: "The pump warranty ends in May." }],
+    },
+  ]);
+  expect(JSON.stringify([scanned, inputs])).not.toContain("June");
+});
+
+test("a second look that finds nothing better leaves the first answer", async () => {
+  const none = await lookedAgain({ find: "Nothing has this" });
+  expect(await answeredFrom(none.recall)).toEqual([
+    expect.stringContaining("don't record"),
+  ]);
+  expect(none.inputs).toHaveLength(2);
+});
+
+test.each(["model_http_error", "model_budget_exceeded"])(
+  "a second look that fails keeps the first answer: %s",
+  async (code) => {
+    const failed = await lookedAgain({
+      scanNotes: async () => {
+        throw new Error(code);
+      },
+    });
+    const result = await failed.recall.recall(owner, "pump");
+    expect(result.answerSource).toBe("notes");
+    expect(result.fallback).toBeUndefined();
+    expect(failed.inputs).toHaveLength(1);
+  },
+);
+
+test("no second look when too little of the request is left", async () => {
+  const late = await lookedAgain();
+  const now = performance.now.bind(performance);
+  let passed = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now() + passed);
+  const spy = vi.spyOn(late.recall as any, "write");
+  const write = (NoteRecall.prototype as any).write;
+  spy.mockImplementation(async (...args: unknown[]) => {
+    const written = await write.apply(late.recall, args);
+    passed = 70_000;
+    return written;
+  });
+  await late.recall.recall(owner, "pump");
+  expect(late.scanned).toEqual([]);
+});
+
+test("a second look past its time keeps the first answer", async () => {
+  const slow = await lookedAgain({
+    scanNotes: (_, __, call) =>
+      new Promise((_, reject) =>
+        call!.signal!.addEventListener("abort", () =>
+          reject(call!.signal!.reason),
+        ),
+      ),
+  });
+  const quick = new NoteRecall(pool, (slow.recall as any).model, {
+    deadlineMs: 6000,
+  });
+  vi.spyOn(quick as any, "select").mockImplementationOnce(async () => [
+    slow.first,
+  ]);
+  const result = await quick.recall(owner, "pump");
+  expect(result.answerSource).toBe("notes");
+  expect(slow.scanned).toHaveLength(1);
+  expect(slow.inputs).toHaveLength(1);
+}, 15_000);
+
+test("a note deleted during the second look is not answered from", async () => {
+  let gone = "";
+  const deleted = await lookedAgain({
+    during: async (call) => {
+      if (call === 2) await lifecycle.delete(owner, gone).catch(() => {});
+    },
+  });
+  gone = deleted.later;
+  const result = await deleted.recall.recall(owner, "pump");
+  expect(JSON.stringify(result)).not.toContain("May.");
 });

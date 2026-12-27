@@ -57,3 +57,15 @@ rejected is withheld from Remember, while note search (`/api/captures?q=`) still
 the original. **Needs owner confirmation:** that rule changes what "reject" hides.
 Enabling it on the personal notebook or any paid provider needs separate approval.
 [Data handling](DATA_LIFECYCLE.md#note-answers), [design](ARCHITECTURE.md#note-answers).
+
+## D027 — A support check and the model check instead of wording rules
+
+The owner chose one hard check (every claim's figures, dates, times, identifiers and names are
+in a note it cites, or worked out by the server) plus the model's yes or no on each claim, in
+place of the rules that judged wording: contradiction, reversal, tense, debts, attribution,
+superseded values. The check can no longer be turned off, and a claim without its result is not
+shown. Trade-off measured on synthetic data with no new paid calls: on the saved replies of one
+paid-model run, answerable questions rise from 165 to 190 of 200 with 20 of 20 unanswerable
+ones still refused; on 876 labelled claims with the local 8B model as the check, correct claims
+lost fall from 52 to 40 of 686 while wrong claims shown rise from 21 to 46 of 190. Wrong meaning
+now rests on the model check alone. [Design](ARCHITECTURE.md#note-answers).

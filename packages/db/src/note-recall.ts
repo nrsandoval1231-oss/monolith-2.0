@@ -17,6 +17,7 @@ import {
   judgeNoteAnswer,
   noteAnswerMessage,
   sentences,
+  validateNoteScan,
   validateNoteSelection,
   validateSearchPlan,
   validateVectors,
@@ -67,6 +68,22 @@ const PLAN_NOTE_CHARS = 1_500;
 /** The sorting step never removes this many of the question's own best notes. */
 const ALWAYS_KEPT = 6;
 const SELECTION_CHARS = 16_000;
+/**
+ * The second look, when the first answer releases nothing or not everything: one line of each of up to
+ * this many unread notes further down the ranking, read in batches.
+ */
+const SCAN_NOTES = 150;
+const SCAN_BATCH = 20;
+const SCAN_NOTE_CHARS = 200;
+/** How far each channel ranks for it, so that many unread notes can be reached. */
+const SCAN_CHANNEL_LIMIT = 200;
+/** The best notes already read are shown to it, clipped. */
+const SCAN_READ = 8;
+const SCAN_READ_CHARS = 160;
+/** Held back from the deadline for the second answer and its checks. */
+const SECOND_ANSWER_MS = 15_000;
+/** Less time than this is not worth starting the second look in. */
+const MIN_SCAN_MS = 5_000;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.4;
 /** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
@@ -104,7 +121,6 @@ const unchecked =
   "An answer was written but could not be checked against your notes. Showing matching passages instead.";
 const partlyUnchecked =
   "Part of the answer could not be checked against your notes.";
-const unconfirmed = "Some of this was not double-checked against your notes.";
 const abstention = "Your notes don't record this.";
 
 type NoteRow = {
@@ -203,7 +219,7 @@ const candidateSql = `WITH queries AS (
 )
 SELECT channel,i,id,rank::int FROM (
   SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact
-) ranked WHERE rank<=${CHANNEL_LIMIT}`;
+) ranked WHERE rank<=$8`;
 
 const reviewOrder = `(SELECT COALESCE(max(r.review_order),0)::text FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE m.owner_id=c.owner_id AND m.capture_id=c.id)`;
 
@@ -348,6 +364,28 @@ const firstSaved = (row: NoteRow, text: string, timeZone?: string) => {
     : { day: day(at) };
 };
 
+/** A note's lines as one, each with its label, cut to `chars` characters. */
+const clipped = (lines: Line[], chars: number) =>
+  Array.from(
+    lines
+      .map((line) => (line.label ? `(${line.label}) ${line.text}` : line.text))
+      .join(" "),
+  )
+    .slice(0, chars)
+    .join("");
+
+/** The same with corrections leading, so that clipping cannot hide them. */
+const oneLine = (row: NoteRow, question: string, chars: number) => {
+  const lines = noteLines(row, question);
+  return clipped(
+    [
+      ...lines.filter((line) => line.kind === "correction"),
+      ...lines.filter((line) => line.kind === "note"),
+    ],
+    chars,
+  );
+};
+
 /** Each note's eligible text, clipped, oldest first: what the short sorting calls read. */
 const overview = (
   rows: NoteRow[],
@@ -361,18 +399,28 @@ const overview = (
       at: new Date(row.saved_at).toISOString(),
       savedAt: savedDay(row, timeZone),
       writtenDay: writtenDay(row, timeZone),
-      text: Array.from(
-        noteLines(row, question)
-          .map((line) =>
-            line.label ? `(${line.label}) ${line.text}` : line.text,
-          )
-          .join(" "),
-      )
-        .slice(0, chars)
-        .join(""),
+      text: clipped(noteLines(row, question), chars),
     }))
     .filter((note) => note.text)
     .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+
+/** One set of notes as sent to the model; `ranked` holds their positions from best match to worst. */
+type Pass = {
+  input: NoteAnswerInput;
+  notes: Array<{ row: NoteRow; lines: Line[]; savedAt: string }>;
+  ranked: number[];
+};
+
+/** The notes an answer's claims cite. Sentences are numbered through the notes in the order sent. */
+function citedNotes({
+  notes,
+  answer,
+}: Pass & { answer: { claims: JudgedClaim[] } }) {
+  const noteOf = notes.flatMap((note) => note.lines.map(() => note.row.id));
+  return answer.claims.flatMap((claim) =>
+    claim.lines.map((n) => noteOf[n - 1]!),
+  );
+}
 
 export class NoteRecall {
   private readonly githubApproved: boolean;
@@ -440,39 +488,36 @@ export class NoteRecall {
           timeZone,
         );
         if (!input.notes.length) return this.abstain(uncertainties);
-        const answer = await this.answer(owner, input, abort, {
-          left: () => ends - performance.now() - quick,
-          unchanged: () => this.unchanged(owner, notes),
-          rejected: this.rejected(notes),
-        });
-        // Anything deleted, edited, corrected or reviewed during a model call invalidates the answer,
-        // and the old text is never sent again.
-        if (!answer || !(await this.unchanged(owner, notes))) continue;
-        const checks = await this.check(
-          owner,
-          answer.claims,
-          input,
-          ranked,
-          abort,
-          ends - performance.now(),
-        );
+        const pass = { input, notes, ranked };
+        const first = await this.write(owner, pass, abort, ends, quick);
+        if (!first) continue;
         signal?.throwIfAborted();
-        // The checks are model calls too.
-        if (checks.length && !(await this.unchanged(owner, notes))) continue;
-        const settled = answer.settle(checks);
+        let chosen = first;
+        const { claims, disposition } = first.settled;
+        if (
+          !claims.length ||
+          disposition === "partial" ||
+          disposition === "unknown"
+        ) {
+          const second = await this.secondLook(
+            owner,
+            { question: q, context: prior, timeZone },
+            found,
+            first,
+            { abort, ends, quick, signal },
+          );
+          if (
+            second?.settled.claims.length &&
+            (!claims.length || second.settled.disposition === "answered")
+          )
+            chosen = second;
+          // The second look took time, during which a note may have changed.
+          if (!(await this.unchanged(owner, chosen.notes))) continue;
+        }
+        const { settled } = chosen;
         if (!settled.claims.length && settled.dropped)
           return await fallback("unverified");
-        if (
-          this.model.checkClaim &&
-          answer.claims.some(
-            (claim, i) =>
-              claim.outcome === "accepted" &&
-              settled.verdicts[i]!.released &&
-              (checks[i] ?? null) === null,
-          )
-        )
-          uncertainties.push(unconfirmed);
-        return await this.respond(owner, settled, notes, uncertainties);
+        return await this.respond(owner, settled, chosen.notes, uncertainties);
       }
     } catch (error) {
       // Nobody is waiting for an abandoned request.
@@ -519,6 +564,169 @@ export class NoteRecall {
       ],
       fallback: reason,
     };
+  }
+
+  /**
+   * Answer from one set of notes and check the claims. Null when the notes changed during a model call:
+   * anything deleted, edited, corrected or reviewed then invalidates the answer, and the old text is never
+   * sent again.
+   */
+  private async write(
+    owner: string,
+    pass: Pass,
+    signal: AbortSignal,
+    ends: number,
+    quick: number,
+  ) {
+    const { input, notes, ranked } = pass;
+    const answer = await this.answer(owner, input, signal, {
+      left: () => ends - performance.now() - quick,
+      unchanged: () => this.unchanged(owner, notes),
+      rejected: this.rejected(notes),
+    });
+    if (!answer || !(await this.unchanged(owner, notes))) return null;
+    const checks = await this.check(
+      owner,
+      answer.claims,
+      input,
+      ranked,
+      signal,
+      ends - performance.now(),
+    );
+    // The checks are model calls too.
+    if (checks.length && !(await this.unchanged(owner, notes))) return null;
+    return { ...pass, answer, settled: answer.settle(checks) };
+  }
+
+  /**
+   * Read one line of each note further down the question's ranking and answer again with those the model
+   * names. Null when there is nothing to read, nothing is named, too little time is left or anything fails:
+   * the first answer then stands.
+   */
+  private async secondLook(
+    owner: string,
+    asked: { question: string; context?: string; timeZone?: string },
+    found: { best: string[]; vector: string | null },
+    first: Pass & { answer: { claims: JudgedClaim[] } },
+    time: {
+      abort: AbortSignal;
+      ends: number;
+      quick: number;
+      signal?: AbortSignal;
+    },
+  ) {
+    const { question, context, timeZone } = asked;
+    const { abort, ends, quick } = time;
+    const forScan =
+      ends -
+      performance.now() -
+      Math.min(SECOND_ANSWER_MS, this.deadlineMs / 4);
+    if (
+      !this.model.scanNotes ||
+      forScan < Math.min(MIN_SCAN_MS, this.deadlineMs / 8)
+    )
+      return null;
+    try {
+      const limit = AbortSignal.any([
+        abort,
+        AbortSignal.timeout(Math.floor(forScan)),
+      ]);
+      const picks = await this.scan(owner, asked, found.vector, first, limit);
+      if (!picks.length) return null;
+      const kept = await this.select(
+        owner,
+        question,
+        context,
+        { ids: picks, best: [], vector: found.vector },
+        limit,
+        timeZone,
+      );
+      if (!kept.length) return null;
+      const ids = [...new Set([...citedNotes(first), ...found.best, ...kept])];
+      const rows = await this.load(owner, ids, found.vector, timeZone);
+      const pass = this.input(rows, ids, question, context, timeZone);
+      return await this.write(owner, pass, abort, ends, quick);
+    } catch (error) {
+      if (time.signal?.aborted) throw error;
+      return null;
+    }
+  }
+
+  /** The unread notes the model names as worth reading, those of the best-ranked batch first. */
+  private async scan(
+    owner: string,
+    {
+      question,
+      context,
+      timeZone,
+    }: { question: string; context?: string; timeZone?: string },
+    vector: string | null,
+    first: Pass,
+    signal: AbortSignal,
+  ): Promise<string[]> {
+    const text = context ? `${context} ${question}` : question;
+    const read = new Set(first.notes.map((note) => note.row.id));
+    const ranking = (
+      await this.rank(owner, [text], vector ? [vector] : [], SCAN_CHANNEL_LIMIT)
+    )[0]!;
+    const unread = ranking.filter((id) => !read.has(id)).slice(0, SCAN_NOTES);
+    if (!unread.length) return [];
+    const rows = new Map(
+      (await this.load(owner, unread, vector, timeZone)).map((row) => [
+        row.id,
+        row,
+      ]),
+    );
+    const listed = unread.flatMap((id) => {
+      const row = rows.get(id);
+      if (!row) return [];
+      const line = oneLine(row, text, SCAN_NOTE_CHARS);
+      const day = timeZone
+        ? localDay(new Date(row.captured_at), timeZone)
+        : new Date(row.captured_at).toISOString().slice(0, 10);
+      return line ? [{ id, day, text: line }] : [];
+    });
+    const already = first.ranked
+      .slice(0, SCAN_READ)
+      .map((i) => oneLine(first.notes[i]!.row, text, SCAN_READ_CHARS));
+    const batches = Array.from(
+      { length: Math.ceil(listed.length / SCAN_BATCH) },
+      (_, i) => listed.slice(i * SCAN_BATCH, (i + 1) * SCAN_BATCH),
+    );
+    const picks: string[][] = [];
+    // One failure ends the whole look, the calls still running included.
+    const stop = new AbortController();
+    const limit = AbortSignal.any([signal, stop.signal]);
+    let next = 0;
+    const worker = async () => {
+      while (next < batches.length) {
+        const at = next++;
+        const batch = batches[at]!;
+        limit.throwIfAborted();
+        const reply = await this.model.scanNotes!(
+          owner,
+          {
+            question,
+            ...(context ? { context } : {}),
+            read: already,
+            notes: batch.map(({ day, text }) => ({ day, text })),
+          },
+          { signal: limit },
+        );
+        picks[at] = validateNoteScan(reply.output, batch.length).map(
+          (i) => batch[i]!.id,
+        );
+      }
+    };
+    try {
+      await Promise.all(
+        Array.from({ length: this.model.scanConcurrency ?? 2 }, () => worker()),
+      );
+    } catch (error) {
+      stop.abort();
+      throw error;
+    }
+    return picks.flat();
   }
 
   /**
@@ -612,7 +820,12 @@ export class NoteRecall {
   }
 
   /** Per search: exact identifiers first, then word and meaning ranks fused. */
-  private async rank(owner: string, queries: string[], vectors: string[]) {
+  private async rank(
+    owner: string,
+    queries: string[],
+    vectors: string[],
+    depth = CHANNEL_LIMIT,
+  ) {
     const { rows } = await read<{
       channel: string;
       i: number;
@@ -626,6 +839,7 @@ export class NoteRecall {
       this.model.dimensions,
       String(this.githubApproved),
       JSON.stringify(queries.map((query) => recallIdentifiers(query))),
+      depth,
     ]);
     return queries.map((_, query) => {
       const scores = new Map<string, number>();

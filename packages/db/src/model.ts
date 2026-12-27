@@ -6,6 +6,8 @@ import type { QueryResultRow } from "pg";
 const MAX_MONTHLY_COST_MICROUSD = 24_000_000;
 /** System prompt (about 1,500 characters), reply schema, template and the 100 token reply limit. */
 const CHECK_OVERHEAD = 2500;
+/** A hosted model's check may also reason before it replies. */
+const HOSTED_CHECK_OVERHEAD = CHECK_OVERHEAD + 1500;
 /** One error for every limit, so budget handling never depends on which; `cap` only informs status. */
 const exhausted = (cap: "daily" | "monthly" | "total") =>
   Object.assign(new Error("model_quota_exceeded"), { cap });
@@ -88,7 +90,8 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       // A check is a small call, several to an answer: its input, the prompt and a 100 token reply.
       tokens =
         operation === "check" || operation === "pair"
-          ? requestBytes + CHECK_OVERHEAD
+          ? requestBytes +
+            (remote.local ? CHECK_OVERHEAD : HOSTED_CHECK_OVERHEAD)
           : Math.max(
               20000,
               requestBytes +
@@ -414,6 +417,21 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
               owner,
               "plan",
               () => model.planSearch!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
+    ...(model.scanNotes
+      ? {
+          scanNotes: (
+            owner: string,
+            input: import("@monolith/contracts").NoteScanInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "scan",
+              () => model.scanNotes!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }

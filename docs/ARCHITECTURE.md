@@ -139,109 +139,78 @@ current note into `note_passages`; a failed note is retried with backoff, three 
 per version and then once a day, counted in `note_index_attempts`. `POST /api/recall` then ranks whole
 notes (word, meaning and identifier channels), lets the model propose follow-up
 searches and set aside unrelated notes, and asks for claims over numbered sentences.
-The server checks every claim against the sentences it cites and rebuilds citations
-from stored offsets. Numbers, dates, times, identifiers, sums, negation and which
-identifier goes with what are strict.
+The server checks every claim against the notes it cites and rebuilds citations from stored
+offsets. It checks what is written, not what it means: meaning is the model check's question
+(D027).
 
-A number, date, month, weekday, time or identifier comes only from a cited note. It must
-also sit in a sentence that shares a word with the clause stating it; where that sentence
-names no subject of its own ("It costs $780.", "Part no. 8801."), a neighbouring sentence
-or the note's title may supply the word. Another sentence of a cited note that supplies
-such a fact is added to the citations. A claim about one person or thing is in doubt when
-only a sentence opening with another name holds its fact or says what it says. A sum uses
-the claim's calculation or figures in the cited sentences. From a note the claim does not
-cite, only a name can be repaired outright, by a sentence that has no other name and none
-of the claim's figures or days; a figure or day taken from another note is in doubt.
+**Support check.** Every figure, date, time, identifier and name in a claim must be written in
+a cited note, or be worked out by the server: from the calendar, as the difference of two
+known dates or times, or as a sum in the claim's calculation whose operands the cited notes
+write (a plain addition takes a figure no more often than it is written). The day of saving
+dates a claim only through a cited sentence that an edit did not change. A name the cited
+notes lack may come from one or two other supplied sentences, which are then cited, when it
+is the question's own name for the subject or completes a name the cited notes use in part;
+a figure, date or identifier never may. Another sentence of a cited note that holds a fact is
+added to the citations. Text addressed to an assistant is never evidence.
 
-A year must be written in a cited sentence or title, be the one the calendar gives that
-date for its note, follow from "last year", "this year" or "next year", or be calculated.
-A value an owner correction only denies ("2 pm, not 11") is not given as current.
+A claim ends one of three ways. It is rejected when it has no citation, states a fact no
+cited note holds or a sum that does not add up, gives an identifier to the wrong thing, is
+mostly a statement the owner rejected, or states a value an owner correction of a cited note
+denies. It is in doubt when another note had to supply a name, or an item can be read more
+than one way (an unknown word opening a sentence, a count written in words, a figure that
+only might follow from the note's). Otherwise it is accepted. Every correction of a cited
+note is cited with the claim, and the answer is marked partial when the claim does not say
+what the correction says. A statement about what the notes lack moves to what is missing.
 
-A claim is dropped when the cited text says the opposite: a refusal, a failure, something
-only planned or possible, or an owner correction of a cited note that negates it, judged
-on the correction alone. Every correction of a cited note is cited with the claim, and the
-answer is marked partial when the claim does not say what the correction says. A claim
-made mostly of a statement the owner rejected is dropped, unless it gives another figure
-or day in its place or the rejected words are no longer in any supplied sentence of that
-note.
+**Claim check** (part of note answers). A second, short call to the answer model, without
+thinking on a local model and with little reasoning on a hosted one, asks for yes or no on
+one claim, given the notes it cites and up to eight others (fenced as data, without lines
+addressed to an assistant), then the claim and its calculation. One claim is asked first and,
+if that call fails, no other is made; the rest are asked at once. All within 10 seconds and
+the same usage limits (operation `check`, which reserves the size of its request and its
+reply, not the 20,000 token floor of other calls); nothing about them is logged. The
+probability of "yes" comes from the server's token probabilities when it returns them, and is
+otherwise 1 or 0. A claim in doubt is shown only at 0.5 or more; an accepted claim is removed
+below 0.05, and below 0.005 when the server recomputed its figure (the check is then told that
+the numbers add up and to check who it is put on, in which direction and unit). A claim with
+no result (failed, slow, over budget, or under 3 seconds of the request left) is not released;
+when nothing is left the matching passages are shown. A provider that answers 400 to
+`logprobs` is asked again without them.
 
-Each claim therefore ends one of three ways. It is rejected, for good, on a fault wording
-can show: no citation, a number, date, identifier or name no supplied sentence gives, wrong
-arithmetic, a contradiction or negation, a corrected or rejected value, an invented year.
-It is in doubt when the facts are in the supplied notes and only the two rules above (which
-sentence a fact belongs to, and which subject) or a figure borrowed from another note stand
-in the way. Otherwise it is accepted.
+**Second look.** When the first answer releases nothing, or is partial or unknown, and ranked
+notes were not read, up to 150 of them are listed one line each (200 characters, corrections
+first, rejected statements out) in batches of 20, two calls at once on a local model and eight
+on a hosted one (operation `scan`). Each call names up to three notes, with the best eight
+notes already read shown for context. The named notes are sorted like any others and the
+answer is written and checked again from the notes the first answer cited, the first pass's
+best six and the ones kept. It replaces the first answer only when it releases a claim and
+either the first released none or it is complete. It runs inside the same deadline and only
+when enough of it is left; any failure keeps the first answer.
 
-**Claim check** (on with note answers; `NOTE_CLAIM_CHECK=false` turns it off). A second,
-short call to the answer model, without thinking, asks for yes or no on one claim, given
-the notes it cites and up to eight others (fenced as data, without lines addressed to an
-assistant), then the claim and its calculation. One claim is asked first and, if that call
-fails, no other is made; the rest are asked at once. All within 10 seconds and the same usage
-limits (operation `check`, which reserves the size of its request and a 100 token reply, not
-the 20,000 token floor of other calls); nothing about them is logged. The probability of "yes" comes from
-the server's token probabilities when it returns them, and is otherwise 1 or 0. A claim in
-doubt is shown only at 0.5 or more; an accepted claim is removed below 0.05. A claim whose
-figure the server recomputed is checked too, told that the numbers add up and to check who it
-is put on, in which direction and unit; it is removed below 0.005. A sum may use a figure no
-more often than the cited sentences state it. Without an answer (check off, failed, slow, over budget, or under 3 seconds
-of the request left) claims in doubt are dropped and accepted ones stay; where the check is
-on, the response then says that some of it was not double-checked.
+Measured: replaying the saved replies of one paid-model run over 220 questions, the checks
+give 190 of 200 answerable and 20 of 20 unanswerable questions, against 165 answerable with
+the wording rules they replaced. On 876 labelled synthetic claims with the local 8B model as
+the check, the combination loses 40 of 686 correct claims and shows 46 of 190 wrong ones
+(with the wording rules: 52 and 21). The labelled claims were largely written to exercise
+those rules, so they overstate how often a wrong claim is written, but the check does miss:
+a right figure given the wrong meaning, unrelated amounts combined, swapped roles, negation
+and reversal, a plan told as done, a value marked outdated by the owner given as current, a
+debt worked out wrongly, and an unsupported detail or reason. It is the same model that wrote
+the answer, so it shares its mistakes. Source notes are cited with every claim.
 
-Three further kinds of sum are refused even when they add up: a worked-out debt, a product given the
-same per, a or each unit as one of its operands, and one person's percentage put on another. Where a
-cited sentence speaks of lending, borrowing, repaying or owing, a sum of money that no cited sentence
-(or correction of its note) writes is refused however it was made. If nothing else remains, the
-passages are shown, corrections included. A sum may take one unstated step, the single sum or
-difference of two cited figures of one unit, neither used again in it, and a step that uses an earlier
-result has used that result's figures. "Yesterday", "today", "tomorrow", "last week", "last month" and
-"next week" are stated only from a cited sentence that has the word, or beside the date the calendar
-gave it.
-
-In an edited note a sentence kept word for word keeps the day it was first saved, and one that only
-adds to the note has the edit's day. One that resembles a removed sentence, or arrives in an edit that
-removes a sentence nothing new resembles, has no known day: both models are shown when it was first
-written and when it changed, and its relative words are not resolved. A save day dates a claim only
-when every cited sentence of that note, its title aside, was saved that day, unless a cited note writes
-the date.
-
-Known limits, which depend on the model and not on these rules:
-
-- a right figure given the wrong meaning;
-- unrelated amounts combined;
-- a count applied to the wrong thing;
-- swapped roles, or an unsupported detail, within one sentence;
-- a plan told as done;
-- a sentence added later read as happening that day, also when a first line without a full stop
-  is taken for a title;
-- a note's own "tomorrow" or "today" repeated without its date;
-- a debt worked out from notes that never use a word for lending or owing.
-
-Known costs of the rules: a total of money lent or owed is refused unless a note writes it, and so
-is one sentence that dates events saved on two different days. The source notes are shown instead.
-
-On 468 labelled synthetic claims measured with the local 8B model, the combination loses 24 of 403
-correct claims (6.0%, five of them computed debts) and releases 3 of 65 wrong ones (the wording
-rules alone, with doubt counted as dropped, lose 38 and release 16). On 45 sums, a claim whose
-figure was recomputed is removed below 0.005: 5 of 21 right ones are lost (3 debts, 2 to the wording
-rules) and 3 of 24 wrong ones are still shown ("used" for "left", "cost" for "saved", and a count of
-rooms multiplying a price per week). These claims were available while the rules and prompt were
-written, so unseen results will be worse. The check costs one
-call per claim, about a second each on the local machine, and on a hosted provider its
-input tokens for every claim. It is the same model that wrote the answer, so it shares its
-mistakes; it misses some wrong dates and arithmetic, which is why the wording rules stay
-final on those. A provider that answers 400 to `logprobs` costs one failed, reserved call; the adapter then
-stops asking for them and reads yes or no. Known gaps include an unsupported detail or reason the
-model believes, a wrong person the notes mention nearby, and "may be needed by June" told
-as an expected date. A
-response with `fallback` shows matching passages because the model was unavailable or
-nothing it wrote could be verified. Notes changed during a model call invalidate the answer. The
-model work has an 80 second deadline: a reasoning answer that will not fit is replaced
-by one without reasoning, and any failure falls back to the extractive recall.
+A response with `fallback` shows matching passages because the model was unavailable or
+nothing it wrote could be verified. Notes changed during a model call invalidate the answer.
+The model work has an 80 second deadline: a reasoning answer that will not fit is replaced by
+one without reasoning, and any failure falls back to the extractive recall.
 The optional request field `timeZone` (IANA) reads relative words such as "tomorrow"
 from the day the current text was saved; it is not stored or logged. Without it only
 written dates are resolved.
 
 Rejected experiments:
+
+- Wording rules that judged a claim's negation, tense, direction, debts and attribution from
+  its words. They refused correct answers faster than they stopped wrong ones: 165 of 200
+  answerable questions on the saved paid-model run, against 190 without them (D027).
 
 - A scan of 60 ranked notes found the needed notes for 190 instead of 185 of 200 questions, yet
   answers fell from 71 to 64 of 80 on the development set, because more notes confused the local

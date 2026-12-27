@@ -314,9 +314,14 @@ test("a provider that refuses token probabilities is asked for them once", async
       calc: "",
       notes: [],
     });
-  await expect(ask()).rejects.toThrow();
+  // The refused call is made again without them: a failed check would drop the claim.
   await expect(ask()).resolves.toMatchObject({ p: 1 });
-  expect(bodies.map((body) => "logprobs" in body)).toEqual([true, false]);
+  await expect(ask()).resolves.toMatchObject({ p: 1 });
+  expect(bodies.map((body) => "logprobs" in body)).toEqual([
+    true,
+    false,
+    false,
+  ]);
 });
 
 test("a 400 about something else leaves token probabilities on", async () => {
@@ -331,4 +336,34 @@ test("a 400 about something else leaves token probabilities on", async () => {
   await expect(ask()).rejects.toThrow();
   await expect(ask()).rejects.toThrow();
   expect(bodies.map((body) => "logprobs" in body)).toEqual([true, true]);
+});
+
+test("a hosted reasoning model is asked for little reasoning, with room for it", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    bodies.push(JSON.parse(String(init!.body)));
+    return new Response(
+      JSON.stringify({
+        usage: { prompt_tokens: 10, completion_tokens: 2 },
+        choices: [
+          { finish_reason: "stop", message: { content: '{"notes":[1]}' } },
+        ],
+      }),
+    );
+  });
+  const model = createModel({
+    ...env,
+    RECALL_NOTE_ANSWERS: "true",
+    ANSWER_REASONING_EFFORT: "medium",
+  })!;
+  await model.scanNotes!("owner", {
+    question: "q",
+    read: [],
+    notes: [{ day: "2026-03-05", text: "t" }],
+  });
+  expect(bodies[0]).toMatchObject({
+    reasoning_effort: "low",
+    max_completion_tokens: 1640,
+  });
+  expect(model.scanConcurrency).toBe(8);
 });
