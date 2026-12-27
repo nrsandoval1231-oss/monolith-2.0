@@ -167,7 +167,7 @@ reasoning.
 sentence is released or removed with a reason; no probability and no model call. A bare yes or
 no travels with the next sentence, and a sentence that leans on a removed one goes with it.
 Every identifier, number (keeping its unit, currency or counted noun), date, time and proper
-name must be written in a cited passage, in any usual format, or be worked out by the server:
+name (a sentence's first word too, where it looks like one) must be written in a cited passage, in any usual format, or be worked out by the server:
 from the calendar, or as a sum or date difference stated in the claim's calculation whose
 operands the cited passages write. The day a cited note was saved is part of its record item, so
 it counts as written there. A numbered label the
@@ -185,13 +185,15 @@ wrong subject, swapped roles, a negation or a plan told as done all pass with re
 sentence was removed: one more search uses the missing values, notes that write them go
 straight into the record, others not yet read are gathered, and the model is told which
 sentences lacked which values. A first sentence that is still removed, or nothing released,
-gives "Your notes don't record this.", never the remaining sentences.
+gives "Your notes don't record this.", never the remaining sentences. After a first pass of
+more than 25 seconds the second answer is written without reasoning.
 
 Measured by running only the check over the written claims of two earlier runs (no model
-call): all 33 claims known to be true that the earlier rules hid are released, 246 of 251
-claims of the paid run and 229 of 272 of the local run are released whole. Of 13 claims known
-to be false it removes 5; the other 8 are wrong in meaning and write real values. On 7 sets of
-labelled synthetic claims it loses 67 of 686 correct ones and shows 118 of 190 wrong ones.
+call): all 33 claims known to be true that the earlier rules hid are released, 249 of 251
+claims of the paid run and 235 of 272 of the local run are released whole. Of 13 claims known
+to be false it removes 1; the other 12 write words and values that are in the cited notes. On
+7 sets of labelled synthetic claims it loses 66 of 686 correct ones and shows 122 of 190 wrong
+ones.
 
 A response with `fallback` shows matching passages because the model was unavailable. Notes
 changed during a model call invalidate the answer.

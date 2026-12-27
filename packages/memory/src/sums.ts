@@ -15,7 +15,10 @@ import {
 export type Figure = Pick<
   Extract<Atom, { kind: "number" }>,
   "value" | "unit" | "noun"
->;
+> & {
+  /** Says which or when rather than how much: a date, an hour, a room number. */
+  labelled?: boolean;
+};
 
 export const sameDay = (date: Date, day: Day) =>
   date.getUTCMonth() + 1 === day.month &&
@@ -45,7 +48,7 @@ export const fits = (claim: Figure, note: Figure) =>
   claim.unit
     ? note.unit
       ? sameUnit(claim.unit, note.unit)
-      : !note.noun && claim.unit !== "%"
+      : !note.noun && !note.labelled && claim.unit !== "%"
     : !claim.noun || !note.unit;
 
 /** What the server worked out from a stated calculation over the passage's values. */
@@ -175,7 +178,7 @@ const CONVERSIONS: Array<[number, RegExp]> = [
 function kindsOf(operand: number, passage: Passage): string[] {
   return passage.numbers
     .filter((n) => n.value === operand)
-    .map((n) => n.unit ?? (n.noun ? "noun" : "bare"));
+    .map((n) => n.unit ?? (n.noun ? "noun" : n.labelled ? "label" : "bare"));
 }
 
 /** A plain sum adds like to like: never days to chairs or hours to money. */
@@ -256,7 +259,9 @@ export function workOut(
 
 /** A sum's result keeps its kind: money from money or a bare figure, a unit from that unit. */
 export function ofKind({ unit, noun }: Figure, kinds: Set<string>) {
-  const units = [...kinds].filter((k) => !["noun", "bare", "%"].includes(k));
+  const units = [...kinds].filter(
+    (k) => !["noun", "bare", "label", "%"].includes(k),
+  );
   if (unit === "%") return kinds.has("%");
   if (!unit) return !noun || !units.length || kinds.has("noun");
   if (isMoney(unit))

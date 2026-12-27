@@ -5,7 +5,7 @@
  */
 import { calendarNote, near } from "./calendar";
 import { everyday } from "./everyday";
-import { missingNames } from "./names";
+import { isEveryday, missingNames, namesSomething } from "./names";
 import { current, pastAfter, pastBefore, type Read } from "./owner-control";
 import {
   fits,
@@ -102,6 +102,11 @@ function weekdaysNamed(text: string) {
   const out = new Set<number>();
   for (const [token] of text.matchAll(/\p{L}+/gu))
     if (weekdayOf(token) >= 0) out.add(weekdayOf(token));
+  // "bbq sat", "arrives mon": lower case, where the clause ends.
+  for (const [token] of text.matchAll(
+    /\b(?:mon|sat)\b(?=\s*(?:[.,;|)\d]|$))/gu,
+  ))
+    out.add(token === "mon" ? 1 : 6);
   for (const [, from, to] of text.matchAll(
     /\b([a-z]+)\s*(?:-|to|through|thru)\s*([a-z]+)\b/giu,
   )) {
@@ -139,8 +144,29 @@ function writes(codes: string, parts: string[]) {
 
 /** Words after which a bare figure is a time of day: "at 3". */
 const timeLead = /\b(?:at|by|till|until|from|to|around|before|after)\s+§?$/iu;
+/**
+ * A figure that says which or when rather than how much: "the 30th", "in 2026", "at 3", "Room 12",
+ * "turned 21". Bare, it lends itself to no unit, currency or sum.
+ */
+function labels(atom: NumberAtom, text: string) {
+  if (atom.unit) return false;
+  const { value, noun, at } = atom;
+  const before = text.slice(0, at);
+  return (
+    atom.ordinal ||
+    (!noun && Number.isInteger(value) && value >= 1900 && value <= 2099) ||
+    // "at 3" is an hour; "temp at 12.0" is not.
+    (value <= 24 &&
+      !atom.text.includes(".") &&
+      /\b(?:at|by)\s+§?$/iu.test(before)) ||
+    /\b(?:room|unit|route|flight|line|gate|page|floor|house|door|suite|flat|apartment|bay|platform|turned|aged?)\s+#?§?$/iu.test(
+      before,
+    )
+  );
+}
+
 /** A list of cited sentences, as the values they hold. */
-function passageOf(reads: Read[], supporting: Set<Line>, claim = "") {
+function passageOf(reads: Read[], supporting: Set<Line>) {
   const all = reads.flatMap((r) => r.atoms);
   const known = reads.flatMap(daysOf);
   // The day a cited item was saved is part of the record, and counts for a sentence that bears on the
@@ -162,12 +188,17 @@ function passageOf(reads: Read[], supporting: Set<Line>, claim = "") {
   const capitals = new Set<string>();
   const months = new Set<number>();
   const links = new Set<string>();
+  const proper = new Set<string>();
   const bare = (value: number) =>
     numbers.push({ value, unit: null, noun: false });
   for (const { text, atoms } of reads) {
     for (const atom of atoms) {
+      if (atom.kind === "word" && /^\p{Lu}/u.test(atom.text)) {
+        const word = bareWord(atom.text);
+        if (namesSomething(word)) proper.add(word);
+      }
       if (atom.kind === "number") {
-        numbers.push(atom);
+        numbers.push(labels(atom, text) ? { ...atom, labelled: true } : atom);
         const length = span(atom);
         if (length) spans.add(length);
         const hour = atom.value;
@@ -234,6 +265,8 @@ function passageOf(reads: Read[], supporting: Set<Line>, claim = "") {
     capitals,
     months,
     links,
+    proper: [...proper],
+    text: reads.map((r) => r.text).join(" | "),
     days,
     /** Every day written, settled or saved on. */
     dates,
@@ -260,6 +293,8 @@ export interface Sentence {
   /** Words some supplied note writes in lower case, and those it or the question capitalises mid-way. */
   lower: Set<string>;
   names: Set<string>;
+  /** Names that open a sentence of a supplied note. */
+  openers: Set<string>;
   /** The words of the question. */
   asked: Set<string>;
   /** The identifiers of the question, and the sentences of each supplied note. */
@@ -315,7 +350,7 @@ function shortened(atom: CodeAtom, sentence: Sentence) {
 
 const near2 = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
-/** "two changes: a drop sheet and a gap", "the two stalls combined": a count the sentence makes good. */
+/** "two changes: a new lock and a key", "the two stalls combined": a count the sentence makes good. */
 function listed(atom: NumberAtom, text: string) {
   const after = text.slice(atom.at);
   // "the last four digits are 8820" shows them.
@@ -326,8 +361,13 @@ function listed(atom: NumberAtom, text: string) {
     return true;
   if (/^\S+(?:\s\p{L}+){1,2}\s(?:combined|together)\b/u.test(after))
     return true;
-  const list = /:\s*([^.!?]+)/u.exec(text.slice(atom.at))?.[1];
-  return list?.split(/,\s*(?:and\s+)?|;|\band\b/u).length === atom.value;
+  const found = /(:|,|\bare\b|\bwere\b|\bnamely\b)\s*([^.!?]+)/u.exec(after);
+  const items = found?.[2]!.split(/,\s*(?:and\s+)?|;|\band\b/u);
+  // Without a colon each entry must be a name or a value.
+  return (
+    items?.length === atom.value &&
+    (found![1] === ":" || items.every((item) => /[\p{Lu}\p{N}]/u.test(item)))
+  );
 }
 
 function holdsNumber(atom: NumberAtom, sentence: Sentence) {
@@ -495,6 +535,34 @@ function byNote(lines: Line[]) {
   return [...notes.values()];
 }
 
+/** "UA 212" for a note's "UA212", and "5 pounds" for its "£5": only where the note writes it so. */
+const respelled = (claim: string, raw: string) =>
+  claim
+    .replace(/\b(\p{Lu}{2}) (\d{2,4})\b/gu, (found, letters, digits) =>
+      raw.includes(`${letters}${digits}`) ? `${letters}${digits}` : found,
+    )
+    .replace(/\b(\d+(?:\.\d+)?) pounds\b/giu, (found, amount) =>
+      new RegExp(`£\\s?${amount}(?!\\.?\\d)`, "u").test(raw)
+        ? `£${amount}`
+        : found,
+    );
+
+/** Ordinal words whose noun the passage numbers otherwise: "the fourth quote" for its "second quote". */
+function reordered(claim: string, passage: string) {
+  const ordinals = (text: string) =>
+    [...text.matchAll(/(\d+)(?:st|nd|rd|th)\s+(\p{L}+)/gu)].map(
+      (m) => [m[1]!, m[2]!.toLowerCase().replace(/s$/u, ""), m[0]] as const,
+    );
+  const theirs = ordinals(passage);
+  return ordinals(normalise(claim))
+    .filter(
+      ([n, noun]) =>
+        theirs.some(([, other]) => other === noun) &&
+        !theirs.some(([m, other]) => other === noun && m === n),
+    )
+    .map(([, , said]) => said.replaceAll("§", ""));
+}
+
 /** Checks sentences of one claim against the sentences of the notes it cites. */
 export function checker(
   cited: Line[],
@@ -504,6 +572,7 @@ export function checker(
 ) {
   const lower = new Set<string>();
   const capital = new Set<string>();
+  const opening = new Set<string>();
   const asked = normalise(question);
   for (const read of [
     ...supplied.map(readLine),
@@ -512,28 +581,33 @@ export function checker(
     for (const atom of read.atoms) {
       if (atom.kind !== "word") continue;
       if (/^\p{Ll}/u.test(atom.text)) lower.add(bareWord(atom.text));
-      else if (!atom.opens) capital.add(bareWord(atom.text));
+      else (atom.opens ? opening : capital).add(bareWord(atom.text));
     }
   const names = new Set(
     [...capital].filter((w) => !lower.has(w) && !everyday.has(w)),
+  );
+  const openers = new Set(
+    [...opening].filter((w) => !isEveryday(w, lower) && namesSomething(w)),
   );
   const notes = byNote(supplied);
   const ever = byNote(cited).flat();
   const now = byNote(
     cited.filter((l) => l.label !== "marked outdated by owner"),
   ).flatMap(current);
+  const raw = now.map((r) => r.line.text).join(" | ");
   return (claim: string): Checked => {
     const supporting = bearing(claim, cited);
-    const text = normalise(claim, true);
+    const text = normalise(respelled(claim, raw), true);
     const stated = atoms(text);
     const sentenceOver = (reads: Read[]): Sentence => {
-      const passage = passageOf(reads, supporting, claim);
+      const passage = passageOf(reads, supporting);
       return {
         text,
         passage,
         worked: workOut(calc, claim, passage),
         lower,
         names,
+        openers,
         asked: new Set(asked.toLowerCase().match(/\p{L}+/gu)),
         question: canonical(asked),
         notes,
@@ -558,9 +632,10 @@ export function checker(
               : text.slice(stated[i]!.at + stated[i]!.text.length, other.at),
           ),
       );
-    const missing = stated.flatMap((atom, i) =>
-      missingFrom(atom, beside(i), over(atom)),
-    );
+    const missing = [
+      ...stated.flatMap((atom, i) => missingFrom(atom, beside(i), over(atom))),
+      ...reordered(claim, past.passage.text),
+    ];
     // Shown with the claim: what holds one of its values, what bears most on it, and corrections.
     const reads = [
       ...now,

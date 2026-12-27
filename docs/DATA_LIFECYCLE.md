@@ -455,7 +455,8 @@ reasoning if the first attempt fails or will not fit). No note id is sent. When 
 empty or its first sentence cannot be checked, one retry may repeat the search and the listing
 of notes, and sends the sentences that could not be checked, with their missing values, to the
 answer call. Names and identifiers that connect notes are kept in the server process's memory
-for up to 20 owners until their notes change or the process stops; they are never stored. Rejected statements are handled as described below. A local model keeps this
+for up to 20 owners; a deletion or edit replaces them at that owner's next question, not at once,
+and they end with the process. They are never stored. Rejected statements are handled as described below. A local model keeps this
 on the machine.
 
 **Stored:** `note_passages` holds offsets and vectors, no text. `note_index_attempts`

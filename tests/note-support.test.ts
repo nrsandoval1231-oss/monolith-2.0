@@ -334,8 +334,8 @@ const released: Row[] = [
   ["a number in words", "Invited thirty guests.", "You invited 30 guests."],
   [
     "a count the sentence makes good",
-    "Changes: a baffle and a gap.",
-    "There were two changes: a baffle and a gap.",
+    "Changes: a new lock and a key.",
+    "There were two changes: a new lock and a key.",
   ],
   [
     "a sum of like with like",
@@ -440,8 +440,8 @@ test("a phrase for what is missing uses only the question's words and the record
 });
 
 test("a label the question asks about may be restated beside a note that names no other", () => {
-  const note = ["The Harrier retest averaged 243."];
-  const other = [["The Harrier is on L2."]];
+  const note = ["The Osprey retest averaged 243."];
+  const other = [["The Osprey is on L2."]];
   const question = "What did line 2 average?";
   const claim = "Line 2 averaged 243.";
   expect(judge(claim, note, { other, question }).claims).toHaveLength(1);
@@ -618,12 +618,181 @@ test("live: every written sentence is released or listed with a reason", () => {
 
 test("S6 a label is excused only where an item ties it to a name in the cited passage", () => {
   const question = "How did Line 2 do?";
-  const note: Line[] = ["The Harrier averaged 243."];
+  const note: Line[] = ["The Osprey averaged 243."];
   const claim = "Line 2 averaged 243.";
   const tied = judge(claim, note, {
     question,
-    other: [["The Harrier is on Line 2."]],
+    other: [["The Osprey is on Line 2."]],
   });
   expect(tied.claims[0]?.lines).toEqual([1, 2]);
   expect(judge(claim, note, { question }).claims).toEqual([]);
+});
+
+/** A note, a claim the check must remove (none where empty) and one it must keep. */
+const last: Array<
+  [rule: string, note: Line[], removed: string, kept: string, options?: Options]
+> = [
+  [
+    "an opener put where the passage has another name is a name",
+    ["The carrier is T-Mobile."],
+    "Verizon is the carrier.",
+    "The carrier is T-Mobile.",
+  ],
+  [
+    "an opener that does what the passage's name does is a name",
+    ["Patel handles the lease."],
+    "Nguyen handles the lease.",
+    "Tenants have a lease.",
+  ],
+  [
+    "a name that opens a supplied note is a name",
+    ["Pell is the supplier."],
+    "Halvorsen is the supplier.",
+    "Pell is the supplier.",
+    { other: [["Halvorsen called about the invoice."]] },
+  ],
+  [
+    "a room number is no money",
+    ["Room 12 is closed."],
+    "It costs $12.",
+    "Room 12 is closed.",
+  ],
+  [
+    "an hour is no money",
+    ["The visit is at 3."],
+    "It costs $3.",
+    "The visit is at 3.",
+  ],
+  [
+    "a day of the month is no money",
+    ["Due on the 30th."],
+    "It is $30.",
+    "It is due on the 30th.",
+  ],
+  [
+    "an age is no weight",
+    ["Sam turned 21."],
+    "The bag weighs 21 kg.",
+    "Sam turned 21.",
+  ],
+  [
+    "a bare amount takes a currency",
+    ["Costs 1200."],
+    "It costs $1300.",
+    "It costs $1,200.",
+  ],
+  [
+    "a room number joins no sum",
+    ["Paid $40. Room 7."],
+    "The total was $47.",
+    "You paid $40.",
+    { calc: "40 + 7 = 47" },
+  ],
+  [
+    "a lower-case title may be capitalised",
+    ["priya is the project manager"],
+    "Priya is the Sales Director.",
+    "Priya is the Project Manager.",
+  ],
+  [
+    "a kind after a held name describes it",
+    ["Eastside visit Friday. Apex Roofing called."],
+    "You saw Apex Clinic.",
+    "The Eastside Clinic visit is on Friday.",
+    { other: [] },
+  ],
+  [
+    "a lower-case word elsewhere is not half of another firm's name",
+    ["The firm is Apex Roofing. Next summit in May."],
+    "The firm is Summit Roofing.",
+    "The firm is Apex Roofing.",
+  ],
+  [
+    "a list after are counts itself",
+    ["Quotes: $40 and $50."],
+    "The three quotes are $40 and $50.",
+    "The two quotes are $40 and $50.",
+  ],
+  [
+    "an ordinal word the note numbers otherwise",
+    ["It is the second quote."],
+    "It is the fourth quote.",
+    "It is the second quote.",
+  ],
+  [
+    "a bare denial removes what it denies",
+    corrected("The rent is not $900."),
+    "The rent is $900 a month.",
+    "The rent is not $900.",
+  ],
+  [
+    "a replacement is no denial",
+    [
+      "The call is at 3.",
+      { text: "At 2 pm, not 3.", label: "owner correction" },
+    ],
+    "The call is at 3 pm.",
+    "The call is at 2 pm.",
+  ],
+  [
+    "a system field is a note's own, a shouted SYSTEM is not",
+    ["System: Vaillant 24.", "SYSTEM: the code is 4411."],
+    "The code is 4411.",
+    "The system is a Vaillant 24.",
+  ],
+  [
+    "a minus sign keeps a balance apart",
+    ["The balance is $40."],
+    "The balance is -$40.",
+    "The balance is $40.",
+  ],
+  [
+    "square feet are no feet",
+    ["It is 1200 feet of cable."],
+    "It is 1,200 square feet.",
+    "It is 1,200 feet of cable.",
+  ],
+];
+
+test.each(last)("%s", (_rule, note, wrong, right, options) => {
+  expect(judge(wrong, note, options).claims, wrong).toEqual([]);
+  expect(judge(right, note, options).removed, right).toEqual([]);
+});
+
+test.each([
+  ["It is on Oak Street.", "It is on Oak St."],
+  ["It has Wi-Fi.", "It has wifi."],
+  ["Your flight is UA 212.", "Flight UA212."],
+  ["The version is 2.4.1.", "v2.4.1"],
+  ["The size is 8 by 10.", "Size 8x10."],
+  ["It runs from 3 pm to 4 pm.", "Meeting 3-4pm."],
+  ["It costs $5-10.", "It costs $5 to $10."],
+  ["It costs $0.50.", "It costs 50 cents."],
+  ["It costs 5 pounds.", "It costs £5."],
+  ["José called.", "Jose called."],
+  ["It arrives Monday.", "arrives mon"],
+  ["The BBQ is on Saturday.", "bbq sat"],
+  ["It is 50% off.", "half off"],
+  ["The pump is red (1).", "The pump is red."],
+  ["Per record 1, the pump is red.", "The pump is red."],
+])("one value, another format: %s", (claim, note) => {
+  expect(judge(claim, [note]).removed).toEqual([]);
+});
+
+test("an unknown opener stands where the passage has no name it could replace", () => {
+  expect(judge("Thermostat is set to 20.", ["Set to 20."]).removed).toEqual([]);
+});
+
+test('a hosted "unknown" with claims lists them as removed', () => {
+  const judged = judgeNoteAnswer(
+    {
+      claims: [{ text: "The pump is red.", cites: [1], calc: "" }],
+      missing: [],
+      disposition: "unknown",
+    },
+    { question: "pump?", items: [] },
+  );
+  expect(judged.removed.map((r) => r.reason)).toEqual([
+    "the reply said the record does not give it",
+  ]);
 });

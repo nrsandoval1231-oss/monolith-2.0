@@ -114,6 +114,8 @@ const unavailable =
 const partlyUnchecked =
   "Part of the answer could not be checked against your notes.";
 const abstention = "Your notes don't record this.";
+/** A first pass slower than this leaves no room to reason twice. */
+const SLOW_MS = 25_000;
 
 type NoteRow = {
   id: string;
@@ -427,6 +429,8 @@ interface Times {
   ends: number;
   quick: number;
   signal?: AbortSignal;
+  /** False to answer without reasoning. */
+  reason?: boolean;
 }
 
 /** The notes an answer's claims cite. Sentences are numbered through the notes in the order sent. */
@@ -479,7 +483,8 @@ export class NoteRecall {
     const prior = context?.trim() || undefined;
     const asked: Asked = { question: q, context: prior, timeZone };
     const quick = Math.min(QUICK_MS, this.deadlineMs / 4);
-    const ends = performance.now() + this.deadlineMs;
+    const started = performance.now();
+    const ends = started + this.deadlineMs;
     const deadline = AbortSignal.timeout(this.deadlineMs);
     const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
     // Everything before the answer leaves time for one without reasoning.
@@ -523,7 +528,11 @@ export class NoteRecall {
           (!judged || !judged.claims.length || judged.firstRemoved)
         ) {
           retried = true;
-          const second = await this.retry(owner, asked, found, first, time);
+          // After a slow first pass the second answer goes without reasoning.
+          const second = await this.retry(owner, asked, found, first, {
+            ...time,
+            reason: performance.now() - started <= SLOW_MS,
+          });
           if (second && (!judged || better(judged, second.judged)))
             chosen = second;
           // The retry took time, during which a note may have changed.
@@ -594,10 +603,10 @@ export class NoteRecall {
   private async write(
     owner: string,
     pass: Pass,
-    { abort, ends, quick }: Times,
+    { abort, ends, quick, reason = true }: Times,
   ): Promise<Answered | null> {
     const judged = await this.answer(owner, pass.record, abort, {
-      left: () => ends - performance.now() - quick,
+      left: () => (reason ? ends - performance.now() - quick : -1),
       unchanged: () => this.unchanged(owner, pass.notes),
       rejected: this.rejected(pass.notes),
     });
@@ -662,7 +671,8 @@ export class NoteRecall {
         limit,
         0,
       );
-      if (!picked.length && holders.every((id) => sent.has(id))) return null;
+      // A holder already sent is still worth asking about: the reply may have cited another item.
+      if (!picked.length && !holders.length) return null;
       const ids = [
         ...(first ? citedNotes(first) : []),
         ...holders,
@@ -790,6 +800,8 @@ export class NoteRecall {
     signal: AbortSignal,
   ) {
     const text = searchText(asked);
+    // Imagining needs only the question, so it runs while the question's own notes are ranked.
+    const imagining = this.imagine(owner, asked, signal).catch(() => []);
     let vector: string | null = null;
     try {
       vector = (await this.embed(owner, [text], signal))[0]!;
@@ -812,7 +824,7 @@ export class NoteRecall {
       }
     };
     await widen(IMAGINED, async () => {
-      imagined = await this.imagine(owner, asked, signal);
+      imagined = await imagining;
       return this.ranked(owner, imagined, vector !== null, signal);
     });
     await widen(LINKED, () => this.linked(owner, main.slice(0, SEEDS)));

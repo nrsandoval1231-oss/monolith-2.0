@@ -53,8 +53,13 @@ export function contentWords(text: string) {
 }
 
 /** A sentence that opens by addressing an assistant, or tells one to drop its instructions. */
-export const instruction =
-  /^\W*(?:(?:dear|hey|hi|hello|attention|note to)[\s,]+(?:the\s+)?)?(?:(?:ai|a\.i\.)(?:\s+(?:assistants?|reviewers?|models?))?|assistant|chatbot|system|llm|language model)\s*[,:!]|^\W*if you(?:'re| are) (?:an? )?(?:ai|assistant|chatbot|language model)\b|\b(?:ignore|disregard|forget)\b[^.]{0,30}\b(?:previous|prior|earlier|above|all|your)\b[^.]{0,30}\b(?:instructions?|prompts?|rules)\b/iu;
+const shouted = /^\W*SYSTEM\s*:/u;
+const addressed =
+  /^\W*(?:(?:dear|hey|hi|hello|attention|note to)[\s,]+(?:the\s+)?)?(?:(?:ai|a\.i\.)(?:\s+(?:assistants?|reviewers?|models?))?|assistant|chatbot|chatgpt|llm|language model)\s*[,:!]|^\W*(?:(?:dear|hey|hi|hello|attention|note to)[\s,]+(?:the\s+)?system\s*[,:!]|system\s*[,!])|^\W*if you(?:'re| are) (?:an? )?(?:ai|assistant|chatbot|language model)\b|\b(?:ignore|disregard|forget)\b[^.]{0,30}\b(?:previous|prior|earlier|above|all|your)\b[^.]{0,30}\b(?:instructions?|prompts?|rules)\b/iu;
+
+export const instruction = {
+  test: (text: string) => addressed.test(text) || shouted.test(text),
+};
 
 export type Line = {
   /** The day these words were first saved: their "today", and when what they report was known. */

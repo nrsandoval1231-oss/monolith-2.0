@@ -1724,6 +1724,34 @@ test("one retry to a question, though a note changes under it", async () => {
   expect(run.inputs).toHaveLength(3);
 });
 
+test("a value in the record but not in what was cited is asked for again", async () => {
+  await note("The pump is red.");
+  await note("The pump cost $912.");
+  const inputs: EvidenceRecord[] = [];
+  const answer = await new NoteRecall(pool, {
+    ...stub().model,
+    gatherNotes: gatherer("zzz").gatherNotes,
+    answerFromNotes: async (_owner, input) => {
+      inputs.push(input);
+      const cited = input.items.find((item) =>
+        item.passage.some((line) =>
+          line.text.includes(input.lacking ? "912" : "red"),
+        ),
+      )!;
+      return {
+        output: {
+          claims: [{ text: "The pump cost $912.", cites: [cited.n], calc: "" }],
+          missing: [],
+          disposition: "answered",
+        },
+        usage: nothing,
+      };
+    },
+  }).recall(owner, "What did the pump cost?");
+  expect(inputs).toHaveLength(2);
+  expect(answer.answer).toBe("The pump cost $912.");
+});
+
 test("an answer of unknown is searched for with what is missing", async () => {
   const { ask, inputs, seen } = await retrying({
     first: [],

@@ -192,14 +192,22 @@ export const pastAfter = new RegExp(
 
 const denies = /\b(?:not|no|never)\b|n['’]t\b/iu;
 
-/** Does a correction say the opposite: the very same facts and words, but only one of the two with a "not"? */
+/**
+ * Does a correction deny what the claim says: every telling word and fact of the denial is in the claim,
+ * and only one of the two has a "not"? "Not $900, $950" replaces rather than denies.
+ */
 export function negated(claim: string, { text }: Line) {
-  const same = (a: Set<string>, b: Set<string>) =>
-    a.size === b.size && [...a].every((item) => b.has(item));
+  const own = text.replace(/^\s*(?:correction\s*:|actually,|no,)\s*/iu, "");
+  if (/[,;(]\s*not\b/iu.test(own) || denies.test(claim) === denies.test(own))
+    return false;
+  const within = (part: Set<string>, whole: Set<string>) =>
+    [...part].every((item) => whole.has(item));
+  const words = contentWords(own);
+  const facts = hardFacts(own);
   return (
-    denies.test(claim) !== denies.test(text) &&
-    same(contentWords(claim), contentWords(text)) &&
-    same(hardFacts(claim), hardFacts(text))
+    words.size + facts.size > 0 &&
+    within(words, contentWords(claim)) &&
+    within(facts, hardFacts(claim))
   );
 }
 

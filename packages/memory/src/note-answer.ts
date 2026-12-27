@@ -284,10 +284,9 @@ function shape(raw: unknown) {
         Array.isArray(c.cites) &&
         c.cites.every((n: unknown) => typeof n === "number"),
     ) ||
-    // "unknown" says nothing, and only "unknown" does.
-    (raw.disposition === "unknown"
-      ? raw.claims.length > 0
-      : !raw.claims.some((c: { text: string }) => c.text.trim()))
+    // Only "unknown" may say nothing.
+    (raw.disposition !== "unknown" &&
+      !raw.claims.some((c: { text: string }) => c.text.trim()))
   )
     throw new Error("invalid_note_answer");
   return raw as {
@@ -324,8 +323,16 @@ interface Written {
   calc: string;
 }
 
-/** "Item 5" points at the record as "note 5" does. */
-const itemNumbers = /\bitems?(?=\s+\[?\d)/giu;
+/** "Item 5" and "record 1" point at the record as "note 5" does. */
+const itemNumbers = /\b(?:record\s+items?|items?|record)(?=\s+\[?\d)/giu;
+
+/** "( 13, 15 )" closing a sentence, when those are its own cites, is "(note 13)" without the word. */
+const uncite = (text: string, cites: Set<number>) =>
+  text.replace(
+    /\s*\(\s*(\d+(?:\s*,\s*\d+)*)\s*\)(?=\s*[.!?]?$)/u,
+    (found, numbers: string) =>
+      numbers.split(",").every((n) => cites.has(Number(n))) ? "" : found,
+  );
 const yesNo = /^\W*(?:yes|no)\W*$/iu;
 
 /** The reply's sentences in order; a bare "Yes." or "No." stays with what follows it, in any claim. */
@@ -389,9 +396,12 @@ function judgeSentence(sentence: Written, judging: Judging): Verdict {
   const { cites, calc } = sentence;
   const theirs = judging.lines.filter((line) => cites.has(line.item));
   // "per Item 5" points at the record, unless a cited note numbers items of its own.
-  const own = theirs.some((line) => /\bitems?\s+\d/iu.test(line.text));
+  const own = theirs.some((line) =>
+    /\b(?:items?|record)\s+\d/iu.test(line.text),
+  );
+  const worded = uncite(sentence.text, cites);
   const read = readable(
-    unbraced(own ? sentence.text : sentence.text.replace(itemNumbers, "note")),
+    unbraced(own ? worded : worded.replace(itemNumbers, "note")),
   );
   // A statement about what the notes lack moves to what is missing.
   const cut = read ? withoutAbsence(read, theirs, theirs) : null;
@@ -493,7 +503,13 @@ export function judgeNoteAnswer(
     differs: false,
   };
   const all = written(reply.claims.slice(0, MAX_CLAIMS));
-  const judged = verdicts(all, judging);
+  // A hosted schema lets "unknown" come with claims: none of them is released.
+  const judged =
+    reply.disposition === "unknown"
+      ? all.map(({ text }) =>
+          no(text, "the reply said the record does not give it", false),
+        )
+      : verdicts(all, judging);
   // What is past the limit was never checked.
   for (const claim of reply.claims.slice(MAX_CLAIMS))
     if (claim.text.trim()) judged.push(no(claim.text, "past the limit"));

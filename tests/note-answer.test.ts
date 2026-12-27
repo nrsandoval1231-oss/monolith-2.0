@@ -220,7 +220,7 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
   ).toHaveLength(12);
 });
 
-test("unknown has no claims, and only unknown has none", () => {
+test("only unknown may have no claims, and its claims are not released", () => {
   const reply = (disposition: string, texts: string[]) =>
     validateNoteAnswer(
       {
@@ -234,8 +234,12 @@ test("unknown has no claims, and only unknown has none", () => {
   expect(unknown).toMatchObject({ claims: [], disposition: "unknown" });
   expect(unknown.missing).toHaveLength(4);
   expect(unknown.missing[0]).toHaveLength(200);
+  // A hosted schema cannot forbid claims under "unknown".
+  expect(reply("unknown", ["We have two spares."])).toMatchObject({
+    claims: [],
+    disposition: "unknown",
+  });
   for (const [disposition, texts] of [
-    ["unknown", ["We have two spares."]],
     ["answered", []],
     ["partial", []],
     ["answered", ["  "]],

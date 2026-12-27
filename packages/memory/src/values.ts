@@ -44,6 +44,7 @@ for (const [unit, spellings] of Object.entries({
   "m|min": "m",
   inch: 'inch inches "',
   ft: "ft foot feet",
+  sqft: "sqft",
   mi: "mi mile miles",
   mg: "mg",
   mcg: "mcg",
@@ -199,6 +200,8 @@ const measure =
 /** Spellings of one value, rewritten to one. */
 const spellings: Array<[RegExp, string | ((...found: string[]) => string)]> = [
   [/\bxmas\b/giu, "Christmas"],
+  // "José" is "Jose"; other scripts keep their marks.
+  [/(\p{Script=Latin})\p{M}+/gu, "$1"],
   [/[\u2010-\u2015\u2212]/gu, "-"],
   [/[’‘]/gu, "'"],
   [/(\d),(?=\d{3}(?!\d))/gu, "$1"],
@@ -229,6 +232,28 @@ const spellings: Array<[RegExp, string | ((...found: string[]) => string)]> = [
   [new RegExp(`\\b(?:half an?|an? half)\\b${measure}`, "giu"), "0.5"],
   [/\ban? (day|week|month|year) (late|early)\b/giu, "1 $1 $2"],
   [/\b(\d{1,2}) o'clock\b/giu, "$1:00"],
+  [/-([$€£¥])(?=\d)/gu, "$1-"],
+  [/\b(?:square|sq\.?) ?(?:feet|foot|ft)\b/giu, "sqft"],
+  [/\bv(?=\d+\.\d+\.\d)/gu, ""],
+  // "8 by 10" is "8x10"; money and times keep their "by".
+  [
+    /(?<![$€£¥\d./:])\b(\d+) ?(?:by|x|×) ?(\d+)\b(?![./]\d)(?!\s*(?:[ap]\.?m\b|[:%]|st\b|nd\b|rd\b|th\b))/giu,
+    "$1x$2",
+  ],
+  // "3-4pm" is "3 pm to 4 pm"; "$5-10" is "$5 to $10".
+  [
+    /(?<![\d:/-])(\d{1,2})(:\d\d)? ?- ?(\d{1,2})(:\d\d)? ?([ap])\.?m\b\.?/giu,
+    (found, from, a = "", to, b = "", half) =>
+      Number(from) < Number(to) && Number(to) < 12
+        ? `${from}${a} ${half}m to ${to}${b} ${half}m`
+        : found,
+  ],
+  [/([$€£¥])(\d+(?:\.\d+)?) ?- ?(\d+(?:\.\d+)?)(?![\d-])/gu, "$1$2 to $1$3"],
+  [
+    /(?<![$\d.])\b(\d{1,2}) cents\b/giu,
+    (_, n) => `$${(Number(n) / 100).toFixed(2)}`,
+  ],
+  [/\bhalf(?= (?:off|price)\b)/giu, "50%"],
 ];
 
 /**
@@ -236,10 +261,12 @@ const spellings: Array<[RegExp, string | ((...found: string[]) => string)]> = [
  * "once" do so only where they count something.
  */
 export function normalise(text: string, answer = false) {
-  const plain = spellings.reduce(
-    (value, [pattern, by]) => value.replace(pattern, by as string),
-    text.normalize("NFKC"),
-  );
+  const plain = spellings
+    .reduce(
+      (value, [pattern, by]) => value.replace(pattern, by as string),
+      text.normalize("NFKD"),
+    )
+    .normalize("NFKC");
   const counts = (w: string, at: number, all: string, test: typeof countsOne) =>
     !answer || test(all.slice(0, at), all.slice(at + w.length));
   // Only a note's "second floor" is read as a figure; in an answer the word stays prose.
