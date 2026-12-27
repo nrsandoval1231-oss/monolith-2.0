@@ -12,4 +12,6 @@
 
 Answers from original notes are off by default (`RECALL_NOTE_ANSWERS`). Nothing was merged, deployed or run against real notes.
 
-**Next action, needs the owner:** decide whether a stronger model may be tried on the synthetic notes, with a spending cap. The local 8B model has reached a plateau: search supplies every needed note for about 93% of questions, and the model cannot reliably recognise its own false claims. Holdout B is sealed for the next candidate, and promotion needs two fresh passes. Do not open its files.
+**Paid model trial, 2026-12-27:** `gpt-6.2-astra` scored 165/200 on the exposed holdout A (gate 95%), for $16.08. In 27 of the 35 failures our own wording rules withheld a correct answer. [Record](tests/evidence/memory-completion/paid-model-trial.md)
+
+**Next action, needs the owner:** decide whether to replace the wording rules for a strong model with that model's own claim check, and to improve search for vague questions. Holdout B stays sealed for the next candidate, and promotion needs two fresh passes. Do not open its files.
