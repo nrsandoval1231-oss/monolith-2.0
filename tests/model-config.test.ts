@@ -307,14 +307,14 @@ test("a provider that refuses token probabilities is asked for them once", async
           }),
         );
   });
-  const model = createModel({ ...env, RECALL_NOTE_ANSWERS: "true" })!;
-  const ask = () =>
-    model.checkClaim!("owner", {
-      claim: "c",
-      calc: "",
-      notes: [],
-    });
-  // The refused call is made again without them: a failed check would drop the claim.
+  const model = createModel({
+    ...env,
+    MODEL_LOCAL: "true",
+    MODEL_BASE_URL: "http://127.0.0.1:1/v1",
+    EMBEDDING_BASE_URL: "http://127.0.0.1:1/v1",
+  })!;
+  const ask = () => model.checkPair!("owner", { left: "a", right: "b" });
+  // The refused call is made again without them: a failed check would drop the connection.
   await expect(ask()).resolves.toMatchObject({ p: 1 });
   await expect(ask()).resolves.toMatchObject({ p: 1 });
   expect(bodies.map((body) => "logprobs" in body)).toEqual([
@@ -330,9 +330,13 @@ test("a 400 about something else leaves token probabilities on", async () => {
     bodies.push(JSON.parse(String(init!.body)));
     return new Response('{"error":"context too long"}', { status: 400 });
   });
-  const model = createModel({ ...env, RECALL_NOTE_ANSWERS: "true" })!;
-  const ask = () =>
-    model.checkClaim!("owner", { claim: "c", calc: "", notes: [] });
+  const model = createModel({
+    ...env,
+    MODEL_LOCAL: "true",
+    MODEL_BASE_URL: "http://127.0.0.1:1/v1",
+    EMBEDDING_BASE_URL: "http://127.0.0.1:1/v1",
+  })!;
+  const ask = () => model.checkPair!("owner", { left: "a", right: "b" });
   await expect(ask()).rejects.toThrow();
   await expect(ask()).rejects.toThrow();
   expect(bodies.map((body) => "logprobs" in body)).toEqual([true, true]);
@@ -356,14 +360,14 @@ test("a hosted reasoning model is asked for little reasoning, with room for it",
     RECALL_NOTE_ANSWERS: "true",
     ANSWER_REASONING_EFFORT: "medium",
   })!;
-  await model.scanNotes!("owner", {
+  await model.gatherNotes!("owner", {
     question: "q",
-    read: [],
+    found: [],
     notes: [{ day: "2026-03-05", text: "t" }],
   });
   expect(bodies[0]).toMatchObject({
     reasoning_effort: "low",
-    max_completion_tokens: 1640,
+    max_completion_tokens: 1560,
   });
-  expect(model.scanConcurrency).toBe(8);
+  expect(model.gatherConcurrency).toBe(8);
 });

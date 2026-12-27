@@ -4,10 +4,13 @@ import { createModel, configuration, type ModelEnv } from "@monolith/memory";
 import type { QueryResultRow } from "pg";
 
 const MAX_MONTHLY_COST_MICROUSD = 24_000_000;
-/** System prompt (about 1,500 characters), reply schema, template and the 100 token reply limit. */
-const CHECK_OVERHEAD = 2500;
-/** A hosted model's check may also reason before it replies. */
-const HOSTED_CHECK_OVERHEAD = CHECK_OVERHEAD + 1500;
+/** System prompt (about 800 characters), reply schema, template and the short reply limit. */
+const SHORT_OVERHEAD = 2500;
+/** A hosted model may also reason before it replies. */
+const HOSTED_SHORT_OVERHEAD = SHORT_OVERHEAD + 1500;
+/** Small calls, several to an answer, reserve their own size. "check" rows remain from earlier releases. */
+const SHORT_CALLS = ["check", "pair", "gather", "imagine"];
+const shortCallsSql = `(${SHORT_CALLS.map((name) => `'${name}'`).join()})`;
 /** One error for every limit, so budget handling never depends on which; `cap` only informs status. */
 const exhausted = (cap: "daily" | "monthly" | "total") =>
   Object.assign(new Error("model_quota_exceeded"), { cap });
@@ -87,19 +90,17 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
     const id = crypto.randomUUID(),
       // Reserve the full configured output plus space for the system prompt,
       // nested JSON escaping and service framing. This uses the maximum unit price.
-      // A check is a small call, several to an answer: its input, the prompt and a 100 token reply.
-      tokens =
-        operation === "check" || operation === "pair"
-          ? requestBytes +
-            (remote.local ? CHECK_OVERHEAD : HOSTED_CHECK_OVERHEAD)
-          : Math.max(
-              20000,
-              requestBytes +
-                (remote.totalCostMicroUsd === undefined &&
-                remote.monthlyCostMicroUsd === undefined
-                  ? 4096
-                  : Math.max(16384, remote.maxOutputTokens + 8192)),
-            );
+      // A small call holds its input, the prompt and a short reply.
+      tokens = SHORT_CALLS.includes(operation)
+        ? requestBytes + (remote.local ? SHORT_OVERHEAD : HOSTED_SHORT_OVERHEAD)
+        : Math.max(
+            20000,
+            requestBytes +
+              (remote.totalCostMicroUsd === undefined &&
+              remote.monthlyCostMicroUsd === undefined
+                ? 4096
+                : Math.max(16384, remote.maxOutputTokens + 8192)),
+          );
     const cost = Math.ceil(
       (tokens *
         Math.max(
@@ -144,11 +145,11 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
              coalesce(bool_and(coalesce(CASE
                WHEN ${unpricedRow} THEN true
                WHEN status IN ('reserved','failed')
-                 THEN reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ('check','pair') THEN 1 ELSE 20000 END) AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND
+                 THEN reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ${shortCallsSql} THEN 1 ELSE 20000 END) AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND
                    (${legacyUnrated} OR ${legacyFourRates} OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NOT NULL AND cache_write_price_microusd_per_million>0))
                WHEN status='completed' AND NOT cache_write_accounted THEN cost_microusd IS NOT NULL AND cost_microusd>=0 AND reserved_cost IS NOT NULL AND reserved_cost>=cost_microusd
                WHEN status='completed' THEN
-                 reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ('check','pair') THEN 1 ELSE 20000 END) AND
+                 reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ${shortCallsSql} THEN 1 ELSE 20000 END) AND
                  reserved_cost IS NOT NULL AND reserved_cost>=0 AND
                  cost_microusd IS NOT NULL AND cost_microusd>=0 AND
                  cost_microusd<=reserved_cost AND
@@ -197,9 +198,9 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
              ELSE NULL END),0)::text AS cost,
              coalesce(bool_and(coalesce(CASE
                WHEN ${unpricedRow} THEN true
-               WHEN status IN ('reserved','failed') THEN reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ('check','pair') THEN 1 ELSE 20000 END) AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND ((input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL AND cache_write_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NOT NULL AND cache_write_price_microusd_per_million>0))
+               WHEN status IN ('reserved','failed') THEN reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ${shortCallsSql} THEN 1 ELSE 20000 END) AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND ((input_price_microusd_per_million IS NULL AND output_price_microusd_per_million IS NULL AND embedding_price_microusd_per_million IS NULL AND cached_input_price_microusd_per_million IS NULL AND cache_write_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NULL) OR (input_price_microusd_per_million IS NOT NULL AND input_price_microusd_per_million>0 AND output_price_microusd_per_million IS NOT NULL AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million IS NOT NULL AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million IS NOT NULL AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million IS NOT NULL AND cache_write_price_microusd_per_million>0))
                WHEN status='completed' AND NOT cache_write_accounted THEN cost_microusd IS NOT NULL AND cost_microusd>=0 AND reserved_cost IS NOT NULL AND cost_microusd<=reserved_cost
-               WHEN status='completed' THEN reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ('check','pair') THEN 1 ELSE 20000 END) AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost AND input_tokens IS NOT NULL AND input_tokens>=0 AND output_tokens IS NOT NULL AND output_tokens>=0 AND embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=reserved_tokens AND input_price_microusd_per_million>0 AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million>0 AND cache_write_tokens IS NOT NULL AND cache_write_tokens>=0 AND cached_input_tokens IS NOT NULL AND cached_input_tokens>=0 AND cached_input_tokens+cache_write_tokens<=input_tokens AND reasoning_tokens IS NOT NULL AND reasoning_tokens>=0 AND reasoning_tokens<=output_tokens AND CEIL(((input_tokens::numeric-cached_input_tokens::numeric-cache_write_tokens::numeric)*input_price_microusd_per_million::numeric+cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric+cache_write_tokens::numeric*cache_write_price_microusd_per_million::numeric+output_tokens::numeric*output_price_microusd_per_million::numeric+embedding_tokens::numeric*embedding_price_microusd_per_million::numeric)/1000000::numeric)<=reserved_cost
+               WHEN status='completed' THEN reserved_tokens IS NOT NULL AND reserved_tokens>=(CASE WHEN operation IN ${shortCallsSql} THEN 1 ELSE 20000 END) AND reserved_cost IS NOT NULL AND reserved_cost>=0 AND cost_microusd IS NOT NULL AND cost_microusd>=0 AND cost_microusd<=reserved_cost AND input_tokens IS NOT NULL AND input_tokens>=0 AND output_tokens IS NOT NULL AND output_tokens>=0 AND embedding_tokens IS NOT NULL AND embedding_tokens>=0 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=20000 AND input_tokens::numeric+output_tokens::numeric+embedding_tokens::numeric<=reserved_tokens AND input_price_microusd_per_million>0 AND output_price_microusd_per_million>0 AND embedding_price_microusd_per_million>0 AND cached_input_price_microusd_per_million>0 AND cache_write_price_microusd_per_million>0 AND cache_write_tokens IS NOT NULL AND cache_write_tokens>=0 AND cached_input_tokens IS NOT NULL AND cached_input_tokens>=0 AND cached_input_tokens+cache_write_tokens<=input_tokens AND reasoning_tokens IS NOT NULL AND reasoning_tokens>=0 AND reasoning_tokens<=output_tokens AND CEIL(((input_tokens::numeric-cached_input_tokens::numeric-cache_write_tokens::numeric)*input_price_microusd_per_million::numeric+cached_input_tokens::numeric*cached_input_price_microusd_per_million::numeric+cache_write_tokens::numeric*cache_write_price_microusd_per_million::numeric+output_tokens::numeric*output_price_microusd_per_million::numeric+embedding_tokens::numeric*embedding_price_microusd_per_million::numeric)/1000000::numeric)<=reserved_cost
                ELSE false END,false)),true) AS valid
            FROM model_usage WHERE (status='completed' AND settled_at >= $1 AND settled_at < $2) OR (status IN ('reserved','failed') AND (created_at >= $1 AND created_at < $2 OR settled_at IS NULL))`,
           [
@@ -363,7 +364,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       ? {
           answerFromNotes: (
             owner: string,
-            input: import("@monolith/contracts").NoteAnswerInput,
+            input: import("@monolith/contracts").EvidenceRecord,
             options?: import("@monolith/contracts").ModelCallOptions & {
               reasoning?: boolean;
             },
@@ -372,21 +373,6 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
               owner,
               "answer",
               () => model.answerFromNotes!(owner, input, options),
-              new TextEncoder().encode(JSON.stringify(input)).length,
-            ),
-        }
-      : {}),
-    ...(model.checkClaim
-      ? {
-          checkClaim: (
-            owner: string,
-            input: import("@monolith/contracts").ClaimCheckInput,
-            options?: import("@monolith/contracts").ModelCallOptions,
-          ) =>
-            reserved(
-              owner,
-              "check",
-              () => model.checkClaim!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }
@@ -406,47 +392,32 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
-    ...(model.planSearch
+    ...(model.imagineNotes
       ? {
-          planSearch: (
+          imagineNotes: (
             owner: string,
-            input: import("@monolith/contracts").SearchPlanInput,
+            input: import("@monolith/contracts").ImagineInput,
             options?: import("@monolith/contracts").ModelCallOptions,
           ) =>
             reserved(
               owner,
-              "plan",
-              () => model.planSearch!(owner, input, options),
+              "imagine",
+              () => model.imagineNotes!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }
       : {}),
-    ...(model.scanNotes
+    ...(model.gatherNotes
       ? {
-          scanNotes: (
+          gatherNotes: (
             owner: string,
-            input: import("@monolith/contracts").NoteScanInput,
+            input: import("@monolith/contracts").GatherInput,
             options?: import("@monolith/contracts").ModelCallOptions,
           ) =>
             reserved(
               owner,
-              "scan",
-              () => model.scanNotes!(owner, input, options),
-              new TextEncoder().encode(JSON.stringify(input)).length,
-            ),
-        }
-      : {}),
-    ...(model.selectNotes
-      ? {
-          selectNotes: (
-            owner: string,
-            input: import("@monolith/contracts").SearchPlanInput,
-            options?: import("@monolith/contracts").ModelCallOptions,
-          ) =>
-            reserved(
-              owner,
-              "select",
-              () => model.selectNotes!(owner, input, options),
+              "gather",
+              () => model.gatherNotes!(owner, input, options),
               new TextEncoder().encode(JSON.stringify(input)).length,
             ),
         }

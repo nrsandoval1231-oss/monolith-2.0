@@ -1,30 +1,33 @@
 /**
- * Answers from the current original notes: hybrid retrieval over whole notes, numbered sentences,
- * one model call, server validation and citations rebuilt from offsets. Nothing private is logged.
+ * Answers from the current original notes: a wide pool (the question's own ranking, imagined notes and
+ * connected notes), an evidence record of the notes worth reading, one model call, a server check of every
+ * stated value, one more search when that leaves too little, and citations rebuilt from offsets. Nothing
+ * private is logged.
  */
 import type { Pool } from "pg";
 import type {
   DirectRecallPassage,
+  EvidenceLine,
+  EvidenceRecord,
   MemoryConnection,
   MemoryEvidence,
-  NoteAnswerInput,
-  NoteAnswerLine,
   OwnerModel,
   RecallResponse,
 } from "@monolith/contracts";
 import {
-  claimCheckInput,
+  connected,
+  entitiesOf,
   judgeNoteAnswer,
   noteAnswerMessage,
   sentences,
-  validateNoteScan,
-  validateNoteSelection,
-  validateSearchPlan,
+  shared,
+  validateGathered,
+  validateImagined,
   validateVectors,
   localDay,
   type Sentence,
-  type JudgedClaim,
-  type ValidatedNoteAnswer,
+  type JudgedNoteAnswer,
+  UNNAMED,
 } from "@monolith/memory";
 import { queryWithDeadline } from "./deadline";
 import {
@@ -58,37 +61,31 @@ const read = <R extends Record<string, any> = any>(
   params: unknown[],
 ) => queryWithDeadline<R>(pool, sql, params, undefined, { jit: false });
 const CHANNEL_LIMIT = 60;
-/** Notes answered from when the planning step proposes nothing. */
-const NOTE_LIMIT = 16;
-/** With follow-up searches: this many from the question, then a few from each search. */
-const MAIN_LIMIT = 12;
-const PER_SEARCH = 2;
-const PLAN_NOTES = 6;
-const PLAN_NOTE_CHARS = 1_500;
-/** The sorting step never removes this many of the question's own best notes. */
-const ALWAYS_KEPT = 6;
-const SELECTION_CHARS = 16_000;
-/**
- * The second look, when the first answer releases nothing or not everything: one line of each of up to
- * this many unread notes further down the ranking, read in batches.
- */
-const SCAN_NOTES = 150;
-const SCAN_BATCH = 20;
-const SCAN_NOTE_CHARS = 200;
-/** How far each channel ranks for it, so that many unread notes can be reached. */
-const SCAN_CHANNEL_LIMIT = 200;
-/** The best notes already read are shown to it, clipped. */
-const SCAN_READ = 8;
-const SCAN_READ_CHARS = 160;
-/** Held back from the deadline for the second answer and its checks. */
+/** The pool: this many from the question's own ranking, then from imagined notes, then connected notes. */
+const RANKED = 40;
+const IMAGINED = 10;
+const LINKED = 40;
+/** The best notes of the question's ranking that connected notes are looked for from. */
+const SEEDS = 8;
+/** The best notes of the pool are always read; the rest are listed to short calls, in batches. */
+const ALWAYS_KEPT = 8;
+const BATCH = 28;
+const LINE_CHARS = 240;
+/** The best notes are shown to each of those calls, clipped. */
+const FOUND = 8;
+const FOUND_CHARS = 160;
+/** The share of the deadline gathering may take before the first answer. */
+const GATHER_SHARE = 0.4;
+/** Held back from the deadline for the second answer. */
 const SECOND_ANSWER_MS = 15_000;
-/** Less time than this is not worth starting the second look in. */
-const MIN_SCAN_MS = 5_000;
+/** Less time than this is not worth starting the retry in. */
+const MIN_RETRY_MS = 5_000;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.4;
-/** Keeps input plus reply within an 8192-token local slot; eighteen ordinary notes fit. */
+/** Keeps input plus reply within an 8192-token local slot. */
 const INPUT_CHARS = 14_000;
-const NOTE_CHARS = 2_500;
+/** A longer note contributes only its relevant sentences. */
+const NOTE_CHARS = 600;
 /** Model work for one question. With the fallback's limit the request ends within 85 seconds. */
 const DEADLINE_MS = 80_000;
 /** Held back for an answer without reasoning, which takes a few seconds. */
@@ -96,9 +93,6 @@ const QUICK_MS = 8_000;
 /** Less time than this is not worth starting a reasoning answer in. */
 const MIN_REASONING_MS = 20_000;
 const FALLBACK_MS = 3_000;
-/** The longest the claim checks of one answer may take, and the least worth starting them in. */
-const CHECK_MS = 10_000;
-const MIN_CHECK_MS = 3_000;
 /** Words that say how something is asked, not what about. Ignored by word matching only. */
 const questionWords = new Set(
   "a about after all also am an and any are around as at back be been before being but by can could d did do does doing done down each ever few for from get got had has have he her here him his how i if in into is it its just kind know last ll long lot many me more most much my no not of off on one or other our out over own re s same say she should so some something stuff t than that the their them then there these they thing things this those through time to too up us use used ve very was we were what whats when where which while who whose why will with would you your".split(
@@ -117,8 +111,6 @@ const retryable = new Set([
 ]);
 const unavailable =
   "Written answers are unavailable right now. Showing matching passages instead.";
-const unchecked =
-  "An answer was written but could not be checked against your notes. Showing matching passages instead.";
 const partlyUnchecked =
   "Part of the answer could not be checked against your notes.";
 const abstention = "Your notes don't record this.";
@@ -147,7 +139,7 @@ type Line = Sentence & {
   kind: "note" | "correction";
   /** Position among all sentences of that source, so only neighbours merge. */
   index: number;
-  label?: NoteAnswerLine["label"];
+  label?: EvidenceLine["label"];
 };
 
 /**
@@ -220,6 +212,24 @@ const candidateSql = `WITH queries AS (
 SELECT channel,i,id,rank::int FROM (
   SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact
 ) ranked WHERE rank<=$8`;
+
+/** Every eligible note's current text, for the names and identifiers that connect notes. */
+const currentTextSql = `SELECT c.id,COALESCE(n.text,c.original_text) || COALESCE(E'\\n' || cr.text,'') AS text
+  FROM captures c ${currentTextJoin} WHERE c.owner_id=$1 AND ${eligibleNoteSql("$2")}`;
+
+/** The closest passages of each pair of notes. */
+const similaritySql = `WITH pairs AS (
+  SELECT (v.value->>0)::uuid AS seed,(v.value->>1)::uuid AS note FROM jsonb_array_elements($2::jsonb) v
+), passages AS MATERIALIZED (
+  SELECT p.capture_id,p.embedding FROM note_passages p
+  JOIN captures c ON c.owner_id=$1 AND c.id=p.capture_id AND c.note_version=p.note_version
+  ${currentTextJoin}
+  WHERE p.owner_id=$1 AND p.model=$3 AND p.dimensions=$4 AND p.correction_version=COALESCE(cr.version,0)
+    AND p.capture_id IN (SELECT seed FROM pairs UNION SELECT note FROM pairs)
+)
+SELECT pairs.seed,pairs.note,max(1-(a.embedding <=> b.embedding))::float AS similarity
+FROM pairs JOIN passages a ON a.capture_id=pairs.seed JOIN passages b ON b.capture_id=pairs.note
+GROUP BY pairs.seed,pairs.note`;
 
 const reviewOrder = `(SELECT COALESCE(max(r.review_order),0)::text FROM memory_reviews r JOIN memories m ON m.owner_id=r.owner_id AND m.id=r.memory_id WHERE m.owner_id=c.owner_id AND m.capture_id=c.id)`;
 
@@ -386,41 +396,47 @@ const oneLine = (row: NoteRow, question: string, chars: number) => {
   );
 };
 
-/** Each note's eligible text, clipped, oldest first: what the short sorting calls read. */
-const overview = (
-  rows: NoteRow[],
-  question: string,
-  chars: number,
-  timeZone?: string,
-) =>
-  rows
-    .map((row) => ({
-      id: row.id,
-      at: new Date(row.saved_at).toISOString(),
-      savedAt: savedDay(row, timeZone),
-      writtenDay: writtenDay(row, timeZone),
-      text: clipped(noteLines(row, question), chars),
-    }))
-    .filter((note) => note.text)
-    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
-
-/** One set of notes as sent to the model; `ranked` holds their positions from best match to worst. */
+/** The notes sent to the model and the record made of them. */
 type Pass = {
-  input: NoteAnswerInput;
+  record: EvidenceRecord;
   notes: Array<{ row: NoteRow; lines: Line[]; savedAt: string }>;
-  ranked: number[];
+  /** Notes from best match to worst. */
+  best: string[];
 };
+type Answered = Pass & { judged: JudgedNoteAnswer };
+
+interface Asked {
+  question: string;
+  context?: string;
+  timeZone?: string;
+}
+const searchText = ({ question, context }: Asked) =>
+  context ? `${context} ${question}` : question;
+
+interface Times {
+  abort: AbortSignal;
+  ends: number;
+  quick: number;
+  signal?: AbortSignal;
+}
 
 /** The notes an answer's claims cite. Sentences are numbered through the notes in the order sent. */
-function citedNotes({
-  notes,
-  answer,
-}: Pass & { answer: { claims: JudgedClaim[] } }) {
+function citedNotes({ notes, judged }: Answered) {
   const noteOf = notes.flatMap((note) => note.lines.map(() => note.row.id));
-  return answer.claims.flatMap((claim) =>
+  return judged.claims.flatMap((claim) =>
     claim.lines.map((n) => noteOf[n - 1]!),
   );
 }
+
+const answered = (judged: JudgedNoteAnswer) =>
+  judged.disposition === "answered";
+
+/** Whether the second answer says more of what was asked, and no less. */
+const better = (first: JudgedNoteAnswer, second: JudgedNoteAnswer) =>
+  second.claims.length >= first.claims.length &&
+  (second.claims.length > first.claims.length ||
+    (answered(second) && !answered(first)) ||
+    (first.firstRemoved && !second.firstRemoved));
 
 export class NoteRecall {
   private readonly githubApproved: boolean;
@@ -452,6 +468,7 @@ export class NoteRecall {
   ): Promise<RecallResponse> {
     const q = question.trim();
     const prior = context?.trim() || undefined;
+    const asked: Asked = { question: q, context: prior, timeZone };
     const quick = Math.min(QUICK_MS, this.deadlineMs / 4);
     const ends = performance.now() + this.deadlineMs;
     const deadline = AbortSignal.timeout(this.deadlineMs);
@@ -461,68 +478,63 @@ export class NoteRecall {
       abort,
       AbortSignal.timeout(Math.floor(this.deadlineMs - quick)),
     ]);
-    const fallback = (reason: "unavailable" | "unverified") =>
-      this.fallback(owner, q, prior, early.aborted, reason);
+    const time = { abort, ends, quick, signal };
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
         const uncertainties: string[] = [];
-        const found = await this.retrieve(
+        const found = await this.search(owner, asked, uncertainties, early);
+        const gathered = await this.gather(
           owner,
-          q,
-          prior,
-          uncertainties,
-          early,
-          timeZone,
+          asked,
+          found,
+          found.pool,
+          found.imagined,
+          AbortSignal.any([
+            early,
+            AbortSignal.timeout(Math.floor(this.deadlineMs * GATHER_SHARE)),
+          ]),
         );
-        const { vector } = found;
-        const ids = await this.select(owner, q, prior, found, early, timeZone);
-        // Loaded after planning and sorting, so a note deleted meanwhile is never sent to the model.
-        const rows = ids.length
-          ? await this.load(owner, ids, vector, timeZone)
-          : [];
-        const { input, notes, ranked } = this.input(
-          rows,
-          ids,
-          q,
-          prior,
-          timeZone,
-        );
-        if (!input.notes.length) return this.abstain(uncertainties);
-        const pass = { input, notes, ranked };
-        const first = await this.write(owner, pass, abort, ends, quick);
-        if (!first) continue;
+        // Without a gathering call every note of the pool is read, as far as the record holds.
+        const ids = this.model.gatherNotes
+          ? [...found.pool.slice(0, ALWAYS_KEPT), ...gathered.picked]
+          : found.pool;
+        const pass = await this.evidence(owner, ids, asked, found.vector);
+        let first: Answered | null = null;
+        if (pass.record.items.length) {
+          first = await this.write(owner, pass, time);
+          if (!first) continue;
+        }
         signal?.throwIfAborted();
         let chosen = first;
-        const { claims, disposition } = first.settled;
+        const judged = first?.judged;
         if (
-          !claims.length ||
-          disposition === "partial" ||
-          disposition === "unknown"
+          !judged ||
+          !judged.claims.length ||
+          judged.disposition === "unknown" ||
+          judged.firstRemoved
         ) {
-          const second = await this.secondLook(
-            owner,
-            { question: q, context: prior, timeZone },
-            found,
+          const second = await this.retry(owner, asked, found, {
             first,
-            { abort, ends, quick, signal },
-          );
-          if (
-            second?.settled.claims.length &&
-            (!claims.length || second.settled.disposition === "answered")
-          )
+            seen: gathered.read,
+            time,
+          });
+          if (second && (!judged || better(judged, second.judged)))
             chosen = second;
-          // The second look took time, during which a note may have changed.
-          if (!(await this.unchanged(owner, chosen.notes))) continue;
+          // The retry took time, during which a note may have changed.
+          if (chosen && !(await this.unchanged(owner, chosen.notes))) continue;
         }
-        const { settled } = chosen;
-        if (!settled.claims.length && settled.dropped)
-          return await fallback("unverified");
-        return await this.respond(owner, settled, chosen.notes, uncertainties);
+        if (!chosen) return this.abstain(uncertainties);
+        return await this.respond(
+          owner,
+          chosen.judged,
+          chosen.notes,
+          uncertainties,
+        );
       }
     } catch (error) {
       // Nobody is waiting for an abandoned request.
       if (signal?.aborted) throw error;
-      return fallback("unavailable");
+      return this.fallback(owner, q, prior, early.aborted);
     }
     return this.abstain([
       "Your notes changed while this was being answered. Ask again.",
@@ -538,7 +550,6 @@ export class NoteRecall {
     question: string,
     context: string | undefined,
     expired: boolean,
-    reason: "unavailable" | "unverified",
   ): Promise<RecallResponse> {
     const signal = AbortSignal.timeout(FALLBACK_MS);
     const model: OwnerModel | null = expired
@@ -558,175 +569,98 @@ export class NoteRecall {
     return {
       ...result,
       mode: this.model.mode,
-      uncertainties: [
-        ...result.uncertainties,
-        reason === "unavailable" ? unavailable : unchecked,
-      ],
-      fallback: reason,
+      uncertainties: [...result.uncertainties, unavailable],
+      fallback: "unavailable",
     };
   }
 
   /**
-   * Answer from one set of notes and check the claims. Null when the notes changed during a model call:
+   * Answer from one record and check what it states. Null when the notes changed during a model call:
    * anything deleted, edited, corrected or reviewed then invalidates the answer, and the old text is never
    * sent again.
    */
   private async write(
     owner: string,
     pass: Pass,
-    signal: AbortSignal,
-    ends: number,
-    quick: number,
-  ) {
-    const { input, notes, ranked } = pass;
-    const answer = await this.answer(owner, input, signal, {
+    { abort, ends, quick }: Times,
+  ): Promise<Answered | null> {
+    const judged = await this.answer(owner, pass.record, abort, {
       left: () => ends - performance.now() - quick,
-      unchanged: () => this.unchanged(owner, notes),
-      rejected: this.rejected(notes),
+      unchanged: () => this.unchanged(owner, pass.notes),
+      rejected: this.rejected(pass.notes),
     });
-    if (!answer || !(await this.unchanged(owner, notes))) return null;
-    const checks = await this.check(
-      owner,
-      answer.claims,
-      input,
-      ranked,
-      signal,
-      ends - performance.now(),
-    );
-    // The checks are model calls too.
-    if (checks.length && !(await this.unchanged(owner, notes))) return null;
-    return { ...pass, answer, settled: answer.settle(checks) };
+    if (!judged || !(await this.unchanged(owner, pass.notes))) return null;
+    return { ...pass, judged };
   }
 
   /**
-   * Read one line of each note further down the question's ranking and answer again with those the model
-   * names. Null when there is nothing to read, nothing is named, too little time is left or anything fails:
-   * the first answer then stands.
+   * Search once more with what was missing, gather from the notes not read yet and answer again. Null when
+   * nothing new is named, too little time is left or anything fails: the first answer then stands.
    */
-  private async secondLook(
+  private async retry(
     owner: string,
-    asked: { question: string; context?: string; timeZone?: string },
-    found: { best: string[]; vector: string | null },
-    first: Pass & { answer: { claims: JudgedClaim[] } },
-    time: {
-      abort: AbortSignal;
-      ends: number;
-      quick: number;
-      signal?: AbortSignal;
-    },
-  ) {
-    const { question, context, timeZone } = asked;
-    const { abort, ends, quick } = time;
-    const forScan =
-      ends -
+    asked: Asked,
+    found: { pool: string[]; vector: string | null },
+    {
+      first,
+      seen,
+      time,
+    }: { first: Answered | null; seen: Set<string>; time: Times },
+  ): Promise<Answered | null> {
+    const forGather =
+      time.ends -
       performance.now() -
       Math.min(SECOND_ANSWER_MS, this.deadlineMs / 4);
     if (
-      !this.model.scanNotes ||
-      forScan < Math.min(MIN_SCAN_MS, this.deadlineMs / 8)
+      !this.model.gatherNotes ||
+      forGather < Math.min(MIN_RETRY_MS, this.deadlineMs / 8)
     )
       return null;
     try {
       const limit = AbortSignal.any([
-        abort,
-        AbortSignal.timeout(Math.floor(forScan)),
+        time.abort,
+        AbortSignal.timeout(Math.floor(forGather)),
       ]);
-      const picks = await this.scan(owner, asked, found.vector, first, limit);
-      if (!picks.length) return null;
-      const kept = await this.select(
+      const judged = first?.judged;
+      const missing = [
+        ...(judged?.removed.flatMap((removed) => removed.values) ?? []),
+        ...(judged?.missing ?? []).filter((phrase) => phrase !== UNNAMED),
+      ];
+      const terms = [...missing, searchText(asked)].join(" ");
+      let vectors: string[] = [];
+      try {
+        vectors = await this.embed(owner, [terms], limit);
+      } catch {
+        // Words alone still search.
+      }
+      const ranking = (await this.rank(owner, [terms], vectors))[0]!;
+      const unseen = [
+        ...new Set([...ranking.slice(0, RANKED), ...found.pool]),
+      ].filter((id) => !seen.has(id));
+      if (!unseen.length) return null;
+      const { picked } = await this.gather(
         owner,
-        question,
-        context,
-        { ids: picks, best: [], vector: found.vector },
+        asked,
+        found,
+        unseen,
+        missing,
         limit,
-        timeZone,
+        0,
       );
-      if (!kept.length) return null;
-      const ids = [...new Set([...citedNotes(first), ...found.best, ...kept])];
-      const rows = await this.load(owner, ids, found.vector, timeZone);
-      const pass = this.input(rows, ids, question, context, timeZone);
-      return await this.write(owner, pass, abort, ends, quick);
+      if (!picked.length) return null;
+      const ids = [
+        ...(first ? citedNotes(first) : []),
+        ...found.pool.slice(0, ALWAYS_KEPT),
+        ...picked,
+      ];
+      const pass = await this.evidence(owner, ids, asked, found.vector);
+      return pass.record.items.length
+        ? await this.write(owner, pass, time)
+        : null;
     } catch (error) {
       if (time.signal?.aborted) throw error;
       return null;
     }
-  }
-
-  /** The unread notes the model names as worth reading, those of the best-ranked batch first. */
-  private async scan(
-    owner: string,
-    {
-      question,
-      context,
-      timeZone,
-    }: { question: string; context?: string; timeZone?: string },
-    vector: string | null,
-    first: Pass,
-    signal: AbortSignal,
-  ): Promise<string[]> {
-    const text = context ? `${context} ${question}` : question;
-    const read = new Set(first.notes.map((note) => note.row.id));
-    const ranking = (
-      await this.rank(owner, [text], vector ? [vector] : [], SCAN_CHANNEL_LIMIT)
-    )[0]!;
-    const unread = ranking.filter((id) => !read.has(id)).slice(0, SCAN_NOTES);
-    if (!unread.length) return [];
-    const rows = new Map(
-      (await this.load(owner, unread, vector, timeZone)).map((row) => [
-        row.id,
-        row,
-      ]),
-    );
-    const listed = unread.flatMap((id) => {
-      const row = rows.get(id);
-      if (!row) return [];
-      const line = oneLine(row, text, SCAN_NOTE_CHARS);
-      const day = timeZone
-        ? localDay(new Date(row.captured_at), timeZone)
-        : new Date(row.captured_at).toISOString().slice(0, 10);
-      return line ? [{ id, day, text: line }] : [];
-    });
-    const already = first.ranked
-      .slice(0, SCAN_READ)
-      .map((i) => oneLine(first.notes[i]!.row, text, SCAN_READ_CHARS));
-    const batches = Array.from(
-      { length: Math.ceil(listed.length / SCAN_BATCH) },
-      (_, i) => listed.slice(i * SCAN_BATCH, (i + 1) * SCAN_BATCH),
-    );
-    const picks: string[][] = [];
-    // One failure ends the whole look, the calls still running included.
-    const stop = new AbortController();
-    const limit = AbortSignal.any([signal, stop.signal]);
-    let next = 0;
-    const worker = async () => {
-      while (next < batches.length) {
-        const at = next++;
-        const batch = batches[at]!;
-        limit.throwIfAborted();
-        const reply = await this.model.scanNotes!(
-          owner,
-          {
-            question,
-            ...(context ? { context } : {}),
-            read: already,
-            notes: batch.map(({ day, text }) => ({ day, text })),
-          },
-          { signal: limit },
-        );
-        picks[at] = validateNoteScan(reply.output, batch.length).map(
-          (i) => batch[i]!.id,
-        );
-      }
-    };
-    try {
-      await Promise.all(
-        Array.from({ length: this.model.scanConcurrency ?? 2 }, () => worker()),
-      );
-    } catch (error) {
-      stop.abort();
-      throw error;
-    }
-    return picks.flat();
   }
 
   /**
@@ -735,7 +669,7 @@ export class NoteRecall {
    */
   private async answer(
     owner: string,
-    input: NoteAnswerInput,
+    record: EvidenceRecord,
     signal: AbortSignal,
     time: {
       left: () => number;
@@ -745,11 +679,16 @@ export class NoteRecall {
   ) {
     const ask = async (reasoning: boolean, limit: AbortSignal) => {
       limit.throwIfAborted();
-      const reply = await this.model.answerFromNotes!(owner, input, {
-        signal: limit,
-        reasoning,
-      });
-      return judgeNoteAnswer(reply.output, input, time.rejected);
+      // The model is sent item numbers, never note ids.
+      const reply = await this.model.answerFromNotes!(
+        owner,
+        {
+          ...record,
+          items: record.items.map(({ noteId: _, ...item }) => item),
+        },
+        { signal: limit, reasoning },
+      );
+      return judgeNoteAnswer(reply.output, record, time.rejected);
     };
     const budget = time.left();
     if (budget >= Math.min(MIN_REASONING_MS, this.deadlineMs / 4)) {
@@ -764,50 +703,6 @@ export class NoteRecall {
       if (!(await time.unchanged())) return null;
     }
     return ask(false, signal);
-  }
-
-  /**
-   * Ask the model about each claim it can still decide, all at once. Null where there is no answer: no
-   * such method, too little time left, a timeout, a usage limit or an unreadable reply. Empty when no
-   * call was made. Nothing about a claim is logged.
-   */
-  private async check(
-    owner: string,
-    claims: JudgedClaim[],
-    input: NoteAnswerInput,
-    ranked: number[],
-    signal: AbortSignal,
-    left: number,
-  ): Promise<Array<number | null>> {
-    const asked = (claim: JudgedClaim) => claim.outcome !== "rejected";
-    if (!this.model.checkClaim || left < MIN_CHECK_MS || !claims.some(asked))
-      return [];
-    const limit = AbortSignal.any([
-      signal,
-      AbortSignal.timeout(Math.floor(Math.min(CHECK_MS, left))),
-    ]);
-    const ask = async (claim: JudgedClaim) => {
-      try {
-        limit.throwIfAborted();
-        const { p } = await this.model.checkClaim!(
-          owner,
-          claimCheckInput(input, claim, ranked),
-          { signal: limit },
-        );
-        return p >= 0 && p <= 1 ? p : null;
-      } catch {
-        return null;
-      }
-    };
-    // One goes first: a check that cannot succeed is paid for once, not once a claim.
-    const first = claims.findIndex(asked);
-    const lead = await ask(claims[first]!);
-    if (lead === null) return claims.map(() => null);
-    return Promise.all(
-      claims.map(async (claim, i) =>
-        i === first ? lead : asked(claim) ? ask(claim) : null,
-      ),
-    );
   }
 
   private async embed(owner: string, texts: string[], signal: AbortSignal) {
@@ -862,16 +757,17 @@ export class NoteRecall {
     });
   }
 
-  /** Rank for the question, then let the model name what else to look for. */
-  private async retrieve(
+  /**
+   * The pool, best first: the question's own ranking, what imagined notes find, then notes connected to
+   * the best ones by a shared name or identifier.
+   */
+  private async search(
     owner: string,
-    question: string,
-    context: string | undefined,
+    asked: Asked,
     uncertainties: string[],
     signal: AbortSignal,
-    timeZone?: string,
   ) {
-    const text = context ? `${context} ${question}` : question;
+    const text = searchText(asked);
     let vector: string | null = null;
     try {
       vector = (await this.embed(owner, [text], signal))[0]!;
@@ -881,88 +777,167 @@ export class NoteRecall {
       );
     }
     const main = (await this.rank(owner, [text], vector ? [vector] : []))[0]!;
-    const best = main.slice(0, ALWAYS_KEPT);
-    const fallback = { ids: main.slice(0, NOTE_LIMIT), best, vector };
-    if (!this.model.planSearch || !main.length) return fallback;
-    try {
-      const top = await this.load(
-        owner,
-        main.slice(0, PLAN_NOTES),
-        vector,
-        timeZone,
-      );
-      const reply = await this.model.planSearch(
-        owner,
-        {
-          question,
-          ...(context ? { context } : {}),
-          notes: overview(top, text, PLAN_NOTE_CHARS, timeZone).map(
-            ({ savedAt, writtenDay, text }) => ({ savedAt, writtenDay, text }),
-          ),
-        },
-        { signal },
-      );
-      // The queries are untrusted model output, only ever used as search input.
-      const queries = validateSearchPlan(reply.output);
-      if (!queries.length) return fallback;
-      const vectors = vector ? await this.embed(owner, queries, signal) : [];
-      const chosen = main.slice(0, MAIN_LIMIT);
-      for (const ranked of await this.rank(owner, queries, vectors))
-        chosen.push(
-          ...ranked.filter((id) => !chosen.includes(id)).slice(0, PER_SEARCH),
-        );
-      return { ids: chosen, best, vector };
-    } catch {
-      // Planning only widens the search: any failure leaves the question's own ranking.
-      return fallback;
-    }
+    const pool = main.slice(0, RANKED);
+    let imagined: string[] = [];
+    if (!pool.length) return { pool, vector, imagined };
+    const widen = async (limit: number, more: () => Promise<string[]>) => {
+      try {
+        signal.throwIfAborted();
+        const added = (await more()).filter((id) => !pool.includes(id));
+        pool.push(...added.slice(0, limit));
+      } catch {
+        // Widening only adds notes: any failure leaves what was already found.
+      }
+    };
+    await widen(IMAGINED, async () => {
+      imagined = await this.imagine(owner, asked, signal);
+      return this.ranked(owner, imagined, vector !== null, signal);
+    });
+    await widen(LINKED, () => this.linked(owner, main.slice(0, SEEDS)));
+    return { pool, vector, imagined };
   }
 
-  /** Let the model set aside notes that only share words. Any failure keeps them all. */
-  private async select(
+  /** Short notes the model imagines could have held the answer. */
+  private async imagine(
     owner: string,
-    question: string,
-    context: string | undefined,
-    {
-      ids,
-      best,
-      vector,
-    }: { ids: string[]; best: string[]; vector: string | null },
+    { question, context }: Asked,
     signal: AbortSignal,
-    timeZone?: string,
   ) {
-    if (!this.model.selectNotes || ids.every((id) => best.includes(id)))
-      return ids;
-    try {
-      const text = context ? `${context} ${question}` : question;
-      const notes = overview(
-        await this.load(owner, ids, vector, timeZone),
-        text,
-        Math.min(PLAN_NOTE_CHARS, Math.floor(SELECTION_CHARS / ids.length)),
-        timeZone,
+    if (!this.model.imagineNotes) return [];
+    const reply = await this.model.imagineNotes(
+      owner,
+      { question, ...(context ? { context } : {}) },
+      { signal },
+    );
+    // Untrusted model output, only ever used as search input.
+    return validateImagined(reply.output);
+  }
+
+  /** The notes those find, their rankings fused with equal weights. */
+  private async ranked(
+    owner: string,
+    notes: string[],
+    meaning: boolean,
+    signal: AbortSignal,
+  ) {
+    if (!notes.length) return [];
+    const vectors = meaning ? await this.embed(owner, notes, signal) : [];
+    const scores = new Map<string, number>();
+    for (const ranked of await this.rank(owner, notes, vectors))
+      ranked.forEach((id, i) =>
+        scores.set(id, (scores.get(id) ?? 0) + 1 / (RRF_CONSTANT + i)),
       );
-      const reply = await this.model.selectNotes(
+    return [...scores.keys()].sort(
+      (a, b) => scores.get(b)! - scores.get(a)! || a.localeCompare(b),
+    );
+  }
+
+  /** Notes that share a name or identifier with the best ones, rarer ones counting more. */
+  private async linked(owner: string, seeds: string[]) {
+    const { rows } = await read<{ id: string; text: string }>(
+      this.pool,
+      currentTextSql,
+      [owner, String(this.githubApproved)],
+    );
+    const weights = shared(
+      entitiesOf(new Map(rows.map((row) => [row.id, row.text]))),
+      seeds,
+    );
+    const pairs = [...weights].flatMap(([seed, notes]) =>
+      [...notes.keys()].map((note) => [seed, note]),
+    );
+    if (!pairs.length) return [];
+    const found = await read<{
+      seed: string;
+      note: string;
+      similarity: number;
+    }>(this.pool, similaritySql, [
+      owner,
+      JSON.stringify(pairs),
+      this.model.embeddingModel,
+      this.model.dimensions,
+    ]);
+    const similarity = new Map(
+      found.rows.map((row) => [`${row.seed} ${row.note}`, row.similarity]),
+    );
+    return connected(
+      seeds,
+      weights,
+      (seed, note) => similarity.get(`${seed} ${note}`) ?? -1,
+    );
+  }
+
+  /**
+   * The notes the model names as worth reading among those of `ids` past the first `kept`, and every note
+   * it was shown. A failed batch contributes nothing and starts no further one.
+   */
+  private async gather(
+    owner: string,
+    asked: Asked,
+    found: { pool: string[]; vector: string | null },
+    ids: string[],
+    hint: string[],
+    signal: AbortSignal,
+    kept = ALWAYS_KEPT,
+  ) {
+    const read = new Set(ids.slice(0, kept));
+    const rest = ids.slice(kept);
+    const picks: string[][] = [];
+    if (!this.model.gatherNotes || !rest.length) return { picked: [], read };
+    const { question, context, timeZone } = asked;
+    const text = searchText(asked);
+    const best = found.pool.slice(0, FOUND);
+    let next = 0;
+    let failed = false;
+    const batch = async (at: number) => {
+      const listed = rest.slice(at * BATCH, (at + 1) * BATCH);
+      // Loaded right before each send, so a note deleted, edited or rejected meanwhile is not sent.
+      const rows = new Map(
+        (
+          await this.load(owner, [...best, ...listed], found.vector, timeZone)
+        ).map((row) => [row.id, row]),
+      );
+      const lines = (of: string[], chars: number) =>
+        of.flatMap((id) => {
+          const row = rows.get(id);
+          const line = row ? oneLine(row, text, chars) : "";
+          return line ? [{ id, row: row!, text: line }] : [];
+        });
+      const notes = lines(listed, LINE_CHARS);
+      if (!notes.length) return;
+      signal.throwIfAborted();
+      const reply = await this.model.gatherNotes!(
         owner,
         {
           question,
           ...(context ? { context } : {}),
-          notes: notes.map(({ savedAt, writtenDay, text }) => ({
-            savedAt,
-            writtenDay,
-            text,
+          found: lines(best, FOUND_CHARS).map((note) => note.text),
+          ...(hint.length ? { hint } : {}),
+          notes: notes.map((note) => ({
+            day: savedDay(note.row, timeZone),
+            text: note.text,
           })),
         },
         { signal },
       );
-      const keep = validateNoteSelection(reply.output, notes.length);
-      if (!keep) return ids;
-      const dropped = new Set(
-        notes.filter((_, i) => !keep[i]).map((note) => note.id),
+      notes.forEach((note) => read.add(note.id));
+      picks[at] = validateGathered(reply.output, notes.length).map(
+        (i) => notes[i]!.id,
       );
-      return ids.filter((id) => best.includes(id) || !dropped.has(id));
-    } catch {
-      return ids;
-    }
+    };
+    const worker = async () => {
+      while (!failed && !signal.aborted && next * BATCH < rest.length) {
+        try {
+          await batch(next++);
+        } catch {
+          failed = true;
+        }
+      }
+    };
+    await Promise.all(
+      Array.from({ length: this.model.gatherConcurrency ?? 2 }, () => worker()),
+    );
+    return { picked: picks.flat(), read };
   }
 
   private async load(
@@ -1023,41 +998,48 @@ export class NoteRecall {
     );
   }
 
-  /** Spend the character budget on the best-ranked notes, then present them oldest first. */
-  private input(
-    rows: NoteRow[],
+  /**
+   * The evidence record of these notes as they are now. The character budget goes to the best first; the
+   * items are presented oldest first.
+   */
+  private async evidence(
+    owner: string,
     ids: string[],
-    question: string,
-    context?: string,
-    timeZone?: string,
-  ) {
+    { question, context, timeZone }: Asked,
+    vector: string | null,
+  ): Promise<Pass> {
+    const wanted = [...new Set(ids)];
+    const rows = wanted.length
+      ? await this.load(owner, wanted, vector, timeZone)
+      : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
-    const notes: Array<{ row: NoteRow; lines: Line[]; savedAt: string }> = [];
-    const day = (row: NoteRow) =>
-      timeZone ? { savedDay: savedDay(row, timeZone) } : {};
-    const build = (): NoteAnswerInput => {
-      let n = 0;
+    const notes: Pass["notes"] = [];
+    const item = (
+      { row, lines, savedAt }: Pass["notes"][number],
+      i: number,
+    ) => {
+      const written = writtenDay(row, timeZone);
       return {
-        question,
-        ...(context ? { context } : {}),
-        notes: notes.map((note) => ({
-          savedAt: note.savedAt,
-          ...day(note.row),
-          ...(writtenDay(note.row, timeZone)
-            ? { writtenDay: writtenDay(note.row, timeZone) }
+        n: i + 1,
+        noteId: row.id,
+        savedAt,
+        ...(timeZone ? { savedDay: savedDay(row, timeZone) } : {}),
+        ...(written ? { writtenDay: written } : {}),
+        passage: lines.map((line) => ({
+          text: line.text,
+          ...(line.label ? { label: line.label } : {}),
+          ...(written && line.kind === "note"
+            ? firstSaved(row, line.text, timeZone)
             : {}),
-          lines: note.lines.map((line) => ({
-            n: ++n,
-            text: line.text,
-            ...(line.label ? { label: line.label } : {}),
-            ...(writtenDay(note.row, timeZone) && line.kind === "note"
-              ? firstSaved(note.row, line.text, timeZone)
-              : {}),
-          })),
         })),
       };
     };
-    for (const id of ids) {
+    const build = (): EvidenceRecord => ({
+      question,
+      ...(context ? { context } : {}),
+      items: notes.map(item),
+    });
+    for (const id of wanted) {
       const row = byId.get(id);
       if (!row) continue;
       const lines = noteLines(row, `${context ?? ""} ${question}`);
@@ -1069,17 +1051,12 @@ export class NoteRecall {
       });
       if (noteAnswerMessage(build()).length > INPUT_CHARS) notes.pop();
     }
-    const best = [...notes];
+    const best = notes.map((note) => note.row.id);
     notes.sort(
       (a, b) =>
         a.savedAt.localeCompare(b.savedAt) || a.row.id.localeCompare(b.row.id),
     );
-    // Positions in the input from best to worst match.
-    return {
-      input: build(),
-      notes,
-      ranked: best.map((note) => notes.indexOf(note)),
-    };
+    return { record: build(), notes, best };
   }
 
   private async unchanged(owner: string, notes: Array<{ row: NoteRow }>) {
@@ -1117,7 +1094,7 @@ export class NoteRecall {
 
   private async respond(
     owner: string,
-    answer: ValidatedNoteAnswer,
+    answer: JudgedNoteAnswer,
     notes: Array<{ row: NoteRow; lines: Line[]; savedAt: string }>,
     uncertainties: string[],
   ): Promise<RecallResponse> {

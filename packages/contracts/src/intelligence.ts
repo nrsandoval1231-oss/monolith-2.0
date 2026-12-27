@@ -72,9 +72,8 @@ export interface EmbedResult {
   vectors: number[][];
   usage: ModelUsage;
 }
-/** One numbered source sentence. Numbers are unique across the whole request. */
-export interface NoteAnswerLine {
-  n: number;
+/** One source sentence of an evidence record item. */
+export interface EvidenceLine {
   text: string;
   /** Set when the line comes from the owner's correction or a temporal review. */
   label?: "owner correction" | "marked outdated by owner";
@@ -83,32 +82,22 @@ export interface NoteAnswerLine {
   /** Instead, for words changed in place: when first written and when changed. Their day is unknown. */
   changed?: [first: string, changed: string];
 }
-/** Current owner-authored notes, oldest first, that an answer may rely on. */
-export interface NoteAnswerInput {
+/** What the answer is written from: one item per gathered note, oldest first. */
+export interface EvidenceRecord {
   question: string;
   context?: string;
-  notes: Array<{
+  items: Array<{
+    /** What the model cites. */
+    n: number;
+    /** Stays on the server: the model is never sent it. */
+    noteId?: string;
     savedAt: string;
     /** The calendar day in the owner's time zone. Without it relative words are not resolved. */
     savedDay?: string;
     /** The day the note was written, when its text was changed on a later day. */
     writtenDay?: string;
-    lines: NoteAnswerLine[];
+    passage: EvidenceLine[];
   }>;
-}
-/** One claim of a written answer, with the notes it is checked against, oldest first. */
-export interface ClaimCheckInput {
-  notes: Array<{
-    savedDay: string;
-    writtenDay?: string;
-    lines: Array<
-      Omit<NoteAnswerLine, "n" | "day" | "changed"> & { mark?: string }
-    >;
-  }>;
-  claim: string;
-  calc: string;
-  /** The server already recomputed the arithmetic. */
-  verified?: boolean;
 }
 export interface PairCheckInput {
   left: string;
@@ -144,19 +133,19 @@ export interface ModelCallOptions {
   /** Aborting it must abort the provider request. */
   signal?: AbortSignal;
 }
-export interface SearchPlanInput {
+export interface ImagineInput {
   question: string;
   context?: string;
-  /** The best notes found so far, oldest first. */
-  notes: Array<{ savedAt: string; writtenDay?: string; text: string }>;
 }
-export interface NoteScanInput {
+export interface GatherInput {
   question: string;
   context?: string;
-  /** A clipped line of each of the best notes already read. */
-  read: string[];
-  /** A clipped line of each note further down the question's ranking, best match first. */
+  /** A clipped line of each of the closest notes, always read. */
+  found: string[];
+  /** A clipped line of each further candidate, best match first. */
   notes: Array<{ day: string; text: string }>;
+  /** What a note holding the answer could say: imagined notes, or the terms still missing. */
+  hint?: string[];
 }
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
@@ -186,38 +175,26 @@ export interface OwnerModel {
     role?: EmbedRole,
     options?: ModelCallOptions,
   ): Promise<EmbedResult>;
-  /** Present with note answers: suggests follow-up searches. Returns unvalidated model JSON. */
-  planSearch?(
+  /** Present with note answers: short notes that could have held the answer. Unvalidated model JSON. */
+  imagineNotes?(
     owner: string,
-    input: SearchPlanInput,
+    input: ImagineInput,
     options?: ModelCallOptions,
   ): Promise<{ output: unknown; usage: ModelUsage }>;
-  /** Present with note answers: names notes worth reading far down the ranking. Returns unvalidated model JSON. */
-  scanNotes?(
+  /** Present with note answers: names listed notes worth reading. Returns unvalidated model JSON. */
+  gatherNotes?(
     owner: string,
-    input: NoteScanInput,
+    input: GatherInput,
     options?: ModelCallOptions,
   ): Promise<{ output: unknown; usage: ModelUsage }>;
-  /** How many `scanNotes` calls may run at once. */
-  readonly scanConcurrency?: number;
-  /** Present with note answers: judges each retrieved note. Returns unvalidated model JSON. */
-  selectNotes?(
-    owner: string,
-    input: SearchPlanInput,
-    options?: ModelCallOptions,
-  ): Promise<{ output: unknown; usage: ModelUsage }>;
+  /** How many `gatherNotes` calls may run at once. */
+  readonly gatherConcurrency?: number;
   answerFromNotes?(
     owner: string,
-    input: NoteAnswerInput,
+    record: EvidenceRecord,
     /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
     options?: ModelCallOptions & { reasoning?: boolean },
   ): Promise<{ output: unknown; usage: ModelUsage }>;
-  /** Present with note answers: the probability that the notes say the claim. No claim is released without it. */
-  checkClaim?(
-    owner: string,
-    input: ClaimCheckInput,
-    options?: ModelCallOptions,
-  ): Promise<{ p: number; usage: ModelUsage }>;
   /** Present for a local runtime: the probability that two passages report on one matter. */
   checkPair?(
     owner: string,
@@ -337,10 +314,9 @@ export interface RecallResponse {
   uncertainties: string[];
   missingEvidence: boolean;
   /**
-   * Set when matching passages replace a written answer: the model could not be reached, or nothing it
-   * wrote could be verified.
+   * Set when matching passages replace a written answer because the model could not be reached.
    */
-  fallback?: "unavailable" | "unverified";
+  fallback?: "unavailable";
 }
 export interface MemoryReview {
   id: string;

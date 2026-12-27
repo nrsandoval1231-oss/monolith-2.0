@@ -446,18 +446,16 @@ writes generated links. Historical backup retention remains as documented above.
 Applies when `RECALL_NOTE_ANSWERS=true`; the default is off (D026).
 
 **Sent to the configured model at indexing time:** each current note's text (with its
-latest correction) to the embedding endpoint. **At question time,** up to four calls before the checks:
-the question and previous question to the embedding endpoint (and the proposed
-follow-up searches, when there are any); the question and excerpts of the best notes to
-plan searches; the question and excerpts of the retrieved notes to sort them; and the
-question with the numbered sentences of the selected notes to write the answer (made a
-second time without reasoning if the first attempt fails or will not fit). Then one call for each claim of the written answer, with the claim and
-the numbered notes it cites plus up to eight of the other notes already selected. When the
-answer is empty or incomplete, a second look may send the question and one line of each of up
-to 150 further notes, 20 to a call, then repeat the sorting, answering and checking with the
-notes it names. Rejected
-statements are handled as described below. A local model keeps
-this on the machine.
+latest correction) to the embedding endpoint. **At question time:** the question and previous
+question to the embedding endpoint and to a call that imagines notes that could answer it
+(those are embedded too); then one line of the closest notes and of each further candidate
+note, 28 to a call, so that the model names the ones worth reading; then the question with the
+relevant sentences of the gathered notes to write the answer (made a second time without
+reasoning if the first attempt fails or will not fit). No note id is sent. When the answer is
+empty or incomplete, one retry may repeat the search, the listing of notes not yet listed and
+the answer. Names and identifiers that connect notes are computed in memory for the request
+and not stored. Rejected statements are handled as described below. A local model keeps this
+on the machine.
 
 **Stored:** `note_passages` holds offsets and vectors, no text. `note_index_attempts`
 holds counts and times for failed indexing, no text or error detail. Both are deleted

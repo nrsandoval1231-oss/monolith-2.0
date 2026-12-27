@@ -58,14 +58,13 @@ the original. **Needs owner confirmation:** that rule changes what "reject" hide
 Enabling it on the personal notebook or any paid provider needs separate approval.
 [Data handling](DATA_LIFECYCLE.md#note-answers), [design](ARCHITECTURE.md#note-answers).
 
-## D027 — A support check and the model check instead of wording rules
+## D027 — An evidence record and one check of stated values
 
-The owner chose one hard check (every claim's figures, dates, times, identifiers and names are
-in a note it cites, or worked out by the server) plus the model's yes or no on each claim, in
-place of the rules that judged wording: contradiction, reversal, tense, debts, attribution,
-superseded values. The check can no longer be turned off, and a claim without its result is not
-shown. Trade-off measured on synthetic data with no new paid calls: on the saved replies of one
-paid-model run, answerable questions rise from 165 to 190 of 200 with 20 of 20 unanswerable
-ones still refused; on 876 labelled claims with the local 8B model as the check, correct claims
-lost fall from 52 to 40 of 686 while wrong claims shown rise from 21 to 46 of 190. Wrong meaning
-now rests on the model check alone. [Design](ARCHITECTURE.md#note-answers).
+The owner chose: before the model is called, assemble a record of the facts that answer the
+question, each with its note and exact passage; the model sees only that record and cites it;
+every sentence is checked for one thing, that each identifier, proper name, date and number
+with its unit is in a cited passage; and one targeted retry before "not in your notes". This
+replaces the wording rules, the model's yes or no on each claim, search planning, note sorting
+and the second look. The model's own confidence is used nowhere. Accepted trade-off: wrong
+meaning made of the right words is no longer caught by any step; source passages are shown
+with every sentence so the owner can see it. [Design](ARCHITECTURE.md#note-answers).

@@ -21,13 +21,11 @@ import { serve } from "@hono/node-server";
 import pg from "pg";
 import { parseConfig } from "@monolith/config";
 import {
-  CLAIM_CHECK_PROMPT,
   configuration,
+  GATHER_PROMPT,
+  IMAGINE_PROMPT,
   judgeNoteAnswer,
   NOTE_ANSWER_PROMPT,
-  NOTE_SCAN_PROMPT,
-  NOTE_SELECTION_PROMPT,
-  SEARCH_PLAN_PROMPT,
 } from "@monolith/memory";
 import { CaptureRepository } from "../../packages/db/src/captures.ts";
 import { LifecycleRepository } from "../../packages/db/src/lifecycle.ts";
@@ -98,10 +96,8 @@ const hashes = {
   notes: notes.sha256,
   questions: questions.sha256,
   prompt: sha256(NOTE_ANSWER_PROMPT),
-  planPrompt: sha256(SEARCH_PLAN_PROMPT),
-  selectionPrompt: sha256(NOTE_SELECTION_PROMPT),
-  checkPrompt: sha256(CLAIM_CHECK_PROMPT),
-  scanPrompt: sha256(NOTE_SCAN_PROMPT),
+  imaginePrompt: sha256(IMAGINE_PROMPT),
+  gatherPrompt: sha256(GATHER_PROMPT),
 };
 const models = {
   mode: config.mode,
@@ -221,22 +217,13 @@ try {
 
   // Observe what each request retrieved and spent without giving the product a benchmark path.
   const asking = new AsyncLocalStorage();
-  const flat = (text) => text.replace(/\s+/gu, " ");
-  const sourceOf = (line) =>
-    notes.rows.find((note) =>
-      [note.body, note.title, ...(note.edits ?? []).map((e) => e.body)].some(
-        (text) => text && flat(`${note.title ?? ""} ${text}`).includes(line),
-      ),
-    )?.id;
   const observed = new Map();
   const model = intelligence.model;
   for (const operation of [
     "embed",
-    "planSearch",
-    "selectNotes",
-    "scanNotes",
+    "imagineNotes",
+    "gatherNotes",
     "answerFromNotes",
-    "checkClaim",
   ]) {
     const call = model[operation]?.bind(model);
     if (!call) continue;
@@ -251,27 +238,9 @@ try {
       try {
         const result = await call(...args);
         count(result.usage);
-        if (seen && operation === "scanNotes") {
-          // The second look: how many one-line notes it read and which it named.
-          seen.secondLook ??= { scanned: 0, picked: [] };
-          seen.secondLook.scanned += args[1].notes.length;
-          for (const n of result.output?.notes ?? []) {
-            const line = args[1].notes[n - 1]?.text;
-            if (line)
-              seen.secondLook.picked.push(
-                sourceOf(line.replace(/^(?:\([^)]*\) )+/u, "").slice(0, 40)),
-              );
-          }
-        }
-        if (seen && operation === "checkClaim")
-          seen.passes.at(-1).checks.set(args[1].claim, result.p);
-        // What the model wrote before any check, so a dropped claim can be examined.
+        // What the model wrote before any check, so a removed sentence can be examined.
         if (seen && operation === "answerFromNotes")
-          seen.passes.push({
-            reply: [result.output, args[1]],
-            second: Boolean(seen.secondLook),
-            checks: new Map(),
-          });
+          seen.passes.push({ output: result.output, record: args[1] });
         return result;
       } catch (error) {
         count(error.usage);
@@ -279,13 +248,32 @@ try {
       }
     };
   }
+  const named = (ids) => ids.map((id) => noteIds.get(id));
   const noteRecall = intelligence.noteRecall;
   if (noteRecall) {
+    /** Watch one step of the product's recall without changing what it does. */
+    const watch = (method, saw) => {
+      const call = noteRecall[method].bind(noteRecall);
+      noteRecall[method] = async (...args) => {
+        const result = await call(...args);
+        const seen = asking.getStore();
+        if (seen) saw(seen, result);
+        return result;
+      };
+    };
+    watch("search", (seen, found) => (seen.pool = named(found.pool)));
+    // The notes of each record built: the first, then the retry's.
+    watch("evidence", (seen, pass) =>
+      seen.records.push(named(pass.record.items.map((item) => item.noteId))),
+    );
+    watch("retry", (seen, second) => (seen.retryAnswered = Boolean(second)));
     const recall = noteRecall.recall.bind(noteRecall);
     noteRecall.recall = (who, question, context, signal, timeZone) => {
       const seen = {
         passes: [],
-        retrieved: [],
+        pool: [],
+        records: [],
+        retryAnswered: false,
         calls: {},
         usage: {
           inputTokens: 0,
@@ -306,51 +294,49 @@ try {
       });
     };
   }
-  /** The notes one reply was written from, and each claim's outcome as the product works it out. */
-  function judgedPass({ reply, checks, second }) {
-    const [output, input] = reply;
-    const lines = new Map(
-      input.notes.flatMap((n) => n.lines.map((l) => [l.n, l.text])),
-    );
+  /** One reply with the passages it cited and what the product removes from it. */
+  function judgedPass({ output, record }) {
     const written = {
       ...output,
       claims: (output?.claims ?? []).map((claim) => ({
         ...claim,
-        cited: (claim.cites ?? []).map((n) => lines.get(n) ?? null),
+        cited: (claim.cites ?? []).map(
+          (n) => record.items[n - 1]?.passage.map((l) => l.text) ?? null,
+        ),
       })),
     };
-    let released = null;
     try {
       // A dataset has no rejected statements, the one thing the product also has.
-      const judged = judgeNoteAnswer(...reply);
-      const settled = judged.settle(
-        judged.claims.map((claim) => checks.get(claim.text) ?? null),
-      );
-      written.verdicts = settled.verdicts;
-      released = settled.claims.map((claim) => claim.text).join("\n");
+      const judged = judgeNoteAnswer(output, record);
+      written.removed = judged.removed.map(({ text, reason, detail }) => ({
+        text,
+        reason,
+        detail,
+      }));
+      return {
+        written,
+        released: judged.claims.map((claim) => claim.text).join("\n"),
+      };
     } catch {
-      written.verdicts = null;
+      written.removed = null;
+      return { written, released: null };
     }
-    const retrieved = [
-      ...new Set(input.notes.map((n) => sourceOf(flat(n.lines[0].text)))),
-    ];
-    return { written, released, retrieved, second };
   }
-  /** Keeps the reply the answer came from and, after a second look, what each pass read. */
+  /** Keeps the reply the answer came from, and the record it was written from. */
   function record(seen, response) {
     const passes = seen.passes.map(judgedPass);
     delete seen.passes;
     const shown = (response?.parts ?? []).map((part) => part.text).join("\n");
-    const final =
-      passes.findLast((pass) => shown && pass.released === shown) ??
-      passes.findLast((pass) => !pass.second);
-    if (!final) return;
-    seen.written = final.written;
-    seen.retrieved = final.retrieved;
-    if (seen.secondLook) {
-      seen.secondLook.firstRetrieved = passes.find((p) => !p.second)?.retrieved;
-      seen.secondLook.secondRetrieved = passes.find((p) => p.second)?.retrieved;
-    }
+    const used = passes.findLastIndex((pass) => pass.released === shown);
+    const at = used < 0 ? 0 : used;
+    seen.written = passes[at]?.written;
+    seen.retrieved = seen.records[at] ?? [];
+    seen.retry = {
+      searched: seen.records.length > 1,
+      answered: seen.retryAnswered,
+      used: at > 0,
+    };
+    delete seen.retryAnswered;
   }
 
   const origin = "http://localhost:5173";
@@ -377,7 +363,6 @@ try {
     sha256: hashes,
     models,
     noteAnswers: Boolean(model.answerFromNotes),
-    claimCheck: Boolean(model.checkClaim),
     ...code,
     extracted: options.extract,
     notes: notes.rows.length,

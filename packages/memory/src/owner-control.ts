@@ -118,7 +118,7 @@ export function contradicted(claim: string, evidence: Line[], least = 3) {
 }
 
 /** Wording that presents an old value as old. */
-const history =
+export const history =
   /\b(?:previous(?:ly)?|original(?:ly)?|earlier|former(?:ly)?|used to|initial(?:ly)?|at first|before|old(?:er)?|no longer|had been|changed from|replaced|superseded|outdated|corrected from)\b/iu;
 
 /** The hard values a statement turns on, by kind. */

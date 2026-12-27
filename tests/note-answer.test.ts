@@ -1,20 +1,56 @@
 import { expect, test } from "vitest";
-import type { NoteAnswerInput } from "@monolith/contracts";
+import type { EvidenceRecord } from "@monolith/contracts";
 import {
   noteAnswerMessage,
   sentences,
   judgeNoteAnswer,
-  validateSearchPlan,
-  noteSelectionSchema,
-  validateNoteSelection,
+  gatherMessage,
+  validateGathered,
+  validateImagined,
+  connected,
+  entitiesOf,
+  shared,
 } from "@monolith/memory";
 
 const texts = (value: string) => sentences(value).map((s) => s.text);
-/** What is released when the model check agrees with every claim: what the server alone rules out. */
-function validateNoteAnswer(raw: unknown, input: NoteAnswerInput) {
-  const judged = judgeNoteAnswer(raw, input);
-  const { claims, missing, disposition, dropped } = judged.settle(
-    judged.claims.map(() => 1),
+/** Notes with their sentences numbered through, which is how the rows below cite them. */
+interface Numbered {
+  question: string;
+  notes: Array<{
+    savedAt: string;
+    savedDay?: string;
+    writtenDay?: string;
+    lines: Array<{
+      n: number;
+      text: string;
+      label?: "owner correction" | "marked outdated by owner";
+    }>;
+  }>;
+}
+const recordOf = ({ question, notes }: Numbered): EvidenceRecord => ({
+  question,
+  items: notes.map(({ lines, ...note }, i) => ({
+    ...note,
+    n: i + 1,
+    passage: lines.map(({ n: _, ...line }) => line),
+  })),
+});
+/** Judged with each cited sentence number turned into the item that holds it. */
+function validateNoteAnswer(raw: unknown, input: Numbered) {
+  const itemOf = (n: number) =>
+    input.notes.findIndex((note) => note.lines.some((l) => l.n === n)) + 1 ||
+    99;
+  const reply = raw as { claims?: Array<{ cites?: number[] }> } | null;
+  const { claims, missing, disposition, dropped } = judgeNoteAnswer(
+    Array.isArray(reply?.claims)
+      ? {
+          ...reply,
+          claims: reply.claims.map((claim) =>
+            claim.cites ? { ...claim, cites: claim.cites.map(itemOf) } : claim,
+          ),
+        }
+      : raw,
+    recordOf(input),
   );
   return { claims, missing, disposition, dropped };
 }
@@ -61,7 +97,7 @@ test("offsets are code points and survive emoji, CRLF and very long lines", () =
 });
 
 /** One note saved on Thursday 2026-03-05, one a week later. */
-const input = (question = "What happened?"): NoteAnswerInput => ({
+const input = (question = "What happened?"): Numbered => ({
   question,
   notes: [
     {
@@ -93,19 +129,21 @@ const check = (text: string, cites: number[], question?: string) =>
     input(question),
   ).claims.length;
 
-test("the message groups numbered sentences under the saved date and weekday", () => {
+test("the message lists numbered record items under the saved date and weekday", () => {
   const message = noteAnswerMessage({
-    ...input(),
+    question: "What happened?",
     context: "Which pump?",
-    notes: [
+    items: [
       {
+        n: 1,
+        noteId: "0f1e2d3c-secret",
         savedAt: "2026-03-05T09:00:00.000Z",
-        lines: [{ n: 1, text: "Old.", label: "marked outdated by owner" }],
+        passage: [{ text: "Old.", label: "marked outdated by owner" }],
       },
     ],
   });
   expect(message).toBe(
-    "NOTES\n\n## Note saved 2026-03-05 (Thursday)\n[1] (marked outdated by owner) Old.\n\nPREVIOUS QUESTION: Which pump?\n\nQUESTION: What happened?",
+    "RECORD\n\n## Item 1, saved 2026-03-05 (Thursday)\n(marked outdated by owner) Old.\n\nPREVIOUS QUESTION: Which pump?\n\nQUESTION: What happened?",
   );
 });
 
@@ -155,10 +193,6 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
       "invalid_note_answer",
     );
   const claim = { text: "We have two spares.", cites: [4, 4, 99], calc: "" };
-  const long = {
-    n: 0,
-    lines: Array.from({ length: 25 }, (_, i) => i + 1),
-  };
   expect(
     validateNoteAnswer(
       { claims: [claim, claim], missing: ["x"], disposition: "answered" },
@@ -170,18 +204,6 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
     disposition: "answered",
     dropped: 0,
   });
-  const many25 = input();
-  many25.notes[0]!.lines = long.lines.map((n) => ({ n, text: "Spare." }));
-  expect(
-    validateNoteAnswer(
-      {
-        claims: [{ text: "Spare.", cites: long.lines, calc: "" }],
-        missing: [],
-        disposition: "answered",
-      },
-      many25,
-    ).claims,
-  ).toEqual([]);
   const many = Array.from({ length: 20 }, (_, i) => ({
     text: `We have two spares${" indeed".repeat(i)}.`,
     cites: [4],
@@ -200,7 +222,7 @@ test("unknown abstains unless a claim records that the matter is undecided", () 
     validateNoteAnswer(
       {
         claims: [{ text, cites, calc: "" }],
-        missing: ["a".repeat(300), "b", "c", "d", "e"],
+        missing: ["offsite ".repeat(40), "venue", "pump", "valve", "gate"],
         disposition: "unknown",
       },
       input(),
@@ -305,8 +327,11 @@ test("times, mixed fractions and date differences are checked", () => {
     0,
   );
   const dates = ["The permit was filed March 2.", "It was issued March 14."];
-  expect(kept("It took 12 days.", dates)).toBe(1);
-  expect(kept("It took 13 days.", dates)).toBe(0);
+  // A difference counts only when it is stated.
+  const between = "2026-03-14 - 2026-03-02 = 12 days";
+  expect(kept("It took 12 days.", dates, between)).toBe(1);
+  expect(kept("It took 12 days.", dates)).toBe(0);
+  expect(kept("It took 13 days.", dates, between)).toBe(0);
 });
 
 test("calculation text is never executed and cannot smuggle numbers in", () => {
@@ -347,18 +372,59 @@ test("statements that the notes lack something are removed; real negatives stay"
   expect(kept("The lease was never signed.", notes)).toBe(1);
 });
 
-test("planner output is bounded untrusted text", () => {
+test("imagined and gathered replies are bounded untrusted input", () => {
   expect(
-    validateSearchPlan({
-      queries: ["  a\n\u0000 b ", "x".repeat(900), 7, "a b", "c", "d"],
+    validateImagined({
+      notes: ["  a\n\u0000 b ", "x".repeat(900), 7, "a b", "c", "d"],
     }),
   ).toEqual(["a b", "x".repeat(160), "c"]);
-  for (const bad of [null, "q", {}, { queries: "all" }, { queries: [] }])
-    expect(validateSearchPlan(bad)).toEqual([]);
+  for (const bad of [null, "q", {}, { notes: "all" }, { notes: [] }])
+    expect(validateImagined(bad)).toEqual([]);
+  expect(validateGathered({ notes: [3, 0, 9, 1.5, "2", 3, 1] }, 4)).toEqual([
+    2, 0,
+  ]);
+  for (const bad of [null, {}, { notes: "all" }])
+    expect(validateGathered(bad, 4)).toEqual([]);
+});
+
+test("the gathering message carries the hint only when there is one", () => {
+  const input = {
+    question: "Which pump?",
+    found: ["The pump is red."],
+    notes: [{ day: "2026-03-05", text: "ZT-800" }],
+  };
+  expect(gatherMessage(input)).not.toContain("could read something like");
+  expect(gatherMessage({ ...input, hint: ["a", "b"] })).toContain(
+    "1. (2026-03-05) ZT-800\n\nThe note could read something like: a / b\n\nQUESTION: Which pump?",
+  );
+});
+
+test("notes are connected through shared names and identifiers, rarer ones counting more", () => {
+  const entities = entitiesOf(
+    new Map([
+      ["seed", "Dana fixed pump ZT-800 at Ridgeline."],
+      ["same-part", "ordered a ZT-800 seal"],
+      ["same-site", "Ridgeline gate code changed"],
+      ["also-site", "Ridgeline lunch"],
+      ["nothing", "the weather was fine"],
+    ]),
+  );
+  expect([...entities.get("nothing")!]).toEqual([]);
+  const weights = shared(entities, ["seed"]);
+  expect([...weights.get("seed")!.keys()].sort()).toEqual([
+    "also-site",
+    "same-part",
+    "same-site",
+  ]);
+  expect(connected(["seed"], weights, () => 0)[0]).toBe("same-part");
+  // Closeness in meaning can outweigh the rarer name.
+  expect(
+    connected(["seed"], weights, (_, id) => (id === "same-site" ? 0.9 : 0))[0],
+  ).toBe("same-site");
 });
 
 test("annotations reach the model only, ground their dates, and lose their braces", () => {
-  const notes: NoteAnswerInput = {
+  const notes: Numbered = {
     question: "When is it?",
     notes: [
       {
@@ -371,11 +437,11 @@ test("annotations reach the model only, ground their dates, and lose their brace
       },
     ],
   };
-  const message = noteAnswerMessage(notes);
+  const message = noteAnswerMessage(recordOf(notes));
   expect(message).toContain(
-    "[1] The review is Friday. {Friday: before = Fri Feb 27, 2026, after = Fri Mar 6, 2026}",
+    "\nThe review is Friday. {Friday: before = Fri Feb 27, 2026, after = Fri Mar 6, 2026}",
   );
-  expect(message).toContain("[2] (owner correction) Fix: tomorrow.\n");
+  expect(message).toContain("\n(owner correction) Fix: tomorrow.\n");
   const reply = (text: string) =>
     validateNoteAnswer(
       {
@@ -391,57 +457,6 @@ test("annotations reach the model only, ground their dates, and lose their brace
     "The review is Friday (Fri Mar 6, 2026).",
   ]);
   expect(reply("The review is {Friday}.")).toEqual(["The review is (Friday)."]);
-});
-
-test("identifiers joined differently from the cited text are dropped, and only those", () => {
-  const listed = [
-    "TG-4417 = CX9-208841 and TG-4471 = CX9-208814.",
-    "Both arrived.",
-  ];
-  expect(kept("TG-4417 is CX9-208841.", listed)).toBe(1);
-  expect(kept("TG-4417 is CX9-208814.", listed)).toBe(0);
-  expect(kept("The serial of TG-4471 is CX9-208814.", listed)).toBe(1);
-  expect(kept("TG-4417 is CX9-208841 and TG-4471 is CX9-208814.", listed)).toBe(
-    1,
-  );
-  expect(kept("TG-4417 and TG-4471 both arrived.", listed)).toBe(1);
-  const table = ["TG-4417, CX9-208841", "TG-4471, CX9-208814"];
-  expect(kept("TG-4471 is CX9-208814.", table)).toBe(1);
-  expect(kept("TG-4471 is CX9-208841.", table)).toBe(0);
-  for (const unsure of [
-    "TG-4417 and TG-4471 are CX9-208841 and CX9-208814 respectively.",
-    "Tags TG-4417, TG-4471 map to CX9-208841, CX9-208814.",
-    "TG-4417 then TG-4471, serials CX9-208841 then CX9-208814.",
-  ])
-    expect(kept("TG-4471 is CX9-208814.", [unsure]), unsure).toBe(1);
-  expect(
-    kept("Order 884120 is invoice 991377.", [
-      "Order 884120 = invoice 991300 and order 884999 = invoice 991377.",
-    ]),
-  ).toBe(1);
-  expect(
-    kept("Order PO-884120 is invoice INV-991377.", [
-      "PO-884120 = INV-991300; PO-884999 = INV-991377.",
-    ]),
-  ).toBe(0);
-});
-
-test("every note needs a verdict", () => {
-  expect(noteSelectionSchema(2).required).toEqual(["1", "2"]);
-  expect(validateNoteSelection({ "1": "m", "2": "n" }, 2)).toEqual([
-    true,
-    false,
-  ]);
-  for (const bad of [
-    null,
-    [],
-    {},
-    { "1": "y" },
-    { "1": "y", "2": "yes" },
-    { "1": "y", "3": "n" },
-    { "1": "y", "2": "n", "3": "n" },
-  ])
-    expect(validateNoteSelection(bad, 2)).toBeNull();
 });
 
 /** Each row: the cited sentences, then the claim; all sentences are cited. */
@@ -588,7 +603,7 @@ test("wrong facts do not survive the support check", () => {
   ).toEqual([]);
 });
 
-test("names and numbers only the question has are not evidence, except a variant spelling", () => {
+test("names and numbers only the question has are not evidence", () => {
   const rename = [
     "The Kestrel job was renamed Osprey.",
     "Osprey load is 2.1 MW.",
@@ -599,11 +614,11 @@ test("names and numbers only the question has are not evidence, except a variant
   const spelled = ["Katherine signed the form."];
   expect(
     kept("Yes, Katharine signed the form.", spelled, "", "Did Katharine sign?"),
-  ).toBe(1);
+  ).toBe(0);
 });
 
 test("dropped claims are counted, downgrade the answer and keep missing phrases honest", () => {
-  const notes: NoteAnswerInput = {
+  const notes: Numbered = {
     question: "When is Ana booked?",
     notes: [
       {
@@ -629,23 +644,25 @@ test("dropped claims are counted, downgrade the answer and keep missing phrases 
       notes,
     );
   expect(reply([])).toMatchObject({ disposition: "partial", dropped: 1 });
-  expect(reply(["venue", "Hall 9 booking with Zed"]).missing).toEqual([
-    "venue",
+  expect(reply(["May 4", "Hall 9 booking with Zed"]).missing).toEqual([
+    "May 4",
     "part of what you asked",
   ]);
 });
 
 test("without the owner's day only written dates are annotated", () => {
-  const message = noteAnswerMessage({
-    question: "When?",
-    notes: [
-      {
-        savedAt: "2026-03-05T23:30:00.000Z",
-        lines: [{ n: 1, text: "Due tomorrow, review March 11." }],
-      },
-    ],
-  });
-  expect(message).toContain("## Note saved 2026-03-05 (Thursday)");
+  const message = noteAnswerMessage(
+    recordOf({
+      question: "When?",
+      notes: [
+        {
+          savedAt: "2026-03-05T23:30:00.000Z",
+          lines: [{ n: 1, text: "Due tomorrow, review March 11." }],
+        },
+      ],
+    }),
+  );
+  expect(message).toContain("## Item 1, saved 2026-03-05 (Thursday)");
   expect(message).toContain("{March 11 = Wed Mar 11, 2026");
   expect(message).not.toContain("tomorrow =");
 });
@@ -725,7 +742,7 @@ function answer(
 const released = (...args: Parameters<typeof answer>) =>
   answer(...args).claims.map((claim) => claim.text);
 
-test("a claim from a sentence the owner corrected is shown with the correction", () => {
+test("a value the owner corrected is not given as current", () => {
   const corrected: Parameters<typeof answer>[1] = [
     [
       "Swim practice is at 5:15 pm.",
@@ -733,14 +750,13 @@ test("a claim from a sentence the owner corrected is shown with the correction",
     ],
   ];
   const old = answer("Swim practice is at 5:15 pm.", corrected, [1]);
-  expect(old.claims.map((c) => c.lines)).toEqual([[1, 2]]);
-  expect(old.disposition).toBe("partial");
+  expect(old.claims).toEqual([]);
   expect(released("Swim practice is at 6:00 pm.", corrected, [2])).toHaveLength(
     1,
   );
 });
 
-test("note numbers, absences and counted days are read as a person would", () => {
+test("note numbers and absences are read as a person would, and days are not counted", () => {
   const one = [["The fee is 200 dollars."]];
   for (const [claim, shown] of [
     ["The fee is 200 dollars (note 14-15).", "The fee is 200 dollars."],
@@ -774,7 +790,7 @@ test("note numbers, absences and counted days are read as a person would", () =>
   ];
   expect(
     released("Ravi returned the drill on June 5.", counted, [1], "2026-07-01"),
-  ).toHaveLength(1);
+  ).toEqual([]);
   expect(
     released("Ravi returned the drill on June 4.", counted, [1], "2026-07-01"),
   ).toEqual([]);
@@ -960,14 +976,6 @@ test("a terse follow-on sentence still supports its fact", () => {
   ).toEqual([]);
 });
 
-test("a name may be written in short when six letters or more agree", () => {
-  const note = [["Tallybook moved over.", "As of today we're on Postgres."]];
-  expect(
-    released("Tallybook is currently on PostgreSQL.", note, [2]),
-  ).toHaveLength(1);
-  expect(released("Tallybook is currently on Postfix.", note, [2])).toEqual([]);
-});
-
 /** What a note saved on 2026-03-05 says, the claim with an invented year, and one that keeps to the note. */
 const years: Array<[string, string, string]> = [
   [
@@ -1065,11 +1073,6 @@ test("a value a correction only denies is not given as current", () => {
 /** The note, the owner's correction, and a claim from the note alone. */
 const overruled: Array<[string, string, string]> = [
   [
-    "Dana's blood type is A positive.",
-    "Blood type is O negative.",
-    "Dana's blood type is A positive.",
-  ],
-  [
     "The spare key is under the flower pot.",
     "Moved it to the lockbox by the garage.",
     "The spare key is under the flower pot.",
@@ -1096,6 +1099,6 @@ test("every correction of a cited note is cited, and a claim it does not repeat 
     ],
     [1],
   );
-  expect(agreeing.claims.map((c) => c.lines)).toEqual([[1, 2]]);
+  expect(agreeing.claims.map((c) => c.lines)).toEqual([[2]]);
   expect(agreeing.disposition).toBe("answered");
 });

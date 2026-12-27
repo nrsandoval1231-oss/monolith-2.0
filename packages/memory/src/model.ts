@@ -10,26 +10,21 @@ import {
   NOTE_ANSWER_PROMPT,
   NOTE_ANSWER_SCHEMA,
   noteAnswerMessage,
-  SEARCH_PLAN_PROMPT,
-  SEARCH_PLAN_SCHEMA,
-  searchPlanMessage,
-  NOTE_SELECTION_PROMPT,
-  noteSelectionMessage,
-  noteSelectionSchema,
 } from "./note-answer";
 import {
-  CLAIM_CHECK_PROMPT,
-  CLAIM_CHECK_SCHEMA,
-  claimCheckMessage,
-  PAIR_CHECK_PROMPT,
-  pairCheckMessage,
-  claimProbability,
-} from "./claim-check";
+  GATHER_PROMPT,
+  GATHER_SCHEMA,
+  gatherMessage,
+  IMAGINE_PROMPT,
+  IMAGINE_SCHEMA,
+  imagineMessage,
+} from "./gather";
 import {
-  NOTE_SCAN_PROMPT,
-  NOTE_SCAN_SCHEMA,
-  noteScanMessage,
-} from "./note-scan";
+  PAIR_CHECK_PROMPT,
+  PAIR_CHECK_SCHEMA,
+  pairCheckMessage,
+  pairProbability,
+} from "./pair-check";
 import {
   ORGANIZATION_CHOICE_PROMPT,
   organizationChoiceSchema,
@@ -300,7 +295,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
           ...(probabilities ? { logprobs: true, top_logprobs: 5 } : {}),
         },
         name,
-        CLAIM_CHECK_SCHEMA,
+        PAIR_CHECK_SCHEMA,
         system,
         user,
         { signal, timeout: Math.min(c.timeout, 10000) },
@@ -313,7 +308,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       noLogprobs = true;
       return call(false);
     });
-    const p = claimProbability(reply.output, reply.logprobs);
+    const p = pairProbability(reply.output, reply.logprobs);
     if (p === null)
       throw Object.assign(new Error("model_answer_invalid"), {
         usage: reply.usage,
@@ -467,22 +462,6 @@ export function createModel(env: ModelEnv): OwnerModel | null {
           },
         }
       : {}),
-    ...(c.noteAnswers
-      ? {
-          /** A short non-reasoning yes or no on one claim of a written answer. */
-          checkClaim: (
-            _owner: string,
-            input: import("@monolith/contracts").ClaimCheckInput,
-            options?: import("@monolith/contracts").ModelCallOptions,
-          ) =>
-            yesNo(
-              "claim_check",
-              CLAIM_CHECK_PROMPT,
-              claimCheckMessage(input),
-              options?.signal,
-            ),
-        }
-      : {}),
     ...(c.local
       ? {
           /** Whether two passages report on one matter, before a shared phrase may connect them. */
@@ -501,57 +480,42 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       : {}),
     ...(c.noteAnswers
       ? {
-          /** A short non-reasoning call that proposes follow-up searches. */
-          async planSearch(
+          /** A short non-reasoning call that imagines notes to search for. */
+          async imagineNotes(
             _owner: string,
-            input: import("@monolith/contracts").SearchPlanInput,
+            input: import("@monolith/contracts").ImagineInput,
             options?: import("@monolith/contracts").ModelCallOptions,
           ) {
             return sorting(
-              250,
-              "search_plan",
-              SEARCH_PLAN_SCHEMA,
-              SEARCH_PLAN_PROMPT,
-              searchPlanMessage(input),
+              160,
+              "imagined_notes",
+              IMAGINE_SCHEMA,
+              IMAGINE_PROMPT,
+              imagineMessage(input),
               options?.signal,
             );
           },
-          /** A short non-reasoning call that looks far down the question's ranking. */
-          async scanNotes(
+          /** A short non-reasoning call that picks notes worth reading from a list. */
+          async gatherNotes(
             _owner: string,
-            input: import("@monolith/contracts").NoteScanInput,
+            input: import("@monolith/contracts").GatherInput,
             options?: import("@monolith/contracts").ModelCallOptions,
           ) {
             return sorting(
-              140,
-              "note_scan",
-              NOTE_SCAN_SCHEMA,
-              NOTE_SCAN_PROMPT,
-              noteScanMessage(input),
+              60,
+              "gathered_notes",
+              GATHER_SCHEMA,
+              GATHER_PROMPT,
+              gatherMessage(input),
               options?.signal,
             );
           },
           // A local server runs few calls at once.
-          scanConcurrency: c.local ? 2 : 8,
-          /** A short non-reasoning call that judges every retrieved note. */
-          async selectNotes(
-            _owner: string,
-            input: import("@monolith/contracts").SearchPlanInput,
-            options?: import("@monolith/contracts").ModelCallOptions,
-          ) {
-            return sorting(
-              400,
-              "note_selection",
-              noteSelectionSchema(input.notes.length),
-              NOTE_SELECTION_PROMPT,
-              noteSelectionMessage(input),
-              options?.signal,
-            );
-          },
-          /** One structured completion over numbered note sentences; the caller validates the output. */
+          gatherConcurrency: c.local ? 2 : 8,
+          /** One structured completion over the evidence record; the caller validates the output. */
           async answerFromNotes(
             _owner: string,
-            input: import("@monolith/contracts").NoteAnswerInput,
+            input: import("@monolith/contracts").EvidenceRecord,
             options?: import("@monolith/contracts").ModelCallOptions & {
               reasoning?: boolean;
             },

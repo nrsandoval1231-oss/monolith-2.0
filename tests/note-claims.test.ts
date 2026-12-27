@@ -1,4 +1,4 @@
-/** Replays labelled real model claims (synthetic notes) through the support check and the model check. */
+/** Replays labelled model claims (synthetic notes) through the check on their stated values. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, test } from "vitest";
 import { readable } from "../packages/memory/src/readable.js";
@@ -19,14 +19,9 @@ type Claim = {
   shown: string[];
   correct: boolean;
   set?: string;
-  /**
-   * The model check's probability that the claim is supported, measured once with the local 8B model.
-   * A row without one is replayed as if the check said yes: what the support check alone lets through.
-   */
-  p?: number;
 };
 /** A hand-written case with its own notes. */
-type Case = Pick<Claim, "text" | "calc" | "correct" | "p"> & {
+type Case = Pick<Claim, "text" | "calc" | "correct"> & {
   notes: string[];
   saved?: string;
   /** One day for each note, where they differ. */
@@ -55,96 +50,76 @@ function replay(claim: Claim) {
   const { notes, questions } =
     datasets[(claim.set ?? "completion") as keyof typeof datasets];
   const question = questions.get(claim.question)!;
-  let n = 0;
-  const numbered = new Map<string, number>();
-  const supplied = [...claim.shown].sort().map((id) => {
+  const ids = [...claim.shown].sort();
+  const items = ids.map((id, i) => {
     const note = notes.get(id)!;
     return {
+      n: i + 1,
       savedAt: note.capturedAt,
       // The day where the note was written, as the app sends it for the owner's time zone.
       savedDay: note.capturedAt.slice(0, 10),
-      lines: sentences(
+      passage: sentences(
         note.title ? `${note.title}\n\n${note.body}` : note.body,
-      ).map(({ text }) => {
-        numbered.set(`${id}|${text}`, ++n);
-        return { n, text };
-      }),
+      ).map(({ text }) => ({ text })),
     };
   });
-  const cites = claim.cites.flatMap(([id, sentence]) => {
-    const exact = numbered.get(`${id}|${sentence}`);
-    if (exact) return [exact];
-    const part = [...numbered].find(
-      ([key]) =>
-        key.startsWith(`${id}|`) &&
-        (key.includes(sentence) || sentence.includes(key.slice(id.length + 1))),
-    );
-    return part ? [part[1]] : [];
-  });
   const context = [question.context ?? []].flat().join(" ");
-  return judge(claim, cites, {
-    question: question.question,
-    ...(context ? { context } : {}),
-    notes: supplied,
-  });
+  return judge(
+    claim,
+    claim.cites.map(([id]) => ids.indexOf(id) + 1),
+    {
+      question: question.question,
+      ...(context ? { context } : {}),
+      items,
+    },
+  );
 }
 
 function replayCase(claim: Case) {
-  let n = 0;
-  const numbered = claim.notes.map((body) =>
-    sentences(body).map(({ text }) => {
-      // The hand cases mark a label at the end of the sentence.
-      const label = /\s*\[(owner correction|marked outdated by owner)\]$/u.exec(
-        text,
-      );
-      return {
-        n: ++n,
-        text: label ? text.slice(0, label.index) : text,
-        ...(label
+  const items = claim.notes.map((body, i) => {
+    const saved = claim.savedDays?.[i] ?? claim.saved ?? "2026-03-10";
+    return {
+      n: i + 1,
+      savedAt: `${saved}T12:00:00.000Z`,
+      savedDay: saved,
+      passage: sentences(body).map(({ text }) => {
+        // The hand cases mark a label at the end of the sentence.
+        const label =
+          /\s*\[(owner correction|marked outdated by owner)\]$/u.exec(text);
+        return label
           ? {
+              text: text.slice(0, label.index),
               label: label[1] as
                 "owner correction" | "marked outdated by owner",
             }
-          : {}),
-      };
-    }),
-  );
+          : { text };
+      }),
+    };
+  });
   return judge(
     claim,
-    claim.cites.flatMap(([note, at]) => numbered[note]?.[at]?.n ?? []),
-    {
-      question: claim.question ?? "",
-      notes: numbered.map((lines, i) => {
-        const saved = claim.savedDays?.[i] ?? claim.saved ?? "2026-03-10";
-        return {
-          savedAt: `${saved}T12:00:00.000Z`,
-          savedDay: saved,
-          lines,
-        };
-      }),
-    },
+    claim.cites.map(([note]) => note + 1),
+    { question: claim.question ?? "", items },
   );
 }
 
-/** What is released with the recorded model check. */
+/** What is released of one claim. */
 function judge(
-  claim: Pick<Claim, "text" | "calc" | "p">,
+  claim: Pick<Claim, "text" | "calc">,
   cites: number[],
-  input: Parameters<typeof judgeNoteAnswer>[1],
+  record: Parameters<typeof judgeNoteAnswer>[1],
 ) {
-  const judged = judgeNoteAnswer(
-    {
-      claims: [
-        { text: claim.text, cites: [...new Set(cites)], calc: claim.calc },
-      ],
-      missing: [],
-      disposition: "answered",
-    },
-    input,
-  );
   return {
-    alone: judged.settle([]),
-    result: judged.settle([claim.p ?? 1]),
+    result: judgeNoteAnswer(
+      {
+        claims: [
+          { text: claim.text, cites: [...new Set(cites)], calc: claim.calc },
+        ],
+        missing: [],
+        disposition: "answered",
+      },
+      record,
+    ),
   };
 }
 
@@ -166,7 +141,7 @@ const lost = (r: Row) => !r.result.claims.length && r.result.dropped > 0;
 // Stopped: not released, or released with the unsupported words taken out. Marking the answer partial
 // does not stop a wrong claim that is still shown.
 const caught = (r: Row) =>
-  !r.result.claims.length || r.result.claims[0]!.text !== r.claim.text;
+  r.result.claims.map((c) => c.text).join(" ") !== r.claim.text;
 const measure = (rows: Row[]) => {
   const right = rows.filter((r) => r.claim.correct);
   const wrong = rows.filter((r) => !r.claim.correct);
@@ -193,15 +168,16 @@ describe("real model claims", () => {
     "claims-calc-unseen.jsonl": cases("claims-calc-unseen.jsonl"),
   };
 
-  // The measured values: correct claims lost and wrong claims still shown.
+  // The measured values: correct claims lost and wrong claims still shown. Only stated values are
+  // judged, so a wrong claim made of the right words about the wrong thing is shown.
   const limits: Record<keyof typeof sets, [lost: number, shown: number]> = {
-    "claims.jsonl": [27, 7],
-    "claims-2.jsonl": [4, 1],
-    "claims-3.jsonl": [0, 2],
-    "claims-4.jsonl": [6, 12],
-    "claims-5.jsonl": [1, 42],
-    "claims-calc.jsonl": [1, 10],
-    "claims-calc-unseen.jsonl": [1, 7],
+    "claims.jsonl": [36, 12],
+    "claims-2.jsonl": [6, 2],
+    "claims-3.jsonl": [1, 29],
+    "claims-4.jsonl": [20, 11],
+    "claims-5.jsonl": [1, 38],
+    "claims-calc.jsonl": [1, 21],
+    "claims-calc-unseen.jsonl": [1, 8],
   };
 
   it.each(Object.keys(sets) as Array<keyof typeof sets>)("%s", (file) => {
@@ -211,11 +187,6 @@ describe("real model claims", () => {
     );
     expect(got.lost).toBeLessThanOrEqual(limits[file][0]);
     expect(got.shown).toBeLessThanOrEqual(limits[file][1]);
-  });
-
-  it("releases nothing without the check", () => {
-    for (const rows of Object.values(sets))
-      expect(rows.filter((r) => r.alone.claims.length)).toEqual([]);
   });
 });
 

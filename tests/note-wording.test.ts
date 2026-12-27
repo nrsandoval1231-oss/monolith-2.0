@@ -9,32 +9,23 @@ function shown(
   claim: string,
   { question = "", calc = "", saved = "2026-02-10" }: Options = {},
 ) {
-  let n = 0;
-  const numbered = notes.map((body) =>
-    sentences(body).map(({ text }) => ({ n: ++n, text })),
-  );
   const judged = judgeNoteAnswer(
     {
-      claims: [
-        {
-          text: claim,
-          cites: numbered.flatMap((lines) => lines.map((line) => line.n)),
-          calc,
-        },
-      ],
+      claims: [{ text: claim, cites: notes.map((_, i) => i + 1), calc }],
       missing: [],
       disposition: "answered",
     },
     {
       question,
-      notes: numbered.map((lines) => ({
+      items: notes.map((body, i) => ({
+        n: i + 1,
         savedAt: `${saved}T12:00:00.000Z`,
         savedDay: saved,
-        lines,
+        passage: sentences(body).map(({ text }) => ({ text })),
       })),
     },
   );
-  return judged.settle([]).verdicts[0]?.outcome !== "rejected";
+  return judged.removed.length === 0;
 }
 
 type Case = [
@@ -116,11 +107,6 @@ const stands: Case[] = [
     "Bought 6 packs of 8 rolls and 5 loose.",
     "You bought 53 rolls.",
     { calc: "6 * 8 = 48; 48 + 5 = 53" },
-  ],
-  [
-    "a count of months from a check today",
-    "Boiler checked today, next one in 12 months.",
-    "The next boiler check is due February 10, 2027.",
   ],
   [
     '"no." is "number"',
@@ -257,6 +243,11 @@ const stands: Case[] = [
 
 const refused: Case[] = [
   [
+    "a count of months with no sum stated",
+    "Boiler checked today, next one in 12 months.",
+    "The next boiler check is due February 10, 2027.",
+  ],
+  [
     "a date from the question",
     "Dentist some time in March, waiting for them to ring.",
     "The dentist is on March 14.",
@@ -360,8 +351,7 @@ describe("how notes and claims are read", () => {
 
   it("stays quick on a long run of digits", () => {
     const digits = "1".repeat(20_000);
-    let n = 0;
-    const lines = sentences(digits).map(({ text }) => ({ n: ++n, text }));
+    const passage = sentences(digits).map(({ text }) => ({ text }));
     const started = performance.now();
     // One cited piece, so the check runs over the whole note rather than stopping early.
     judgeNoteAnswer(
@@ -372,7 +362,7 @@ describe("how notes and claims are read", () => {
       },
       {
         question: digits,
-        notes: [{ savedAt: "2026-02-10T12:00:00.000Z", lines }],
+        items: [{ n: 1, savedAt: "2026-02-10T12:00:00.000Z", passage }],
       },
     );
     expect(performance.now() - started).toBeLessThan(5_000);

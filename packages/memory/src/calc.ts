@@ -132,21 +132,20 @@ function matches(computed: number, stated: Evaluated, time: boolean) {
 
 const months =
   /\b(?:jan|feb|mar|apr|may|june?|july?|aug|sep|sept|oct|nov|dec|january|february|march|april|august|september|october|november|december)\b|\d{4}-\d{2}-\d{2}/iu;
-/** Numbers any note may be converted with without stating them. */
-const CONSTANTS = new Set([60, 24, 7, 12, 100, 52, 365]);
 
 /**
- * "wrong" when any stated equality is false. Otherwise the numbers that correct calculations over
- * grounded operands produced; anything that is not arithmetic (dates, prose) contributes nothing.
- * With `times`, a figure used more often than it is stated makes its sum unusable and is reported.
+ * "wrong" when any stated equality is false. Otherwise what correct calculations over grounded operands
+ * produced: figures, and h:mm results in minutes, which count only whole. Anything that is not arithmetic
+ * (dates, prose) contributes nothing. `constants` convert between units the notes speak of.
  */
 export function checkCalc(
   calc: string,
   grounded: (operand: Operand) => boolean,
+  constants: Set<number>,
   times?: (value: number) => number,
-  overused: number[] = [],
-): "wrong" | string[] {
-  const derived: string[] = [];
+): "wrong" | { values: number[]; times: number[] } {
+  const derived: number[] = [];
+  const lengths: number[] = [];
   /** The figures each earlier result was made from, with how often. */
   const spent: Array<[number, Map<number, number>]> = [];
   const known: number[] = [];
@@ -185,7 +184,7 @@ export function checkCalc(
       step.operands.every((operand) => {
         if (have(operand.value) || grounded(operand)) return (supported = true);
         // A later side of a chain restates an earlier one.
-        return i > 0 || (!operand.time && CONSTANTS.has(operand.value));
+        return i > 0 || (!operand.time && constants.has(operand.value));
       }),
     );
     if (!usable || !supported) continue;
@@ -198,7 +197,7 @@ export function checkCalc(
         const from = spent.find(([made]) => Math.abs(made - value) < 1e-6)?.[1];
         const parts = from ?? new Map([[value, 1]]);
         return [...parts].some(([figure, count]) => {
-          if (CONSTANTS.has(figure)) return false;
+          if (constants.has(figure)) return false;
           // "40 * 3" and "10 * 3" share their three nights; only "48 + 6" from "6 * 8" adds one again.
           if (
             from &&
@@ -214,10 +213,7 @@ export function checkCalc(
           );
         });
       });
-      if (over.length) {
-        overused.push(...over.map((operand) => operand.value));
-        continue;
-      }
+      if (over.length) continue;
       // A share of a figure is not the figure: "50 * 0.2 = 10; 50 + 10 = 60" adds a tip once. A count
       // of packs does use up how many there are.
       const product = /[*x×\/÷%]/u.test(segment);
@@ -239,8 +235,10 @@ export function checkCalc(
     known.push(steps[0]!.value, last.value);
     const raw = last.literal?.raw;
     if (raw === undefined) continue;
-    derived.push(...(raw.match(/\d+(?:\.\d+)?/gu) ?? []));
-    derived.push(String(Math.abs(Number(last.value.toFixed(4)))));
+    const result = Math.abs(Number(last.value.toFixed(4)));
+    if (last.literal!.raw.includes(":")) lengths.push(result);
+    else
+      derived.push(...(raw.match(/\d+(?:\.\d+)?/gu) ?? []).map(Number), result);
   }
-  return derived.map((d) => String(Number(d)));
+  return { values: derived, times: lengths };
 }

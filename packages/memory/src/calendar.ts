@@ -34,7 +34,7 @@ function exact(year: number, month: number, day: number): Date | null {
   return d.getUTCMonth() === month && d.getUTCDate() === day ? d : null;
 }
 /** A date without a year: the one from four months before to eight months after the note. */
-function near(month: number, day: number, saved: Date): Date | null {
+export function near(month: number, day: number, saved: Date): Date | null {
   const year = saved.getUTCFullYear();
   for (const candidate of [year - 1, year, year + 1]) {
     const d = exact(candidate, month, day);
