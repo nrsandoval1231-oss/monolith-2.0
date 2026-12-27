@@ -6,8 +6,14 @@ import type {
 } from "@monolith/contracts";
 import { calendarNote } from "./calendar";
 import { noteDay } from "./note-day";
-import { agrees, contradicted, denied, restates } from "./owner-control";
-import { readable, unbraced, UNNAMED, withoutAbsence } from "./readable";
+import { agrees, negated, restates } from "./owner-control";
+import {
+  readable,
+  unbraced,
+  UNNAMED,
+  unreferenced,
+  withoutAbsence,
+} from "./readable";
 import { checker } from "./support";
 import { common, contentWords, instruction, type Line } from "./text";
 import { atoms, bareWord, normalise } from "./values";
@@ -124,7 +130,7 @@ Accuracy:
 - If the exact detail asked for is not in the record, do not answer with something nearby and do not write a claim saying it is missing. Return no claims and disposition unknown.
 
 missing: a short phrase for each asked detail the record does not give; empty when everything asked is answered.
-Disposition: answered; partial if some of what was asked is answered and some is missing; unknown if the detail asked for is not recorded; clarify if it could mean several different things equally; conflict only if notes disagree and nothing settles it.`;
+Disposition: answered; partial if some of what was asked is answered and some is missing; unknown, with no claims at all, if the record does not give what was asked (every other disposition has at least one claim); clarify if it could mean several different things equally; conflict only if notes disagree and nothing settles it.`;
 
 const DISPOSITIONS: readonly AnswerDisposition[] = [
   "answered",
@@ -134,28 +140,43 @@ const DISPOSITIONS: readonly AnswerDisposition[] = [
   "conflict",
 ];
 
-export const NOTE_ANSWER_SCHEMA = {
+const object = (properties: Record<string, unknown>) => ({
   type: "object",
   additionalProperties: false,
-  properties: {
-    claims: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          text: { type: "string" },
-          cites: { type: "array", items: { type: "integer" } },
-          calc: { type: "string" },
-        },
-        required: ["text", "cites", "calc"],
-      },
-    },
+  properties,
+  required: Object.keys(properties),
+});
+
+/** Disposition comes first, so a model settles whether it can answer before it writes. */
+const reply = (dispositions: readonly AnswerDisposition[], claims: object) =>
+  object({
+    disposition: { type: "string", enum: dispositions },
+    claims: { type: "array", ...claims },
     missing: { type: "array", items: { type: "string" } },
-    disposition: { type: "string", enum: DISPOSITIONS },
-  },
-  required: ["claims", "missing", "disposition"],
-} as const;
+  });
+
+const claimSchema = (text: object) =>
+  object({
+    text: { type: "string", ...text },
+    cites: { type: "array", items: { type: "integer" } },
+    calc: { type: "string" },
+  });
+
+/** For a hosted provider, whose strict schemas take no choice at the root. */
+export const NOTE_ANSWER_SCHEMA = reply(DISPOSITIONS, {
+  items: claimSchema({}),
+});
+
+/** For a local server: "unknown" has no claims, and every other disposition has at least one. */
+export const LOCAL_NOTE_ANSWER_SCHEMA = {
+  anyOf: [
+    reply(
+      DISPOSITIONS.filter((d) => d !== "unknown"),
+      { minItems: 1, items: claimSchema({ minLength: 1 }) },
+    ),
+    reply(["unknown"], { maxItems: 0, items: { type: "string" } }),
+  ],
+};
 
 type Item = EvidenceRecord["items"][number];
 
@@ -183,6 +204,14 @@ const dayMark = (
       ? `added ${day}`
       : undefined;
 
+/** What the last answer stated that the sentences it cited do not hold. */
+const lacking = ({ lacking }: EvidenceRecord) =>
+  lacking?.length
+    ? `\n\nNOT FOUND IN WHAT THE LAST ANSWER CITED\n${lacking
+        .map(({ text, values }) => `- "${text}": ${values.join(", ")}`)
+        .join("\n")}\nCite the item that holds each of these, or leave it out.`
+    : "";
+
 /** The user message: the record's items, each under its saved date, then the question. */
 export function noteAnswerMessage(record: EvidenceRecord): string {
   const parts = ["RECORD"];
@@ -200,6 +229,7 @@ export function noteAnswerMessage(record: EvidenceRecord): string {
   }
   return (
     parts.join("\n") +
+    lacking(record) +
     (record.context ? `\n\nPREVIOUS QUESTION: ${record.context}` : "") +
     `\n\nQUESTION: ${record.question}`
   );
@@ -207,9 +237,6 @@ export function noteAnswerMessage(record: EvidenceRecord): string {
 
 /** Claims past this many are not read. */
 const MAX_CLAIMS = 12;
-
-const undecided =
-  /\b(?:undecided|unknown|unclear|unresolved|unconfirmed|tbd|pending|open question|no decision|not (?:yet )?(?:been )?(?:decided|settled|chosen|set|known|confirmed|determined|sure)|to be (?:decided|determined|confirmed)|(?:hasn't|haven't|has not|have not) (?:yet )?(?:been )?decided)\b/iu;
 
 /** One sentence that was removed from an answer. */
 export interface Removed {
@@ -256,7 +283,11 @@ function shape(raw: unknown) {
         typeof c.text === "string" &&
         Array.isArray(c.cites) &&
         c.cites.every((n: unknown) => typeof n === "number"),
-    )
+    ) ||
+    // "unknown" says nothing, and only "unknown" does.
+    (raw.disposition === "unknown"
+      ? raw.claims.length > 0
+      : !raw.claims.some((c: { text: string }) => c.text.trim()))
   )
     throw new Error("invalid_note_answer");
   return raw as {
@@ -285,56 +316,113 @@ function linesOf(record: EvidenceRecord): Numbered[] {
   );
 }
 
-/** A claim's sentences; a bare "Yes." or "No." stays with what it answers. */
-function split(text: string) {
-  const out: string[] = [];
-  let held = "";
-  for (const { text: sentence } of sentences(text)) {
-    const whole = held ? `${held} ${sentence}` : sentence;
-    held = /^\W*(?:yes|no)\W*$/iu.test(sentence) ? whole : "";
-    if (!held) out.push(whole);
-  }
+/** One sentence of the reply, with the citations and sums it came with. */
+interface Written {
+  text: string;
+  claim: number;
+  cites: Set<number>;
+  calc: string;
+}
+
+/** "Item 5" points at the record as "note 5" does. */
+const itemNumbers = /\bitems?(?=\s+\[?\d)/giu;
+const yesNo = /^\W*(?:yes|no)\W*$/iu;
+
+/** The reply's sentences in order; a bare "Yes." or "No." stays with what follows it, in any claim. */
+function written(claims: ReturnType<typeof shape>["claims"]): Written[] {
+  const out: Written[] = [];
+  let held: Written | null = null;
+  claims.forEach((claim, i) => {
+    // "(Items 1 and 2)" left after a full stop is no sentence, unless the claim is nothing else.
+    const parts = sentences(claim.text);
+    const worded = parts.filter(({ text }) =>
+      /[\p{L}\p{N}]/u.test(unreferenced(text.replace(itemNumbers, "note"))),
+    );
+    for (const { text } of worded.length ? worded : parts) {
+      const own: Written = {
+        text,
+        claim: i,
+        cites: new Set(claim.cites),
+        calc: claim.calc,
+      };
+      if (held) {
+        own.text = `${held.text} ${text}`;
+        held.cites.forEach((n) => own.cites.add(n));
+        own.calc = [held.calc, own.calc].filter(Boolean).join("; ");
+      }
+      held = yesNo.test(own.text) ? own : null;
+      if (!held) out.push(own);
+    }
+  });
   return held ? [...out, held] : out;
 }
+
+/** A sentence that leans on the one before it, and goes when that one goes. */
+const leaning =
+  /^\W*(?:he|she|they|it|this|that|these|those|his|her|their|its|however|but|instead)\b/iu;
 
 interface Judging {
   lines: Numbered[];
   /** Text addressed to an assistant is never evidence. */
   usable: Numbered[];
   rejected: Array<{ note: number; text: string }>;
+  question: string;
   seen: Set<string>;
   unrecorded: string[];
-  claims: JudgedNoteAnswer["claims"];
-  removed: Removed[];
-  /** Whether each sentence read was released, in order. */
-  released: boolean[];
-  question: string;
   /** A released sentence does not simply repeat a correction shown with it. */
   differs: boolean;
 }
 
-function remove(
-  judging: Judging,
+type Verdict =
+  | { text: string; lines: number[] }
+  /** `failed` marks a sentence that could not be released as written, unlike a remark or a repeat. */
+  | { text: string; reason: string; failed: boolean; values: string[] };
+
+const no = (
   text: string,
   reason: string,
+  failed = true,
   values: string[] = [],
-) {
-  judging.released.push(false);
-  judging.removed.push({
-    text,
-    reason,
-    values,
-    ...(values.length ? { detail: `missing: ${values.join(", ")}` } : {}),
-  });
-}
+): Verdict => ({ text, reason, failed, values });
 
-function release(
-  judging: Judging,
-  text: string,
-  shown: Numbered[],
-  /** The corrections of the cited notes: always shown, and they may change what the claim says. */
-  corrections: Numbered[],
-) {
+function judgeSentence(sentence: Written, judging: Judging): Verdict {
+  const { cites, calc } = sentence;
+  const theirs = judging.lines.filter((line) => cites.has(line.item));
+  // "per Item 5" points at the record, unless a cited note numbers items of its own.
+  const own = theirs.some((line) => /\bitems?\s+\d/iu.test(line.text));
+  const read = readable(
+    unbraced(own ? sentence.text : sentence.text.replace(itemNumbers, "note")),
+  );
+  // A statement about what the notes lack moves to what is missing.
+  const cut = read ? withoutAbsence(read, theirs, theirs) : null;
+  judging.unrecorded.push(...(cut?.absent ?? []));
+  const text = cut?.text ?? "";
+  if (!text) return no(sentence.text, "says what the notes lack", false);
+  if (text.endsWith("?")) return no(text, "a question", false);
+  if (judging.seen.has(text)) return no(text, "a repeat", false);
+  judging.seen.add(text);
+  if (yesNo.test(text)) return no(text, "a yes or no on its own");
+  if (!theirs.length) return no(text, "no citation");
+  const cited = judging.usable.filter((line) => cites.has(line.item));
+  if (!cited.length) return no(text, "only an instruction");
+  if (text.length > 1000) return no(text, "too long");
+  if (restates(text, cited, judging.rejected))
+    return no(text, "rejected statement");
+  const { missing, lines } = checker(
+    cited,
+    judging.usable,
+    calc,
+    judging.question,
+  )(text);
+  if (missing.length) return no(text, "not in the cited notes", true, missing);
+  // The corrections of the cited notes are always shown, and they may change what the sentence says.
+  const corrections = judging.lines.filter(
+    (line) =>
+      line.label === "owner correction" &&
+      cited.some((c) => c.note === line.note),
+  );
+  if (corrections.some((line) => negated(text, line)))
+    return no(text, "corrected by the owner");
   judging.differs ||= corrections.some(
     (line) =>
       !agrees(
@@ -342,67 +430,21 @@ function release(
         corrections.filter((other) => other.note === line.note),
       ),
   );
-  judging.released.push(true);
-  judging.claims.push({ text, lines: shown.map((line) => line.n) });
+  return { text, lines: (lines as Numbered[]).map((line) => line.n) };
 }
 
-function judgeClaim(
-  claim: { text: string; cites: number[]; calc: string },
-  judging: Judging,
-) {
-  const cites = new Set(claim.cites);
-  const theirs = judging.lines.filter((line) => cites.has(line.item));
-  // "per Item 5" points at the record, unless a cited note numbers items of its own.
-  const own = theirs.some((line) => /\bitems?\s+\d/iu.test(line.text));
-  const text = readable(
-    unbraced(
-      own ? claim.text : claim.text.replace(/\bitems?(?=\s+\[?\d)/giu, "note"),
-    ),
-  );
-  if (!text) {
-    if (claim.text.trim()) remove(judging, claim.text, "fragment");
-    return;
-  }
-  // A statement about what the notes lack moves to what is missing; it is not counted as unverified.
-  const cut = withoutAbsence(text, theirs, theirs);
-  judging.unrecorded.push(...cut.absent);
-  if (!cut.text) return;
-  if (!theirs.length) return remove(judging, cut.text, "no citation");
-  const cited = judging.usable.filter((line) => cites.has(line.item));
-  if (!cited.length) return remove(judging, cut.text, "only an instruction");
-  const check = checker(cited, judging.usable, claim.calc, judging.question);
-  for (const sentence of split(cut.text)) {
-    if (sentence.endsWith("?") || judging.seen.has(sentence)) continue;
-    judging.seen.add(sentence);
-    if (sentence.length > 1000) {
-      remove(judging, sentence, "too long");
-      continue;
-    }
-    if (restates(sentence, cited, judging.rejected)) {
-      remove(judging, sentence, "rejected statement");
-      continue;
-    }
-    const { missing, lines } = check(sentence);
-    if (missing.length) {
-      remove(judging, sentence, "not in the cited notes", missing);
-      continue;
-    }
-    const corrections = judging.lines.filter(
-      (line) =>
-        line.label === "owner correction" &&
-        cited.some((c) => c.note === line.note),
-    );
-    // Nor may its sum use a figure a correction sets aside.
-    if (
-      contradicted(sentence, corrections, 1) ||
-      denied(sentence, corrections) ||
-      denied(claim.calc, corrections)
-    ) {
-      remove(judging, sentence, "corrected by the owner");
-      continue;
-    }
-    release(judging, sentence, lines as Numbered[], corrections);
-  }
+/** Every sentence's verdict, a leaning one going with a removed one of its claim. */
+function verdicts(all: Written[], judging: Judging): Verdict[] {
+  let gone = -1;
+  return all.map((sentence) => {
+    const verdict =
+      gone === sentence.claim && leaning.test(sentence.text)
+        ? no(sentence.text, "follows a removed sentence")
+        : judgeSentence(sentence, judging);
+    if ("lines" in verdict) gone = -1;
+    else if (verdict.failed) gone = sentence.claim;
+    return verdict;
+  });
 }
 
 /** Words of a phrase that say something of their own. */
@@ -429,9 +471,9 @@ function nameOnly(record: EvidenceRecord, usable: Numbered[]) {
 }
 
 /**
- * Turn the untrusted model reply into released sentences backed by the record. A malformed reply throws;
- * a sentence that states what its cited passages do not is removed, and an answer with nothing left is a
- * full abstention.
+ * Turn the untrusted model reply into released sentences backed by the record; every sentence it wrote is
+ * released or listed as removed. A malformed reply throws; an answer with nothing left, or one the model
+ * calls unrecorded, is a full abstention.
  */
 export function judgeNoteAnswer(
   raw: unknown,
@@ -448,28 +490,28 @@ export function judgeNoteAnswer(
     question: [record.context ?? "", record.question].join(" "),
     seen: new Set(),
     unrecorded: [],
-    claims: [],
-    removed: [],
-    released: [],
     differs: false,
   };
-  for (const claim of reply.claims.slice(0, MAX_CLAIMS))
-    judgeClaim(claim, judging);
+  const all = written(reply.claims.slice(0, MAX_CLAIMS));
+  const judged = verdicts(all, judging);
   // What is past the limit was never checked.
-  const dropped =
-    judging.removed.length + Math.max(0, reply.claims.length - MAX_CLAIMS);
-  let { claims } = judging;
-  let { disposition } = reply;
-  if (disposition === "unknown") {
-    claims = claims.filter((claim) => undecided.test(claim.text));
-    if (claims.length) disposition = "partial";
-  }
-  if (!claims.length) disposition = "unknown";
-  else if (
-    (dropped || judging.differs || judging.unrecorded.length) &&
-    disposition === "answered"
-  )
-    disposition = "partial";
+  for (const claim of reply.claims.slice(MAX_CLAIMS))
+    if (claim.text.trim()) judged.push(no(claim.text, "past the limit"));
+  const claims = judged.flatMap((v) => ("lines" in v ? [v] : []));
+  const removed = judged.flatMap((v) => ("lines" in v ? [] : [v]));
+  const dropped = removed.filter((v) => v.failed).length;
+  const core = judged.find((v) => "lines" in v || v.failed);
+  // Completeness comes from what was released and what is named missing, not from the model's say-so.
+  const disposition: AnswerDisposition = !claims.length
+    ? "unknown"
+    : reply.disposition === "conflict" || reply.disposition === "clarify"
+      ? reply.disposition
+      : dropped ||
+          judging.differs ||
+          reply.missing.length ||
+          judging.unrecorded.length
+        ? "partial"
+        : "answered";
   const missing =
     disposition === "partial" || disposition === "unknown"
       ? [
@@ -483,10 +525,15 @@ export function judgeNoteAnswer(
       : [];
   return {
     claims,
-    removed: judging.removed,
+    removed: removed.map(({ text, reason, values }) => ({
+      text,
+      reason,
+      values,
+      ...(values.length ? { detail: `missing: ${values.join(", ")}` } : {}),
+    })),
     missing,
     disposition,
     dropped,
-    firstRemoved: judging.released[0] === false,
+    firstRemoved: !!core && !("lines" in core),
   };
 }

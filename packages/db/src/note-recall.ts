@@ -213,6 +213,15 @@ SELECT channel,i,id,rank::int FROM (
   SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact
 ) ranked WHERE rank<=$8`;
 
+/** Changes whenever a note is added, removed, edited or corrected, without reading any text. */
+const stampSql = `SELECT md5(COALESCE(string_agg(c.id::text||':'||c.note_version||':'||COALESCE(cr.version,0),',' ORDER BY c.id),'')) AS stamp
+  FROM captures c ${currentTextJoin} WHERE c.owner_id=$1 AND ${eligibleNoteSql("$2")}`;
+
+/** Owners whose names and identifiers are kept between questions. */
+const LINKING_OWNERS = 20;
+/** The most notes the retry takes in because they hold a missing term. */
+const HOLDERS = 8;
+
 /** Every eligible note's current text, for the names and identifiers that connect notes. */
 const currentTextSql = `SELECT c.id,COALESCE(n.text,c.original_text) || COALESCE(E'\\n' || cr.text,'') AS text
   FROM captures c ${currentTextJoin} WHERE c.owner_id=$1 AND ${eligibleNoteSql("$2")}`;
@@ -428,19 +437,19 @@ function citedNotes({ notes, judged }: Answered) {
   );
 }
 
-const answered = (judged: JudgedNoteAnswer) =>
-  judged.disposition === "answered";
-
-/** Whether the second answer says more of what was asked, and no less. */
+/** Whether the second answer has its direct answer where the first did not, or says more. */
 const better = (first: JudgedNoteAnswer, second: JudgedNoteAnswer) =>
-  second.claims.length >= first.claims.length &&
-  (second.claims.length > first.claims.length ||
-    (answered(second) && !answered(first)) ||
-    (first.firstRemoved && !second.firstRemoved));
+  !second.firstRemoved &&
+  second.claims.length > (first.firstRemoved ? 0 : first.claims.length);
 
 export class NoteRecall {
   private readonly githubApproved: boolean;
   private readonly deadlineMs: number;
+  /** Names and identifiers only, per owner, for the notes as they were at `stamp`. */
+  private readonly linking = new Map<
+    string,
+    { stamp: string; index: Awaited<ReturnType<typeof entitiesOf>> }
+  >();
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
@@ -479,11 +488,13 @@ export class NoteRecall {
       AbortSignal.timeout(Math.floor(this.deadlineMs - quick)),
     ]);
     const time = { abort, ends, quick, signal };
+    // One retry to a question, however often the notes change under it.
+    let retried = false;
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
         const uncertainties: string[] = [];
         const found = await this.search(owner, asked, uncertainties, early);
-        const gathered = await this.gather(
+        const picked = await this.gather(
           owner,
           asked,
           found,
@@ -496,7 +507,7 @@ export class NoteRecall {
         );
         // Without a gathering call every note of the pool is read, as far as the record holds.
         const ids = this.model.gatherNotes
-          ? [...found.pool.slice(0, ALWAYS_KEPT), ...gathered.picked]
+          ? [...found.pool.slice(0, ALWAYS_KEPT), ...picked]
           : found.pool;
         const pass = await this.evidence(owner, ids, asked, found.vector);
         let first: Answered | null = null;
@@ -508,22 +519,23 @@ export class NoteRecall {
         let chosen = first;
         const judged = first?.judged;
         if (
-          !judged ||
-          !judged.claims.length ||
-          judged.disposition === "unknown" ||
-          judged.firstRemoved
+          !retried &&
+          (!judged || !judged.claims.length || judged.firstRemoved)
         ) {
-          const second = await this.retry(owner, asked, found, {
-            first,
-            seen: gathered.read,
-            time,
-          });
+          retried = true;
+          const second = await this.retry(owner, asked, found, first, time);
           if (second && (!judged || better(judged, second.judged)))
             chosen = second;
           // The retry took time, during which a note may have changed.
           if (chosen && !(await this.unchanged(owner, chosen.notes))) continue;
         }
-        if (!chosen) return this.abstain(uncertainties);
+        // Without its direct answer, what is left of a reply is not an answer.
+        if (!chosen || chosen.judged.firstRemoved)
+          return this.abstain(
+            chosen?.judged.dropped
+              ? [...uncertainties, partlyUnchecked]
+              : uncertainties,
+          );
         return await this.respond(
           owner,
           chosen.judged,
@@ -594,18 +606,16 @@ export class NoteRecall {
   }
 
   /**
-   * Search once more with what was missing, gather from the notes not read yet and answer again. Null when
-   * nothing new is named, too little time is left or anything fails: the first answer then stands.
+   * Search once more with what was missing and answer again, naming what the first answer could not show.
+   * Notes that write a missing term go in as they are; others not in the first record are gathered again.
+   * Null when nothing is found, too little time is left or anything fails: the first answer then stands.
    */
   private async retry(
     owner: string,
     asked: Asked,
     found: { pool: string[]; vector: string | null },
-    {
-      first,
-      seen,
-      time,
-    }: { first: Answered | null; seen: Set<string>; time: Times },
+    first: Answered | null,
+    time: Times,
   ): Promise<Answered | null> {
     const forGather =
       time.ends -
@@ -622,8 +632,12 @@ export class NoteRecall {
         AbortSignal.timeout(Math.floor(forGather)),
       ]);
       const judged = first?.judged;
+      const lacking = (judged?.removed ?? [])
+        .filter((removed) => removed.values.length)
+        .map(({ text, values }) => ({ text, values }));
+      const values = [...new Set(lacking.flatMap((l) => l.values))];
       const missing = [
-        ...(judged?.removed.flatMap((removed) => removed.values) ?? []),
+        ...values,
         ...(judged?.missing ?? []).filter((phrase) => phrase !== UNNAMED),
       ];
       const terms = [...missing, searchText(asked)].join(" ");
@@ -634,26 +648,34 @@ export class NoteRecall {
         // Words alone still search.
       }
       const ranking = (await this.rank(owner, [terms], vectors))[0]!;
-      const unseen = [
+      const sent = new Set(first?.notes.map((note) => note.row.id));
+      const holders = await this.holding(owner, values);
+      const others = [
         ...new Set([...ranking.slice(0, RANKED), ...found.pool]),
-      ].filter((id) => !seen.has(id));
-      if (!unseen.length) return null;
-      const { picked } = await this.gather(
+      ].filter((id) => !sent.has(id) && !holders.includes(id));
+      const picked = await this.gather(
         owner,
         asked,
         found,
-        unseen,
+        others,
         missing,
         limit,
         0,
       );
-      if (!picked.length) return null;
+      if (!picked.length && holders.every((id) => sent.has(id))) return null;
       const ids = [
         ...(first ? citedNotes(first) : []),
+        ...holders,
         ...found.pool.slice(0, ALWAYS_KEPT),
         ...picked,
       ];
-      const pass = await this.evidence(owner, ids, asked, found.vector);
+      const pass = await this.evidence(
+        owner,
+        ids,
+        asked,
+        found.vector,
+        lacking,
+      );
       return pass.record.items.length
         ? await this.write(owner, pass, time)
         : null;
@@ -834,15 +856,7 @@ export class NoteRecall {
 
   /** Notes that share a name or identifier with the best ones, rarer ones counting more. */
   private async linked(owner: string, seeds: string[]) {
-    const { rows } = await read<{ id: string; text: string }>(
-      this.pool,
-      currentTextSql,
-      [owner, String(this.githubApproved)],
-    );
-    const weights = shared(
-      entitiesOf(new Map(rows.map((row) => [row.id, row.text]))),
-      seeds,
-    );
+    const weights = shared(await this.index(owner), seeds);
     const pairs = [...weights].flatMap(([seed, notes]) =>
       [...notes.keys()].map((note) => [seed, note]),
     );
@@ -867,9 +881,44 @@ export class NoteRecall {
     );
   }
 
+  /** The owner's names and identifiers, read again only after a note changed. */
+  private async index(owner: string) {
+    const params = [owner, String(this.githubApproved)];
+    const { rows } = await read<{ stamp: string }>(this.pool, stampSql, params);
+    const { stamp } = rows[0]!;
+    const kept = this.linking.get(owner);
+    if (kept?.stamp === stamp) return kept.index;
+    const texts = await read<{ id: string; text: string }>(
+      this.pool,
+      currentTextSql,
+      params,
+    );
+    const index = await entitiesOf(
+      new Map(texts.rows.map((row) => [row.id, row.text])),
+    );
+    this.linking.delete(owner);
+    this.linking.set(owner, { stamp, index });
+    if (this.linking.size > LINKING_OWNERS)
+      this.linking.delete(this.linking.keys().next().value!);
+    return index;
+  }
+
+  /** The notes that write one of these terms exactly, those writing most of them first. */
+  private async holding(owner: string, terms: string[]) {
+    if (!terms.length) return [];
+    const { rows } = await read<{ id: string }>(
+      this.pool,
+      `SELECT n.id FROM (${currentTextSql}) n
+       CROSS JOIN jsonb_array_elements_text($3::jsonb) t(term)
+       WHERE n.text ~* ('(^|[^[:alnum:]])' || regexp_replace(t.term,'([^[:alnum:] ])','\\\\\\1','g') || '($|[^[:alnum:]])')
+       GROUP BY n.id ORDER BY count(*) DESC,n.id LIMIT $4`,
+      [owner, String(this.githubApproved), JSON.stringify(terms), HOLDERS],
+    );
+    return rows.map((row) => row.id);
+  }
+
   /**
-   * The notes the model names as worth reading among those of `ids` past the first `kept`, and every note
-   * it was shown. A failed batch contributes nothing and starts no further one.
+   * The notes the model names as worth reading among those of `ids` past the first `kept`. A failed batch contributes nothing and starts no further one.
    */
   private async gather(
     owner: string,
@@ -880,10 +929,9 @@ export class NoteRecall {
     signal: AbortSignal,
     kept = ALWAYS_KEPT,
   ) {
-    const read = new Set(ids.slice(0, kept));
     const rest = ids.slice(kept);
     const picks: string[][] = [];
-    if (!this.model.gatherNotes || !rest.length) return { picked: [], read };
+    if (!this.model.gatherNotes || !rest.length) return [];
     const { question, context, timeZone } = asked;
     const text = searchText(asked);
     const best = found.pool.slice(0, FOUND);
@@ -920,7 +968,6 @@ export class NoteRecall {
         },
         { signal },
       );
-      notes.forEach((note) => read.add(note.id));
       picks[at] = validateGathered(reply.output, notes.length).map(
         (i) => notes[i]!.id,
       );
@@ -937,7 +984,7 @@ export class NoteRecall {
     await Promise.all(
       Array.from({ length: this.model.gatherConcurrency ?? 2 }, () => worker()),
     );
-    return { picked: picks.flat(), read };
+    return picks.flat();
   }
 
   private async load(
@@ -1007,6 +1054,7 @@ export class NoteRecall {
     ids: string[],
     { question, context, timeZone }: Asked,
     vector: string | null,
+    lacking: NonNullable<EvidenceRecord["lacking"]> = [],
   ): Promise<Pass> {
     const wanted = [...new Set(ids)];
     const rows = wanted.length
@@ -1037,6 +1085,7 @@ export class NoteRecall {
     const build = (): EvidenceRecord => ({
       question,
       ...(context ? { context } : {}),
+      ...(lacking.length ? { lacking } : {}),
       items: notes.map(item),
     });
     for (const id of wanted) {

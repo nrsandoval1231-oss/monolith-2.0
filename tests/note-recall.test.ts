@@ -1228,8 +1228,8 @@ test("a rejected statement inside a longer sentence is neither restated nor show
   expect(restated.directPassages).toEqual([]);
   expect(JSON.stringify(restated)).not.toContain("allergic to walnuts.");
   const other = await saying(
-    "Sam is allergic to walnuts.",
     "You were planning the spring picnic at Dana's house.",
+    "Sam is allergic to walnuts.",
   ).recall(owner, question);
   expect(other.disposition).toBe("partial");
   expect(other.answer).toBe(
@@ -1402,11 +1402,14 @@ async function asked(claims: Array<[string, string]>) {
       inputs.push(input);
       return {
         output: {
-          claims: claims.map(([text, cite]) => ({
-            text,
-            cites: [lines(input).find((l) => l.text.includes(cite))!.n],
-            calc: "",
-          })),
+          // A removed first sentence would leave the whole answer out, so a plain one leads.
+          claims: [["Here it is.", claims[0]![1]] as const, ...claims].map(
+            ([text, cite]) => ({
+              text,
+              cites: [lines(input).find((l) => l.text.includes(cite!))!.n],
+              calc: "",
+            }),
+          ),
           missing: [],
           disposition: "answered",
         },
@@ -1422,12 +1425,12 @@ async function asked(claims: Array<[string, string]>) {
     editZone,
   );
   return {
-    released: (result.parts ?? []).map((part) => part.text),
+    released: (result.parts ?? []).slice(1).map((part) => part.text),
     input: inputs[0]!,
   };
 }
 
-test("a sentence added by an edit is dated by that day, the rest by the note's", async () => {
+test("a sentence added by an edit was noted that day, the rest on the note's", async () => {
   const id = await note("Toured the Alder Street flat.", "2026-03-03");
   await revisedAt(
     id,
@@ -1436,13 +1439,15 @@ test("a sentence added by an edit is dated by that day, the rest by the note's",
     "2026-04-10T19:00:00Z",
   );
   const { released, input } = await asked([
-    ["You signed the lease on March 3, 2026.", "Signed"],
+    ["You noted on March 3, 2026 that you signed the lease.", "Signed"],
+    ["You noted on April 10, 2026 that you signed the lease.", "Signed"],
+    ["You noted on March 3, 2026 that you toured the flat.", "Toured"],
     ["You signed the lease on April 10, 2026.", "Signed"],
-    ["You toured the Alder Street flat on March 3, 2026.", "Toured"],
   ]);
   expect(released).toEqual([
+    "You noted on April 10, 2026 that you signed the lease.",
+    "You noted on March 3, 2026 that you toured the flat.",
     "You signed the lease on April 10, 2026.",
-    "You toured the Alder Street flat on March 3, 2026.",
   ]);
   const header =
     'Item 1, saved 2026-03-03 (Tuesday), edited 2026-04-10 (a sentence marked "added"';
@@ -1618,12 +1623,12 @@ test("only the day of what is cited dates a claim, never that of a changed sente
     "2026-04-10T19:00:00Z",
   );
   const { released } = await asked([
-    ["The Alder flat deposit was made on March 3, 2026.", "Alder"],
-    ["The Alder flat deposit was made on April 10, 2026.", "Alder"],
+    ["You noted the Alder flat deposit on March 3, 2026.", "Alder"],
+    ["You noted the Alder flat deposit on April 10, 2026.", "Alder"],
   ]);
   // The title was written on March 3; whether it dates the payment is the check's question.
   expect(released).toEqual([
-    "The Alder flat deposit was made on March 3, 2026.",
+    "You noted the Alder flat deposit on March 3, 2026.",
   ]);
 });
 
@@ -1676,15 +1681,47 @@ async function retrying(
   return { ask, inputs, seen, first, other, model };
 }
 
-test("a removed first sentence is searched for once, and the fuller answer is used", async () => {
+test("a removed first sentence is searched for once, and a note writing the value is read", async () => {
   const { ask, inputs, seen } = await retrying();
   const result = await ask();
   expect(result.answer).toBe(SUPPLIED);
   expect(inputs).toHaveLength(2);
-  expect(seen).toMatchObject([
-    { hint: ["halvorsen"], notes: [{ text: "Halvorsen invoice arrived." }] },
-  ]);
+  // It goes in as it is, so there is nothing left to gather.
+  expect(seen).toEqual([]);
   expect(sent(inputs[1]!)).toContain("Halvorsen invoice arrived.");
+  expect(noteAnswerMessage(inputs[1]!)).toContain(
+    `- "${SUPPLIED}": halvorsen\nCite the item that holds each of these, or leave it out.`,
+  );
+});
+
+test.each([
+  ["finds nothing worth reading", gatherer("zzz").gatherNotes],
+  ["fails", failing as Gather],
+])(
+  "a note writing a missing value is read even when gathering %s",
+  async (_how, gatherNotes) => {
+    const { ask } = await retrying({ gatherNotes });
+    expect((await ask()).answer).toBe(SUPPLIED);
+  },
+);
+
+test("one retry to a question, though a note changes under it", async () => {
+  let edited = "";
+  const run = await retrying({
+    second: [],
+    during: async (call) => {
+      if (call === 2)
+        await captures.revise(owner, edited, {
+          text: "The pump is red, invoice still pending.",
+          expectedVersion: 0,
+          operationId: crypto.randomUUID(),
+        });
+    },
+  });
+  edited = run.first;
+  await run.ask();
+  // The first answer and its retry, then the fresh answer for the changed notes.
+  expect(run.inputs).toHaveLength(3);
 });
 
 test("an answer of unknown is searched for with what is missing", async () => {
@@ -1713,8 +1750,6 @@ test("a full answer is not searched again, and no notes at all means no call", a
 
 test.each([
   ["gains nothing", { second: [] as string[] }],
-  ["finds nothing worth reading", { gatherNotes: gatherer("zzz").gatherNotes }],
-  ["fails to gather", { gatherNotes: failing as Gather }],
   [
     "is over the usage limit",
     {
@@ -1723,16 +1758,20 @@ test.each([
       },
     },
   ],
-])("a retry that %s keeps the first answer", async (_how, options) => {
-  const { ask } = await retrying({
-    first: [SUPPLIED, "The pump is red, invoice pending."],
-    ...options,
-  });
-  const result = await ask();
-  expect(result.answer).toBe("The pump is red, invoice pending.");
-  expect(result.disposition).toBe("partial");
-  expect(result.fallback).toBeUndefined();
-});
+])(
+  "a removed first sentence stays unanswered when the retry %s",
+  async (_how, options) => {
+    const { ask } = await retrying({
+      first: [SUPPLIED, "The pump is red, invoice pending."],
+      ...options,
+    });
+    const result = await ask();
+    // Never the leftovers of an answer whose core was removed.
+    expect(result.answer).toBe("Your notes don't record this.");
+    expect(result.disposition).toBe("unknown");
+    expect(result.fallback).toBeUndefined();
+  },
+);
 
 test("no retry when too little of the request is left", async () => {
   const { model, seen } = await retrying();
@@ -1749,21 +1788,6 @@ test("no retry when too little of the request is left", async () => {
   await recall.recall(owner, "pump");
   expect(seen).toEqual([]);
 });
-
-test("a retry past its time keeps the first answer", async () => {
-  const slow: Gather = (_owner, _input, call) =>
-    new Promise((_, reject) =>
-      call!.signal!.addEventListener("abort", () =>
-        reject(call!.signal!.reason),
-      ),
-    );
-  const { ask, inputs } = await retrying({
-    first: [SUPPLIED, "The pump is red, invoice pending."],
-    gatherNotes: slow,
-  });
-  expect((await ask(6000)).answer).toBe("The pump is red, invoice pending.");
-  expect(inputs).toHaveLength(1);
-}, 15_000);
 
 test("a note deleted or edited during the retry is not answered from", async () => {
   for (const change of ["delete", "edit"] as const) {

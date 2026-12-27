@@ -10,9 +10,11 @@ export interface Day {
   year?: number;
 }
 
-export type Atom = { text: string; at: number } & (
+/** `through` is where the unit written after a figure ends. */
+export type Atom = { text: string; at: number; through?: number } & (
   | ({ kind: "date" } & Day)
-  | { kind: "time"; minutes: number[]; half: boolean }
+  /** Without a half, the minutes are those of a twelve-hour clock. */
+  | { kind: "time"; minutes: number; half: boolean }
   | { kind: "duration"; minutes: number }
   /** An identifier, or any digits that only count written whole. */
   | { kind: "code"; parts: string[]; alt?: { value: number; unit: string } }
@@ -20,6 +22,8 @@ export type Atom = { text: string; at: number } & (
       kind: "number";
       value: number;
       unit: string | null;
+      /** Followed by something it counts: "40 chairs". */
+      noun: boolean;
       worded: boolean;
       ordinal: boolean;
     }
@@ -33,26 +37,20 @@ export type Atom = { text: string; at: number } & (
 const UNITS = new Map<string, string>();
 for (const [unit, spellings] of Object.entries({
   "%": "% percent pct",
-  $: "$ dollar dollars usd",
-  "€": "€ euro euros",
-  "£": "£ quid",
+  $: "$ dollar dollars usd bucks",
+  "€": "€ euro euros eur",
+  "£": "£ quid gbp",
   "¥": "¥ yen",
-  mm: "mm",
-  cm: "cm",
   "m|min": "m",
-  meter: "meter meters metre metres",
-  km: "km",
   inch: 'inch inches "',
   ft: "ft foot feet",
   mi: "mi mile miles",
   mg: "mg",
   mcg: "mcg",
-  g: "g gram grams",
-  kg: "kg kilo kilos kilograms",
+  g: "g",
+  kg: "kg kilo kilos",
   lb: "lb lbs pound pounds",
   oz: "oz ounce ounces",
-  ml: "ml",
-  l: "l liter liters litre litres",
   gal: "gal gallon gallons",
   s: "s sec secs second seconds",
   min: "min mins minute minutes",
@@ -66,8 +64,8 @@ for (const [unit, spellings] of Object.entries({
   "c|f": "° deg degree degrees",
   v: "v volt volts",
   a: "a amp amps",
-  ma: "ma",
   w: "w watt watts",
+  ma: "ma",
   kw: "kw",
   mw: "mw",
   kwh: "kwh",
@@ -88,20 +86,31 @@ for (const [unit, spellings] of Object.entries({
   tb: "tb",
 }))
   for (const spelling of spellings.split(" ")) UNITS.set(spelling, unit);
+for (const [prefix, short] of [
+  ["", ""],
+  ["milli", "m"],
+  ["centi", "c"],
+  ["kilo", "k"],
+] as const)
+  for (const [word, unit] of [
+    ["meter", "m"],
+    ["metre", "m"],
+    ["gram", "g"],
+    ["liter", "l"],
+    ["litre", "l"],
+  ] as const)
+    for (const spelling of [`${prefix}${word}`, `${prefix}${word}s`]) {
+      UNITS.set(spelling, `${short}${unit}`);
+      UNITS.set(`${short}${unit}`, `${short}${unit}`);
+    }
+UNITS.set("m", "m|min");
 
-const MONEY = new Set(["$", "€", "£", "¥"]);
-export const isMoney = (unit: string | null) => !!unit && MONEY.has(unit);
-/** A unit that measures something other than money. */
-export const measured = (unit: string | null) => !!unit && !MONEY.has(unit);
+export const isMoney = (unit: string | null) =>
+  !!unit && /^[$€£¥]$/u.test(unit);
 
-const metres = new Set(["m|min", "meter"]);
-/** Whether two units can be the same one. A value that leaves its unit out matches any. */
-export function sameUnit(a: string | null, b: string | null) {
-  if (!a || !b) return true;
-  if (metres.has(a) && metres.has(b)) return true;
-  const parts = b.split("|");
-  return a.split("|").some((u) => parts.includes(u));
-}
+/** Whether two units can be the same one. */
+export const sameUnit = (a: string, b: string) =>
+  a.split("|").some((unit) => b.split("|").includes(unit));
 
 const ONES =
   "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
@@ -140,6 +149,32 @@ function wordValue(phrase: string) {
   return total + current;
 }
 
+/** "one" counts when something countable follows it and no "the" or "new" comes before. */
+const countsOne = (before: string, after: string) =>
+  !/\b(?:the|this|that|no|each|any|which|new|old|another|every|other|same|only|first|last|second)\s$/iu.test(
+    before,
+  ) &&
+  /^\s(?!(?:of|is|are|was|were|that|which|who|with|in|on|at|for|to|and|or|the|a|an|has|had|will|can|thing|way)\b)\p{L}/iu.test(
+    after,
+  );
+/** "paid once" counts; "once it arrives" and "at once" do not. */
+const countsOnce = (before: string, after: string) =>
+  !/\bat\s$/iu.test(before) &&
+  /^\s*(?:[.,;!?)]|$|an? (?:day|week|month|year)\b|per\b|every\b|only\b)/iu.test(
+    after,
+  );
+
+const ORDINALS =
+  "second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(
+    " ",
+  );
+const ordinalWord = new RegExp(
+  String.raw`\b(?:(?<=\bthe |^)first|twenty[- ]first|${ORDINALS.join("|")})\b(?=\s+\p{L})`,
+  "giu",
+);
+const ordinalValue = (w: string) =>
+  /^twenty/iu.test(w) ? 21 : Math.max(1, ORDINALS.indexOf(w.toLowerCase()) + 2);
+
 const monthName = `(?:${MONTHS.map((m) => `${m}|${m.slice(0, 3)}`).join("|")}|sept)`;
 const dayRange = new RegExp(
   String.raw`\b(${monthName})\.?\s+(\d{1,2})\s*(?:-|to|through|until|and|&)\s*(\d{1,2})(?![\d:/%-]|\s*(?:[ap]\.?m\b|${monthName}))(,?\s+(?:19|20)\d\d\b)?`,
@@ -159,38 +194,77 @@ export const spelledDates = (text: string) =>
     )
     .replace(yearForBoth, "$1, $3$2$3");
 
+const measure =
+  "(?=[\\s-]?(?:second|minute|hour|day|week|month|year|inch|mile|cup|pound|kilo))";
+/** Spellings of one value, rewritten to one. */
+const spellings: Array<[RegExp, string | ((...found: string[]) => string)]> = [
+  [/\bxmas\b/giu, "Christmas"],
+  [/[\u2010-\u2015\u2212]/gu, "-"],
+  [/[’‘]/gu, "'"],
+  [/(\d),(?=\d{3}(?!\d))/gu, "$1"],
+  // ".045" is "0.045".
+  [/(?<![\p{L}\p{N}.])\.(?=\d)/gu, "0."],
+  // A ten-digit phone number, however punctuated.
+  [
+    /(?<![\p{N}-])\(?\b(\d{3})\)?[ .-]?(\d{3})[ .-](\d{4})(?![\p{N}-])/gu,
+    "$1$2$3",
+  ],
+  [
+    /([$€£¥]\s?)(\d+(?:\.\d+)?)m\b/gu,
+    (_, sign, n) => `${sign}${Math.round(Number(n) * 1e6)}`,
+  ],
+  [
+    /(?<![\p{L}\p{N}./])(\d+) (\d)\/(\d)(?![\d/])/gu,
+    (_, whole, top, under) =>
+      String(Number(whole) + Number(top) / Number(under)),
+  ],
+  [
+    new RegExp(
+      `(?<![\\p{L}\\p{N}./])([13])\\/([248])(?![\\d/])${measure}`,
+      "gu",
+    ),
+    (_, top, under) => String(Number(top) / Number(under)),
+  ],
+  [/\ban? (hour|day|week|month|year) and a half\b/giu, "1.5 $1s"],
+  [new RegExp(`\\b(?:half an?|an? half)\\b${measure}`, "giu"), "0.5"],
+  [/\ban? (day|week|month|year) (late|early)\b/giu, "1 $1 $2"],
+  [/\b(\d{1,2}) o'clock\b/giu, "$1:00"],
+];
+
 /**
  * One spelling for both sides. Numbers written in words become digits marked "§"; in an answer "one" and
- * "once" stay prose.
+ * "once" do so only where they count something.
  */
 export function normalise(text: string, answer = false) {
-  return spelledDates(
-    text
-      .normalize("NFKC")
-      .replace(/[\u2010-\u2015\u2212]/gu, "-")
-      .replace(/[’‘]/gu, "'")
-      .replace(/\bxmas\b/giu, "Christmas")
-      .replace(/(\d),(?=\d{3}(?!\d))/gu, "$1")
-      // ".045" is "0.045", and "door 5's" is door 5.
-      .replace(/(?<![\p{L}\p{N}.])\.(?=\d)/gu, "0.")
-      .replace(/(\d)'s\b/gu, "$1"),
-  )
-    .replace(/\b(twice|thrice)\b/giu, (w) =>
-      w.toLowerCase() === "twice" ? "§2 times" : "§3 times",
-    )
-    .replace(/\bonce\b/giu, (w) => (answer ? w : "§1 time"))
-    .replace(numberPhrase, (phrase) =>
-      answer && phrase.toLowerCase() === "one"
-        ? phrase
-        : `§${wordValue(phrase)}`,
-    )
-    .replace(/\ban? (day|week|month|year) (late|early)\b/giu, "1 $1 $2")
-    .replace(/\blines?\s+§?(\d{1,3})\b/giu, "L$1")
-    .replace(
-      /(?<![\p{L}\p{N}./])(\d+) (\d)\/(\d)(?![\d/])/gu,
-      (_, whole: string, top: string, under: string) =>
-        String(Number(whole) + Number(top) / Number(under)),
-    );
+  const plain = spellings.reduce(
+    (value, [pattern, by]) => value.replace(pattern, by as string),
+    text.normalize("NFKC"),
+  );
+  const counts = (w: string, at: number, all: string, test: typeof countsOne) =>
+    !answer || test(all.slice(0, at), all.slice(at + w.length));
+  // Only a note's "second floor" is read as a figure; in an answer the word stays prose.
+  const ordered = answer
+    ? plain
+    : plain.replace(ordinalWord, (w) => `§${ordinalValue(w)}th`);
+  return (
+    spelledDates(ordered)
+      .replace(/\b(twice|thrice)\b/giu, (w) =>
+        w.toLowerCase() === "twice" ? "§2 times" : "§3 times",
+      )
+      .replace(/\bonce\b/giu, (w, at: number, all: string) =>
+        counts(w, at, all, countsOnce) ? "§1 time" : w,
+      )
+      .replace(numberPhrase, (phrase, at: number, all: string) =>
+        phrase.toLowerCase() === "one" && !counts(phrase, at, all, countsOne)
+          ? phrase
+          : `§${wordValue(phrase)}`,
+      )
+      // "Lines one and 2" are L1 and L2.
+      .replace(
+        /\blines?\s+(§?\d{1,3}(?:\s*(?:,|and|&)\s*§?\d{1,3})*)\b/giu,
+        (_, numbers: string) => numbers.replace(/§?(\d+)/gu, "L$1"),
+      )
+  );
 }
 
 const datePattern = new RegExp(
@@ -222,43 +296,47 @@ const clockPattern =
 function timeOf(m: RegExpExecArray) {
   const [, h12, m12, half, h24, m24, named] = m;
   if (named)
-    return {
-      minutes: [named.toLowerCase() === "noon" ? 720 : 0],
-      half: true,
-    };
+    return { minutes: named.toLowerCase() === "noon" ? 720 : 0, half: true };
   if (half) {
     const afternoon = half.toLowerCase() === "p" ? 720 : 0;
     return {
-      minutes: [(Number(h12) % 12) * 60 + Number(m12 ?? 0) + afternoon],
+      minutes: (Number(h12) % 12) * 60 + Number(m12 ?? 0) + afternoon,
       half: true,
     };
   }
   const hour = Number(h24);
   const at = hour * 60 + Number(m24);
-  return {
-    minutes: hour >= 1 && hour <= 12 ? [at, (at + 720) % 1440] : [at],
-    half: false,
-  };
+  return hour >= 1 && hour <= 12
+    ? { minutes: at % 720, half: false }
+    : { minutes: at, half: true };
 }
 
+/** Web addresses, mail addresses and bare domains, matched whole. */
 const linkPattern =
-  /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+[^\s<>"')\].,;:]|[\p{L}\p{N}._+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/giu;
+  /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+[^\s<>"')\].,;:]|[\p{L}\p{N}._+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+|(?<![\p{L}\p{N}.@-])(?:[\p{L}\p{N}-]+\.)+(?:com|org|net|io|co|uk|edu|gov|app|dev|au|ca|de|nz|ie|info)(?![\p{L}\p{N}-])(?:\/[^\s<>"')\]]*[^\s<>"')\].,;:])?/giu;
+const linkValue = (link: string) =>
+  link
+    .toLowerCase()
+    .replace(/^(?:https?:\/\/)?(?:www\.)?/u, "")
+    .replace(/\/+$/u, "");
+
 const TOKEN = /§?[\p{L}\p{N}]+(?:[-._/:'][\p{L}\p{N}]+)*/gu;
 
-/** The parts of an identifier: split at separators and where letters meet digits. */
-export const codeParts = (code: string) =>
-  code.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? [];
+/** The parts of an identifier: split at separators and where letters meet digits, without a plural "s". */
+export function codeParts(code: string): string[] {
+  const parts = code.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? [];
+  if (parts.at(-1) === "s" && /\d$/u.test(parts.at(-2) ?? "")) parts.pop();
+  return parts;
+}
 
 /** A figure with what is written against it: "8mm", "12C", "30-minute", "$20/hr", "1950s". */
 const FIGURE =
-  /^(\d+(?:\.\d+)?)(k|M|bn)?(st|nd|rd|th)?(?:(-?)(\p{L}+?))?(?:-\p{L}+)*(?:\/\p{L}+)?$/u;
-
-type Figure = Extract<Atom, { kind: "number" }>;
+  /^(\d+(?:\.\d+)?)(?:(k|M|bn)(?![\p{L}]))?(st|nd|rd|th)?(?:(-?)(\p{L}+?))?(?:-\p{L}+)*(?:\/\p{L}+)?$/u;
 
 /** The unit written after or before the figure at `at`, when the figure does not carry one. */
 function unitAround(text: string, at: number, end: number) {
   const before = /([$€£¥])\s?-?$/u.exec(text.slice(Math.max(0, at - 3), at));
-  if (before) return before[1]!;
+  if (before) return { unit: before[1]!, end };
   const after =
     /^(?:\s?(%|°\s?[cf](?![\p{L}])|°|")|[\s-]{1,2}(\p{L}+)(?![\p{L}\p{N}]))/iu.exec(
       text.slice(end, end + 20),
@@ -266,8 +344,17 @@ function unitAround(text: string, at: number, end: number) {
   const spelled = (after?.[1] ?? after?.[2])?.replace(/\s/u, "");
   // "in" is a preposition, and "a" an article, when spaced from a figure.
   if (!spelled || /^a$/iu.test(spelled)) return null;
-  return UNITS.get(spelled.toLowerCase()) ?? null;
+  const unit = UNITS.get(spelled.toLowerCase());
+  return unit ? { unit, end: end + after![0].length } : null;
 }
+
+const notCounted =
+  "(?:of|and|or|to|in|on|at|for|by|from|with|is|are|was|were|the|a|an|per|each|more|less|plus|minus|as|this|its|his|has|does|yes|before|after)\\b";
+/** What a figure counts, one describing word allowed between: "40 chairs", "3 new guests". */
+const counting = new RegExp(
+  `^[\\s-]+(?:(?!${notCounted})\\p{L}+[\\s-]+)?(?!${notCounted})(\\p{L}{2,}s|people|men|women|children)(?![\\p{L}'])`,
+  "iu",
+);
 
 function scaleAfter(text: string, end: number) {
   const m = /^\s(thousand|million|billion)\b/iu.exec(text.slice(end, end + 12));
@@ -287,23 +374,36 @@ function figure(text: string, token: string, at: number): Atom[] {
     value: number,
     unit: string | null,
     ordinal = false,
-  ): Figure => {
+  ): Atom[] => {
     const sign =
       text[at - 1] === "-" && !/[\p{L}\p{N}]/u.test(text[at - 2] ?? " ")
         ? -1
         : 1;
-    return {
-      ...whole,
-      kind: "number",
-      value: sign * value * scaleAfter(text, end),
-      unit: unit ?? unitAround(text, sign < 0 ? at - 1 : at, end),
-      worded,
-      ordinal,
-    };
+    const around = unit ? null : unitAround(text, sign < 0 ? at - 1 : at, end);
+    let measure = unit ?? around?.unit ?? null;
+    // A year is not a count of what follows it.
+    const counted =
+      !measure && !(value >= 1900 && value <= 2100)
+        ? counting.exec(text.slice(end, end + 40))?.[1]?.toLowerCase()
+        : undefined;
+    // "3 full weeks" counts weeks.
+    measure ??= UNITS.get(counted ?? "") ?? null;
+    return [
+      {
+        ...whole,
+        ...(around ? { through: around.end } : {}),
+        kind: "number",
+        value: sign * value * scaleAfter(text, end),
+        unit: measure,
+        noun: !measure && !!counted,
+        worded,
+        ordinal,
+      },
+    ];
   };
   // A multiplier: "x24".
   const times = /^x(\d+)$/iu.exec(bare);
-  if (times) return [number(Number(times[1]), null)];
+  if (times) return number(Number(times[1]), null);
   // Phone numbers, addresses, versions and leading zeros count only whole.
   if (/^0\d+$/u.test(bare)) return code();
   if (/^\d+(?:[-._/:]\d+)+$/u.test(bare)) {
@@ -311,23 +411,23 @@ function figure(text: string, token: string, at: number): Atom[] {
       text.slice(Math.max(0, at - 12), at),
     );
     return /^\d+\.\d+$/u.test(bare) && !version
-      ? [number(Number(bare), null)]
+      ? number(Number(bare), null)
       : code();
   }
   const m = FIGURE.exec(bare);
   if (!m) return code();
   const [, digits, scale, ordinal, hyphen, suffix] = m;
   const value = Number(digits) * (scale ? SCALES[scale.toLowerCase()]! : 1);
-  if (!suffix) return [number(value, null, !!ordinal)];
+  if (!suffix) return number(value, null, !!ordinal);
   // "1950s".
   if (suffix === "s" && /^(?:19|20)\d\d$/u.test(digits!))
-    return [number(value, null)];
+    return number(value, null);
   const unit = UNITS.get(suffix.toLowerCase());
   // A single capital makes a gate or seat unless the note writes that number with that unit.
   if (!hyphen && /^\p{Lu}$/u.test(suffix))
     return code(unit ? { value, unit } : undefined);
-  if (unit) return [number(value, unit)];
-  return hyphen ? [number(value, null)] : code();
+  if (unit) return number(value, unit);
+  return hyphen ? number(value, null) : code();
 }
 
 /** Whether "may" or "march" at this place names the month. */
@@ -364,9 +464,11 @@ export function weekdayOf(token: string) {
 
 /** Whether a word at this place begins a sentence or a clause. */
 const opensAt = (text: string, at: number) =>
-  /(?:^|[.!?;]["”')]*\s+|\n)\s*["“'([\-*•]*$/u.test(
-    text.slice(Math.max(0, at - 8), at),
-  ) || /^\s*["“'([\-*•]*$/u.test(text.slice(0, at));
+  (!/\b(?:Dr|Mr|Mrs|Ms|St|Prof)\.\s+$/u.test(text.slice(0, at)) &&
+    /(?:^|[.!?;]["”')]*\s+|\n)\s*["“'([\-*•]*$/u.test(
+      text.slice(Math.max(0, at - 8), at),
+    )) ||
+  /^\s*["“'([\-*•]*$/u.test(text.slice(0, at));
 
 /** The atoms of one text already normalised. */
 export function atoms(text: string): Atom[] {
@@ -390,7 +492,7 @@ export function atoms(text: string): Atom[] {
   take(linkPattern, (m) => ({
     ...at(m),
     kind: "link",
-    value: m[0].toLowerCase(),
+    value: linkValue(m[0]),
   }));
   take(datePattern, (m) => {
     const day = dateOf(m);
@@ -402,11 +504,16 @@ export function atoms(text: string): Atom[] {
     minutes: Number(m[1]) * 60 + Number(m[2]),
   }));
   take(clockPattern, (m) => ({ ...at(m), kind: "time", ...timeOf(m) }));
+  let measured = 0;
   for (const m of rest.matchAll(TOKEN)) {
     const token = m[0];
     const place = m.index;
+    // "GB" after "16" is its unit.
+    if (place < measured) continue;
     if (/\d/u.test(token)) {
-      out.push(...figure(text, token, place));
+      const found = figure(text, token, place);
+      out.push(...found);
+      measured = found[0]!.through ?? 0;
       continue;
     }
     const month = monthOf(text, token, place);

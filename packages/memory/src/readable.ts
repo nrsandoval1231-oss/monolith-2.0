@@ -58,6 +58,15 @@ const leadIns: Array<[string, string]> = [
   ],
   [String.raw`\s*[([]\s*(?:${leadIn}\s+)?${reference}\s*[)\]]`, ""],
   [
+    String.raw`(?<!\b(?:is|are|was|were|be|been)(?:\s+also)?\s*)(?:,?\s*(?:and\s+)?(?<![\p{L}])${cite}\s+notes?\s*${noteNumbers})+(?!\s*,?\s*and others)`,
+    "",
+  ],
+  // "…as measured in note 8." points nowhere the reader can look.
+  [
+    String.raw`(?<!\b(?:is|are|was|were|be|been)(?:\s+also)?\s*),?\s*(?<![\p{L}])(?:in|from|via|per)\s+notes?\s+${noteNumbers}(?=\s*(?:[.;!?)]|$))`,
+    "",
+  ],
+  [
     String.raw`${start}${reference}\s+(?=(?:says|states|notes|mentions|reports|records|indicates|shows|confirms)\b)`,
     "The note ",
   ],
@@ -91,43 +100,14 @@ const hanging = new RegExp(
   "giu",
 );
 
-const neverLast = /\b(?:and|or|but|because|than|the|an|per|as)\s*[.!?]?$/u;
-
-// "Came by", "moved in" and "turned on" are whole; these are not.
-const oftenNotLast =
-  /\b(of|with|at|to|for|from|see|(?<=\b(?:waiting|depend\w*|rely|relies|relying|based)\s)on)\s*[.!?]?$/iu;
-
-/** "Was seen by." and "is written in." are cut short; "came by." and "logged in." are not. */
-const danglingLast =
-  /(?<=\b(?:is|are|was|were|be|been|being)\s+\p{L}+\s+)(in|by)\s*[.!?]?$/iu;
-
-/** Two words that cannot follow each other, or a verb left with nowhere to point. */
-const broken =
-  /\b(?:from|of|to|with|at|per|via)\s+(?:to|and|or|until|from|of|per|via)\b|\b(?:per|via|from|of)\s*[,;.]|\b(?:is|are|was|were)\s+(?:in|per|via)\s*[.!?]?$/giu;
-
-/**
- * A claim as the reader sees it, or "" when removing its references cannot leave a whole sentence that
- * says the same. A claim without references is never touched.
- */
+/** A claim as the reader sees it, or "" when it only says what one note leaves out. */
 export function readable(claim: string): string {
   if (absentThere.test(claim)) return "";
   const cut = unreferenced(claim);
-  const text = (cut.trim() === claim.trim() ? cut : cut.replace(hanging, ""))
+  return (cut.trim() === claim.trim() ? cut : cut.replace(hanging, ""))
     .replace(/\s+([,.;:!?])(?!\d)/gu, "$1")
     .replace(/,(?=[.!?;:])/gu, "")
     .trim();
-  if (text === claim.trim()) return text;
-  // "…kicking on, as noted in [1]" is whole: a word is left over only where the reference followed it.
-  const last = (oftenNotLast.exec(text) ?? danglingLast.exec(text))?.[1];
-  const orphaned =
-    last &&
-    new RegExp(String.raw`\b${last}\s+${reference}\s*[.!?]?$`, "iu").test(
-      claim.trim(),
-    );
-  const garbled = (text.match(broken) ?? []).some(
-    (found) => !claim.includes(found),
-  );
-  return neverLast.test(text) || orphaned || garbled ? "" : text;
 }
 
 const references: Array<[RegExp, string]> = (
@@ -214,10 +194,6 @@ function echoed(claim: string, cited: Line[], all: Line[] = cited) {
   });
 }
 
-/**
- * Turn the untrusted model reply into claims backed by supplied lines. A malformed reply throws;
- * an unsupported claim is dropped, and an answer with nothing left is a full abstention.
- */
 /** A copied "{tomorrow = Fri Mar 6, 2026}" reads as "(Fri Mar 6, 2026)". */
 export const unbraced = (text: string) =>
   text

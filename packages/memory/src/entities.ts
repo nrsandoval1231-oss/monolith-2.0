@@ -13,11 +13,17 @@ const IDENTIFIER =
   /(?<![\p{L}\p{N}_-])(?=[\p{L}\p{N}_-]*\p{N})(?=[\p{L}\p{N}_-]*\p{L})[\p{L}\p{N}_-]{4,}/gu;
 const stem = (word: string) => word.toLowerCase().replace(/['’]s$/u, "");
 
-/** Each note's names and identifiers. */
-export function entitiesOf(texts: Map<string, string>) {
+/** Notes read between two turns of the event loop. */
+const SLICE = 500;
+const pause = () => new Promise<void>((done) => setImmediate(done));
+
+/** Each note's names and identifiers, and the notes holding each. */
+export async function entitiesOf(texts: Map<string, string>) {
   const capital = new Map<string, number>();
   const words = new Map<string, string[]>();
+  let read = 0;
   for (const [id, text] of texts) {
+    if (++read % SLICE === 0) await pause();
     const own = text.match(WORD) ?? [];
     words.set(id, own);
     for (const word of own) {
@@ -28,8 +34,10 @@ export function entitiesOf(texts: Map<string, string>) {
       );
     }
   }
-  const out = new Map<string, Set<string>>();
+  const entities = new Map<string, Set<string>>();
+  const holders = new Map<string, string[]>();
   for (const [id, text] of texts) {
+    if (++read % SLICE === 0) await pause();
     const found = new Set<string>();
     for (const word of words.get(id)!) {
       const key = stem(word);
@@ -38,9 +46,11 @@ export function entitiesOf(texts: Map<string, string>) {
     }
     for (const [code] of text.matchAll(IDENTIFIER))
       found.add(code.toLowerCase());
-    out.set(id, found);
+    entities.set(id, found);
+    for (const entity of found)
+      (holders.get(entity) ?? holders.set(entity, []).get(entity)!).push(id);
   }
-  return out;
+  return { entities, holders };
 }
 
 /** Candidates considered per seed for the similarity that breaks ties between shared names. */
@@ -49,13 +59,9 @@ const PER_SEED = 12;
 
 /** For each seed, the notes sharing its entities with how much they share, weighted by rarity. */
 export function shared(
-  entities: Map<string, Set<string>>,
+  { entities, holders }: Awaited<ReturnType<typeof entitiesOf>>,
   seeds: string[],
 ): Map<string, Map<string, number>> {
-  const holders = new Map<string, string[]>();
-  for (const [id, own] of entities)
-    for (const entity of own)
-      (holders.get(entity) ?? holders.set(entity, []).get(entity)!).push(id);
   return new Map(
     seeds.map((seed) => {
       const weights = new Map<string, number>();

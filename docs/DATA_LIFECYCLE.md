@@ -452,9 +452,10 @@ question to the embedding endpoint and to a call that imagines notes that could 
 note, 28 to a call, so that the model names the ones worth reading; then the question with the
 relevant sentences of the gathered notes to write the answer (made a second time without
 reasoning if the first attempt fails or will not fit). No note id is sent. When the answer is
-empty or incomplete, one retry may repeat the search, the listing of notes not yet listed and
-the answer. Names and identifiers that connect notes are computed in memory for the request
-and not stored. Rejected statements are handled as described below. A local model keeps this
+empty or its first sentence cannot be checked, one retry may repeat the search and the listing
+of notes, and sends the sentences that could not be checked, with their missing values, to the
+answer call. Names and identifiers that connect notes are kept in the server process's memory
+for up to 20 owners until their notes change or the process stops; they are never stored. Rejected statements are handled as described below. A local model keeps this
 on the machine.
 
 **Stored:** `note_passages` holds offsets and vectors, no text. `note_index_attempts`

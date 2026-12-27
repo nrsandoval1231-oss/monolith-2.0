@@ -379,17 +379,28 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
       : {}),
     ...(model.checkPair
       ? {
-          checkPair: (
+          checkPair: async (
             owner: string,
             input: import("@monolith/contracts").PairCheckInput,
             options?: import("@monolith/contracts").ModelCallOptions,
-          ) =>
-            reserved(
-              owner,
-              "pair",
-              () => model.checkPair!(owner, input, options),
-              new TextEncoder().encode(JSON.stringify(input)).length,
-            ),
+          ) => {
+            const ask = () =>
+              reserved(
+                owner,
+                "pair",
+                () =>
+                  model.checkPair!(owner, input, {
+                    ...options,
+                    separately: true,
+                  }),
+                new TextEncoder().encode(JSON.stringify(input)).length,
+              );
+            // A provider that refuses token probabilities is asked again, on its own reservation.
+            return ask().catch((error: unknown) => {
+              if (!(error as { logprobs?: boolean }).logprobs) throw error;
+              return ask();
+            });
+          },
         }
       : {}),
     ...(model.imagineNotes

@@ -41,6 +41,7 @@ export {
   judgeNoteAnswer,
   noteAnswerMessage,
   NOTE_ANSWER_PROMPT,
+  LOCAL_NOTE_ANSWER_SCHEMA,
   NOTE_ANSWER_SCHEMA,
 } from "./note-answer";
 export type { Sentence, JudgedNoteAnswer, Removed } from "./note-answer";

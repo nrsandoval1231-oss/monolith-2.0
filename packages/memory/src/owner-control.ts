@@ -1,183 +1,37 @@
 /** What the owner's corrections and rejections rule out, whatever the cited sentences say. */
-import {
-  contentWords,
-  MONTHS,
-  negative,
-  negativeCue,
-  normal,
-  properNames,
-  written,
-  type Line,
-} from "./text";
+import { everyday } from "./everyday";
+import { contentWords, MONTHS, WEEKDAYS, type Line } from "./text";
+import { atoms, bareWord, isMoney, normalise, type Atom } from "./values";
 
-const cancellation =
-  /\b(?:cancell?(?:ed|s|ation)?|called off|scrapped|(?:vot|turn|shoot|shot|knock)(?:ed)? (?:\w+ )?down)\b/iu;
-
-/** Phrases that look negative but leave the statement affirmative. */
-const affirmative =
-  /\b(?:(?:do not|don't) (?:forget|miss)|not (?:only|just)|no (?:later|more|less|earlier|sooner) than|nothing but|can't wait|no problem)\b|\b(?:not|never)\b[^.;,]*?\b(?:until|unless)\b/giu;
-
-/** Saying no without a "not": what was declined or voted down was not allowed. */
-const prohibition =
-  /\b(?:(?:failed|yet) to|avoid(?:s|ed|ing)?(?!\s*(?:[).,;]|too\b|$))|declin\w*|refus\w*|den(?:y|ied|ies)|forbid\w*|forbade|prohibit\w*|banned|vetoed|reject\w*|disallow\w*|unapproved|unauthori[sz]ed|(?:voted|turned|shot|knocked) (?:\w+ )?down)\b/iu;
-
-/** Words that only say whether something was permitted; the action follows them. */
-const modal =
-  /^(?:allow|permit|authoris|authoriz|approv|abl|been|yet|actual|ever|supposed|given)/u;
-
-/** Wording that leaves something possible or intended. "May 5" and "in May" name the month. */
-const hedge =
-  /\b(?:might|could|(?:plan(?:s|ned|ning)?|hop(?:es?|ed|ing)|want(?:s|ed|ing)?|intend(?:s|ed|ing)?) to|consider(?:s|ing)|thinking (?:of|about))\b|(?<!\b(?:in|by|of|on|until|till|since|from|next|last|early|late|mid|this)\s)\bmay\b(?!\s+\d)/iu;
-
-/** Wording with which a claim keeps that open. */
-const keepsHedge =
-  /\b(?:may|might|could|can|should|would|will|if|whether|plan\w*|hop\w+|want\w*|intend\w*|consider\w*|think\w*|expect\w*|possib\w+|potential\w*|propos\w+|option\w*|maybe|perhaps|tentative\w*|estimat\w+|offer\w*|allow\w*|permit\w*|pending|need\w*)\b/iu;
-
-/**
- * Does the cited text say the opposite of the claim? Only the clauses closest to the claim are asked, so
- * that a sentence which merely shares a name cannot outvote the one about the same action.
- */
-export function contradicted(claim: string, evidence: Line[], least = 3) {
-  // "$30, not $40" holds both sides on purpose.
-  if (/,\s*not\s+\$?\d/iu.test(claim)) return false;
-  const words = contentWords(claim);
-  const names = contentWords(properNames(claim).join(" "));
-  const clauses = evidence
-    .flatMap((line) =>
-      normal(line.text).split(
-        /[.;!?]\s|,\s|;|[()]|\b(?:but|instead|so|although)\b/iu,
-      ),
-    )
-    .map((clause) => {
-      const theirs = contentWords(clause);
-      const score = [...words]
-        // Whether it was allowed is what is being compared; it does not say what the sentence is about.
-        .filter((w) => theirs.has(w) && !/^(?:allow|permit)/u.test(w))
-        .reduce((sum, w) => sum + (names.has(w) ? 1 : 2), 0);
-      return { clause, theirs, score };
-    });
-  const closest = (list: typeof clauses, least: (clause: string) => number) => {
-    const best = Math.max(0, ...list.map((c) => c.score));
-    return list.filter((c) => c.score === best && best >= least(c.clause));
-  };
-  const denial = negative.exec(claim) ?? prohibition.exec(claim);
-  if (!denial) {
-    // Calling something off contradicts any claim about it taking place.
-    const matching = closest(clauses, (c) =>
-      cancellation.test(c) ? 1 : least,
-    );
-    return (
-      matching.length > 0 &&
-      matching.every(({ clause }) => {
-        const plain = clause.replace(affirmative, " ");
-        if (cancellation.test(plain) && !cancellation.test(claim)) return true;
-        // What might or is meant to happen has not happened.
-        if (hedge.test(plain) && !keepsHedge.test(claim)) return true;
-        // The negation must be of something the claim says, not of an aside.
-        const not = negative.exec(plain);
-        const at = not ?? prohibition.exec(plain);
-        if (!at) return false;
-        // "declined the request to paint it": what was declined can be further on than what was "not".
-        const next = contentWords(
-          plain
-            .slice(at.index + at[0].length)
-            .split(/\s+/u)
-            .filter(Boolean)
-            .slice(0, not ? 3 : 8)
-            .join(" "),
-        );
-        const denied = next.size
-          ? next
-          : contentWords(plain.slice(0, at.index));
-        return [...denied].some((w) => words.has(w));
-      })
-    );
-  }
-  // A denial, against a sentence that says the same action may or did happen.
-  const action = [
-    ...contentWords(
-      claim
-        .slice(denial.index + denial[0].length)
-        .split(/\s+/u)
-        .filter(Boolean)
-        .slice(0, 3)
-        .join(" "),
-    ),
-  ].find((w) => !modal.test(w));
-  if (!action) return false;
-  const matching = closest(
-    clauses.filter((c) => c.theirs.has(action)),
-    () => least,
-  );
-  return (
-    matching.length > 0 &&
-    !matching.some(
-      ({ clause }) => negativeCue.test(clause) || prohibition.test(clause),
-    )
-  );
+/** A sentence of a passage with what it writes. */
+export interface Read {
+  line: Line;
+  text: string;
+  atoms: Atom[];
+  /** A correction took a day out of it, so what the calendar resolved for it no longer holds. */
+  undated?: boolean;
 }
 
-/** Wording that presents an old value as old. */
-export const history =
-  /\b(?:previous(?:ly)?|original(?:ly)?|earlier|former(?:ly)?|used to|initial(?:ly)?|at first|before|old(?:er)?|no longer|had been|changed from|replaced|superseded|outdated|corrected from)\b/iu;
-
-/** The hard values a statement turns on, by kind. */
-function values(text: string) {
-  const plain = normal(text.replace(/ \((?:owner|marked)[^)]*\)$/u, ""));
-  return [
-    new Set(plain.match(/\d+(?:\.\d+)?/gu)),
-    new Set(
-      plain
-        .toLowerCase()
-        .match(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/gu),
+/** The figures, days, months and identifiers a text states. */
+function hardFacts(text: string) {
+  return new Set(
+    atoms(normalise(text.replace(/ \((?:owner|marked)[^)]*\)$/u, ""))).flatMap(
+      (a) =>
+        a.kind === "word"
+          ? /^\p{Lu}/u.test(a.text) && !a.opens
+            ? [bareWord(a.text)]
+            : []
+          : [a.text.toLowerCase()],
     ),
-    new Set(properNames(plain.replace(/^\W*\p{Lu}\p{Ll}+/u, ""))),
-  ];
+  );
 }
 
 /** What a correction sets aside: "not 11", "instead of Tuesday", "no longer 40", "was 11, now 2". */
-const setAside =
+export const setAside =
   /\b(?:not|instead of|rather than|no longer(?: (?:at|on|in|with|the))?)\s+[^,.;()]+|\bwas\s+[^,.;()]+(?=[,;]?\s*(?:but\s+)?(?:it(?: is|'s) )?now\b)/giu;
 
-/**
- * Does the claim give as current a value its note's correction only names to deny it? "2 pm, not 11" is no
- * support for 11.
- */
-export function denied(claim: string, corrections: Line[]) {
-  if (history.test(claim)) return false;
-  const bare = (text: string) =>
-    normal(text.replace(/ \((?:owner|marked)[^)]*\)$/u, ""));
-  // Numbers, weekdays and names, the opening one included.
-  const given = (text: string) => [
-    ...values(text).slice(0, 2),
-    new Set(properNames(text)),
-  ];
-  // The claim may itself say "2 pm, not 11".
-  const stated = given(bare(claim).replace(setAside, " "));
-  return corrections.some((correction) => {
-    const text = bare(correction.text);
-    const aside = text.match(setAside);
-    if (!aside) return false;
-    const gone = given(aside.join(" . "));
-    const stands = given(text.replace(setAside, " "));
-    return stated.some((kind, k) =>
-      [...kind].some((v) => gone[k]!.has(v) && !stands[k]!.has(v)),
-    );
-  });
-}
-
-/** The figures, days and months a text states. */
-function hardFacts(text: string) {
-  const [numbers, weekdays] = values(text);
-  const months = normal(text)
-    .match(/\b[\p{L}]+\b/gu)
-    ?.filter((w) => w !== "may" && MONTHS.includes(w.toLowerCase()));
-  return new Set([
-    ...numbers!,
-    ...weekdays!,
-    ...(months ?? []).map((w) => w.toLowerCase()),
-  ]);
-}
+const oldValue =
+  /\b(?:up from|down from|changed from|previously|formerly|originally|used to be|replacing)\s+(?:(?:the|a|an|at|on)\s+)?(?:[$€£¥]\s?)?§?$/iu;
 
 /**
  * Most of the claim is something the owner rejected in a note it cites. A claim with another figure or day
@@ -203,6 +57,152 @@ export function restates(
   });
 }
 
+/** What kind of value an atom is, and which, to see a correction replace one with another. */
+function kindOf(atom: Atom): [kind: string, value: string] | null {
+  if (atom.kind === "number")
+    return [
+      `n${isMoney(atom.unit) ? "$" : (atom.unit ?? "")}`,
+      `${atom.value}`,
+    ];
+  if (atom.kind === "date") return ["date", `${atom.month}-${atom.day}`];
+  if (atom.kind === "time") return ["time", `${atom.minutes}`];
+  if (atom.kind === "weekday") return ["day", `${atom.day}`];
+  if (atom.kind === "code") return ["code", atom.parts.join(" ")];
+  if (atom.kind !== "word" || !/^\p{Lu}/u.test(atom.text)) return null;
+  const word = bareWord(atom.text);
+  return everyday.has(word) && !/^\p{Lu}$/u.test(atom.text)
+    ? null
+    : ["name", word];
+}
+
+interface Clause {
+  read: Read;
+  atoms: Atom[];
+  /** The words that say what it is about, its values left out. */
+  subject: Set<string>;
+}
+
+function clausesOf(read: Read): Clause[] {
+  const breaks = [
+    ...read.text.matchAll(/[.;!?]\s|,\s|\s(?=(?:and|but)\s)/gu),
+  ].map((m) => m.index);
+  return [...breaks, read.text.length].map((end, i) => {
+    const from = i ? breaks[i - 1]! : 0;
+    const own = read.atoms.filter((a) => a.at >= from && a.at < end);
+    const values = new Set(
+      own.flatMap((a) => (kindOf(a) ? [...contentWords(a.text)] : [])),
+    );
+    const words = [...contentWords(read.text.slice(from, end))];
+    return {
+      read,
+      atoms: own,
+      subject: new Set(words.filter((w) => !values.has(w))),
+    };
+  });
+}
+
+/** Sentences without these atoms, blanked in the text too so that no other reader finds them. */
+const without = (read: Read, gone: Set<Atom>): Read => ({
+  line: read.line,
+  undated: read.atoms.some(
+    (a) => gone.has(a) && (a.kind === "date" || a.kind === "weekday"),
+  ),
+  atoms: read.atoms.filter((a) => !gone.has(a)),
+  text: read.atoms
+    .filter((a) => gone.has(a))
+    .reduce(
+      (text, a) =>
+        text.slice(0, a.at) +
+        " ".repeat(a.text.length) +
+        text.slice(a.at + a.text.length),
+      read.text,
+    ),
+});
+
+/**
+ * One note's sentences as they stand after its owner's corrections. A correction replaces a value only in
+ * the clause that shares its subject (or, sharing none, the note's only value of that kind). A value the
+ * correction names to set aside ("2 pm, not 11") is gone.
+ */
+export function current(note: Read[]): Read[] {
+  const corrections = note.filter((r) => r.line.label === "owner correction");
+  if (!corrections.length) return note;
+  const originals = note.filter((r) => r.line.label !== "owner correction");
+  const clauses = originals.flatMap(clausesOf);
+  const gone = new Set<Atom>();
+  const given = corrections.flatMap(clausesOf);
+  // Named to set aside, or given as the old value: "up from $900".
+  const aside = ({ read: { text } }: Clause, atom: Atom) =>
+    oldValue.test(text.slice(0, atom.at)) ||
+    [...text.matchAll(setAside)].some(
+      (m) => atom.at >= m.index && atom.at < m.index + m[0].length,
+    );
+  const stands = new Set<string>();
+  const kinds = new Set<string>();
+  for (const clause of given)
+    for (const atom of clause.atoms) {
+      const kind = kindOf(atom);
+      if (kind && !aside(clause, atom)) {
+        stands.add(kind.join());
+        kinds.add(kind[0]);
+      }
+    }
+  const replaced = (atom: Atom) => {
+    const kind = kindOf(atom);
+    return !!kind && kinds.has(kind[0]) && !stands.has(kind.join());
+  };
+  for (const clause of given) {
+    const shared = clauses.map(
+      (c) => [...clause.subject].filter((w) => c.subject.has(w)).length,
+    );
+    const best = Math.max(0, ...shared);
+    for (const atom of clause.atoms) {
+      const kind = kindOf(atom);
+      if (!kind) continue;
+      // Set aside only where another value of its kind takes its place.
+      if (aside(clause, atom)) {
+        if (!replaced(atom)) continue;
+        gone.add(atom);
+        for (const c of clauses)
+          c.atoms
+            .filter((a) => kindOf(a)?.join() === kind.join())
+            .forEach((a) => gone.add(a));
+        continue;
+      }
+      const same = (of: Clause[]) =>
+        of.flatMap((c) => c.atoms.filter((a) => kindOf(a)?.[0] === kind[0]));
+      const targets = best
+        ? same(clauses.filter((_, i) => shared[i] === best))
+        : same(clauses).length === 1
+          ? same(clauses)
+          : [];
+      targets.filter(replaced).forEach((a) => gone.add(a));
+    }
+  }
+  return note.map((read) => without(read, gone));
+}
+
+/** Words right before or after a value that present it as the old one. */
+export const pastBefore =
+  /(?:\b(?:was|were|previously|formerly|originally|initially|earlier|used to be|up from|down from|from|changed from|replaced|replacing|instead of|rather than|not|old|previous|former|original))\s+(?:(?:the|a|an|at|on|of)\s+)?(?:[$€£¥]\s?)?§?$/iu;
+export const pastAfter = new RegExp(
+  String.raw`^\s*(?:\(old\)|(?:before|until|till)\s+(?:§?\d|(?:${[...MONTHS, ...WEEKDAYS].join("|")})\b|then\b|that\b|the (?:change|correction|update)\b))`,
+  "iu",
+);
+
+const denies = /\b(?:not|no|never)\b|n['’]t\b/iu;
+
+/** Does a correction say the opposite: the very same facts and words, but only one of the two with a "not"? */
+export function negated(claim: string, { text }: Line) {
+  const same = (a: Set<string>, b: Set<string>) =>
+    a.size === b.size && [...a].every((item) => b.has(item));
+  return (
+    denies.test(claim) !== denies.test(text) &&
+    same(contentWords(claim), contentWords(text)) &&
+    same(hardFacts(claim), hardFacts(text))
+  );
+}
+
 /** Does the claim say only what the correction says: every figure, name, letter and telling word of it? */
 export function agrees(claim: string, corrections: Line[]) {
   const text = corrections
@@ -210,14 +210,20 @@ export function agrees(claim: string, corrections: Line[]) {
     .join(" ");
   const theirs = contentWords(text);
   const facts = hardFacts(text);
-  const names = new Set(properNames(claim));
+  const said = new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu));
+  const names = new Set(
+    (claim.match(/(?<![\p{L}\p{N}-])\p{Lu}\p{Ll}+/gu) ?? [])
+      .map((w) => w.toLowerCase())
+      .filter((w) => !everyday.has(w)),
+  );
   return (
+    denies.test(claim) === denies.test(text) &&
     [...hardFacts(claim)].every((v) => facts.has(v)) &&
-    [...names].every((name) => written(name, text)) &&
+    [...names].every((name) => said.has(name)) &&
     [...contentWords(claim)].every((w) => theirs.has(w) || names.has(w)) &&
     // "type A" and "type O" differ by a letter.
     [...claim.matchAll(/(?<=\s)\p{Lu}(?![\p{L}\p{N}'])/gu)].every(([letter]) =>
-      written(letter, text),
+      said.has(letter.toLowerCase()),
     )
   );
 }

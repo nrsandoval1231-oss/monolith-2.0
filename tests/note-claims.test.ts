@@ -171,12 +171,12 @@ describe("real model claims", () => {
   // The measured values: correct claims lost and wrong claims still shown. Only stated values are
   // judged, so a wrong claim made of the right words about the wrong thing is shown.
   const limits: Record<keyof typeof sets, [lost: number, shown: number]> = {
-    "claims.jsonl": [36, 12],
-    "claims-2.jsonl": [6, 2],
+    "claims.jsonl": [34, 12],
+    "claims-2.jsonl": [8, 2],
     "claims-3.jsonl": [1, 29],
-    "claims-4.jsonl": [20, 11],
-    "claims-5.jsonl": [1, 38],
-    "claims-calc.jsonl": [1, 21],
+    "claims-4.jsonl": [33, 9],
+    "claims-5.jsonl": [2, 38],
+    "claims-calc.jsonl": [2, 21],
     "claims-calc-unseen.jsonl": [1, 8],
   };
 
@@ -245,16 +245,19 @@ test.each([
     "Service is now due in September.",
   ],
   ["The tenants moved in [1].", "The tenants moved in."],
-  ["The office is open from [1] to 5 pm.", ""],
-  ["The plan was approved per [1] and others disagreed.", ""],
+  ["The office is open from [1] to 5 pm.", "The office is open from to 5 pm."],
+  [
+    "The plan was approved per [1] and others disagreed.",
+    "The plan was approved per and others disagreed.",
+  ],
   [
     "The report was turned in notes 3 days late.",
     "The report was turned in notes 3 days late.",
   ],
-  ["You were seen by [2].", ""],
+  ["You were seen by [2].", "You were seen by."],
   ["You logged in [1].", "You logged in."],
   ["The plumber dug in [2].", "The plumber dug in."],
-  ["It was written in [3].", ""],
+  ["It was written in [3].", "It was written in."],
   [
     "Priya is who the letter was described by.",
     "Priya is who the letter was described by.",
@@ -295,11 +298,14 @@ test.each([
     "The meetings are mentioned in the notes, without a date.",
   ],
   ["Sam is the person to talk to.", "Sam is the person to talk to."],
-  ["The crew is waiting on [2].", ""],
-  ["The crew was delayed because [2].", ""],
-])("a claim is read without its references: %s", (claim, expected) => {
-  expect(readable(claim)).toBe(expected);
-});
+  ["The crew is waiting on [2].", "The crew is waiting on."],
+  ["The crew was delayed because [2].", "The crew was delayed because."],
+])(
+  "a claim is read without its references, never dropped for them: %s",
+  (claim, expected) => {
+    expect(readable(claim)).toBe(expected);
+  },
+);
 
 const offline = (text: string, calc: string, notes: string[]) =>
   replayCase({

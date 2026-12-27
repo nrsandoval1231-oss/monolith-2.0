@@ -86,6 +86,8 @@ export interface EvidenceLine {
 export interface EvidenceRecord {
   question: string;
   context?: string;
+  /** For a second answer: sentences removed from the first, with the values their citations lacked. */
+  lacking?: Array<{ text: string; values: string[] }>;
   items: Array<{
     /** What the model cites. */
     n: number;
@@ -132,6 +134,8 @@ export type EmbedRole = "query" | "document";
 export interface ModelCallOptions {
   /** Aborting it must abort the provider request. */
   signal?: AbortSignal;
+  /** The caller accounts for each provider request: a refused one is thrown back to be asked again. */
+  separately?: boolean;
 }
 export interface ImagineInput {
   question: string;

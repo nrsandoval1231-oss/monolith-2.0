@@ -10,6 +10,8 @@ import {
   connected,
   entitiesOf,
   shared,
+  LOCAL_NOTE_ANSWER_SCHEMA,
+  NOTE_ANSWER_SCHEMA,
 } from "@monolith/memory";
 
 const texts = (value: string) => sentences(value).map((s) => s.text);
@@ -200,8 +202,9 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
     ),
   ).toEqual({
     claims: [{ text: claim.text, lines: [4] }],
-    missing: [],
-    disposition: "answered",
+    // Something asked is named as missing, so the answer is partial whatever the model called it.
+    missing: ["x"],
+    disposition: "partial",
     dropped: 0,
   });
   const many = Array.from({ length: 20 }, (_, i) => ({
@@ -217,25 +220,42 @@ test("reply shape is strict and claims are bounded and deduplicated", () => {
   ).toHaveLength(12);
 });
 
-test("unknown abstains unless a claim records that the matter is undecided", () => {
-  const reply = (text: string, cites: number[]) =>
+test("unknown has no claims, and only unknown has none", () => {
+  const reply = (disposition: string, texts: string[]) =>
     validateNoteAnswer(
       {
-        claims: [{ text, cites, calc: "" }],
+        claims: texts.map((text) => ({ text, cites: [4], calc: "" })),
         missing: ["offsite ".repeat(40), "venue", "pump", "valve", "gate"],
-        disposition: "unknown",
+        disposition,
       },
       input(),
     );
-  expect(reply("We have two spares.", [4])).toMatchObject({
-    claims: [],
-    disposition: "unknown",
-  });
-  const undecided = reply("The venue for the offsite is undecided.", [6]);
-  expect(undecided.disposition).toBe("partial");
-  expect(undecided.claims).toHaveLength(1);
-  expect(undecided.missing).toHaveLength(4);
-  expect(undecided.missing[0]).toHaveLength(200);
+  const unknown = reply("unknown", []);
+  expect(unknown).toMatchObject({ claims: [], disposition: "unknown" });
+  expect(unknown.missing).toHaveLength(4);
+  expect(unknown.missing[0]).toHaveLength(200);
+  for (const [disposition, texts] of [
+    ["unknown", ["We have two spares."]],
+    ["answered", []],
+    ["partial", []],
+    ["answered", ["  "]],
+  ] as const)
+    expect(() => reply(disposition, [...texts])).toThrow("invalid_note_answer");
+});
+
+test("the local schema cannot express an answer without claims", () => {
+  const [some, none] = LOCAL_NOTE_ANSWER_SCHEMA.anyOf as any[];
+  expect(some.required[0]).toBe("disposition");
+  expect(some.properties.claims.minItems).toBe(1);
+  expect(some.properties.claims.items.properties.text.minLength).toBe(1);
+  expect(none.properties.disposition.enum).toEqual(["unknown"]);
+  expect(none.properties.claims.maxItems).toBe(0);
+  // Hosted strict schemas take no choice at the root.
+  expect(NOTE_ANSWER_SCHEMA).not.toHaveProperty("anyOf");
+  expect(NOTE_ANSWER_SCHEMA.required[0]).toBe("disposition");
+});
+
+test("a reply with nothing left is a full abstention", () => {
   // Everything dropped is a full abstention whatever the model said.
   expect(
     validateNoteAnswer(
@@ -399,8 +419,8 @@ test("the gathering message carries the hint only when there is one", () => {
   );
 });
 
-test("notes are connected through shared names and identifiers, rarer ones counting more", () => {
-  const entities = entitiesOf(
+test("notes are connected through shared names and identifiers, rarer ones counting more", async () => {
+  const entities = await entitiesOf(
     new Map([
       ["seed", "Dana fixed pump ZT-800 at Ridgeline."],
       ["same-part", "ordered a ZT-800 seal"],
@@ -409,7 +429,7 @@ test("notes are connected through shared names and identifiers, rarer ones count
       ["nothing", "the weather was fine"],
     ]),
   );
-  expect([...entities.get("nothing")!]).toEqual([]);
+  expect([...entities.entities.get("nothing")!]).toEqual([]);
   const weights = shared(entities, ["seed"]);
   expect([...weights.get("seed")!.keys()].sort()).toEqual([
     "also-site",
@@ -476,7 +496,7 @@ const correct: Array<[string[], string]> = [
   [["The call is at 3:00 PM."], "The call is at 15:00."],
   [["The train leaves at 9:30 a.m."], "The train leaves at 09:30."],
   [["Lunch is at noon."], "Lunch is at 12:00 PM."],
-  [["The alarm rings at 7:15."], "The alarm rings at 7:15 AM."],
+  [["The alarm rings at 7:15."], "The alarm rings at 7:15."],
   [["The dose is 40 mg."], "Around 40 mg is the dose."],
   [["The fence needs 40 posts."], "Almost 40 posts are needed."],
   [["All six staff signed the form."], "Everyone on staff signed the form."],
@@ -869,25 +889,12 @@ test("the sentence of the same note that supplies a figure is cited", () => {
 });
 
 test.each([
-  [
-    "Tom is allergic to penicillin.",
-    "Tom is allergic to penicillin.",
-    "Tom is not allergic to penicillin.",
-  ],
-  [
-    "The plumber's invoice was paid.",
-    "The plumber's invoice was paid.",
-    "The plumber's invoice was never paid.",
-  ],
-  [
-    "Rosa has a parking permit.",
-    "Rosa has a parking permit.",
-    "No, Rosa has no parking permit.",
-  ],
-])("a correction that negates drops %s", (claim, original, fix) => {
-  const notes: Notes = [[original, [fix, "owner correction"]]];
-  for (const cites of [[1], [1, 2]])
-    expect(released(claim, notes, cites)).toEqual([]);
+  ["Tom is allergic to penicillin.", "Tom is not allergic to penicillin."],
+  ["The plumber's invoice was paid.", "The plumber's invoice was never paid."],
+])("what an owner correction denies is not released: %s", (claim, fix) => {
+  const notes = [[claim, [fix, "owner correction"]]] as const;
+  expect(answer(claim, notes as any, [1]).claims).toEqual([]);
+  expect(answer(fix, notes as any, [1]).claims).toHaveLength(1);
 });
 
 test("a correction that cannot be compared is cited and leaves the answer partial", () => {

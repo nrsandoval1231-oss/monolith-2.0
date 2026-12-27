@@ -143,8 +143,9 @@ notes (word, meaning and identifier channels) and answers in five steps (D027).
 imagines could have held the answer (operation `imagine`); and up to 40 notes that share a
 name or identifier with the best eight, rarer ones counting more, closeness in meaning
 breaking ties. Names are words the owner writes capitalised more often than not. They are
-computed per request from the current text, with no table; at 10,000 synthetic notes the
-whole pool took about 0.7 seconds on the development computer. A failed step leaves the
+computed from the current text, with no table, and kept in memory per owner until a note
+changes. At 10,000 synthetic notes with embeddings the pool took about 1 second on the
+development computer and the event loop was never held for more than 50 ms. A failed step leaves the
 question's own ranking.
 
 **Gather.** The best eight are always read. The rest are listed one line each (240
@@ -157,31 +158,41 @@ note over about 600 characters gives its relevant ones), the date saved, correct
 outdated labels and worked-out dates. The model receives only the record, never note ids,
 and cites items.
 
-**Check.** Each sentence is released or removed, with no probability and no model call. Every
-identifier, number (with its unit, currency and scale), date, time and proper name in it must
-be written in a cited passage, in any usual format, or be worked out by the server: from the
-calendar, or as a sum or date difference stated in the claim's calculation whose operands the
-cited passages write. A difference nobody states does not count. A word that opens a sentence
-is a name unless it is an everyday word or some supplied note writes it in lower case. A
-numbered label the question asks about ("line 2") may be restated when the cited passage names
-no other of its kind. Text addressed to an assistant is never evidence. A sentence that states
-a rejected statement or a value an owner correction replaced is removed; a correction of a
-cited note is shown with the answer, which is partial when the sentence does not repeat it.
+**Reply.** A local server is given a schema in which `disposition` comes first and only
+"unknown" may have no claims; hosted strict schemas take no choice at the root, so there the
+same rule is applied to the reply. A reply that breaks it is asked for once more without
+reasoning.
+
+**Check.** The reply is split into sentences, references to record items are stripped, and each
+sentence is released or removed with a reason; no probability and no model call. A bare yes or
+no travels with the next sentence, and a sentence that leans on a removed one goes with it.
+Every identifier, number (keeping its unit, currency or counted noun), date, time and proper
+name must be written in a cited passage, in any usual format, or be worked out by the server:
+from the calendar, or as a sum or date difference stated in the claim's calculation whose
+operands the cited passages write. The day a note was saved dates an event only where the
+passage uses a relative word or the sentence is about when it was noted. A numbered label the
+question asks about ("line 2") is excused only where a supplied item ties it to a name in the
+cited passage, and that item is then cited too. A line that opens by addressing an assistant,
+or says to ignore previous instructions, is never evidence. A sentence that states a rejected
+statement or a value an owner correction replaced is removed; a correction replaces a value
+only in the clause that shares its subject. A correction of a cited note is shown with the
+answer, which is partial when the sentence does not repeat it.
 
 The check judges stated values only. It does not judge meaning: a right figure given the
-wrong subject, swapped roles, negation, or a plan told as done all pass.
+wrong subject, swapped roles, a negation or a plan told as done all pass with real values.
 
-**Retry.** When the record is empty, the answer is unknown, nothing is left, or the first
-sentence was removed, one more search uses the missing terms, gathers from notes not yet
-read and answers once more. The second answer is used only when it says more and releases no
-fewer sentences. Too little time, a failure or a usage limit keeps the first. When nothing
-survives, the answer is "Your notes don't record this."
+**Retry.** Once per question, when the record is empty, nothing is released or the first
+sentence was removed: one more search uses the missing values, notes that write them go
+straight into the record, others not yet read are gathered, and the model is told which
+sentences lacked which values. A first sentence that is still removed, or nothing released,
+gives "Your notes don't record this.", never the remaining sentences.
 
 Measured by running only the check over the written claims of two earlier runs (no model
-call): all 33 claims known to be true that the earlier rules hid are released, 245 of 251
-claims of the paid run and 231 of 272 of the local run. On 7 sets of labelled synthetic
-claims it loses 66 of 686 correct ones and shows 121 of 190 wrong ones, mostly wrong meaning
-made of the right words.
+call): all 33 claims known to be true that the earlier rules hid are released, 244 of 251
+claims of the paid run and 216 of 272 of the local run are released whole. Of 13 claims known
+to be false it removes 5; the other 8 are wrong in meaning and write real values. On 7 sets of
+labelled synthetic claims it loses 86 of 686 correct ones, many of them dates inferred from the
+day a note was saved, and shows 117 of 190 wrong ones.
 
 A response with `fallback` shows matching passages because the model was unavailable. Notes
 changed during a model call invalidate the answer.

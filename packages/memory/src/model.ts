@@ -8,6 +8,7 @@ import { fixtureModel } from "./fixtures";
 import { anchorCandidates } from "./validation";
 import {
   NOTE_ANSWER_PROMPT,
+  LOCAL_NOTE_ANSWER_SCHEMA,
   NOTE_ANSWER_SCHEMA,
   noteAnswerMessage,
 } from "./note-answer";
@@ -283,7 +284,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
     name: string,
     system: string,
     user: string,
-    signal?: AbortSignal,
+    { signal, separately }: import("@monolith/contracts").ModelCallOptions = {},
   ) => {
     const call = (probabilities: boolean) =>
       structured(
@@ -306,6 +307,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
         throw error;
       // From then on the reply's yes or no is all there is to go by.
       noLogprobs = true;
+      if (separately) throw error;
       return call(false);
     });
     const p = pairProbability(reply.output, reply.logprobs);
@@ -474,7 +476,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
               "pair_check",
               PAIR_CHECK_PROMPT,
               pairCheckMessage(input),
-              options?.signal,
+              options,
             ),
         }
       : {}),
@@ -523,7 +525,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
             return structured(
               answering(options?.reasoning !== false),
               "note_answer",
-              NOTE_ANSWER_SCHEMA,
+              c.local ? LOCAL_NOTE_ANSWER_SCHEMA : NOTE_ANSWER_SCHEMA,
               NOTE_ANSWER_PROMPT,
               noteAnswerMessage(input),
               { signal: options?.signal, timeout: c.answerTimeout },

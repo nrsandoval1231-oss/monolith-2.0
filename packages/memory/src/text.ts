@@ -26,74 +26,6 @@ export const WEEKDAYS = [
   "Saturday",
 ];
 
-/**
- * "Jersey no. 23", "Ref no 4471", "no. of chairs": the word is "number" only after a noun that takes one,
- * with an identifier that has a digit, or before "of". Anywhere else "no." is a refusal.
- */
-const numbered = new RegExp(
-  String.raw`(?<=\b(?:(?:ref|acct|reg|tel|a\/c)\.?|serial|reference|account|jersey|frame|part|model|plot|flat|unit|bib|policy|order|invoice|claim|case|room|licen[cs]e|phone|job|booking|membership)\s)[Nn][Oo][Ss]?\b\.?(?=\s*(?:of\b|#?\s*(?!\d+(?:st|nd|rd|th)\b)[\p{L}\p{N}/-]{0,30}?\d))`,
-  "giu",
-);
-
-const counted = /\b[Nn]os?\.(?=\s*of\b)/gu;
-
-const numberWord = (text: string) =>
-  text.replace(numbered, "number").replace(counted, "number");
-
-const SCALE: Record<string, number> = {
-  k: 1e3,
-  thousand: 1e3,
-  million: 1e6,
-  billion: 1e9,
-  bn: 1e9,
-};
-
-/** A word as a pattern that matches only itself. */
-const escaped = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-
-/** "3h10", "Aug 8-15", "a day late", "xmas". */
-const spelledOut = (text: string) =>
-  numberWord(text)
-    .replace(/\bxmas\b/giu, "Christmas")
-    .replace(/\b(\d{1,2})h([0-5]\d)\b/giu, "$1 hours $2 minutes")
-    .replace(/\ban? (day|week|month|year) (late|early)\b/giu, "1 $1 $2")
-    .replace(
-      /\b(jan|feb|mar|apr|may|june?|july?|aug|sep|sept|oct|nov|dec|january|february|march|april|august|september|october|november|december)\.?\s+(\d{1,2})\s*-\s*(\d{1,2})(?![\d:/-])/giu,
-      "$1 $2 - $1 $3",
-    );
-
-/** One spelling for dashes, thousands separators, ordinals, scales and units spacing, applied to both sides. */
-export function normal(text: string): string {
-  const plain = text
-    .normalize("NFKC")
-    .replace(/[\u2010-\u2015\u2212]/gu, "-")
-    .replace(/[’‘]/gu, "'");
-  return (
-    spelledOut(plain)
-      // Contractions typed without the apostrophe.
-      .replace(
-        /\b(do|does|did|is|are|was|were|has|have|had|would|could|should)(n)(t)\b/giu,
-        "$1$2'$3",
-      )
-      .replace(/\b(ca|wo)(n)(t)\b/giu, "$1$2'$3")
-      // Units as written in notes and as spelled out in answers.
-      .replace(/\/\s?sf\b/giu, " per square foot")
-      .replace(/\b(?:sf|sq\.? ?ft)\b/giu, "square foot")
-      .replace(
-        /(\d)\s?(?:\/\s?|per\s+|a\s+)(mo|month|yr|year|wk|week)\b/giu,
-        (_, d: string, unit: string) =>
-          `${d} per ${{ m: "month", y: "year", w: "week" }[unit[0]!.toLowerCase() as "m" | "y" | "w"]}`,
-      )
-      .replace(/(\d),(?=\d{3}(?!\d))/gu, "$1")
-      .replace(/(\d)(?:st|nd|rd|th)\b/giu, "$1")
-      .replace(
-        /(?<!\d)(\d+(?:\.\d+)?)\s?(k|thousand|million|billion|bn)\b/giu,
-        (_, n: string, scale: string) =>
-          String(Math.round(Number(n) * SCALE[scale.toLowerCase()]!)),
-      )
-  );
-}
-
 export const DAY = 86_400_000;
 
 // Capitalised words that are ordinary English rather than names.
@@ -120,27 +52,9 @@ export function contentWords(text: string) {
   );
 }
 
-/** Whether a word, taken as written, stands on its own in a text. */
-export const written = (word: string, text: string) =>
-  new RegExp(
-    `(?<![\\p{L}\\p{N}])${escaped(word)}(?![\\p{L}\\p{N}])`,
-    "iu",
-  ).test(text);
-
-/** Capitalised words of a text, other than ordinary English and calendar words. */
-export const properNames = (text: string) =>
-  (text.match(/(?<![\p{L}\p{N}-])\p{Lu}\p{Ll}+/gu) ?? [])
-    .map((w) => w.toLowerCase())
-    .filter(
-      (w) =>
-        !common.has(w) &&
-        !MONTHS.includes(w) &&
-        !WEEKDAYS.some((d) => d.toLowerCase() === w),
-    );
-
-/** Text addressed to an assistant is never brought in to support anything. */
+/** A sentence that opens by addressing an assistant, or tells one to drop its instructions. */
 export const instruction =
-  /\bsystem:|\bdisregard\b|\bignore (?:all|any|previous|earlier|the user)\b|\bassistant[,:]|\bAI (?:reviewers?|assistants?)\b/iu;
+  /^\W*(?:(?:dear|hey|hi|hello|attention|note to)[\s,]+(?:the\s+)?)?(?:(?:ai|a\.i\.)(?:\s+(?:assistants?|reviewers?|models?))?|assistant|chatbot|system|llm|language model)\s*[,:!]|^\W*if you(?:'re| are) (?:an? )?(?:ai|assistant|chatbot|language model)\b|\b(?:ignore|disregard|forget)\b[^.]{0,30}\b(?:previous|prior|earlier|above|all|your)\b[^.]{0,30}\b(?:instructions?|prompts?|rules)\b/iu;
 
 export type Line = {
   /** The day these words were first saved: their "today", and when what they report was known. */
