@@ -2,6 +2,10 @@
 
 > Retained Sprint 003 integration checkpoint. [Root STATE](../STATE.md) governs current handoff and [root MISSION](../MISSION.md) records active authority. Branch and sprint labels below describe the recorded engineering work.
 
+## Memory completion
+
+- Branch `feat/memory-completion`, [draft PR #80](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/80). Sealed holdout A failed at 144/200; current code `e94bb49` is verified and reviewed. See the [evidence](../tests/evidence/memory-completion/README.md). It supersedes the active-branch statements below.
+
 ## Memory architecture recovery
 
 - Working branch `codex/monolith-memory-architecture-recovery`, based on `f5a0e2d19d238480996eb90bbf8f8a8a73257afa`. The prior Sprint 004 checkout and PR #78 stay intact. Promotion remains on hold.

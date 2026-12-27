@@ -4,7 +4,7 @@ Build a private notebook that preserves original writing and can recover the rig
 
 ## Current engineering assignment
 
-Sprint 003G improves recall and generalization after merged Sprint 003. [Draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) retains the active experiments, failure dossiers, benchmark and exact reviewed tree. Keep the draft and failed holdouts visible. This handoff carries no replacement assignment or promotion approval. Coordinate any additional iteration with the existing recall-recovery work and use a fresh sealed holdout for a changed candidate.
+The owner's December 2026 completion mission covers recall accuracy and the remaining product requirements. [Draft PR #80](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/80) carries it and includes [draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) with its failed holdouts. The candidate failed its independent evaluation, so the mission is open. See [STATE](STATE.md) for the decision it waits on.
 
 ## Acceptance and authority
 
