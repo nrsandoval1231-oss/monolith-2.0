@@ -68,4 +68,4 @@ Answers take 15 s at the median and 29 s at the 95th percentile. Indexing 546 no
 
 ## Screenshots
 
-[Home](screenshots/desktop-02-home-with-notes.png) · [Remember after a correction](screenshots/desktop-11-corrected-answer.png) · [the failed two-note step](screenshots/desktop-07-two-notes.png) · [Explore](screenshots/desktop-13-explore.png) · phone: [Home](screenshots/phone-02-home-with-notes.png), [offline draft](screenshots/phone-05-offline-draft.png), [Remember](screenshots/phone-11-corrected-answer.png), [Explore](screenshots/phone-13-explore.png)
+Eight were taken on `e94bb49`: Home, the failed two-note step, Remember after a correction and Explore on desktop; Home, an offline draft, Remember and Explore on a phone-sized screen. New images are not committed (D013). Their hashes are in the [manifest](../png-sha256-manifest.json), and the files stay on the owner's computer.
