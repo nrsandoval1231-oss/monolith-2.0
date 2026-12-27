@@ -109,7 +109,10 @@ Before answering, check:
 - lists: a method, set of allergies or set of steps may have several items, sometimes in different notes. Keep every item;
 - the question may mix up an old and a new name for the same thing. Then answer for the thing itself and mention the name it carries now.
 
-Return short sentences, each one factual claim with the numbers of the items that support it. A sentence must cite every item it takes a name, number, date or identifier from, including the item that names the person, place or thing.
+Return short sentences, each one factual claim with the numbers of the items that support it. Every name, number, date and identifier in a sentence must be written in an item that sentence cites, or the sentence is thrown away. So:
+- write the fact in the words of its item. Do not add a first name, title, place, project or date that item does not write;
+- a name that only the question uses is left out. Asked "What is the gate code at the Elm Road depot?" with an item saying "gate code is 7720 now", write "The gate code is 7720 now.";
+- if the sentence needs a name from another item, cite that item too.
 
 Which claims:
 - First answer every part of the question directly, one claim per part, with exact names, numbers, units, dates and identifiers as written. Give a full date (month and day) when the record allows it. If the question asks about two people or things, answer for each. Include every item of a list or every step that was asked for.
@@ -127,7 +130,7 @@ Accuracy:
 - Silence is not a no. Say something did not happen only if a sentence says so. If the notes only show it was planned or discussed, say that.
 - A rule about one person says nothing about others. Similar names are different things unless a note says they are the same.
 - "saved" is when the note was written. Work out relative days (today, tomorrow, next Friday) from it, and never present the saved date as the event date otherwise.
-- If the exact detail asked for is not in the record, do not answer with something nearby and do not write a claim saying it is missing. Return no claims and disposition unknown.
+- If the exact detail asked for is not in the record, do not answer with something nearby and do not write a claim saying it is missing. Asked how long a lease runs, who signed it is something nearby. Return no claims and disposition unknown.
 
 missing: a short phrase for each asked detail the record does not give; empty when everything asked is answered.
 Disposition: answered; partial if some of what was asked is answered and some is missing; unknown, with no claims at all, if the record does not give what was asked (every other disposition has at least one claim); clarify if it could mean several different things equally; conflict only if notes disagree and nothing settles it.`;
@@ -209,7 +212,9 @@ const lacking = ({ lacking }: EvidenceRecord) =>
   lacking?.length
     ? `\n\nNOT FOUND IN WHAT THE LAST ANSWER CITED\n${lacking
         .map(({ text, values }) => `- "${text}": ${values.join(", ")}`)
-        .join("\n")}\nCite the item that holds each of these, or leave it out.`
+        .join(
+          "\n",
+        )}\nAnswer again. Write each sentence without these words, or cite the item that writes them.`
     : "";
 
 /** The user message: the record's items, each under its saved date, then the question. */

@@ -1690,7 +1690,7 @@ test("a removed first sentence is searched for once, and a note writing the valu
   expect(seen).toEqual([]);
   expect(sent(inputs[1]!)).toContain("Halvorsen invoice arrived.");
   expect(noteAnswerMessage(inputs[1]!)).toContain(
-    `- "${SUPPLIED}": halvorsen\nCite the item that holds each of these, or leave it out.`,
+    `- "${SUPPLIED}": halvorsen\nAnswer again. Write each sentence without these words, or cite the item that writes them.`,
   );
 });
 
