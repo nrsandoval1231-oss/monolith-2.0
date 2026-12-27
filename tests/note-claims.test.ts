@@ -172,9 +172,9 @@ describe("real model claims", () => {
   // judged, so a wrong claim made of the right words about the wrong thing is shown.
   const limits: Record<keyof typeof sets, [lost: number, shown: number]> = {
     "claims.jsonl": [34, 12],
-    "claims-2.jsonl": [8, 2],
-    "claims-3.jsonl": [1, 29],
-    "claims-4.jsonl": [33, 9],
+    "claims-2.jsonl": [6, 2],
+    "claims-3.jsonl": [1, 28],
+    "claims-4.jsonl": [21, 9],
     "claims-5.jsonl": [2, 38],
     "claims-calc.jsonl": [2, 21],
     "claims-calc-unseen.jsonl": [1, 8],

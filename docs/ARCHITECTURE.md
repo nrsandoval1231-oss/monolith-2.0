@@ -169,13 +169,13 @@ no travels with the next sentence, and a sentence that leans on a removed one go
 Every identifier, number (keeping its unit, currency or counted noun), date, time and proper
 name must be written in a cited passage, in any usual format, or be worked out by the server:
 from the calendar, or as a sum or date difference stated in the claim's calculation whose
-operands the cited passages write. The day a note was saved dates an event only where the
-passage uses a relative word or the sentence is about when it was noted. A numbered label the
+operands the cited passages write. The day a cited note was saved is part of its record item, so
+it counts as written there. A numbered label the
 question asks about ("line 2") is excused only where a supplied item ties it to a name in the
 cited passage, and that item is then cited too. A line that opens by addressing an assistant,
 or says to ignore previous instructions, is never evidence. A sentence that states a rejected
-statement or a value an owner correction replaced is removed; a correction replaces a value
-only in the clause that shares its subject. A correction of a cited note is shown with the
+statement, a value an owner correction replaced or exactly what a correction denies is removed;
+a correction replaces a value only in the clause that shares its subject. A correction of a cited note is shown with the
 answer, which is partial when the sentence does not repeat it.
 
 The check judges stated values only. It does not judge meaning: a right figure given the
@@ -188,11 +188,10 @@ sentences lacked which values. A first sentence that is still removed, or nothin
 gives "Your notes don't record this.", never the remaining sentences.
 
 Measured by running only the check over the written claims of two earlier runs (no model
-call): all 33 claims known to be true that the earlier rules hid are released, 244 of 251
-claims of the paid run and 216 of 272 of the local run are released whole. Of 13 claims known
+call): all 33 claims known to be true that the earlier rules hid are released, 246 of 251
+claims of the paid run and 229 of 272 of the local run are released whole. Of 13 claims known
 to be false it removes 5; the other 8 are wrong in meaning and write real values. On 7 sets of
-labelled synthetic claims it loses 86 of 686 correct ones, many of them dates inferred from the
-day a note was saved, and shows 117 of 190 wrong ones.
+labelled synthetic claims it loses 67 of 686 correct ones and shows 118 of 190 wrong ones.
 
 A response with `fallback` shows matching passages because the model was unavailable. Notes
 changed during a model call invalidate the answer.

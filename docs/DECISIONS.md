@@ -68,5 +68,5 @@ replaces the wording rules, the model's yes or no on each claim, search planning
 and the second look. The model's own confidence is used nowhere. Accepted trade-off: wrong
 meaning made of the right words is no longer caught by any step; source passages are shown
 with every sentence so the owner can see it. An answer whose first sentence cannot be checked is
-withheld whole, and an event is not dated from the day its note was saved.
+withheld whole. The day a note was saved counts as recorded on it.
 [Design](ARCHITECTURE.md#note-answers).
