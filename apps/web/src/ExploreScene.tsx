@@ -339,7 +339,10 @@ function World(p: SceneProps) {
     } else {
       const distance = Math.min(
         88,
-        (overview.radius * (aspect < 1 ? 2.65 : 2.4)) / Math.pow(aspect, 0.8),
+        items.length <= 6
+          ? (overview.radius * 2.55) / Math.sqrt(aspect)
+          : (overview.radius * (aspect < 1 ? 2.65 : 2.4)) /
+              Math.pow(aspect, 0.8),
       );
       destination = target
         .clone()
@@ -377,6 +380,7 @@ function World(p: SceneProps) {
     p.restore,
     p.reducedMotion,
     overview.radius,
+    items.length,
     aspect,
     camera,
     invalidate,
@@ -490,14 +494,25 @@ function World(p: SceneProps) {
   const secondaryClusterLabels = clusterLabels.filter(
     (entry) => entry.id !== `cluster:${p.cluster}`,
   );
+  if (items.length <= 6)
+    secondaryClusterLabels.sort((a, b) => a.id.localeCompare(b.id));
   const labels = [
     ...nodeLabels.filter(
       (entry) => entry.id === focalId || entry.id === hovered,
     ),
     ...clusterLabels.filter((entry) => entry.id === `cluster:${p.cluster}`),
     ...hoverLabel,
-    ...(items.length <= 6 ? secondaryNodeLabels : secondaryClusterLabels),
-    ...(items.length <= 6 ? secondaryClusterLabels : secondaryNodeLabels),
+    // In the sparse overview, keep at least one cluster entry ahead of
+    // general note labels so a phone can enter a cluster without collision.
+    ...(items.length <= 6 && !focalId && !p.searchActive
+      ? [
+          ...secondaryClusterLabels.slice(0, 1),
+          ...secondaryNodeLabels,
+          ...secondaryClusterLabels.slice(1),
+        ]
+      : items.length <= 6
+        ? [...secondaryNodeLabels, ...secondaryClusterLabels]
+        : [...secondaryClusterLabels, ...secondaryNodeLabels]),
   ];
   return (
     <>

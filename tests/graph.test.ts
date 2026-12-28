@@ -420,8 +420,7 @@ test("universe note length follows the current revision and focused evidence sta
   const originals = await populate();
   const id = originals[0]!.id;
   const text =
-    "Revised Monolith project plans include a private notebook and source continuity. " +
-    "🛰️ Additional observations. ".repeat(15);
+    "Riverside update. Jo says utility service is now expected in September. Temporary power is still an option.";
   await captures.revise("alice", id, {
     text,
     expectedVersion: 0,
