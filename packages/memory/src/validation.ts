@@ -176,3 +176,84 @@ export async function sourceHash(text: string) {
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
 }
+
+export interface Sentence {
+  text: string;
+  /** Unicode code point offsets into the source, half-open. */
+  start: number;
+  end: number;
+}
+
+/** A line longer than this is split at whitespace so one unpunctuated note cannot exhaust a budget. */
+const MAX_SENTENCE = 600;
+
+const abbreviations = new Set(
+  "e.g i.e dr mr mrs ms prof sr jr st mt vs cf fig approx appt dept est".split(
+    " ",
+  ),
+);
+
+const afterMeridiem =
+  /^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|[ECMP][SD]?T\b|UTC|GMT)/iu;
+
+function endsSentence(before: string, after: string): boolean {
+  // Only whitespace followed by something that can open a sentence.
+  if (!/^\s+["“‘'([]*[\p{Lu}\p{N}]/u.test(after)) return false;
+  if (!before.endsWith(".")) return true;
+  const next = after.trimStart();
+  // List marker: "1. Buy milk" or "a. Call Sam" at the start of a line.
+  if (/^\s*(?:\d{1,3}|\p{L})\.$/u.test(before)) return false;
+  const word = /([\p{L}\p{N}.]*)\.$/u.exec(before)?.[1]?.toLowerCase() ?? "";
+  if (abbreviations.has(word)) return false;
+  if (word === "no" && /^\p{N}/u.test(next)) return false;
+  if (/^(?:a\.m|p\.m)$/u.test(word)) return !afterMeridiem.test(next);
+  // Initials: "J. Smith", "J.R. Smith".
+  return !/(?:^|[\s(.])\p{Lu}\.$/u.test(before);
+}
+
+/** Split original text into quotable sentences; `slice(start, end)` of the code points equals `text`. */
+export function sentences(text: string): Sentence[] {
+  const points = Array.from(text);
+  const out: Sentence[] = [];
+  const push = (from: number, to: number) => {
+    while (from < to && /\s/u.test(points[from]!)) from++;
+    while (to > from && /\s/u.test(points[to - 1]!)) to--;
+    while (to - from > MAX_SENTENCE) {
+      let cut = from + MAX_SENTENCE;
+      while (cut > from + 200 && !/\s/u.test(points[cut]!)) cut--;
+      if (cut === from + 200) cut = from + MAX_SENTENCE;
+      let end = cut;
+      while (/\s/u.test(points[end - 1]!)) end--;
+      out.push({ text: points.slice(from, end).join(""), start: from, end });
+      from = cut;
+      while (/\s/u.test(points[from]!)) from++;
+    }
+    if (from < to)
+      out.push({ text: points.slice(from, to).join(""), start: from, end: to });
+  };
+  let start = 0;
+  let lineStart = 0;
+  for (let i = 0; i < points.length; i++) {
+    const c = points[i]!;
+    if (c === "\n" || c === "\r" || c === "\u2028" || c === "\u2029") {
+      push(start, i);
+      start = lineStart = i + 1;
+    } else if (".!?…".includes(c)) {
+      let end = i + 1;
+      while (end < points.length && `.!?…"”’')]`.includes(points[end]!)) end++;
+      // A bounded look-around keeps this linear on long notes.
+      if (
+        endsSentence(
+          points.slice(Math.max(lineStart, end - 24), end).join(""),
+          points.slice(end, end + 24).join(""),
+        )
+      ) {
+        push(start, end);
+        start = end;
+      }
+      i = end - 1;
+    }
+  }
+  push(start, points.length);
+  return out;
+}

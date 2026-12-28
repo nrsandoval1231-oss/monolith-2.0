@@ -326,11 +326,11 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
-    embed: (owner, texts) =>
+    embed: (owner, texts, role, options) =>
       reserved(
         owner,
         "embed",
-        () => model.embed(owner, texts),
+        () => model.embed(owner, texts, role, options),
         new TextEncoder().encode(JSON.stringify(texts)).length,
       ),
   };

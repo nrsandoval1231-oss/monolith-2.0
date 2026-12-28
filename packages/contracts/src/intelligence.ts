@@ -88,6 +88,8 @@ export interface ConnectionAdjudication {
   leftEvidence: string;
   rightEvidence: string;
 }
+/** Whether an embedded text is a question or stored writing; some models need to be told. */
+export type EmbedRole = "query" | "document";
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -98,7 +100,12 @@ export interface OwnerModel {
   /** Explicit compatible predecessor job versions; never inferred by string ordering. */
   readonly compatibleVersions?: readonly string[];
   extract(owner: string, source: ProcessingSource): Promise<ExtractResult>;
-  embed(owner: string, texts: string[]): Promise<EmbedResult>;
+  embed(
+    owner: string,
+    texts: string[],
+    role?: EmbedRole,
+    options?: { signal?: AbortSignal },
+  ): Promise<EmbedResult>;
   adjudicateConnection?(
     owner: string,
     input: ConnectionAdjudicationInput,
@@ -179,6 +186,8 @@ export interface DirectRecallPassage {
   quote: string;
   spanStart: number;
   spanEnd: number;
+  /** Set when the quote is from the owner's correction; the offsets then index that correction's text. */
+  correctionId?: string;
 }
 export interface RecallResponse {
   mode: ModelMode;

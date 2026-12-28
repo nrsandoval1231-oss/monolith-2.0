@@ -29,6 +29,52 @@ function optional<T>(
   const raw = env[key];
   return raw === undefined ? fallback : parse(raw);
 }
+/** An opt-in switch: unset or "false" is off, "true" is on, anything else is a mistake. */
+function flag(env: ModelEnv, key: string) {
+  const raw = env[key];
+  if (raw === undefined || raw === "false") return false;
+  if (raw === "true") return true;
+  throw new Error(`Invalid model configuration: ${key}`);
+}
+const LOOPBACK = ["127.0.0.1", "[::1]", "localhost"];
+/** Remote providers require HTTPS. A local provider must be on loopback, where plain HTTP is allowed. */
+function endpoint(raw: string, local: boolean) {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error("Invalid model endpoint configuration");
+  }
+  if (
+    (local
+      ? !["http:", "https:"].includes(url.protocol) ||
+        !LOOPBACK.includes(url.hostname)
+      : url.protocol !== "https:") ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  )
+    throw new Error("Invalid model endpoint configuration");
+  return url.href.replace(/\/$/, "");
+}
+/** Text the embedding model expects before an input. Unset means none. */
+function prefix(env: ModelEnv, key: string) {
+  const raw = env[key] ?? "";
+  if (raw.length > 100) throw new Error(`Invalid model configuration: ${key}`);
+  return raw;
+}
+/**
+ * Stored vectors are identified by the model name. Prefixes change the vectors, so they are part of
+ * that identity (FNV-1a of the pair); without prefixes it is the model name alone.
+ */
+function embeddingIdentity(name: string, query: string, document: string) {
+  if (!query && !document) return name;
+  let hash = 0x811c9dc5;
+  for (const char of JSON.stringify([query, document]))
+    hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+  return `${name}~p${hash.toString(16).padStart(8, "0")}`;
+}
 /** Validate opt-in model settings and prohibit synthetic fixture processing in production. */
 export function configuration(env: ModelEnv) {
   if (!env.MEMORY_MODE || env.MEMORY_MODE === "disabled") return null;
@@ -38,27 +84,22 @@ export function configuration(env: ModelEnv) {
     return { mode: "fixture" as const };
   }
   if (env.MEMORY_MODE !== "remote") throw new Error("Invalid MEMORY_MODE");
+  const local = flag(env, "MODEL_LOCAL");
   for (const key of [
-    "MODEL_API_KEY",
+    // A local server needs no credential.
+    ...(local ? [] : ["MODEL_API_KEY"]),
     "MODEL_BASE_URL",
     "EXTRACTION_MODEL",
     "EMBEDDING_MODEL",
   ])
     if (!env[key]) throw new Error(`Missing model configuration: ${key}`);
-  let url: URL;
-  try {
-    url = new URL(env.MODEL_BASE_URL!);
-  } catch {
-    throw new Error("Invalid model endpoint configuration");
-  }
-  if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
-    throw new Error("Invalid model endpoint configuration");
+  const base = endpoint(env.MODEL_BASE_URL!, local);
+  const embeddingBase = optional(
+    env,
+    "EMBEDDING_BASE_URL",
+    (raw) => endpoint(raw, local),
+    base,
+  );
   const totalCostMicroUsd =
     env.MODEL_TOTAL_COST_MICROUSD === undefined
       ? undefined
@@ -101,7 +142,7 @@ export function configuration(env: ModelEnv) {
     0,
     100000000,
   );
-  if (cacheWritePrice === 0)
+  if (cacheWritePrice === 0 && !local)
     throw new Error(
       "Invalid model configuration: MODEL_CACHE_WRITE_MICROUSD_PER_MILLION",
     );
@@ -115,12 +156,24 @@ export function configuration(env: ModelEnv) {
     ] as const)
       if (value === 0) throw new Error(`Invalid model configuration: ${key}`);
   }
+  const queryPrefix = prefix(env, "EMBEDDING_QUERY_PREFIX");
+  const documentPrefix = prefix(env, "EMBEDDING_DOCUMENT_PREFIX");
   return {
     mode: "remote" as const,
-    apiKey: env.MODEL_API_KEY!,
-    base: url.href.replace(/\/$/, ""),
+    apiKey: env.MODEL_API_KEY,
+    embeddingApiKey: env.EMBEDDING_API_KEY,
+    local,
+    base,
+    embeddingBase,
     model: env.EXTRACTION_MODEL!,
-    embeddingModel: env.EMBEDDING_MODEL!,
+    embeddingName: env.EMBEDDING_MODEL!,
+    embeddingModel: embeddingIdentity(
+      env.EMBEDDING_MODEL!,
+      queryPrefix,
+      documentPrefix,
+    ),
+    queryPrefix,
+    documentPrefix,
     cachedInputPrice,
     cacheWritePrice,
     dimensions: integer(env, "EMBEDDING_DIMENSIONS", 1, 4096),
@@ -144,7 +197,8 @@ export function configuration(env: ModelEnv) {
       () => integer(env, "MODEL_MAX_OUTPUT_TOKENS", 256, 16000),
       DEFAULT_MAX_OUTPUT_TOKENS,
     ),
-    timeout: integer(env, "MODEL_TIMEOUT_MS", 100, 30000),
+    // A local model on consumer hardware is slower than a hosted one.
+    timeout: integer(env, "MODEL_TIMEOUT_MS", 100, local ? 120000 : 30000),
     dailyTokens: integer(env, "MODEL_DAILY_TOKENS", 10000, 10000000),
     dailyCost: integer(env, "MODEL_DAILY_COST_MICROUSD", 1, 100000000),
     inputPrice,
