@@ -99,7 +99,7 @@
 }
 .explore-search input {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   min-width: 0;
   padding: 0 42px 0 40px;
   border: 1px solid var(--stone, #b8af9e);
@@ -114,8 +114,8 @@
 .explore-search button {
   position: absolute;
   right: 0;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -306,6 +306,10 @@
   border-color: var(--accent);
   background: var(--oat, #d6c7ad);
 }
+.explore-no-results {
+  margin: 12px 0;
+  color: var(--explore-muted);
+}
 .explore-access-list button {
   display: block;
   width: 100%;
@@ -476,6 +480,9 @@
   }
   .explore-page .explore-node-label {
     max-width: 36vw;
+  }
+  .explore-page .explore-node-label.sparse {
+    max-width: min(48vw, 184px);
   }
   .explore-page .explore-cluster,
   .explore-page .explore-node-label {

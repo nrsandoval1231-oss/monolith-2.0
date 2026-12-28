@@ -8,7 +8,7 @@
 }
 
 .remember-page.remember-active {
-  width: min(100% - 3rem, 75rem);
+  width: min(100% - 2rem, 75rem);
 }
 
 .remember-search h1 {
@@ -120,7 +120,8 @@
 }
 
 .remember-keywords li {
-  padding: 0.85rem 0 1.2rem;
+  position: relative;
+  padding: 0.85rem 2rem 1.2rem 0;
   border-block-end: 1px solid var(--oat);
 }
 
@@ -144,9 +145,42 @@
   overflow: hidden;
 }
 
+.remember-keywords h2 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.remember-keywords li:has(button:hover) {
+  background: color-mix(in srgb, var(--oat) 30%, transparent);
+}
+
+.remember-keywords li:has(button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.remember-keywords h2 button:focus-visible {
+  outline: none;
+}
+
 .remember-keywords h2 button:hover {
   text-decoration: underline;
   text-underline-offset: 0.18em;
+}
+
+.remember-keywords li::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 2rem;
+  width: 7px;
+  height: 7px;
+  transform: rotate(-45deg);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  pointer-events: none;
 }
 
 .remember-keywords li p {
