@@ -65,12 +65,14 @@ const SECOND_ANSWER_MS = 15_000;
 const MIN_RETRY_MS = 5_000;
 const RRF_CONSTANT = 20;
 /**
- * Characters of the record's items. A local slot holds 8192 tokens and the reply takes 2400 of them,
- * which leaves 5792: about 1300 for the prompt and the question, the rest for the items at some 3.2
- * characters a token. The retry's limit is higher so that it can add notes to the first record.
+ * Characters of the record's items. A local slot holds 8192 tokens and the reply may take 2400 of them,
+ * which leaves 5792: some 1150 for the prompt and the question, and the items run at about 2.55
+ * characters a token (dates cost the most). The retry's limit is higher so that it can add notes to the
+ * first record; it leaves about 1900 tokens for reasoning and reply, and a cut-off reply is asked again
+ * without reasoning.
  */
-export const RECORD_CHARS = 12_500;
-export const RETRY_CHARS = 14_000;
+export const RECORD_CHARS = 12_000;
+export const RETRY_CHARS = 13_000;
 /** A longer note contributes only its relevant sentences. */
 const NOTE_CHARS = 1_200;
 /** What the retry says about the first answer is cut to this many sentences. */
