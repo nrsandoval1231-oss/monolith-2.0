@@ -5,10 +5,13 @@ import { ProcessingRepository } from "@monolith/db/processing";
 import { queueHealth } from "@monolith/db/jobs";
 import { RecallRepository } from "@monolith/db/recall";
 import { resetIndexAttempts } from "@monolith/db/note-index";
+import { NoteRecall } from "@monolith/db/note-recall";
 export interface IntelligenceServices {
   model: OwnerModel | null;
   processing: ProcessingRepository | null;
   recall: RecallRepository;
+  /** Present only when note answers are enabled. */
+  noteRecall?: NoteRecall | null;
   queueHealth(owner: string): Promise<QueueHealth>;
   /** Lets the note indexer try a capture it gave up on again. */
   retryIndex?(owner: string, capture: string): Promise<void>;
@@ -27,6 +30,9 @@ export function createIntelligence(
       ? new ProcessingRepository(pool, model, undefined, githubApproved)
       : null,
     recall: new RecallRepository(pool, model, undefined, { githubApproved }),
+    noteRecall: model?.answerFromNotes
+      ? new NoteRecall(pool, model, { githubApproved })
+      : null,
     queueHealth: (owner) => queueHealth(pool, owner),
     retryIndex: (owner, capture) => resetIndexAttempts(pool, owner, capture),
   };

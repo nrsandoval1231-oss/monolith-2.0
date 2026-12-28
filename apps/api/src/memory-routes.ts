@@ -2,7 +2,16 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { Session } from "@monolith/contracts";
+import { localDay } from "@monolith/memory";
 import type { IntelligenceServices } from "./intelligence";
+function knownTimeZone(timeZone: string) {
+  try {
+    localDay(new Date(), timeZone);
+    return true;
+  } catch {
+    return false;
+  }
+}
 const questionSchema = z.strictObject({
   question: z.string().trim().min(1).max(500),
   // Optional previous question for follow-ups: a separate, weaker signal than the current question.
@@ -11,6 +20,8 @@ const questionSchema = z.strictObject({
     .array(z.string().regex(/^\d{1,20}$/))
     .max(5)
     .optional(),
+  // Used by note answers to read relative words in notes; never stored or logged.
+  timeZone: z.string().max(64).refine(knownTimeZone).optional(),
 });
 const requestSchema = z.strictObject({ idempotencyKey: z.uuid() });
 const reviewSchema = z.strictObject({
@@ -85,14 +96,24 @@ export function memoryRoutes(services: IntelligenceServices) {
         error("invalid_input", "Enter a question of up to 500 characters."),
         400,
       );
+    const { question, repositoryIds, context, timeZone } = input.data;
+    // Repository scoping exists only in memory recall.
     return c.json(
-      await services.recall.recall(
-        c.get("user").id,
-        input.data.question,
-        8,
-        input.data.repositoryIds,
-        input.data.context,
-      ),
+      services.noteRecall && !repositoryIds
+        ? await services.noteRecall.recall(
+            c.get("user").id,
+            question,
+            context,
+            c.req.raw.signal,
+            timeZone,
+          )
+        : await services.recall.recall(
+            c.get("user").id,
+            question,
+            8,
+            repositoryIds,
+            context,
+          ),
     );
   });
   app.get("/captures/:id/intelligence", async (c) => {

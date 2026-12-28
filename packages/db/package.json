@@ -14,6 +14,7 @@
     "./recall": "./src/recall.ts",
     "./note-index": "./src/note-index.ts",
     "./note-search": "./src/note-search.ts",
+    "./note-recall": "./src/note-recall.ts",
     "./reconcile": "./src/reconcile.ts",
     "./graph": "./src/graph.ts",
     "./organization": "./src/organization.ts",

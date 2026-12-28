@@ -326,6 +326,54 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
+    ...(model.answerFromNotes
+      ? {
+          answerFromNotes: (
+            owner: string,
+            input: import("@monolith/contracts").EvidenceRecord,
+            options?: import("@monolith/contracts").ModelCallOptions & {
+              reasoning?: boolean;
+              quotes?: boolean;
+            },
+          ) =>
+            reserved(
+              owner,
+              "answer",
+              () => model.answerFromNotes!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
+    ...(model.imagineNotes
+      ? {
+          imagineNotes: (
+            owner: string,
+            input: import("@monolith/contracts").ImagineInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "imagine",
+              () => model.imagineNotes!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
+    ...(model.gatherNotes
+      ? {
+          gatherNotes: (
+            owner: string,
+            input: import("@monolith/contracts").GatherInput,
+            options?: import("@monolith/contracts").ModelCallOptions,
+          ) =>
+            reserved(
+              owner,
+              "gather",
+              () => model.gatherNotes!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
     embed: (owner, texts, role, options) =>
       reserved(
         owner,

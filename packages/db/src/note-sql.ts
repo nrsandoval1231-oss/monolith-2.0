@@ -90,3 +90,23 @@ export function covers(
       : words(part).length === own.length;
   });
 }
+
+/** Does this text hold any part of an owner-reviewed quote: its words, or its offsets in the same text? */
+export function holds(
+  sentence: { text: string; start: number; end: number },
+  where: {
+    source: DecidedQuote["source"];
+    noteVersion: number;
+    correctionId?: string | null;
+  },
+  quotes: DecidedQuote[] | null,
+) {
+  return (quotes ?? []).some(
+    (quote) =>
+      (sameText(where, quote) &&
+        Math.max(sentence.start, quote.start) <
+          Math.min(sentence.end, quote.end)) ||
+      (words(quote.text).length > 0 &&
+        contains(words(sentence.text), words(quote.text))),
+  );
+}
