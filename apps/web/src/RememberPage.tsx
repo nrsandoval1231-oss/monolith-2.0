@@ -29,6 +29,13 @@ type Props = {
   unavailable?: boolean;
 };
 const tabs = ["Sources", "Timeline", "Related"] as const;
+const headings = {
+  answered: "Answer",
+  partial: "Part of the answer",
+  unknown: "Not in your notes",
+  clarify: "Which one did you mean?",
+  conflict: "Your notes disagree",
+} satisfies Record<NonNullable<RecallResponse["disposition"]>, string>;
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -97,6 +104,7 @@ export function RememberPage({
       ? turns.find((turn) => turn.id === selected)
       : undefined;
   const result = active?.result;
+  const notes = result?.answerSource === "notes";
   const keywordCursor = keyword?.nextCursor;
   const searchDisabled =
     !question.trim() ||
@@ -208,13 +216,15 @@ export function RememberPage({
         "/api/recall",
         {
           method: "POST",
-          body: JSON.stringify(
-            priorQuestion
-              ? { question: clean, context: priorQuestion }
-              : { question: clean },
-          ),
+          body: JSON.stringify({
+            question: clean,
+            ...(priorQuestion ? { context: priorQuestion } : {}),
+            // Says which day "today" is for relative words in notes.
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }),
         },
-        30000,
+        // A written answer from notes can take most of a minute and a half.
+        90000,
       );
       if (id !== sequence.current) return;
       setTurns((items) => [
@@ -297,11 +307,11 @@ export function RememberPage({
       >
         {tab === "Sources" && directPassages.length > 0 && (
           <section aria-label="Matching note passages">
-            {directPassages.map((item) => (
+            {directPassages.map((item, index) => (
               <button
                 type="button"
                 className="remember-source"
-                key={`${item.captureId}:${item.spanStart}`}
+                key={`${item.captureId}:${item.correctionId}:${item.spanStart}`}
                 // A correction's offsets index the correction, so only the note is opened.
                 onClick={() =>
                   onOpen(
@@ -311,7 +321,12 @@ export function RememberPage({
                 }
               >
                 <span className="remember-eyebrow">
-                  Matching passage ·{" "}
+                  {!notes
+                    ? "Matching passage"
+                    : result.disposition === "unknown"
+                      ? "Nearest note"
+                      : `Cited passage ${index + 1}`}
+                  {item.markedOutdated && " · You marked this outdated"} ·{" "}
                   {item.correctionId
                     ? "Your correction"
                     : item.noteVersion
@@ -607,7 +622,9 @@ export function RememberPage({
         </section>
       )}
       {(active || pending || error) && (
-        <div className="remember-response">
+        <div
+          className={`remember-response${notes ? " remember-response-notes" : ""}`}
+        >
           <div className="remember-editorial">
             <div className="remember-conversation" aria-busy={!!pending}>
               {pending && (
@@ -622,7 +639,11 @@ export function RememberPage({
               )}
               {result && !pending && (
                 <>
-                  <h2>Answer</h2>
+                  <h2>
+                    {notes
+                      ? headings[result.disposition ?? "answered"]
+                      : "Answer"}
+                  </h2>
                   <RecallPanel
                     result={result}
                     onOpen={onOpen}
