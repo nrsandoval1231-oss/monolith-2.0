@@ -103,7 +103,6 @@ async function readPassage(
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
-  timeZone: "UTC",
 });
 
 export function ContextualRecall({

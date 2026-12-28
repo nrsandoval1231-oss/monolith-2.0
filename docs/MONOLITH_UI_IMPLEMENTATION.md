@@ -1,6 +1,6 @@
 # Canonical UI implementation plan and execution ledger
 
-> Historical implementation ledger. [D021 and 04 Sage & Clay](BRAND.md) govern current branding. Use the [canonical UI guide](MONOLITH_UI_CANONICAL.md) for current behavior.
+> Historical implementation ledger. [D025 and the Obelisk family identity](BRAND.md) govern current branding. Use the [canonical UI guide](MONOLITH_UI_CANONICAL.md) for current behavior.
 
 Goal: implement the authorized Home, Remember and Explore experience around the existing owner-scoped memory engine. Spec: [MONOLITH_UI_CANONICAL.md](MONOLITH_UI_CANONICAL.md), plus the user's complete master specification.
 

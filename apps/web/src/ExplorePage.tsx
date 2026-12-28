@@ -41,7 +41,6 @@ type ViewLocation = {
 };
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
-  timeZone: "UTC",
 });
 function shownDate(value: string) {
   return date.format(new Date(value));
@@ -71,11 +70,13 @@ function SearchIcon() {
   );
 }
 export default function ExplorePage({
+  dark,
   revision,
   focusIds,
   onOpen,
   onAsk,
 }: {
+  dark: boolean;
   revision: number;
   focusIds: string[];
   onOpen: (
@@ -418,6 +419,10 @@ export default function ExplorePage({
     );
   }
 
+  const projectedNotes = new Set([
+    ...nodes.map((entry) => entry.evidence.captureId),
+    ...captures.map((entry) => entry.id),
+  ]).size;
   const listView = (
     <div className="explore-list">
       <nav aria-label="Memory clusters">
@@ -437,6 +442,9 @@ export default function ExplorePage({
         className="explore-access-list"
         aria-label="Memories in this projection"
       >
+        {query.trim() && matches.size === 0 && (
+          <p className="explore-no-results">No matching notes in this view.</p>
+        )}
         {nodes
           .filter((entry) => !query || matches.has(entry.id))
           .map((entry) => (
@@ -522,20 +530,14 @@ export default function ExplorePage({
           {expanding && <small role="status">Expanding this cluster…</small>}
           {expansionError && <small role="status">{expansionError}</small>}
           {activeGraph && (
-            <small className="explore-projection">
-              {query ? (
-                `${matches.size} ${matches.size === 1 ? "match" : "matches"} in this projection`
-              ) : (
-                <>
-                  {
-                    new Set([
-                      ...nodes.map((entry) => entry.evidence.captureId),
-                      ...captures.map((entry) => entry.id),
-                    ]).size
-                  }{" "}
-                  notes in this projection
-                </>
-              )}
+            <small
+              className="explore-projection"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {query
+                ? `${matches.size} ${matches.size === 1 ? "match" : "matches"} in this projection`
+                : `${projectedNotes} ${projectedNotes === 1 ? "note" : "notes"} in this projection`}
               {activeGraph.bounds.truncated && " · Bounded view"}
             </small>
           )}
@@ -592,6 +594,7 @@ export default function ExplorePage({
                 }
               >
                 <Scene
+                  dark={dark}
                   graph={activeGraph}
                   cluster={cluster}
                   selected={selected}
