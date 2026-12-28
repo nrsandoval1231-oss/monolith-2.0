@@ -295,6 +295,41 @@ export function RememberPage({
         aria-labelledby={`remember-tab-${tab}`}
         className="remember-context-content"
       >
+        {tab === "Sources" && directPassages.length > 0 && (
+          <section aria-label="Matching note passages">
+            {directPassages.map((item) => (
+              <button
+                type="button"
+                className="remember-source"
+                key={`${item.captureId}:${item.spanStart}`}
+                // A correction's offsets index the correction, so only the note is opened.
+                onClick={() =>
+                  onOpen(
+                    item.captureId,
+                    item.correctionId ? undefined : passageLocation(item),
+                  )
+                }
+              >
+                <span className="remember-eyebrow">
+                  Matching passage ·{" "}
+                  {item.correctionId
+                    ? "Your correction"
+                    : item.noteVersion
+                      ? "Note revision"
+                      : "Original capture"}
+                  {" · "}
+                  <time dateTime={item.capturedAt}>
+                    {date.format(new Date(item.capturedAt))}
+                  </time>
+                </span>
+                <span className="remember-quotation">{item.quote}</span>
+                <span className="remember-source-arrow" aria-hidden="true">
+                  →
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
         {tab === "Sources" &&
           (result.evidence.length ? (
             result.evidence.map((item, index) => (
@@ -347,31 +382,6 @@ export function RememberPage({
           ) : directPassages.length === 0 ? (
             <p>No attributable sources were retrieved.</p>
           ) : null)}
-        {tab === "Sources" && directPassages.length > 0 && (
-          <section aria-label="Matching note passages">
-            {directPassages.map((item) => (
-              <button
-                type="button"
-                className="remember-source"
-                key={`${item.captureId}:${item.spanStart}`}
-                onClick={() => onOpen(item.captureId, passageLocation(item))}
-              >
-                <span className="remember-eyebrow">
-                  Matching passage ·{" "}
-                  {item.noteVersion ? "Note revision" : "Original capture"}
-                  {" · "}
-                  <time dateTime={item.capturedAt}>
-                    {date.format(new Date(item.capturedAt))}
-                  </time>
-                </span>
-                <span className="remember-quotation">{item.quote}</span>
-                <span className="remember-source-arrow" aria-hidden="true">
-                  →
-                </span>
-              </button>
-            ))}
-          </section>
-        )}
         {tab === "Timeline" &&
           (result.evidence.length ? (
             [...result.evidence]

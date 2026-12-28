@@ -100,17 +100,20 @@ export async function queryWithDeadline<R extends Record<string, any> = any>(
   sql: string,
   params: unknown[],
   deadline: ReadDeadline = defaultReadDeadline,
+  /** Ranking over many rows is cheaper interpreted than JIT-compiled. */
+  { jit = true }: { jit?: boolean } = {},
 ): Promise<{ rows: R[]; rowCount: number | null }> {
   return withBatchDeadline(pool, deadline, async (client) => {
     const batch =
       `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; ` +
       `SET LOCAL statement_timeout='${Math.max(1, Math.trunc(deadline.statementMs))}ms'; ` +
+      (jit ? "" : "SET LOCAL jit=off; ") +
       `${inline(client, sql, params)}; COMMIT`;
     const results = (await client.query(batch)) as unknown as Array<{
       rows: R[];
       rowCount: number | null;
     }>;
-    return results[2];
+    return results[jit ? 2 : 3];
   });
 }
 

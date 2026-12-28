@@ -185,7 +185,19 @@ export async function verifyReconciled(
           + (SELECT count(*) FROM memory_embeddings e JOIN memories m ON m.owner_id=e.owner_id AND m.id=e.memory_id JOIN unnest($1::text[],$2::uuid[]) k(o,id) ON m.owner_id=k.o AND m.capture_id=k.id))::int AS n`,
     [owners, ids],
   );
-  if (derived) problems.push("derived rows remain for a deleted capture");
+  // A backup taken before the note index existed has no such table.
+  const indexed = (
+    await restored.query(
+      "SELECT to_regclass('note_passages') IS NOT NULL AS present",
+    )
+  ).rows[0].present
+    ? await one(
+        "SELECT count(*)::int n FROM note_passages p JOIN unnest($1::text[],$2::uuid[]) k(o,id) ON p.owner_id=k.o AND p.capture_id=k.id",
+        [owners, ids],
+      )
+    : 0;
+  if (derived || indexed)
+    problems.push("derived rows remain for a deleted capture");
   const present = await one(
     "SELECT count(*)::int n FROM capture_tombstones t JOIN unnest($1::text[],$2::uuid[],$3::uuid[]) k(o,id,key) ON t.owner_id=k.o AND t.capture_id=k.id AND t.idempotency_key=k.key",
     [owners, ids, keys],

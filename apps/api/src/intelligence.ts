@@ -4,11 +4,14 @@ import { createOwnerModel } from "@monolith/db/model";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { queueHealth } from "@monolith/db/jobs";
 import { RecallRepository } from "@monolith/db/recall";
+import { resetIndexAttempts } from "@monolith/db/note-index";
 export interface IntelligenceServices {
   model: OwnerModel | null;
   processing: ProcessingRepository | null;
   recall: RecallRepository;
   queueHealth(owner: string): Promise<QueueHealth>;
+  /** Lets the note indexer try a capture it gave up on again. */
+  retryIndex?(owner: string, capture: string): Promise<void>;
 }
 /** Assemble shared owner-scoped services while preserving disabled-mode inspection and retrieval. */
 export function createIntelligence(
@@ -16,6 +19,8 @@ export function createIntelligence(
   env: Record<string, string | undefined>,
 ): IntelligenceServices {
   const model = createOwnerModel(pool, env);
+  const githubApproved =
+    env.GITHUB_IMPORT_APPROVED === "true" || model?.mode === "fixture";
   return {
     model,
     processing: model
@@ -23,10 +28,11 @@ export function createIntelligence(
           pool,
           model,
           undefined,
-          env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture",
+          githubApproved,
         )
       : null,
-    recall: new RecallRepository(pool, model),
+    recall: new RecallRepository(pool, model, undefined, { githubApproved }),
     queueHealth: (owner) => queueHealth(pool, owner),
+    retryIndex: (owner, capture) => resetIndexAttempts(pool, owner, capture),
   };
 }
