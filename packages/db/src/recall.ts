@@ -584,6 +584,7 @@ export class RecallRepository {
     context?: string,
     separateRequests = true,
     projectScope?: ProjectScope[],
+    searchNotes = true,
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
@@ -633,6 +634,16 @@ export class RecallRepository {
       const parts: NonNullable<RecallResponse["parts"]> = [];
       let missingEvidence = requests.length > 4;
       let inheritedScope: ProjectScope[] | undefined;
+      // Searched notes rank against the question as a whole. A request with its own safeguard
+      // (a pronoun to resolve first, a name or a passage filter) keeps the per-request lists.
+      const searched = !repositoryIds && (await this.noteSearch.indexed(owner));
+      const whole =
+        searched &&
+        !needsAntecedent(requests[0]!) &&
+        requests.every((request) => {
+          const intent = recallEvidenceIntent(request);
+          return !intent.givenName && !intent.filter;
+        });
       for (const [index, request] of requests.slice(0, 4).entries()) {
         const anaphoric = needsAntecedent(request);
         const elliptical = /^(?:why|when|where|who|how|what)$/iu.test(request);
@@ -668,6 +679,7 @@ export class RecallRepository {
                 prior,
                 false,
                 scope,
+                !whole,
               );
         const references = result.evidence.map((item) => {
           const existing = evidence.findIndex(({ id }) => id === item.id);
@@ -738,23 +750,27 @@ export class RecallRepository {
           supported: false,
           kind: "unknown",
         });
-      // Searched notes keep their ranks: each request's best before any request's second best.
-      const searched = !repositoryIds && (await this.noteSearch.indexed(owner));
+      // Per-request searched lists keep their ranks: each one's best before any one's second best.
       const direct = new Map<
         string,
         NonNullable<RecallResponse["directPassages"]>[number]
       >();
-      if (searched) {
+      if (searched && !whole) {
         for (let rank = 0; found.some((list) => rank < list.length); rank++)
           for (const list of found)
             if (list[rank] && !direct.has(list[rank]!.captureId))
               direct.set(list[rank]!.captureId, list[rank]!);
-      } else
+      } else if (!whole)
         for (const passage of found.flat())
           direct.set(
             `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}`,
             passage,
           );
+      const ranking = whole
+        ? await this.noteSearch.ranking(owner, q, { context: context?.trim() })
+        : undefined;
+      if (ranking?.meaningUnavailable) uncertainties.add(meaningUnavailable);
+      let ranked: NonNullable<RecallResponse["directPassages"]> | undefined;
       // Check the previously observed evidence and owner decisions together.
       // A later facet can wait on an embedding while the earlier sources change.
       const validation = await this.pool.connect();
@@ -801,6 +817,9 @@ export class RecallRepository {
               current.get(link.id) === JSON.stringify(link),
           );
         }
+        // Read in this same snapshot, so they need no second check.
+        if (valid && ranking)
+          ranked = await this.noteSearch.passages(validation, owner, ranking);
         if (valid && direct.size) {
           eligibleDirect = (
             await validation.query<{
@@ -844,13 +863,15 @@ export class RecallRepository {
         mode: this.model?.mode ?? "disabled",
         answer: parts.map(({ text }) => text).join("\n"),
         evidence,
-        directPassages: [...direct.values()]
-          .filter((item) =>
-            activeDirect.has(
-              version(item.captureId, item.noteVersion, item.correctionId),
-            ),
-          )
-          .slice(0, searched ? NOTE_LIMIT : limit),
+        directPassages:
+          ranked ??
+          [...direct.values()]
+            .filter((item) =>
+              activeDirect.has(
+                version(item.captureId, item.noteVersion, item.correctionId),
+              ),
+            )
+            .slice(0, searched ? NOTE_LIMIT : limit),
         relationships: [...links.values()].filter(
           (link) =>
             evidence.some(({ id }) => id === link.fromMemoryId) &&
@@ -880,7 +901,8 @@ export class RecallRepository {
       embed: async () => (await embedQuery()).vectors[0],
     };
     // Unindexed notes (and recall without a model) keep the plain word match over original text.
-    const searched = !repositoryIds && (await this.noteSearch.indexed(owner));
+    const searched =
+      searchNotes && !repositoryIds && (await this.noteSearch.indexed(owner));
     if (!hasSources.rowCount && !intent.givenName) {
       const notes = searched
         ? await this.noteSearch.search(owner, q, noteOptions)

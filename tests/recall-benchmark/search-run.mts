@@ -122,7 +122,13 @@ try {
   };
   const bad = { deleted: 0, crossOwner: 0, stale: 0 };
   let unavailable = 0;
-  const asked: Array<{ set: string; id: string; found: string[] }> = [];
+  /** `list` is what recall returned, or what NoteSearch returns for the question as a whole. */
+  const asked: Array<{
+    set: string;
+    list: "recall" | "search alone";
+    id: string;
+    found: string[];
+  }> = [];
   for (const { name, owner, current } of sets)
     for (const row of await jsonl(name, "questions")) {
       const context =
@@ -153,13 +159,16 @@ try {
         )
           bad.stale++;
       }
-      asked.push({
-        set: name,
-        id: row.id,
-        found: (response.directPassages ?? []).map(
-          (p) => current.get(p.captureId)?.note ?? "",
-        ),
-      });
+      for (const [list, passages] of [
+        ["recall", response.directPassages ?? []],
+        ["search alone", searched.passages],
+      ] as const)
+        asked.push({
+          set: name,
+          list,
+          id: row.id,
+          found: passages.map((p) => current.get(p.captureId)?.note ?? ""),
+        });
     }
 
   type Tally = { questions: number; first5: number; first10: number };
@@ -169,14 +178,18 @@ try {
     const keys = new Map(
       (await jsonl(name, "key")).map((key) => [key.id, key]),
     );
-    for (const { set, id, found } of asked.filter((a) => a.set === name)) {
+    for (const { set, list, id, found } of asked.filter(
+      (a) => a.set === name,
+    )) {
       const key = keys.get(id);
       if (!key.answerable || !key.requiredNoteIds.length) continue;
       const within = (n: number) =>
         key.requiredNoteIds.every((note: string) =>
           found.slice(0, n).includes(note),
         );
-      for (const group of [set, "combined"])
+      for (const group of list === "recall"
+        ? [set, "combined"]
+        : ["combined, search alone"])
         for (const category of [key.category, "all"]) {
           const tally = ((table[group] ??= {})[category] ??= {
             questions: 0,
@@ -187,7 +200,7 @@ try {
           if (within(5)) tally.first5++;
           if (within(10)) tally.first10++;
         }
-      if (!within(10)) misses.push(`${set}:${id}`);
+      if (list === "recall" && !within(10)) misses.push(`${set}:${id}`);
     }
   }
   const percent = (part: number, whole: number) =>
@@ -204,7 +217,7 @@ try {
       [...values].sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1]!,
     );
   console.log(
-    `\nquestions ${asked.length}\nkeyword p95 ms ${p95(times.keyword)}\nhybrid p95 ms ${p95(times.hybrid)}\nwhole recall p95 ms ${p95(times.recall)}\nmeaning search unavailable ${unavailable}\ndeleted ${bad.deleted} cross-owner ${bad.crossOwner} stale ${bad.stale}\nmissing from the first 10: ${misses.join(" ")}`,
+    `\nquestions ${times.recall.length}\nkeyword p95 ms ${p95(times.keyword)}\nhybrid p95 ms ${p95(times.hybrid)}\nwhole recall p95 ms ${p95(times.recall)}\nmeaning search unavailable ${unavailable}\ndeleted ${bad.deleted} cross-owner ${bad.crossOwner} stale ${bad.stale}\nmissing from the first 10: ${misses.join(" ")}`,
   );
 } finally {
   await pool.query("DELETE FROM users WHERE id=ANY($1)", [owners]);

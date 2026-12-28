@@ -263,13 +263,16 @@ test("recall shows matching notes in rank order, cited ones included, one embedd
   expect(result.directPassages).toEqual(searched.passages);
   expect(searched.passages.map((p) => p.captureId)).toContain(cited.capture.id);
   expect(result.answer).toBe(before.answer);
-  const both = await recall.recall(
-    owner,
-    "What about the interface? Where are the mockups?",
+  // A compound question is searched as a whole, not request by request.
+  const compound =
+    "What about the interface? Where are the mockups in the blue folder?";
+  embed.mockClear();
+  const both = await recall.recall(owner, compound);
+  const whole = await new NoteSearch(pool, base).search(owner, compound);
+  expect(both.directPassages).toEqual(whole.passages);
+  expect(whole.passages.map((p) => p.captureId).sort()).toEqual(
+    [cited.capture.id, other].sort(),
   );
-  const listed = both.directPassages!.map((p) => p.captureId);
-  expect(new Set(listed)).toEqual(new Set([cited.capture.id, other]));
-  expect(listed).toHaveLength(2);
 });
 
 test("GitHub documents are not searched without approval", async () => {
