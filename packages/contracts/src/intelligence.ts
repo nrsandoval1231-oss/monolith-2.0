@@ -188,6 +188,8 @@ export interface DirectRecallPassage {
   spanEnd: number;
   /** Set when the quote is from the owner's correction; the offsets then index that correction's text. */
   correctionId?: string;
+  /** Set when the note is an imported GitHub document. */
+  github?: boolean;
 }
 export interface RecallResponse {
   mode: ModelMode;

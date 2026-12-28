@@ -27,6 +27,7 @@ const CHANNEL_LIMIT = 60;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.4;
 export const NOTE_LIMIT = 10;
+const QUESTION_EMBED_MS = 3000;
 /** Code points in a snippet. */
 const SNIPPET_CHARS = 500;
 /** Words that say how something is asked, not what about. Ignored by word matching only. */
@@ -39,6 +40,37 @@ const lexicalText = (text: string) =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu) ?? [])
     .filter((word) => !questionWords.has(word))
     .join(" ");
+
+/**
+ * Question embeddings for one recall request. A text is embedded once, a call that is slow is given up
+ * after a short deadline, and after one failure no other is tried: a provider that is down or slow costs
+ * the request one wait, and words answer it.
+ */
+export function questionEmbedder(model: OwnerModel, owner: string) {
+  const calls = new Map<string, ReturnType<OwnerModel["embed"]>>();
+  let failed: ReturnType<OwnerModel["embed"]> | undefined;
+  return (texts: string[]) => {
+    if (failed) return failed;
+    const key = JSON.stringify(texts);
+    let call = calls.get(key);
+    if (!call) {
+      const signal = AbortSignal.timeout(QUESTION_EMBED_MS);
+      call = Promise.race([
+        model.embed(owner, texts, "query", { signal }),
+        new Promise<never>((_, reject) =>
+          signal.addEventListener("abort", () => reject(signal.reason)),
+        ),
+      ]);
+      const made = call;
+      made.catch(() => {
+        failed = made;
+      });
+      calls.set(key, call);
+    }
+    return call;
+  };
+}
+export type QuestionEmbedder = ReturnType<typeof questionEmbedder>;
 
 /**
  * Lexical (BM25), dense and exact identifier channels over current text for several searches in one
@@ -120,7 +152,35 @@ type NoteRow = {
   correction: string | null;
   rejected: DecidedQuote[] | null;
   span: [number, number] | null;
+  source: string;
 };
+
+/** The text a snippet is read from, and which of its sentences the owner has not rejected. */
+function readable(row: NoteRow) {
+  const correctionId = row.correction_id ?? undefined;
+  const text = correctionId ? row.correction! : row.text;
+  const where = {
+    source: correctionId ? ("correction" as const) : ("capture" as const),
+    noteVersion: row.note_version,
+    correctionId: row.correction_id,
+  };
+  const all = sentences(text);
+  const allowed = all.map((s) => !covers(s, where, row.rejected));
+  return { correctionId, points: Array.from(text), all, allowed };
+}
+
+/** Is a snippet read earlier still from the current text, with nothing in it since rejected? */
+function allows(row: NoteRow, passage: DirectRecallPassage) {
+  const { correctionId, all, allowed } = readable(row);
+  return (
+    passage.noteVersion === row.note_version &&
+    passage.correctionId === correctionId &&
+    all.every(
+      (s, i) =>
+        allowed[i] || s.end <= passage.spanStart || s.start >= passage.spanEnd,
+    )
+  );
+}
 
 const stems = (text: string) =>
   new Set(
@@ -136,16 +196,7 @@ const stems = (text: string) =>
  * Sentences the owner rejected are never part of it; null when nothing else is left.
  */
 function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
-  const correctionId = row.correction_id ?? undefined;
-  const text = correctionId ? row.correction! : row.text;
-  const points = Array.from(text);
-  const where = {
-    source: correctionId ? ("correction" as const) : ("capture" as const),
-    noteVersion: row.note_version,
-    correctionId: row.correction_id,
-  };
-  const all = sentences(text);
-  const allowed = all.map((s) => !covers(s, where, row.rejected));
+  const { correctionId, points, all, allowed } = readable(row);
   const words = stems(question);
   const identifiers = recallIdentifiers(question);
   // The indexed passages are windows of the note, not of its correction.
@@ -184,6 +235,7 @@ function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
         spanStart: best.start,
         spanEnd: best.start + Array.from(best.quote).length,
         ...(correctionId ? { correctionId } : {}),
+        ...(row.source === "github" ? { github: true } : {}),
       }
     : null;
 }
@@ -199,8 +251,6 @@ export interface NoteRanking {
 
 export interface NoteSearchOptions {
   context?: string;
-  limit?: number;
-  signal?: AbortSignal;
   /** A query embedding of the searched text that the caller already has or also needs. */
   embed?: () => Promise<number[] | undefined>;
 }
@@ -218,11 +268,18 @@ export class NoteSearch {
   /** Whether the owner has any passage embedded by the current model. */
   async indexed(owner: string) {
     if (!this.model) return false;
-    const { rowCount } = await this.pool.query(
-      "SELECT 1 FROM note_passages WHERE owner_id=$1 AND model=$2 AND dimensions=$3 LIMIT 1",
-      [owner, this.model.embeddingModel, this.model.dimensions],
-    );
-    return Boolean(rowCount);
+    try {
+      const { rowCount } = await this.pool.query(
+        "SELECT 1 FROM note_passages WHERE owner_id=$1 AND model=$2 AND dimensions=$3 LIMIT 1",
+        [owner, this.model.embeddingModel, this.model.dimensions],
+      );
+      return Boolean(rowCount);
+    } catch (error) {
+      // The table or its grant is missing: recall keeps working on an installation not yet migrated.
+      const { code } = error as { code?: string };
+      if (code === "42P01" || code === "42501") return false;
+      throw error;
+    }
   }
 
   async search(
@@ -232,12 +289,7 @@ export class NoteSearch {
   ) {
     const ranking = await this.ranking(owner, question, options);
     return {
-      passages: await this.passages(
-        this.pool,
-        owner,
-        ranking,
-        options.limit ?? NOTE_LIMIT,
-      ),
+      passages: await this.passages(this.pool, owner, ranking),
       meaningUnavailable: ranking.meaningUnavailable,
     };
   }
@@ -246,7 +298,7 @@ export class NoteSearch {
   async ranking(
     owner: string,
     question: string,
-    { context, signal, embed }: NoteSearchOptions = {},
+    { context, embed }: NoteSearchOptions = {},
   ): Promise<NoteRanking> {
     const prior = context?.trim();
     const text = prior ? `${prior} ${question.trim()}` : question.trim();
@@ -255,15 +307,14 @@ export class NoteSearch {
       try {
         const own = embed
           ? await embed()
-          : (await this.model.embed(owner, [text], "query", { signal }))
-              .vectors[0];
+          : (await questionEmbedder(this.model, owner)([text])).vectors[0];
         vector = JSON.stringify(
           validateVectors([own!], 1, this.model.dimensions)[0],
         );
       } catch {
-        signal?.throwIfAborted();
+        // Words and identifiers still rank; the reply says meaning was unavailable.
       }
-    const ids = (await this.rank(owner, [text], vector ? [vector] : []))[0]!;
+    const ids = await this.rank(owner, text, vector);
     return {
       text,
       ids,
@@ -274,19 +325,21 @@ export class NoteSearch {
 
   /**
    * The best `limit` ranked notes with their snippets. One statement reads eligibility and text, so
-   * deleted, replaced or another owner's text can never appear.
+   * deleted, replaced or another owner's text can never appear. With `kept`, snippets chosen earlier are
+   * returned as they are, and only while the current text and the owner's decisions still allow them.
    */
   async passages(
     db: Pool | PoolClient,
     owner: string,
     { text, ids, vector }: NoteRanking,
     limit = NOTE_LIMIT,
+    kept?: Map<string, DirectRecallPassage>,
   ): Promise<DirectRecallPassage[]> {
     // Read a few beyond the limit: a note with nothing left to show is omitted.
     const wanted = ids.slice(0, limit * 3);
     if (!wanted.length) return [];
     const { rows } = await db.query<NoteRow>(
-      `SELECT ${currentNoteFields},c.captured_at,
+      `SELECT ${currentNoteFields},c.captured_at,c.source,
          ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
          (SELECT jsonb_build_array(p.span_start,p.span_end) FROM note_passages p
             WHERE $3::text IS NOT NULL AND p.owner_id=c.owner_id AND p.capture_id=c.id AND p.model=$4 AND p.dimensions=$5
@@ -307,51 +360,45 @@ export class NoteSearch {
     return wanted
       .flatMap((id) => {
         const row = byId.get(id);
-        return (row && snippet(row, text)) || [];
+        if (!row) return [];
+        if (!kept) return snippet(row, text) || [];
+        const passage = kept.get(id);
+        return passage && allows(row, passage) ? passage : [];
       })
       .slice(0, limit);
   }
 
-  /** Per search: exact identifiers first, then word and meaning ranks fused. */
-  private async rank(
-    owner: string,
-    queries: string[],
-    vectors: string[],
-    depth = CHANNEL_LIMIT,
-  ) {
+  /** Exact identifiers first, then word and meaning ranks fused. */
+  private async rank(owner: string, query: string, vector: string | null) {
     const { rows } = await read<{
       channel: string;
-      i: number;
       id: string;
       rank: number;
     }>(this.pool, candidateSql, [
       owner,
-      JSON.stringify(queries.map(lexicalText)),
-      `[${vectors.map((v) => JSON.stringify(v)).join(",")}]`,
+      JSON.stringify([lexicalText(query)]),
+      `[${vector === null ? "" : JSON.stringify(vector)}]`,
       this.model?.embeddingModel ?? "",
       this.model?.dimensions ?? 0,
       String(this.githubApproved),
-      JSON.stringify(queries.map((query) => recallIdentifiers(query))),
-      depth,
+      JSON.stringify([recallIdentifiers(query)]),
+      CHANNEL_LIMIT,
     ]);
-    return queries.map((_, query) => {
-      const scores = new Map<string, number>();
-      const exact = new Map<string, number>();
-      for (const row of rows) {
-        if (row.i !== query + 1) continue;
-        if (row.channel === "identifier") exact.set(row.id, row.rank);
-        const weight = row.channel === "lexical" ? LEXICAL_WEIGHT : 1;
-        scores.set(
-          row.id,
-          (scores.get(row.id) ?? 0) + weight / (RRF_CONSTANT + row.rank - 1),
-        );
-      }
-      return [...scores.keys()].sort(
-        (a, b) =>
-          (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
-          scores.get(b)! - scores.get(a)! ||
-          a.localeCompare(b),
+    const scores = new Map<string, number>();
+    const exact = new Map<string, number>();
+    for (const row of rows) {
+      if (row.channel === "identifier") exact.set(row.id, row.rank);
+      const weight = row.channel === "lexical" ? LEXICAL_WEIGHT : 1;
+      scores.set(
+        row.id,
+        (scores.get(row.id) ?? 0) + weight / (RRF_CONSTANT + row.rank - 1),
       );
-    });
+    }
+    return [...scores.keys()].sort(
+      (a, b) =>
+        (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
+        scores.get(b)! - scores.get(a)! ||
+        a.localeCompare(b),
+    );
   }
 }
