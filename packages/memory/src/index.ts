@@ -47,3 +47,21 @@ export type {
   NoteRelationshipEvidence,
   RelationshipSupport,
 } from "./note-relationships";
+export {
+  judgeNoteAnswer,
+  noteAnswerMessage,
+  itemText,
+  noteAnswerPrompt,
+  noteAnswerSchema,
+} from "./note-answer";
+export type { JudgedClaim, JudgedNoteAnswer } from "./note-answer";
+export {
+  GATHER_PROMPT,
+  gatherMessage,
+  validateGathered,
+  IMAGINE_PROMPT,
+  validateImagined,
+} from "./gather";
+export { entitiesOf, shared, connected } from "./entities";
+export { UNNAMED } from "./readable";
+export { calendarNote, localDay, type CalendarNote } from "./calendar";

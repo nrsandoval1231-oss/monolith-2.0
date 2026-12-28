@@ -76,6 +76,18 @@ function embeddingIdentity(name: string, query: string, document: string) {
     hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
   return `${name}~p${hash.toString(16).padStart(8, "0")}`;
 }
+function reasoningEffort(env: ModelEnv, key: string, fallback: string | null) {
+  return optional<string | null>(
+    env,
+    key,
+    (raw) => {
+      if (!(REASONING_EFFORTS as readonly string[]).includes(raw))
+        throw new Error(`Invalid model configuration: ${key}`);
+      return raw === "omit" ? null : raw;
+    },
+    fallback,
+  );
+}
 /** Validate opt-in model settings and prohibit synthetic fixture processing in production. */
 export function configuration(env: ModelEnv) {
   if (!env.MEMORY_MODE || env.MEMORY_MODE === "disabled") return null;
@@ -86,6 +98,8 @@ export function configuration(env: ModelEnv) {
   }
   if (env.MEMORY_MODE !== "remote") throw new Error("Invalid MEMORY_MODE");
   const local = flag(env, "MODEL_LOCAL");
+  // Note answers are opt-in and off by default.
+  const noteAnswers = flag(env, "RECALL_NOTE_ANSWERS");
   // Node can send fetch through an environment proxy, which would carry notes off this machine.
   if (
     local &&
@@ -167,6 +181,13 @@ export function configuration(env: ModelEnv) {
   }
   const queryPrefix = prefix(env, "EMBEDDING_QUERY_PREFIX");
   const documentPrefix = prefix(env, "EMBEDDING_DOCUMENT_PREFIX");
+  const effort = reasoningEffort(env, "MODEL_REASONING_EFFORT", "medium");
+  const maxOutputTokens = optional(
+    env,
+    "MODEL_MAX_OUTPUT_TOKENS",
+    () => integer(env, "MODEL_MAX_OUTPUT_TOKENS", 256, 16000),
+    DEFAULT_MAX_OUTPUT_TOKENS,
+  );
   return {
     mode: "remote" as const,
     apiKey: env.MODEL_API_KEY,
@@ -175,6 +196,24 @@ export function configuration(env: ModelEnv) {
     base,
     embeddingBase,
     model: env.EXTRACTION_MODEL!,
+    noteAnswers,
+    answerModel: env.ANSWER_MODEL || env.EXTRACTION_MODEL!,
+    answerEffort: reasoningEffort(env, "ANSWER_REASONING_EFFORT", effort),
+    // Reasoning and reply together. Note answers need a local context of 12288 tokens per request, input included.
+    answerMaxOutputTokens: optional(
+      env,
+      "ANSWER_MAX_OUTPUT_TOKENS",
+      () => integer(env, "ANSWER_MAX_OUTPUT_TOKENS", 256, 4096),
+      local ? 2400 : Math.min(maxOutputTokens, 4096),
+    ),
+    // The written answer is the one call a person waits for while it reasons.
+    answerTimeout: optional(
+      env,
+      "ANSWER_TIMEOUT_MS",
+      () => integer(env, "ANSWER_TIMEOUT_MS", 100, 80000),
+      // A local reply may take longer; the request's own deadline still applies.
+      local ? 75000 : 70000,
+    ),
     embeddingName: env.EMBEDDING_MODEL!,
     embeddingModel: embeddingIdentity(
       env.EMBEDDING_MODEL!,
@@ -188,24 +227,8 @@ export function configuration(env: ModelEnv) {
     dimensions: integer(env, "EMBEDDING_DIMENSIONS", 1, 4096),
     // null means "send no reasoning_effort". Unset defaults to medium; an empty
     // or unknown value is rejected rather than silently falling back.
-    effort: optional<string | null>(
-      env,
-      "MODEL_REASONING_EFFORT",
-      (raw) => {
-        if (!(REASONING_EFFORTS as readonly string[]).includes(raw))
-          throw new Error(
-            "Invalid model configuration: MODEL_REASONING_EFFORT",
-          );
-        return raw === "omit" ? null : raw;
-      },
-      "medium",
-    ),
-    maxOutputTokens: optional(
-      env,
-      "MODEL_MAX_OUTPUT_TOKENS",
-      () => integer(env, "MODEL_MAX_OUTPUT_TOKENS", 256, 16000),
-      DEFAULT_MAX_OUTPUT_TOKENS,
-    ),
+    effort,
+    maxOutputTokens,
     // A local model on consumer hardware is slower than a hosted one.
     timeout: integer(env, "MODEL_TIMEOUT_MS", 100, local ? 120000 : 30000),
     dailyTokens: integer(env, "MODEL_DAILY_TOKENS", 10000, 10000000),

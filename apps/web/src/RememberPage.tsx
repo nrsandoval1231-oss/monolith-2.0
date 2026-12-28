@@ -9,6 +9,7 @@ import { api } from "./api";
 import { connectionSummary, passageLocation } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
+import { recallRequest } from "./recall-request";
 import { passageOrigin } from "./recall-sources";
 import "./remember.css";
 
@@ -28,8 +29,17 @@ type Props = {
   initialQuestion?: string;
   mode: ModelMode;
   unavailable?: boolean;
+  noteAnswers?: boolean;
 };
 const tabs = ["Sources", "Timeline", "Related"] as const;
+const headings = {
+  answered: "Answer",
+  partial: "Part of the answer",
+  unknown: "Not in your notes",
+  clarify: "Which one did you mean?",
+  conflict: "Your notes disagree",
+  changed: "Your notes changed",
+} satisfies Record<NonNullable<RecallResponse["disposition"]>, string>;
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
 });
@@ -74,6 +84,7 @@ export function RememberPage({
   initialQuestion = "",
   mode,
   unavailable,
+  noteAnswers = false,
 }: Props) {
   const [question, setQuestion] = useState("");
   const [followUp, setFollowUp] = useState("");
@@ -97,6 +108,7 @@ export function RememberPage({
       ? turns.find((turn) => turn.id === selected)
       : undefined;
   const result = active?.result;
+  const notes = result?.answerSource === "notes";
   const keywordCursor = keyword?.nextCursor;
   const searchDisabled =
     !question.trim() ||
@@ -204,17 +216,11 @@ export function RememberPage({
     setPending(clean);
     setError("");
     try {
+      const request = recallRequest(clean, priorQuestion, noteAnswers);
       const response = await api<RecallResponse>(
         "/api/recall",
-        {
-          method: "POST",
-          body: JSON.stringify(
-            priorQuestion
-              ? { question: clean, context: priorQuestion }
-              : { question: clean },
-          ),
-        },
-        30000,
+        { method: "POST", body: request.body },
+        request.timeoutMs,
       );
       if (id !== sequence.current) return;
       setTurns((items) => [
@@ -297,11 +303,11 @@ export function RememberPage({
       >
         {tab === "Sources" && directPassages.length > 0 && (
           <section aria-label="Matching note passages">
-            {directPassages.map((item) => (
+            {directPassages.map((item, index) => (
               <button
                 type="button"
                 className="remember-source"
-                key={`${item.captureId}:${item.spanStart}`}
+                key={`${item.captureId}:${item.correctionId}:${item.spanStart}`}
                 // A correction's offsets index the correction, so only the note is opened.
                 onClick={() =>
                   onOpen(
@@ -311,7 +317,13 @@ export function RememberPage({
                 }
               >
                 <span className="remember-eyebrow">
-                  Matching passage · {passageOrigin(item)}
+                  {!notes
+                    ? "Matching passage"
+                    : result.disposition === "unknown"
+                      ? "Nearest note"
+                      : `Cited passage ${index + 1}`}
+                  {item.markedOutdated && " · You marked this outdated"} ·{" "}
+                  {passageOrigin(item)}
                   {" · "}
                   <time dateTime={item.capturedAt}>
                     {date.format(new Date(item.capturedAt))}
@@ -618,7 +630,9 @@ export function RememberPage({
         </section>
       )}
       {(active || pending || error) && (
-        <div className="remember-response">
+        <div
+          className={`remember-response${notes ? " remember-response-notes" : ""}`}
+        >
           <div className="remember-editorial">
             <div className="remember-conversation" aria-busy={!!pending}>
               {pending && (
@@ -633,7 +647,11 @@ export function RememberPage({
               )}
               {result && !pending && (
                 <>
-                  <h2>Answer</h2>
+                  <h2>
+                    {notes
+                      ? headings[result.disposition ?? "answered"]
+                      : "Answer"}
+                  </h2>
                   <RecallPanel
                     result={result}
                     onOpen={onOpen}
