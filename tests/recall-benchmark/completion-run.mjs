@@ -7,7 +7,8 @@
  *     [--quote-first on|off]
  *
  * Per question it records the notes search found, the notes in the record the response came from, every
- * pass with its quotes, the values shown as unverified, and how many citations open their passage.
+ * pass with its quotes, the values shown as unverified, whether the written answer was unavailable, and,
+ * read again from the tables after each response, how many cited passages and nearest notes open.
  * score-answers.mjs scores the output; no answer key is read here.
  *
  * An edit may carry `editedAt`, the time its text was saved; without it the note's capturedAt plus one
@@ -38,6 +39,7 @@ import { NoteIndex } from "../../packages/db/src/note-index.ts";
 import { NoteRecall } from "../../packages/db/src/note-recall.ts";
 import { createApp } from "../../apps/api/src/app.ts";
 import { createIntelligence } from "../../apps/api/src/intelligence.ts";
+import { openCitations, sameRun } from "./run-checks.mts";
 
 const { values: options } = parseArgs({
   options: {
@@ -120,10 +122,13 @@ const done = new Map();
 const previous = await readFile(options.output, "utf8").catch(() => null);
 if (previous) {
   const { receipt, results } = JSON.parse(previous);
-  if (
-    JSON.stringify([receipt.sha256, receipt.models]) !==
-    JSON.stringify([hashes, models])
-  )
+  const now = {
+    sha256: hashes,
+    models,
+    ...code,
+    timeZone: options["time-zone"],
+  };
+  if (!sameRun(receipt, now))
     throw new Error("--output holds a different run; choose another file");
   for (const result of results)
     if (result && !result.error) done.set(result.id, result);
@@ -303,7 +308,6 @@ try {
       "abstain",
       (seen, _, [, , pass]) => (seen.used = ofNotes(pass?.notes ?? [])),
     );
-    watch("verify", (seen, citations) => (seen.citations = citations));
     const recall = noteRecall.recall.bind(noteRecall);
     noteRecall.recall = (who, question, context, signal, timeZone) => {
       const seen = {
@@ -311,7 +315,6 @@ try {
         records: [],
         passes: [],
         used: [],
-        citations: { valid: 0, total: 0 },
         retryAnswered: false,
         calls: {},
         usage: {
@@ -417,6 +420,8 @@ try {
         noteId: noteIds.get(p.captureId),
         quote: p.quote,
       }));
+      // Counted here, from the tables, not taken from the product.
+      const opened = response.ok ? await openCitations(pool, owner, body) : {};
       results[at] = response.ok
         ? {
             id,
@@ -436,6 +441,7 @@ try {
             uncertainties: body.uncertainties,
             latencyMs,
             ...seen,
+            ...opened,
           }
         : { id, question, error: response.status, latencyMs, ...seen };
       await save();

@@ -9,6 +9,7 @@ import { api } from "./api";
 import { connectionSummary, passageLocation } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
+import { recallRequest } from "./recall-request";
 import { passageOrigin } from "./recall-sources";
 import "./remember.css";
 
@@ -28,6 +29,7 @@ type Props = {
   initialQuestion?: string;
   mode: ModelMode;
   unavailable?: boolean;
+  noteAnswers?: boolean;
 };
 const tabs = ["Sources", "Timeline", "Related"] as const;
 const headings = {
@@ -36,6 +38,7 @@ const headings = {
   unknown: "Not in your notes",
   clarify: "Which one did you mean?",
   conflict: "Your notes disagree",
+  changed: "Your notes changed",
 } satisfies Record<NonNullable<RecallResponse["disposition"]>, string>;
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -82,6 +85,7 @@ export function RememberPage({
   initialQuestion = "",
   mode,
   unavailable,
+  noteAnswers = false,
 }: Props) {
   const [question, setQuestion] = useState("");
   const [followUp, setFollowUp] = useState("");
@@ -213,19 +217,11 @@ export function RememberPage({
     setPending(clean);
     setError("");
     try {
+      const request = recallRequest(clean, priorQuestion, noteAnswers);
       const response = await api<RecallResponse>(
         "/api/recall",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            question: clean,
-            ...(priorQuestion ? { context: priorQuestion } : {}),
-            // Says which day "today" is for relative words in notes.
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          }),
-        },
-        // A written answer from notes can take most of a minute and a half.
-        90000,
+        { method: "POST", body: request.body },
+        request.timeoutMs,
       );
       if (id !== sequence.current) return;
       setTurns((items) => [

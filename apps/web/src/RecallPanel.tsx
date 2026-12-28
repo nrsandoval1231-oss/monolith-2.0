@@ -58,25 +58,26 @@ const warningText = {
   uncited: "No note is cited for this.",
   corrected: "Your correction says otherwise.",
   rejected: "This restates something you rejected.",
+  outdated: "You marked this outdated.",
 } as const;
 
 /** Where the values that no cited note holds are written in a sentence. */
 function unverifiedRanges(text: string, values: readonly string[]) {
-  const lower = text.toLowerCase();
   const word = /[\p{L}\p{N}]/u;
   const ranges: Array<[number, number]> = [];
   for (const value of values) {
-    const wanted = value.toLowerCase();
-    for (
-      let at = lower.indexOf(wanted);
-      wanted && at >= 0;
-      at = lower.indexOf(wanted, at + 1)
-    )
+    if (!value) continue;
+    // Matched on the text as written: lower-casing can change its length, and so every later offset.
+    const wanted = new RegExp(
+      value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"),
+      "giu",
+    );
+    for (const { 0: found, index: at } of text.matchAll(wanted))
       if (
-        !word.test(lower[at - 1] ?? "") &&
-        !word.test(lower[at + wanted.length] ?? "")
+        !word.test(text[at - 1] ?? "") &&
+        !word.test(text[at + found.length] ?? "")
       )
-        ranges.push([at, at + wanted.length]);
+        ranges.push([at, at + found.length]);
   }
   return ranges
     .sort((a, b) => a[0] - b[0])

@@ -24,7 +24,11 @@ import { LifecycleRepository } from "@monolith/db/lifecycle";
 import { migrate } from "@monolith/db/migrate";
 import { createOwnerModel } from "@monolith/db/model";
 import { NoteIndex } from "@monolith/db/note-index";
-import { NoteRecall, RECORD_CHARS } from "@monolith/db/note-recall";
+import {
+  NoteRecall,
+  RECORD_CHARS,
+  RETRY_CHARS,
+} from "@monolith/db/note-recall";
 import { covers, type DecidedQuote } from "../packages/db/src/note-sql";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { RecallRepository } from "@monolith/db/recall";
@@ -186,19 +190,34 @@ test("recall works lexically without index rows and orders notes oldest first", 
   );
 });
 
-test("long notes contribute matching sentences with neighbours and the first line", async () => {
+test("whole notes go in while there is room, and are trimmed and reported only past it", async () => {
   const filler = "Unrelated filler sentence about weather. ".repeat(100);
-  await note(
-    `Site log.\n${filler}Before that. The pump serial is ZX9. After that. ${filler}`,
-  );
+  const log = (i: number) =>
+    `Site log ${i}.\n${filler}Before that. The pump serial is ZX${i}. After that.`;
+  await note(log(0));
   const { model, inputs } = stub();
-  await new NoteRecall(pool, model).recall(owner, "What is the pump serial?");
-  const texts = lines(inputs[0]!).map((l) => l.text);
-  expect(texts[0]).toBe("Site log.");
-  expect(texts.join(" ")).toContain(
-    "Before that. The pump serial is ZX9. After that.",
+  const recall = new NoteRecall(pool, model);
+  const evidence = vi.spyOn(recall as any, "evidence");
+  await recall.recall(owner, "What is the pump serial?");
+  expect(lines(inputs[0]!)).toHaveLength(104);
+  expect(((await evidence.mock.results[0]!.value) as any).shortened).toEqual(
+    [],
   );
-  expect(texts.join("").length).toBeLessThan(2600);
+
+  for (let i = 1; i < 6; i++) await note(log(i));
+  await recall.recall(owner, "What is the pump serial?");
+  const pass = (await evidence.mock.results.at(-1)!.value) as any;
+  expect(pass.left).toEqual([]);
+  expect(pass.shortened.length).toBeGreaterThan(0);
+  expect(pass.shortened.length).toBeLessThan(6);
+  const cut = pass.notes.filter((n: any) => pass.shortened.includes(n.row.id));
+  for (const { lines } of cut) {
+    const text = lines.map((l: any) => l.text).join(" ");
+    expect(text).toMatch(
+      /^Site log \d\. .*The pump serial is ZX\d\. After that\./u,
+    );
+    expect(text.length).toBeLessThan(1300);
+  }
 });
 
 test("corrections are labelled and owner review decisions shape the input", async () => {
@@ -299,9 +318,13 @@ test("repeated changes end in an abstention that says notes changed", async () =
   const result = await new NoteRecall(pool, model).recall(owner, "pump");
   expect(inputs).toHaveLength(2);
   expect(result.directPassages).toEqual([]);
-  expect(result.uncertainties).toEqual([
-    "Your notes changed while this was being answered. Ask again.",
-  ]);
+  const said = "Your notes changed while this was being answered. Ask again.";
+  expect(result).toMatchObject({
+    answer: said,
+    parts: [{ text: said }],
+    disposition: "changed",
+    uncertainties: [],
+  });
 });
 
 test("another owner's notes are never retrieved, and no notes means no model call", async () => {
@@ -952,7 +975,11 @@ test("the recall request takes a valid time zone and nothing else", async () => 
       })
     ).status;
   expect(await status("America/Phoenix")).toBe(200);
-  expect(await status("Mars/Olympus")).toBe(400);
+  // Unknown to this server is as good as absent, never a failed question.
+  expect(await status("Mars/Olympus")).toBe(200);
+  expect(await status("Etc/Unknown")).toBe(200);
+  const said = await (await app.request("/api/intelligence/status")).json();
+  expect(said.noteAnswers).toBeUndefined();
 });
 
 test("the model key is not sent to another origin's embedding server", async () => {
@@ -1714,4 +1741,140 @@ test("a note changed after it was answered from is answered again, and every cit
   expect(result.directPassages).toMatchObject([
     { quote: "The pump is blue.", noteVersion: 1 },
   ]);
+});
+
+test("a note cut down in the first record is whole again once the retry picks it", async () => {
+  for (let i = 0; i < 30; i++)
+    await note(
+      `The pump entry ${i}. ${"Filler words about the weather today. ".repeat(20)}`,
+    );
+  const recall = new NoteRecall(pool, stub().model) as any;
+  const ids = (
+    await pool.query("SELECT id FROM captures ORDER BY id")
+  ).rows.map((row) => row.id as string);
+  const asked = { question: "pump entry" };
+  const first = await recall.evidence(owner, asked, null, ids, new Set());
+  const cut = first.shortened[0] as string;
+  const linesOf = (pass: any) =>
+    pass.notes.find((n: any) => n.row.id === cut).lines.length;
+  expect(linesOf(first)).toBe(1);
+  const second = await recall.evidence(
+    owner,
+    asked,
+    null,
+    ids,
+    new Set([cut]),
+    {
+      keep: first.notes,
+    },
+  );
+  expect(linesOf(second)).toBe(21);
+  expect(second.shortened).not.toContain(cut);
+  expect(second.shortened.length).toBeGreaterThan(0);
+  expect(noteAnswerMessage(second.record).length).toBeLessThan(
+    RETRY_CHARS + 500,
+  );
+});
+
+test("a note deleted while the retry gathers is not sent again", async () => {
+  await crowd(20);
+  const id = await note("The pump password is swordfish.");
+  let deleted = false;
+  const after: string[] = [];
+  const answers: EvidenceRecord[] = [];
+  const { gatherNotes } = gatherer("nothing");
+  const model: OwnerModel = {
+    ...stub().model,
+    gatherNotes: async (who, input, options) => {
+      if (deleted) after.push(JSON.stringify(input));
+      else if (answers.length) {
+        deleted = true;
+        await lifecycle.delete(owner, id);
+      }
+      return gatherNotes(who, input, options);
+    },
+    answerFromNotes: async (_owner, input) => {
+      if (deleted) after.push(JSON.stringify(input));
+      answers.push(input);
+      return {
+        output: {
+          quotes: [],
+          claims: [],
+          missing: ["the warranty"],
+          disposition: "unknown",
+        },
+        usage: nothing,
+      };
+    },
+  };
+  await new NoteRecall(pool, model).recall(owner, "pump password");
+  expect(deleted).toBe(true);
+  expect(after.length).toBeGreaterThan(0);
+  expect(after.join()).not.toContain("swordfish");
+});
+
+test("a correction saved just before the response is answered again with it", async () => {
+  const id = await note("The pump is red.");
+  const { model, inputs } = stub();
+  const recall = new NoteRecall(pool, model);
+  const verify = (NoteRecall.prototype as any).verify;
+  let corrected = false;
+  vi.spyOn(recall as any, "verify").mockImplementation(async (...args) => {
+    if (!corrected) {
+      corrected = true;
+      await lifecycle.correct(owner, id, {
+        text: "The pump is blue.",
+        expectedVersion: 0,
+        idempotencyKey: crypto.randomUUID(),
+      });
+    }
+    return verify.apply(recall, args);
+  });
+  await recall.recall(owner, "pump");
+  expect(inputs).toHaveLength(2);
+  expect(sent(inputs[1]!)).toContain("The pump is blue.");
+});
+
+test("the fallback reads GitHub documents only when they are approved", async () => {
+  const [capture, version, observation] = [1, 2, 3].map(() =>
+    crypto.randomUUID(),
+  );
+  await note("Unrelated."); // creates the owner
+  await pool.query(
+    "INSERT INTO captures(id,owner_id,type,original_text,captured_at,source,idempotency_key) VALUES($1,$2,'text','The valve is brass.',now(),'github',$3)",
+    [capture, owner, crypto.randomUUID()],
+  );
+  for (const sql of [
+    "INSERT INTO github_connections(owner_id,installation_id,account_login) VALUES($1,'1','a')",
+    "INSERT INTO github_repositories(owner_id,repository_id,installation_id,full_name,default_branch,private) VALUES($1,'2','1','a/b','main',true)",
+    "INSERT INTO github_documents(owner_id,repository_id,path) VALUES($1,'2','README.md')",
+  ])
+    await pool.query(sql, [owner]);
+  await pool.query(
+    "INSERT INTO github_versions(id,owner_id,repository_id,path,document_type,content_sha256,capture_id) VALUES($1,$2,'2','README.md','overview',repeat('a',64),$3)",
+    [version, owner, capture],
+  );
+  await pool.query(
+    "INSERT INTO github_observations(id,owner_id,version_id,commit_sha,blob_sha,source_url) VALUES($1,$2,$3,repeat('a',40),repeat('b',40),'https://github.com/a/b')",
+    [observation, owner, version],
+  );
+  await pool.query("UPDATE github_documents SET current_observation_id=$1", [
+    observation,
+  ]);
+  await new NoteIndex(pool, fixtureModel()).indexPending(owner);
+  const model: OwnerModel = {
+    ...stub().model,
+    answerFromNotes: async () => {
+      throw new Error("model_timeout");
+    },
+  };
+  const result = async (githubApproved: boolean) =>
+    JSON.stringify(
+      await new NoteRecall(pool, model, { githubApproved }).recall(
+        owner,
+        "valve brass",
+      ),
+    );
+  expect(await result(true)).toContain("brass");
+  expect(await result(false)).not.toContain("brass");
 });

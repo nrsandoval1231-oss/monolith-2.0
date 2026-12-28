@@ -21,7 +21,13 @@ const questionSchema = z.strictObject({
     .max(5)
     .optional(),
   // Used by note answers to read relative words in notes; never stored or logged.
-  timeZone: z.string().max(64).refine(knownTimeZone).optional(),
+  // A zone this server does not know is as good as none: it never fails a question.
+  timeZone: z
+    .string()
+    .max(64)
+    .refine(knownTimeZone)
+    .optional()
+    .catch(undefined),
 });
 const requestSchema = z.strictObject({ idempotencyKey: z.uuid() });
 const reviewSchema = z.strictObject({
@@ -75,6 +81,8 @@ export function memoryRoutes(services: IntelligenceServices) {
       mode: services.model?.mode ?? "disabled",
       processingEnabled: Boolean(services.processing),
       semanticRecall: Boolean(services.model),
+      // Only when on: a written answer takes longer, and the browser then says which day it is.
+      ...(services.noteRecall ? { noteAnswers: true } : {}),
       // The version this API stamps on new captures. The processor claims only versions it lists, so compare this with the
       // `version` in its `memory_worker_started` log line: they must match (infra/vps/README.md). Content-free.
       processingVersion: services.model?.version ?? null,

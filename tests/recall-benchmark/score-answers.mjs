@@ -29,7 +29,11 @@ const apart = [];
 const latencies = [];
 const citations = { valid: 0, total: 0 };
 const warned = { right: 0, wrong: 0 };
+const nearest = { valid: 0, total: 0 };
 let retries = 0;
+/** Questions where no written answer was available, and those a decline came from only that. */
+let fallbacks = 0;
+let declinedByFallback = 0;
 /** Questions with a needed note that the record held only as its best sentence. */
 let shortened = 0;
 for (const result of JSON.parse(readFileSync(run, "utf8")).results) {
@@ -66,6 +70,10 @@ for (const result of JSON.parse(readFileSync(run, "utf8")).results) {
   }
   citations.valid += result.citations?.valid ?? 0;
   citations.total += result.citations?.total ?? 0;
+  nearest.valid += result.nearest?.valid ?? 0;
+  nearest.total += result.nearest?.total ?? 0;
+  fallbacks += Boolean(result.fallback);
+  declinedByFallback += Boolean(!key.answerable && right && result.fallback);
   if (claims.some((claim) => claim.unverified || claim.warnings))
     warned[right ? "right" : "wrong"] += 1;
   retries += Boolean(result.retry?.searched);
@@ -92,6 +100,10 @@ for (const [group, [right, total, found, recorded]] of table)
     `${group}: ${right}/${total}, found ${found}, recorded ${recorded}`,
   );
 console.log(`valid citations: ${citations.valid}/${citations.total}`);
+console.log(`nearest notes that open: ${nearest.valid}/${nearest.total}`);
+console.log(
+  `written answer unavailable: ${fallbacks}, of which not in your notes and declined only by that: ${declinedByFallback}`,
+);
 console.log(`questions with a needed note cut to one sentence: ${shortened}`);
 console.log(
   `answers with a warning: ${warned.right} right, ${warned.wrong} wrong`,

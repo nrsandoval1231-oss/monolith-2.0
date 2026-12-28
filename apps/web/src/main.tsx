@@ -205,6 +205,7 @@ function App() {
   }, [page, view]);
   const [notice, setNotice] = useState("");
   const [modelMode, setModelMode] = useState<ModelMode>("disabled");
+  const [noteAnswers, setNoteAnswers] = useState(false);
   const [modelUnavailable, setModelUnavailable] = useState(false);
   const [queue, setQueue] = useState<QueueHealth | null>(null);
   const [intelligenceRevision, setIntelligenceRevision] = useState(0);
@@ -262,10 +263,12 @@ function App() {
           "/api/intelligence/status",
         );
         setModelMode(status.mode);
+        setNoteAnswers(Boolean(status.noteAnswers));
         setModelUnavailable(false);
         setQueue(status.queue ?? null);
       } catch {
         setModelMode("disabled");
+        setNoteAnswers(false);
         setModelUnavailable(true);
         setQueue(null);
       }
@@ -796,6 +799,7 @@ function App() {
               revision={intelligenceRevision}
               mode={modelMode}
               unavailable={modelUnavailable}
+              noteAnswers={noteAnswers}
               onOpen={openCapture}
               initialQuestion={initialQuestion}
               onExplore={(ids: string[]) => {

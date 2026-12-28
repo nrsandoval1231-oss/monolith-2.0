@@ -139,18 +139,22 @@ repositories always use memory recall.
 2. Evidence record: every pool note. The best eight and those a short gathering
    call picks are set out in full; the rest are one line each. Gathering only
    chooses the part. The record is limited to 19,000 characters, so a local
-   model needs 12,288 tokens of context per request; past that the lowest-ranked
-   notes are cut to their best sentence, then left out.
+   model needs 12,288 tokens of context per request. Whole notes go in; only past
+   the limit are the lowest-ranked long notes trimmed, then cut to their best
+   sentence, then left out, and each is reported.
 3. One model call. The reply first copies the sentences that state what was
-   asked (`quotes`), and the server confirms each in its item.
+   asked (`quotes`), and the server confirms each in its item. A copy begins and
+   ends where a line or a clause of it does.
 4. When the reply is unknown or has no confirmed copy, one more search with what
    was missing adds notes to the record (never removes) and asks again. Without a
    confirmed copy the reply is "Your notes don't record this." and the nearest
    five notes. A confirmed copy with nothing made of it is itself the answer.
 5. The check warns and never withholds: names, numbers, dates and identifiers not
    found in the cited note are listed on the sentence, as are a missing citation
-   and a conflict with the owner's correction or rejection.
-6. Citations are built from offsets and re-read before the response; if a note
-   changed, the question is answered once more, then the reply says so.
+   and a conflict with the owner's correction, rejection or "outdated" mark. A
+   quoted sentence shown as the answer is checked the same way.
+6. Citations are built from offsets and re-read before the response, with the
+   notes' corrections and owner decisions; if anything changed, the question is
+   answered once more, then the reply says so.
 
 Questions, note text and time zone are not logged.

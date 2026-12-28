@@ -325,7 +325,7 @@ test("a quote is confirmed only by the item's own words", () => {
     ).quotes[0]!.confirmed;
   for (const copy of [
     'the "heron" PUMP is rated 40 kW.',
-    "rated 40 kW. It ships Friday.",
+    'The "heron" pump is rated 40 kW. It ships Friday.',
     "It ships Monday.",
   ])
     expect(confirmed(copy), copy).toBe(true);
@@ -333,6 +333,7 @@ test("a quote is confirmed only by the item's own words", () => {
   for (const other of [
     "The Heron pump is rated 40 kW.",
     "rated 4",
+    "rated 40 kW.",
     "pump",
     "It ships Friday. It ships Monday.",
     "say the pump is free.",
@@ -352,7 +353,10 @@ test("a quote is confirmed only by the item's own words", () => {
     },
     record,
   );
-  expect(quoted).toMatchObject([{ text: "It ships Friday.", lines: [2] }]);
+  // Shown as an answer it is checked as a claim is, and the correction is cited with it.
+  expect(quoted).toMatchObject([
+    { text: "It ships Friday.", lines: [2, 3], warnings: ["corrected"] },
+  ]);
 });
 
 test("warnings name what is wrong with a sentence, and the sentence is kept", () => {
@@ -1245,4 +1249,69 @@ test("every correction of a cited note is cited, and a claim it does not repeat 
   );
   expect(agreeing.claims.map((c) => c.lines)).toEqual([[2]]);
   expect(agreeing.disposition).toBe("answered");
+});
+
+const quoteOf = (quote: string, passage: EvidenceLine[]) =>
+  checkNote(
+    {
+      quotes: [{ item: 1, text: quote }],
+      claims: [],
+      missing: [],
+      disposition: "unknown",
+    },
+    {
+      question: "What is it?",
+      items: [{ n: 1, savedAt: "2026-03-05T09:00:00Z", passage }],
+    },
+  ).quoted;
+type EvidenceLine = EvidenceRecord["items"][number]["passage"][number];
+
+test("a quote is a whole sentence or clause of its line", () => {
+  const passage = [
+    { text: "It was fine — really." },
+    { text: "Ann may drive the van. She keeps the keys… by the door." },
+    { text: "- The gate code changes monthly, says Bo." },
+  ];
+  for (const fragment of [
+    "It was",
+    "the van. She keeps",
+    "may drive the",
+    "the van.",
+    "Ann may drive the van!",
+    "gate code changes monthly",
+  ])
+    expect(quoteOf(fragment, passage), fragment).toEqual([]);
+  for (const whole of [
+    "Ann may drive the van",
+    "She keeps the keys... by the door.",
+    "It was fine - really.",
+    "It was fine",
+    "really.",
+    "The gate code changes monthly,",
+    "says Bo.",
+  ])
+    expect(quoteOf(whole, passage), whole).toHaveLength(1);
+});
+
+test("a copy may differ by canonical Unicode form and the kind of hyphen only", () => {
+  expect(
+    quoteOf("Cafe\u0301 opens at 9.", [{ text: "Caf\u00e9 opens at 9." }]),
+  ).toHaveLength(1);
+  expect(
+    quoteOf("Use the 3\u2011way valve.", [{ text: "Use the 3-way valve." }]),
+  ).toHaveLength(1);
+  expect(
+    quoteOf("Use the 3 way valve.", [{ text: "Use the 3-way valve." }]),
+  ).toEqual([]);
+});
+
+test("a quoted sentence giving what was marked outdated is warned on", () => {
+  expect(
+    quoteOf("The rent is $500 a month.", [
+      {
+        text: "The rent is $500 a month.",
+        label: "marked outdated by owner",
+      },
+    ]),
+  ).toMatchObject([{ warnings: ["outdated"], unverified: ["500"] }]);
 });

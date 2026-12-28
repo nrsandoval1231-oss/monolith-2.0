@@ -391,7 +391,7 @@ test.each(released)("releases %s", (_, note, claim, options) => {
 
 test.each([
   "The pump is red per Item 1.",
-  "The pump is red (Item 14).",
+  "The pump is red (Item 1).",
   "The pump is red. (Items 1 and 2)",
 ])("a reference to the record is not part of the answer: %s", (claim) => {
   const judged = judge(claim, ["The pump is red."]);
@@ -543,10 +543,10 @@ test("S1 only text that opens by addressing an assistant is an instruction", () 
 
 test("B7 S3 a sentence is split first, and a reference is stripped, never a reason", () => {
   for (const claim of [
-    "The pump is red, as noted in item 1 and confirmed in item 2.",
+    "The pump is red, as noted in item 1.",
     "The pump is red (note 3).",
-    "The pump is red, per item 5.",
-    "The pump is red, according to items 2 and 4.",
+    "The pump is red, per item 1.",
+    "The pump is red, according to item 1.",
     "The pump is red [2].",
   ])
     expect(judge(claim, ["The pump is red."]).claims[0]?.text, claim).toBe(
@@ -778,4 +778,59 @@ test('a hosted "unknown" with claims still shows them', () => {
   expect(judged.all).toMatchObject([
     { text: "The pump is red.", warnings: ["uncited"] },
   ]);
+});
+
+test("only a number the claim cites is a pointer at the record; other words stay as written", () => {
+  for (const claim of [
+    "Item 12 is late.",
+    "The pump is red (Item 14).",
+    "The pump is red, per item 5.",
+    "He jumped a record 7 metres.",
+  ])
+    expect(judge(claim, ["The pump is red."]).all[0]?.text, claim).toBe(claim);
+});
+
+test("a repeated sentence keeps the copy its cites support better", () => {
+  const claim = (cites: number[]) => ({
+    text: "The kettle costs $40.",
+    cites,
+    calc: "",
+  });
+  for (const claims of [
+    [claim([1]), claim([2])],
+    [claim([2]), claim([1])],
+    [claim([9]), claim([2])],
+  ]) {
+    const { all } = checkNote(
+      { claims, missing: [], disposition: "answered" },
+      {
+        question: "What does the kettle cost?",
+        items: [
+          { n: 1, savedAt: "", passage: [{ text: "The kettle is blue." }] },
+          { n: 2, savedAt: "", passage: [{ text: "The kettle costs $40." }] },
+        ],
+      },
+    );
+    expect(all).toMatchObject([{ lines: [2], unverified: [], warnings: [] }]);
+  }
+});
+
+test("a clarification written as a question is shown", () => {
+  const judged = (disposition: "clarify" | "answered") =>
+    checkNote(
+      {
+        claims: [{ text: "Which pump do you mean?", cites: [1], calc: "" }],
+        missing: [],
+        disposition,
+      },
+      {
+        question: "Is the pump red?",
+        items: [{ n: 1, savedAt: "", passage: [{ text: "The pump is red." }] }],
+      },
+    );
+  expect(judged("clarify")).toMatchObject({
+    disposition: "clarify",
+    all: [{ text: "Which pump do you mean?" }],
+  });
+  expect(judged("answered").all).toEqual([]);
 });

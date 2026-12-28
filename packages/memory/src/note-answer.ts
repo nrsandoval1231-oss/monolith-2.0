@@ -300,25 +300,38 @@ function linesOf(record: EvidenceRecord): Numbered[] {
   );
 }
 
-/** Whitespace, case and typographic quote marks are the only differences a copy may have. */
+/**
+ * The only differences a copy may have: whitespace, case, canonical Unicode form, typographic quote marks,
+ * an ellipsis written as dots and the kind of hyphen or dash.
+ */
 const plain = (text: string) =>
   text
+    .normalize("NFC")
     .toLowerCase()
     .replace(/[‘’‚‛′]/gu, "'")
     .replace(/[“”„‟″]/gu, '"')
+    .replace(/…/gu, "...")
+    .replace(/[\u2010-\u2015\u2212]/gu, "-")
     .replace(/\s+/gu, " ")
     .trim();
 
 const wordish = /[\p{L}\p{N}]/u;
 
+/** A clause ends with its punctuation, at a spaced dash or where a bracket opens or closes. */
+const clauseBefore = /(?:[.!?,;:)\]]["']? | - |[([]["']?)$/u;
+const clauseAfter = /^(?:["']?[.!?,;:)\]]+["']?(?: |$)| - | ?[([{])/u;
+const punctuated = /[.!?,;:)\]]["']?$/u;
+/** A list marker before a line's words is not part of them. */
+const marker = /^(?:[-*•>] |\d{1,3}[.)] )$/u;
+
 /**
- * The lines of an item that hold a copied sentence, or none. A copy starts and ends at word boundaries
- * and is at least two words long, or a whole line. A note's words and its correction's are not joined.
+ * The lines of an item that hold a copied sentence, or none. The one rule for how much must be copied: a
+ * copy begins where a line or a clause of it begins, and ends where one ends. A note's words and its
+ * correction's are not joined.
  */
 function holding(quote: string, lines: Numbered[]): Numbered[] {
   const wanted = plain(quote);
   if (!wordish.test(wanted)) return [];
-  const enough = wanted.split(" ").length > 1;
   for (const group of [
     lines.filter((line) => line.label !== "owner correction"),
     lines.filter((line) => line.label === "owner correction"),
@@ -333,25 +346,33 @@ function holding(quote: string, lines: Numbered[]): Numbered[] {
         ),
       );
       const joined = texts.join(" ");
+      let next = 0;
+      const spans = texts.map((text) => {
+        const from = next;
+        next += text.length + 1;
+        return { from, to: from + text.length };
+      });
       for (
         let at = joined.indexOf(wanted);
         at >= 0;
         at = joined.indexOf(wanted, at + 1)
       ) {
         const end = at + wanted.length;
-        if (
-          (wordish.test(joined[at - 1] ?? "") && wordish.test(wanted[0]!)) ||
-          (wordish.test(joined[end] ?? "") && wordish.test(wanted.at(-1)!))
-        )
-          continue;
-        let from = 0;
-        const held = group.filter((_, i) => {
-          const start = from;
-          from += texts[i]!.length + 1;
-          return start < end && at < start + texts[i]!.length;
-        });
-        if (enough || held.some((line) => plain(line.text) === wanted))
-          return held;
+        const after = joined.slice(end);
+        const begins =
+          spans.some(
+            (span) =>
+              span.from === at ||
+              (span.from < at && marker.test(joined.slice(span.from, at))),
+          ) || clauseBefore.test(joined.slice(0, at));
+        const ends =
+          spans.some((span) => span.to === end) ||
+          clauseAfter.test(after) ||
+          (punctuated.test(wanted) && after.startsWith(" "));
+        if (begins && ends)
+          return group.filter(
+            (_, i) => spans[i]!.from < end && at < spans[i]!.to,
+          );
       }
     }
   return [];
@@ -365,7 +386,17 @@ interface Written {
 }
 
 /** "Item 5" and "record 1" point at the record as "note 5" does. */
-const itemNumbers = /\b(?:record\s+items?|items?|record)(?=\s+\[?\d)/giu;
+const itemNumbers =
+  /\b(?:record\s+items?|items?|record)(?=((?:\s*(?:,\s*(?:and\b|&)?|and\b|&|to\b|-)?\s*\[?\d+\]?)+))/giu;
+
+/** Only a number among the claim's own cites is such a pointer: any other is the model's own words. */
+const asNotes = (text: string, cites: Set<number>) =>
+  text.replace(itemNumbers, (word: string, numbers: string) =>
+    /^\s/u.test(numbers) &&
+    numbers.match(/\d+/gu)!.every((n) => cites.has(Number(n)))
+      ? "note"
+      : word,
+  );
 
 /** "( 13, 15 )" closing a sentence, when those are its own cites, is "(note 13)" without the word. */
 const uncite = (text: string, cites: Set<number>) =>
@@ -412,6 +443,8 @@ interface Judging {
   question: string;
   /** A sentence does not simply repeat a correction shown with it. */
   differs: boolean;
+  /** The reply asks which one was meant, so a question is its answer. */
+  clarifying: boolean;
 }
 
 /** What the owner's decisions say against a sentence, given the notes it cites. */
@@ -455,6 +488,56 @@ function contradictions(
   return warnings;
 }
 
+/** Whether the sentence gives what the owner marked outdated in a note it cites. */
+function outdated(
+  text: string,
+  cited: Numbered[],
+  unverified: string[],
+  calc: string,
+  judging: Judging,
+) {
+  const old = cited.filter((line) => line.label === "marked outdated by owner");
+  if (!old.length) return false;
+  if (restates(text, old, old)) return true;
+  if (!unverified.length) return false;
+  const still = checker(
+    cited.map(({ label: _, ...line }) => line),
+    judging.usable,
+    calc,
+    judging.question,
+  )(text).missing;
+  return unverified.some((value) => !still.includes(value.toLowerCase()));
+}
+
+/** Where a value the check names is written, as the sentence writes it: the check folds the case of names. */
+const asWritten = (text: string, value: string) =>
+  new RegExp(value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "iu").exec(
+    text,
+  )?.[0] ?? value;
+
+/** One sentence held against the lines it cites: the single check for claims and quoted sentences. */
+function assess(
+  text: string,
+  cited: Numbered[],
+  calc: string,
+  judging: Judging,
+): JudgedClaim {
+  const checked = checker(cited, judging.usable, calc, judging.question)(text);
+  const unverified = checked.missing.map((value) => asWritten(text, value));
+  return {
+    text,
+    lines: (checked.lines as Numbered[]).map((line) => line.n),
+    unverified,
+    warnings: [
+      ...(cited.length ? [] : (["uncited"] as const)),
+      ...contradictions(text, cited, unverified, calc, judging),
+      ...(outdated(text, cited, unverified, calc, judging)
+        ? (["outdated"] as const)
+        : []),
+    ],
+  };
+}
+
 function judgeSentence(
   sentence: Written,
   judging: Judging,
@@ -467,25 +550,37 @@ function judgeSentence(
   );
   const worded = uncite(sentence.text, cites);
   const text =
-    unreferenced(
-      unbraced(own ? worded : worded.replace(itemNumbers, "note")),
-    ).trim() || sentence.text;
-  if (text.endsWith("?")) return null;
-  const cited = judging.usable.filter((line) => cites.has(line.item));
-  const checked = checker(cited, judging.usable, calc, judging.question)(text);
-  // As the sentence writes them: the check folds the case of names.
-  const unverified = checked.missing.map((value) => {
-    const at = text.toLowerCase().indexOf(value.toLowerCase());
-    return at < 0 ? value : text.slice(at, at + value.length);
-  });
-  return {
+    unreferenced(unbraced(own ? worded : asNotes(worded, cites))).trim() ||
+    sentence.text;
+  if (text.endsWith("?") && !judging.clarifying) return null;
+  return assess(
     text,
-    lines: (checked.lines as Numbered[]).map((line) => line.n),
-    unverified,
-    warnings: [
-      ...(cited.length ? [] : (["uncited"] as const)),
-      ...contradictions(text, cited, unverified, calc, judging),
-    ],
+    judging.usable.filter((line) => cites.has(line.item)),
+    calc,
+    judging,
+  );
+}
+
+/** A quoted sentence shown as an answer: judged as a claim that cites its item. */
+function judgeQuoted(held: Numbered[], judging: Judging): JudgedClaim {
+  const item = held[0]!.item;
+  const cited = judging.usable.filter((line) => line.item === item);
+  const judged = assess(
+    held.map((line) => line.text).join(" "),
+    cited,
+    "",
+    judging,
+  );
+  const corrections = cited.filter((line) => line.label === "owner correction");
+  return {
+    ...judged,
+    lines: [
+      ...new Set(
+        [...held.map((line) => line.n), ...judged.lines].concat(
+          corrections.map((line) => line.n),
+        ),
+      ),
+    ].sort((a, b) => a - b),
   };
 }
 
@@ -514,7 +609,7 @@ function nameOnly(record: EvidenceRecord, usable: Numbered[]) {
 
 /**
  * Check the untrusted model reply against the record. Every sentence it wrote is returned, exact repeats
- * merged and questions dropped. A malformed reply throws.
+ * merged; a question is kept only as a clarification. A malformed reply throws.
  */
 export function judgeNoteAnswer(
   raw: unknown,
@@ -531,14 +626,19 @@ export function judgeNoteAnswer(
     rejected,
     question: [record.context ?? "", record.question].join(" "),
     differs: false,
+    clarifying: reply.disposition === "clarify",
   };
   const claims = new Map<string, JudgedClaim>();
   for (const sentence of split(reply.claims)) {
     const judged = judgeSentence(sentence, judging);
     if (!judged) continue;
     const same = claims.get(judged.text);
-    if (!same) claims.set(judged.text, judged);
-    else same.lines = [...new Set([...same.lines, ...judged.lines])];
+    // A repeat keeps the copy its cites support better.
+    const flags = (claim: JudgedClaim) =>
+      claim.unverified.length + claim.warnings.length;
+    if (!same || flags(judged) < flags(same)) claims.set(judged.text, judged);
+    else if (flags(judged) === flags(same))
+      same.lines = [...new Set([...same.lines, ...judged.lines])];
   }
   // Whether the sentences about to be quoted differ from a correction does not downgrade the reply.
   const differs = judging.differs;
@@ -548,15 +648,8 @@ export function judgeNoteAnswer(
       text,
       usable.filter((line) => line.item === item),
     );
-    if (held.length) {
-      const words = held.map((line) => line.text).join(" ");
-      quoted.set(held.map((line) => line.n).join(), {
-        text: words,
-        lines: held.map((line) => line.n),
-        unverified: [],
-        warnings: contradictions(words, held, [], "", judging),
-      });
-    }
+    if (held.length)
+      quoted.set(held.map((line) => line.n).join(), judgeQuoted(held, judging));
     return { item, text, confirmed: held.length > 0 };
   });
   const all = [...claims.values()];

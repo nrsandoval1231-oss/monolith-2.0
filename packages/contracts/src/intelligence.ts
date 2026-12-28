@@ -270,7 +270,7 @@ export interface DirectRecallPassage {
 export type AnswerDisposition =
   "answered" | "partial" | "unknown" | "clarify" | "conflict";
 /** Why the reader should not take a sentence of a written answer as it stands. */
-export type AnswerWarning = "uncited" | "corrected" | "rejected";
+export type AnswerWarning = "uncited" | "corrected" | "rejected" | "outdated";
 export interface RecallResponse {
   mode: ModelMode;
   answer: string;
@@ -288,7 +288,8 @@ export interface RecallResponse {
   }>;
   /** "notes" when the answer was written from current original notes. */
   answerSource?: "notes";
-  disposition?: AnswerDisposition;
+  /** "changed": the notes kept changing while it was being answered. */
+  disposition?: AnswerDisposition | "changed";
   evidence: MemoryEvidence[];
   directPassages?: DirectRecallPassage[];
   relationships: MemoryConnection[];
@@ -335,6 +336,8 @@ export interface IntelligenceStatus {
   mode: ModelMode;
   processingEnabled: boolean;
   semanticRecall: boolean;
+  /** Present and true only when questions are answered from notes. */
+  noteAnswers?: boolean;
   queue: QueueHealth | null;
   /** Processing version this API stamps on new captures; null when processing is disabled. */
   processingVersion: string | null;

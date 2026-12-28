@@ -178,7 +178,7 @@ const stems = (text: string) =>
     .map((w) => w.replace(/(?:ing|ed|es|s)$/u, ""));
 
 /** The lines one note contributes: everything when short, otherwise the best sentences and neighbours. */
-function noteLines(row: NoteRow, question: string): Line[] {
+function noteLines(row: NoteRow): Line[] {
   const collect = (text: string, kind: Line["kind"]): Line[] =>
     sentences(text).flatMap((sentence, index) => {
       const where = {
@@ -194,10 +194,14 @@ function noteLines(row: NoteRow, question: string): Line[] {
           : undefined;
       return [{ ...sentence, kind, index, ...(label ? { label } : {}) }];
     });
-  const all = [
+  return [
     ...collect(row.text, "note"),
     ...(row.correction ? collect(row.correction, "correction") : []),
   ];
+}
+
+/** A long note cut to what of it bears on the question, within NOTE_CHARS. */
+function trimmed(row: NoteRow, all: Line[], question: string): Line[] {
   const size = (line: Line) => line.text.length + 8;
   if (all.reduce((total, line) => total + size(line), 0) <= NOTE_CHARS)
     return all;
@@ -312,7 +316,7 @@ const clipped = (lines: Line[], chars: number) =>
 
 /** The same with corrections leading, so that clipping cannot hide them. */
 const oneLine = (row: NoteRow, question: string, chars: number) => {
-  const lines = noteLines(row, question);
+  const lines = trimmed(row, noteLines(row), question);
   return clipped(
     [
       ...lines.filter((line) => line.kind === "correction"),
@@ -328,6 +332,8 @@ type PassNote = {
   lines: Line[];
   savedAt: string;
   other: boolean;
+  /** Not all of the note's sentences are here. */
+  cut?: boolean;
 };
 
 export type Pass = {
@@ -519,14 +525,32 @@ export class NoteRecall {
           owner,
           response.directPassages ?? [],
         );
-        if (citations.valid === citations.total) return response;
+        // What the answer rests on, its corrections and the owner's decisions are still as it read them.
+        const rests = chosen ?? second ?? first;
+        if (
+          citations.valid === citations.total &&
+          (!rests || (await this.unchanged(owner, rests.notes)))
+        )
+          return response;
       }
     } catch (error) {
       // Nobody is waiting for an abandoned request.
       if (signal?.aborted) throw error;
       return this.fallback(owner, q, prior, early.aborted);
     }
-    return this.unanswered([changedNotes]);
+    return {
+      ...this.unanswered([]),
+      answer: changedNotes,
+      parts: [
+        {
+          text: changedNotes,
+          citations: [],
+          supported: false,
+          kind: "unknown",
+        },
+      ],
+      disposition: "changed",
+    };
   }
 
   private answers(pass: Answered) {
@@ -551,13 +575,9 @@ export class NoteRecall {
           embed: (who, texts, role) =>
             this.model.embed(who, texts, role, { signal }),
         };
-    const result = await new RecallRepository(this.pool, model).recall(
-      owner,
-      question,
-      8,
-      undefined,
-      context,
-    );
+    const result = await new RecallRepository(this.pool, model, undefined, {
+      githubApproved: this.githubApproved,
+    }).recall(owner, question, 8, undefined, context);
     return {
       ...result,
       mode: this.model.mode,
@@ -576,6 +596,7 @@ export class NoteRecall {
     pass: Pass,
     { abort, ends, quick, reason = true }: Times,
   ): Promise<Answered | null> {
+    if (!(await this.unchanged(owner, pass.notes))) return null;
     const judged = await this.answer(owner, pass.record, abort, {
       left: () => (reason ? ends - performance.now() - quick : -1),
       unchanged: () => this.unchanged(owner, pass.notes),
@@ -617,6 +638,9 @@ export class NoteRecall {
       const values = [...new Set(lacking.flatMap((l) => l.values))];
       const missing = [...values, ...first.judged.sought];
       const terms = [...missing, searchText(asked)].join(" ");
+      // What follows sends words of the first answer's notes, so only while they are as they were.
+      const current = () => this.unchanged(owner, first.notes);
+      if (!(await current())) return null;
       const ranked = (await this.rankQuestion(owner, terms, limit)).ids.slice(
         0,
         ADDED,
@@ -638,6 +662,7 @@ export class NoteRecall {
         missing,
         found.ranking.vector,
         limit,
+        current,
       );
       const pass = await this.evidence(
         owner,
@@ -873,6 +898,8 @@ export class NoteRecall {
     hint: string[],
     vector: string | null,
     signal: AbortSignal,
+    /** False once the notes the hint came from have changed: nothing more is sent. */
+    current: () => Promise<boolean> = async () => true,
   ) {
     const picks: string[][] = [];
     if (!this.model.gatherNotes || !rest.length) return [];
@@ -895,7 +922,7 @@ export class NoteRecall {
           return line ? [{ id, row: row!, text: line }] : [];
         });
       const notes = lines(listed, LINE_CHARS);
-      if (!notes.length) return;
+      if (!notes.length || !(await current())) return;
       signal.throwIfAborted();
       const reply = await this.model.gatherNotes!(
         owner,
@@ -1023,7 +1050,6 @@ export class NoteRecall {
       : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
     const left: string[] = [];
-    const shortened: string[] = [];
     const item = (
       { row, lines, savedAt, other }: PassNote,
       n: number,
@@ -1047,6 +1073,7 @@ export class NoteRecall {
     };
     const size = (note: PassNote) => itemText(item(note, POOL)).length;
     const about = `${context ?? ""} ${question}`;
+    const limit = keep.length ? RETRY_CHARS : RECORD_CHARS;
     /** Best first, those already sent before any other. */
     const fixed: PassNote[] = [];
     const added: PassNote[] = [];
@@ -1057,7 +1084,7 @@ export class NoteRecall {
         continue;
       }
       const row = byId.get(id);
-      const lines = row ? noteLines(row, about) : [];
+      const lines = row ? noteLines(row) : [];
       // Deleted meanwhile, or nothing of it may be shown.
       if (!lines.length) {
         left.push(id);
@@ -1070,24 +1097,35 @@ export class NoteRecall {
         other: !likely.has(id),
       });
     }
-    const limit = keep.length ? RETRY_CHARS : RECORD_CHARS;
-    const sizes = added.map(size);
     let total =
-      fixed.reduce((sum, note) => sum + size(note), 0) +
-      sizes.reduce((sum, n) => sum + n, 0) +
+      [...fixed, ...added].reduce((sum, note) => sum + size(note), 0) +
       JSON.stringify(lacking).length;
-    for (let i = added.length - 1; i >= 0 && total > limit; i--) {
-      const note = added[i]!;
-      const lines = bestSentence(note.lines, about);
-      if (lines.length === note.lines.length) continue;
-      added[i] = { ...note, lines };
-      total += size(added[i]!) - sizes[i]!;
-      sizes[i] = size(added[i]!);
-      shortened.push(note.row.id);
-    }
+    // A note sent cut down that has become likely is set out in full again, where it fits.
+    fixed.forEach((note, i) => {
+      if (!note.cut || !likely.has(note.row.id)) return;
+      const whole = { ...note, lines: noteLines(note.row), cut: false };
+      const grown = size(whole) - size(note);
+      if (total + grown > limit) return;
+      fixed[i] = whole;
+      total += grown;
+    });
+    // Over the budget, and only then: long notes are trimmed, then cut to a sentence, then left out.
+    for (const cut of [
+      (note: PassNote) =>
+        trimmed(note.row, note.lines, about) as PassNote["lines"],
+      (note: PassNote) => bestSentence(note.lines, about),
+    ])
+      for (let i = added.length - 1; i >= 0 && total > limit; i--) {
+        const note = added[i]!;
+        const lines = cut(note);
+        if (lines.length === note.lines.length) continue;
+        added[i] = { ...note, lines, cut: true };
+        total += size(added[i]!) - size(note);
+      }
     while (added.length && total > limit) {
-      total -= sizes.pop()!;
-      left.push(added.pop()!.row.id);
+      const note = added.pop()!;
+      total -= size(note);
+      left.push(note.row.id);
     }
     const notes = [...fixed, ...added].sort(
       (a, b) =>
@@ -1104,7 +1142,7 @@ export class NoteRecall {
       },
       notes,
       left,
-      shortened: shortened.filter((id) => !left.includes(id)),
+      shortened: notes.filter((note) => note.cut).map((note) => note.row.id),
     };
   }
 
