@@ -36,7 +36,8 @@ function flag(env: ModelEnv, key: string) {
   if (raw === "true") return true;
   throw new Error(`Invalid model configuration: ${key}`);
 }
-const LOOPBACK = ["127.0.0.1", "[::1]", "localhost"];
+/** Literal addresses only: a name such as localhost can be made to resolve elsewhere. */
+const LOOPBACK = ["127.0.0.1", "[::1]"];
 /** Remote providers require HTTPS. A local provider must be on loopback, where plain HTTP is allowed. */
 function endpoint(raw: string, local: boolean) {
   let url: URL;
@@ -85,6 +86,12 @@ export function configuration(env: ModelEnv) {
   }
   if (env.MEMORY_MODE !== "remote") throw new Error("Invalid MEMORY_MODE");
   const local = flag(env, "MODEL_LOCAL");
+  // Node can send fetch through an environment proxy, which would carry notes off this machine.
+  if (
+    local &&
+    (env.NODE_USE_ENV_PROXY || env.NODE_OPTIONS?.includes("--use-env-proxy"))
+  )
+    throw new Error("Invalid model configuration: MODEL_LOCAL with a proxy");
   for (const key of [
     // A local server needs no credential.
     ...(local ? [] : ["MODEL_API_KEY"]),
