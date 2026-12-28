@@ -211,7 +211,12 @@ test("an API/processor effort mismatch is visible in the idle log line and no jo
       workerVersion: "extract-v8:m:e:32:effort=medium",
       waitingVersions: ["extract-v8:m:e:32:effort=high"],
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Note search indexing may embed the note; no other request is made.
+    expect(
+      fetchSpy.mock.calls.filter(
+        ([url]) => !String(url).endsWith("/embeddings"),
+      ),
+    ).toEqual([]);
   } finally {
     now.mockRestore();
     log.mockRestore();
