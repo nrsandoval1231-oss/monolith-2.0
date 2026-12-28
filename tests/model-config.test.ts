@@ -287,3 +287,85 @@ test("a response cut off by the output cap fails with a content-free code", asyn
     ),
   ).rejects.toThrow("model_output_truncated");
 });
+
+const local = {
+  ...env,
+  MODEL_API_KEY: undefined,
+  MODEL_LOCAL: "true",
+  MODEL_BASE_URL: "http://127.0.0.1:1/v1",
+  EMBEDDING_BASE_URL: "http://localhost:2/v1",
+  MODEL_TIMEOUT_MS: "120000",
+};
+const embedded = () =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          data: [{ index: 0, embedding: new Array(32).fill(1) }],
+          usage: { prompt_tokens: 1 },
+        }),
+      ),
+  );
+
+test("a local provider is loopback only and opt-in", () => {
+  expect(createModel(local)).not.toBeNull();
+  for (const [key, value] of [
+    ["MODEL_LOCAL", "1"],
+    ["MODEL_BASE_URL", "http://192.168.1.2/v1"],
+    ["MODEL_BASE_URL", "https://api.example.com/v1"],
+    ["EMBEDDING_BASE_URL", "http://example.com/v1"],
+    ["MODEL_TIMEOUT_MS", "120001"],
+    ["EMBEDDING_QUERY_PREFIX", "x".repeat(101)],
+  ])
+    expect(() => createModel({ ...local, [key!]: value })).toThrow();
+  expect(() => createModel({ ...local, MODEL_LOCAL: undefined })).toThrow();
+});
+
+test("embedding prefixes follow the role and are part of the model identity", async () => {
+  const fetched = embedded();
+  const sent = () => JSON.parse(String(fetched.mock.calls.at(-1)![1]!.body));
+  const plain = createModel(local)!;
+  expect(plain.embeddingModel).toBe("test-embed");
+  await plain.embed("owner", ["a"], "query");
+  expect(sent()).toEqual({
+    model: "test-embed",
+    input: ["a"],
+    dimensions: 32,
+  });
+  const prefixed = createModel({
+    ...local,
+    EMBEDDING_QUERY_PREFIX: "search_query: ",
+    EMBEDDING_DOCUMENT_PREFIX: "search_document: ",
+  })!;
+  expect(prefixed.embeddingModel).toMatch(/^test-embed~p[0-9a-f]{8}$/);
+  expect(prefixed.version).toContain(prefixed.embeddingModel);
+  for (const role of ["query", "document"] as const) {
+    await prefixed.embed("owner", ["a"], role);
+    expect(sent()).toMatchObject({
+      model: "test-embed",
+      input: [`search_${role}: a`],
+    });
+  }
+});
+
+test("the model key is not sent to another origin's embedding server", async () => {
+  const fetched = embedded();
+  const keyed = { ...local, MODEL_API_KEY: "model-key" };
+  for (const extra of [
+    { EMBEDDING_BASE_URL: undefined },
+    { EMBEDDING_BASE_URL: "http://127.0.0.1:1/other" },
+    { EMBEDDING_BASE_URL: "http://localhost:2/v1" },
+    { EMBEDDING_API_KEY: "embedding-key" },
+  ])
+    await createModel({ ...keyed, ...extra })!.embed("owner", ["a"]);
+  expect(
+    fetched.mock.calls.map(
+      ([, init]) => (init!.headers as Record<string, string>).Authorization,
+    ),
+  ).toEqual([
+    "Bearer model-key",
+    "Bearer model-key",
+    undefined,
+    "Bearer embedding-key",
+  ]);
+});
