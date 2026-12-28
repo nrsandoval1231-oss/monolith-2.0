@@ -388,10 +388,10 @@ test("universe projects 500 source notes and all 997 grounded relationships with
     true,
   );
   expect(result.bounds.truncated).toBe(false);
+  // Every seeded pair is valid and eligible. Compare the returned IDs to
+  // the actual persisted table independently of the projection view/planner.
   const persisted = (
-    await pool.query(
-      "SELECT id FROM current_note_relationships WHERE owner_id='alice'",
-    )
+    await pool.query("SELECT id FROM note_relationships WHERE owner_id='alice'")
   ).rows.map((r) => r.id);
   expect(new Set(result.edges.map((edge) => edge.id))).toEqual(
     new Set(persisted),
