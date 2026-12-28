@@ -55,3 +55,10 @@ and without a confirmed copy it is "not in your notes" with the nearest notes.
 The server check marks what a cited note does not hold and never removes a
 sentence. Citations are server-built and re-read. Enabling it needs the answer
 gates to be met and the owner's approval; no new migration is required.
+
+The record holds up to 19,000 characters of notes, 21,000 on the second search,
+so that 100 notes averaging 150 characters go in whole. A local model therefore
+needs a context of 12,288 tokens per request. By estimate at 2.55 characters a
+token, with 1,111 tokens of instructions, the longest question and follow-up
+context and 2,400 reply tokens, the first request takes about 11,300 tokens and
+the second about 12,200.

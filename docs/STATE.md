@@ -14,7 +14,8 @@ again (`infra/cloudflare/processing-grants.sql`, or the personal provisioning
 script) for the API and processor roles. Configuring a model makes the worker
 embed every eligible note, which counts against the model budget. The gates are
 measured with `tests/recall-benchmark/search-run.mts`; no gate is recorded as
-passed here.
+passed here. A 24/24 result quoted for the 100-note diagnostic belongs to the
+unmerged #78; main and this branch score 19/24.
 
 ## Note answers (proposed, D026)
 

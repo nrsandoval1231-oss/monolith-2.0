@@ -37,7 +37,7 @@ import {
   type DecidedQuote,
   holds,
 } from "./note-sql";
-import { NoteSearch, type NoteRanking } from "./note-search";
+import { NoteSearch, questionEmbedder, type NoteRanking } from "./note-search";
 import { RecallRepository } from "./recall";
 
 /** A broad ranking must not be slowed (or broken) by JIT compilation. */
@@ -65,14 +65,13 @@ const SECOND_ANSWER_MS = 15_000;
 const MIN_RETRY_MS = 5_000;
 const RRF_CONSTANT = 20;
 /**
- * Characters of the record's items. A local slot holds 8192 tokens and the reply may take 2400 of them,
- * which leaves 5792: some 1150 for the prompt and the question, and the items run at about 2.55
- * characters a token (dates cost the most). The retry's limit is higher so that it can add notes to the
- * first record; it leaves about 1900 tokens for reasoning and reply, and a cut-off reply is asked again
- * without reasoning.
+ * Characters of the record's items, so that a full pool of ordinary notes goes in whole. A local model
+ * needs a context of 12288 tokens per request: 2400 for the reply, some 1150 for the prompt and the
+ * question, and the items run at about 2.55 characters a token (dates cost the most). The retry's limit
+ * is higher so that it can add notes to the first record.
  */
-export const RECORD_CHARS = 12_000;
-export const RETRY_CHARS = 13_000;
+export const RECORD_CHARS = 19_000;
+export const RETRY_CHARS = 21_000;
 /** A longer note contributes only its relevant sentences. */
 const NOTE_CHARS = 1_200;
 /** What the retry says about the first answer is cut to this many sentences. */
@@ -618,9 +617,10 @@ export class NoteRecall {
       const values = [...new Set(lacking.flatMap((l) => l.values))];
       const missing = [...values, ...first.judged.sought];
       const terms = [...missing, searchText(asked)].join(" ");
-      const ranked = (
-        await this.notes.ranking(owner, terms, { signal: limit })
-      ).ids.slice(0, ADDED);
+      const ranked = (await this.rankQuestion(owner, terms, limit)).ids.slice(
+        0,
+        ADDED,
+      );
       const holders = await this.holding(owner, values);
       const sent = new Set(first.notes.map((note) => note.row.id));
       const picked = await this.gather(
@@ -697,6 +697,33 @@ export class NoteRecall {
     return ask(false, signal);
   }
 
+  /**
+   * The note search's ranking of a question. Its embedding keeps that search's own short limit, and the
+   * request's `signal` ends the call too.
+   */
+  private rankQuestion(
+    owner: string,
+    question: string,
+    signal: AbortSignal,
+    context?: string,
+  ) {
+    const embed = questionEmbedder(
+      {
+        ...this.model,
+        embed: (who, texts, role, options) =>
+          this.model.embed(who, texts, role, {
+            signal: AbortSignal.any([signal, options!.signal!]),
+          }),
+      },
+      owner,
+    );
+    const text = searchText({ question, context });
+    return this.notes.ranking(owner, question, {
+      context,
+      embed: async () => (await embed([text])).vectors[0],
+    });
+  }
+
   private async embed(owner: string, texts: string[], signal: AbortSignal) {
     const result = await this.model.embed(owner, texts, "query", { signal });
     return validateVectors(result.vectors, texts.length, this.model.dimensions);
@@ -713,10 +740,12 @@ export class NoteRecall {
   ): Promise<Found> {
     // Imagining needs only the question, so it runs while the question's own notes are ranked.
     const imagining = this.imagine(owner, asked, signal).catch(() => []);
-    const ranking = await this.notes.ranking(owner, asked.question, {
-      context: asked.context,
+    const ranking = await this.rankQuestion(
+      owner,
+      asked.question,
       signal,
-    });
+      asked.context,
+    );
     const without = async (more: () => Promise<string[]>) => {
       try {
         signal.throwIfAborted();
@@ -762,7 +791,6 @@ export class NoteRecall {
       lists.push(
         (
           await this.notes.ranking(owner, note, {
-            signal,
             embed: async () => vectors?.[i],
           })
         ).ids,
@@ -911,6 +939,7 @@ export class NoteRecall {
     const { rows } = await read<NoteRow>(
       this.pool,
       `SELECT ${currentNoteFields},c.captured_at,c.original_text AS original,
+         (SELECT x.created_at FROM corrections x WHERE x.owner_id=c.owner_id AND x.id=cr.id) AS correction_saved_at,
          (SELECT jsonb_agg(jsonb_build_object('at',v.created_at,'text',v.text) ORDER BY v.version) FROM (
             SELECT DISTINCT ON ((r.created_at AT TIME ZONE zone.name)::date) r.version,r.created_at,r.text
             FROM note_revisions r

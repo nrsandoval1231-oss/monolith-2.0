@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, expect, test, vi } from "vitest";
 import { configuration } from "../packages/memory/src/config";
 import { createModel } from "../packages/memory/src";
@@ -293,7 +294,7 @@ const local = {
   MODEL_API_KEY: undefined,
   MODEL_LOCAL: "true",
   MODEL_BASE_URL: "http://127.0.0.1:1/v1",
-  EMBEDDING_BASE_URL: "http://localhost:2/v1",
+  EMBEDDING_BASE_URL: "http://127.0.0.1:2/v1",
   MODEL_TIMEOUT_MS: "120000",
 };
 const embedded = () =>
@@ -354,7 +355,7 @@ test("the model key is not sent to another origin's embedding server", async () 
   for (const extra of [
     { EMBEDDING_BASE_URL: undefined },
     { EMBEDDING_BASE_URL: "http://127.0.0.1:1/other" },
-    { EMBEDDING_BASE_URL: "http://localhost:2/v1" },
+    { EMBEDDING_BASE_URL: "http://127.0.0.1:2/v1" },
     { EMBEDDING_API_KEY: "embedding-key" },
   ])
     await createModel({ ...keyed, ...extra })!.embed("owner", ["a"]);
@@ -368,4 +369,52 @@ test("the model key is not sent to another origin's embedding server", async () 
     undefined,
     "Bearer embedding-key",
   ]);
+});
+
+test("a local provider is a literal loopback address, with no environment proxy", () => {
+  const local = {
+    ...env,
+    MODEL_LOCAL: "true",
+    MODEL_BASE_URL: "http://127.0.0.1:1/v1",
+  };
+  expect(configuration(local)).toMatchObject({ local: true });
+  expect(
+    configuration({ ...local, MODEL_BASE_URL: "http://[::1]:1/v1" }),
+  ).toMatchObject({ local: true });
+  for (const change of [
+    { MODEL_BASE_URL: "http://localhost:1/v1" },
+    { EMBEDDING_BASE_URL: "http://localhost:2/v1" },
+    { NODE_USE_ENV_PROXY: "1" },
+    { NODE_OPTIONS: "--max-old-space-size=512 --use-env-proxy" },
+  ])
+    expect(() => configuration({ ...local, ...change })).toThrow(
+      /configuration/u,
+    );
+  process.execArgv.push("--use-env-proxy");
+  try {
+    expect(() => configuration(local)).toThrow(/proxy/u);
+  } finally {
+    process.execArgv.pop();
+  }
+  expect(configuration({ ...env, NODE_USE_ENV_PROXY: "1" })).toMatchObject({
+    local: false,
+  });
+});
+
+test("the personal launcher clears every local provider setting", () => {
+  const script = readFileSync("infra/personal/personal.ps1", "utf8");
+  const cleared = /foreach \(\$name in @\(([^)]*)\)\) \{ Remove-Item/u.exec(
+    script,
+  )![1]!;
+  for (const name of [
+    "MODEL_LOCAL",
+    "EMBEDDING_BASE_URL",
+    "EMBEDDING_API_KEY",
+    "EMBEDDING_QUERY_PREFIX",
+    "EMBEDDING_DOCUMENT_PREFIX",
+  ])
+    expect(cleared).toContain(`'${name}'`);
+  expect(
+    readFileSync("packages/db/migrations/021_note_index_attempts.sql", "utf8"),
+  ).not.toContain("IF NOT EXISTS");
 });

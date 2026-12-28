@@ -36,7 +36,8 @@ function flag(env: ModelEnv, key: string) {
   if (raw === "true") return true;
   throw new Error(`Invalid model configuration: ${key}`);
 }
-const LOOPBACK = ["127.0.0.1", "[::1]", "localhost"];
+/** Literal addresses only: a name such as localhost can be made to resolve elsewhere. */
+const LOOPBACK = ["127.0.0.1", "[::1]"];
 /** Remote providers require HTTPS. A local provider must be on loopback, where plain HTTP is allowed. */
 function endpoint(raw: string, local: boolean) {
   let url: URL;
@@ -99,6 +100,14 @@ export function configuration(env: ModelEnv) {
   const local = flag(env, "MODEL_LOCAL");
   // Note answers are opt-in and off by default.
   const noteAnswers = flag(env, "RECALL_NOTE_ANSWERS");
+  // Node can send fetch through an environment proxy, which would carry notes off this machine.
+  if (
+    local &&
+    (env.NODE_USE_ENV_PROXY ||
+      env.NODE_OPTIONS?.includes("--use-env-proxy") ||
+      globalThis.process?.execArgv?.includes("--use-env-proxy"))
+  )
+    throw new Error("Invalid model configuration: MODEL_LOCAL with a proxy");
   for (const key of [
     // A local server needs no credential.
     ...(local ? [] : ["MODEL_API_KEY"]),
@@ -190,7 +199,7 @@ export function configuration(env: ModelEnv) {
     noteAnswers,
     answerModel: env.ANSWER_MODEL || env.EXTRACTION_MODEL!,
     answerEffort: reasoningEffort(env, "ANSWER_REASONING_EFFORT", effort),
-    // Reasoning and reply together. A local slot holds 8192 tokens, input included.
+    // Reasoning and reply together. Note answers need a local context of 12288 tokens per request, input included.
     answerMaxOutputTokens: optional(
       env,
       "ANSWER_MAX_OUTPUT_TOKENS",

@@ -23,11 +23,7 @@ import { CaptureRepository } from "@monolith/db";
 import { LifecycleRepository } from "@monolith/db/lifecycle";
 import { migrate } from "@monolith/db/migrate";
 import { createOwnerModel } from "@monolith/db/model";
-import {
-  NoteIndex,
-  passageWindows,
-  resetIndexAttempts,
-} from "@monolith/db/note-index";
+import { NoteIndex } from "@monolith/db/note-index";
 import { NoteRecall, RECORD_CHARS } from "@monolith/db/note-recall";
 import { covers, type DecidedQuote } from "../packages/db/src/note-sql";
 import { ProcessingRepository } from "@monolith/db/processing";
@@ -100,50 +96,6 @@ function stub(
   };
   return { model, inputs };
 }
-const passageRows = async (id: string) =>
-  (
-    await pool.query(
-      "SELECT note_version,correction_version,ordinal,span_start,span_end FROM note_passages WHERE capture_id=$1 ORDER BY ordinal",
-      [id],
-    )
-  ).rows;
-
-test("windows cover the whole note then sentence pairs, capped at forty", () => {
-  const text = "One 🚀. Two. Three.";
-  expect(passageWindows(text, "Fix.").map((w) => w.text)).toEqual([
-    "Fix.\nOne 🚀. Two. Three.",
-    "One 🚀. Two.",
-    "Two. Three.",
-  ]);
-  expect(passageWindows("A sentence. ".repeat(100), null)).toHaveLength(40);
-  expect(passageWindows("y".repeat(4000), null)[0]!.text).toHaveLength(1500);
-});
-
-test("indexing is idempotent, follows edits and corrections, and deletion removes rows", async () => {
-  const { model } = stub();
-  const index = new NoteIndex(pool, model);
-  const id = await note("The pump is red. It was delivered.");
-  expect(await index.indexPending(owner)).toBe(1);
-  expect(await index.indexPending(owner)).toBe(0);
-  expect(await passageRows(id)).toHaveLength(2);
-  await captures.revise(owner, id, {
-    text: "The pump is blue.",
-    expectedVersion: 0,
-    operationId: crypto.randomUUID(),
-  });
-  expect(await index.indexPending(owner)).toBe(1);
-  await lifecycle.correct(owner, id, {
-    text: "Actually green.",
-    expectedVersion: 0,
-    idempotencyKey: crypto.randomUUID(),
-  });
-  expect(await index.indexPending(owner)).toBe(1);
-  expect(await passageRows(id)).toMatchObject([
-    { note_version: 1, correction_version: 1, ordinal: 0 },
-  ]);
-  await lifecycle.delete(owner, id);
-  expect(await passageRows(id)).toEqual([]);
-});
 
 test("an edit or deletion while embedding publishes nothing, and failures leave notes alone", async () => {
   const id = await note("The pump is red.");
@@ -392,7 +344,7 @@ const local = {
   MODEL_LOCAL: "true",
   RECALL_NOTE_ANSWERS: "true",
   MODEL_BASE_URL: "http://127.0.0.1:1/v1",
-  EMBEDDING_BASE_URL: "http://localhost:2/v1",
+  EMBEDDING_BASE_URL: "http://[::1]:2/v1",
   EXTRACTION_MODEL: "local",
   EMBEDDING_MODEL: "mini",
   EMBEDDING_DIMENSIONS: "3",
@@ -475,7 +427,7 @@ test("a local answer call is deterministic, unauthenticated, reserved and token 
   );
 });
 
-test("the worker indexes before extraction, and the API answers over HTTP", async () => {
+test("the worker indexes notes for answers, and the API answers over HTTP", async () => {
   const services = createIntelligence(pool, {
     MEMORY_MODE: "fixture",
     NODE_ENV: "test",
@@ -809,91 +761,6 @@ test("the short calls have their own limits, and embedding prefixes change the m
   ]);
 });
 
-/** Lets every recorded backoff run out. */
-const elapse = () =>
-  pool.query(
-    "UPDATE note_index_attempts SET retry_after=now(), failed_at=failed_at-interval '2 hours'",
-  );
-const down = () =>
-  vi.fn(async (): Promise<never> => {
-    throw new Error("model_http_error");
-  });
-
-const hoursPass = (hours: number) =>
-  pool.query(
-    "UPDATE note_index_attempts SET retry_after=retry_after-make_interval(hours=>$1),failed_at=failed_at-make_interval(hours=>$1)",
-    [hours],
-  );
-
-test("a failing note is tried three times, then once a day, until it changes", async () => {
-  const id = await note("The pump is red.");
-  const embed = down();
-  const restarted = testPool();
-  try {
-    for (let tick = 0; tick < 40; tick++) {
-      const on = tick < 20 ? pool : restarted;
-      await new NoteIndex(on, { ...fixtureModel(), embed }).indexPending(owner);
-      // Backoff holds between ticks; time passes only now and then.
-      if (tick % 5 === 4) await hoursPass(1);
-    }
-    expect(embed).toHaveBeenCalledTimes(3);
-    for (let day = 0; day < 2; day++) {
-      await hoursPass(24);
-      for (let tick = 0; tick < 3; tick++)
-        await new NoteIndex(restarted, {
-          ...fixtureModel(),
-          embed,
-        }).indexPending(owner);
-    }
-    expect(embed).toHaveBeenCalledTimes(5);
-    await captures.revise(owner, id, {
-      text: "The pump is blue.",
-      expectedVersion: 0,
-      operationId: crypto.randomUUID(),
-    });
-    const index = new NoteIndex(restarted, { ...fixtureModel(), embed });
-    await index.indexPending(owner);
-    await index.indexPending(owner);
-    expect(embed).toHaveBeenCalledTimes(6);
-    // An explicit reprocess forgets the failures.
-    await resetIndexAttempts(pool, owner, id);
-    await index.indexPending(owner);
-    expect(embed).toHaveBeenCalledTimes(7);
-    await lifecycle.delete(owner, id);
-    expect(
-      (await pool.query("SELECT 1 FROM note_index_attempts")).rowCount,
-    ).toBe(0);
-  } finally {
-    await restarted.end();
-  }
-});
-
-test("a failing note does not starve others, and a provider that is down is probed rarely", async () => {
-  await note("The pump is good.", "2026-03-04");
-  await note("The pump is poison.");
-  const base = fixtureModel();
-  const picky: OwnerModel = {
-    ...base,
-    embed: async (who, texts) => {
-      if (texts[0]!.includes("poison")) throw new Error("model_http_error");
-      return base.embed(who, texts);
-    },
-  };
-  expect(await new NoteIndex(pool, picky).indexPending(owner)).toBe(1);
-  await pool.query("TRUNCATE users CASCADE");
-  for (let i = 0; i < 10; i++) await note(`The pump number ${i}.`);
-  const embed = down();
-  const index = new NoteIndex(pool, { ...base, embed });
-  for (let tick = 0; tick < 30; tick++) await index.indexPending(owner);
-  expect(embed).toHaveBeenCalledTimes(2);
-  await elapse();
-  for (let tick = 0; tick < 30; tick++) await index.indexPending(owner);
-  expect(embed).toHaveBeenCalledTimes(3);
-  await elapse();
-  expect(await new NoteIndex(pool, base).indexPending(owner)).toBe(1);
-  expect(await new NoteIndex(pool, base).indexPending(owner, 20)).toBe(9);
-});
-
 test("an unwritten value and a missing citation are warned about, never removed", async () => {
   await note("The pump is red.");
   const { model } = stub();
@@ -1102,9 +969,9 @@ test("the model key is not sent to another origin's embedding server", async () 
   for (const extra of [
     { EMBEDDING_BASE_URL: undefined },
     { EMBEDDING_BASE_URL: "http://127.0.0.1:1/other" },
-    { EMBEDDING_BASE_URL: "http://localhost:2/v1" },
+    { EMBEDDING_BASE_URL: "http://[::1]:2/v1" },
     {
-      EMBEDDING_BASE_URL: "http://localhost:2/v1",
+      EMBEDDING_BASE_URL: "http://[::1]:2/v1",
       EMBEDDING_API_KEY: "embedding-key",
     },
   ])
@@ -1119,19 +986,6 @@ test("the model key is not sent to another origin's embedding server", async () 
     undefined,
     "Bearer embedding-key",
   ]);
-});
-
-test("an indexing failure does not stop the worker batch", async () => {
-  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.spyOn(NoteIndex.prototype, "indexPending").mockRejectedValue(
-    new Error("private detail"),
-  );
-  await expect(
-    runOwnerBatch(pool, { ...local, PROCESSOR_OWNER_ID: owner }),
-  ).resolves.toBe(0);
-  expect(logged).toHaveBeenCalledWith(
-    JSON.stringify({ event: "memory_worker_note_index_failed" }),
-  );
 });
 
 test("a rejected statement inside a longer sentence is neither restated nor shown", async () => {

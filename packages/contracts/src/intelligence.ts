@@ -264,6 +264,8 @@ export interface DirectRecallPassage {
   markedOutdated?: boolean;
   /** When the quoted revision or correction was saved. */
   savedAt?: string;
+  /** Set when the note is an imported GitHub document. */
+  github?: boolean;
 }
 export type AnswerDisposition =
   "answered" | "partial" | "unknown" | "clarify" | "conflict";

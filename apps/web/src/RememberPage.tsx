@@ -9,6 +9,7 @@ import { api } from "./api";
 import { connectionSummary, passageLocation } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
+import { passageOrigin } from "./recall-sources";
 import "./remember.css";
 
 type Turn = {
@@ -327,11 +328,7 @@ export function RememberPage({
                       ? "Nearest note"
                       : `Cited passage ${index + 1}`}
                   {item.markedOutdated && " · You marked this outdated"} ·{" "}
-                  {item.correctionId
-                    ? "Your correction"
-                    : item.noteVersion
-                      ? "Note revision"
-                      : "Original capture"}
+                  {passageOrigin(item)}
                   {" · "}
                   <time dateTime={item.capturedAt}>
                     {date.format(new Date(item.capturedAt))}

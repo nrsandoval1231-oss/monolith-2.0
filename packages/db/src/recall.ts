@@ -1,5 +1,10 @@
 import { readDirectPassages } from "./direct-passages";
-import { NOTE_LIMIT, NoteSearch } from "./note-search";
+import {
+  NOTE_LIMIT,
+  NoteSearch,
+  questionEmbedder,
+  type QuestionEmbedder,
+} from "./note-search";
 import { recallEvidenceIntent } from "./recall-intent";
 import { githubEligibleSql, githubEvidenceSql } from "./github-sql";
 import {
@@ -30,6 +35,45 @@ const collectiveReference =
 const meaningUnavailable =
   "Semantic matching was unavailable; results use keyword and entity matching only.";
 const clarification = "Please clarify which project or projects you mean.";
+
+const termsIn = (value: string) => new Set(recallTerms(value).map(recallStem));
+const termMatches = (term: string, sourceTerms: Set<string>) => {
+  const stem = recallStem(term);
+  const aliases = Object.values(recallAliases).find((group) =>
+    group.some((word) => recallStem(word) === stem),
+  );
+  return [term, stem, ...(aliases ?? [])].some((word) =>
+    sourceTerms.has(recallStem(word)),
+  );
+};
+/** The people a quote names in the role the question asks about. */
+function identitiesIn(
+  intent: ReturnType<typeof recallEvidenceIntent>,
+  quote: string,
+) {
+  const roleObjectTerms = recallTerms(intent.roleObject);
+  return intent.identitiesOf(quote, (clause) => {
+    const clauseTerms = termsIn(clause);
+    return roleObjectTerms.every((term) => termMatches(term, clauseTerms));
+  });
+}
+
+/** Recall then uses the word match. Nothing about the owner or the question is logged. */
+function rankingFailed() {
+  console.error(JSON.stringify({ event: "memory_note_ranking_failed" }));
+  return undefined;
+}
+
+/** Keeps the passages a question about a person or a kind of statement may show. */
+const safeguarded = (
+  passages: NonNullable<RecallResponse["directPassages"]>,
+  intent: ReturnType<typeof recallEvidenceIntent>,
+) =>
+  passages.filter((passage) =>
+    intent.givenName
+      ? identitiesIn(intent, passage.quote).length > 0
+      : !intent.filter || intent.filter(passage.quote),
+  );
 type ProjectScope = {
   name: string;
   label: string;
@@ -528,6 +572,44 @@ export class RecallRepository {
     return scopes;
   }
 
+  private noteOptions(
+    question: string,
+    context: string,
+    embed: QuestionEmbedder | undefined,
+  ) {
+    return {
+      context,
+      embed: async () =>
+        (await embed!([context ? `${context} ${question}` : question]))
+          .vectors[0],
+    };
+  }
+
+  /** The notes matching a whole question, under the passage safeguards its wording calls for. */
+  private async matchingNotes(
+    owner: string,
+    question: string,
+    context: string,
+    embed: QuestionEmbedder | undefined,
+  ) {
+    const intent = recallEvidenceIntent(question);
+    const ranking = await this.noteSearch
+      .ranking(owner, question, this.noteOptions(question, context, embed))
+      .catch(rankingFailed);
+    const passages = ranking
+      ? await this.noteSearch.passages(
+          this.pool,
+          owner,
+          ranking,
+          intent.givenName || intent.filter ? 30 : NOTE_LIMIT,
+        )
+      : await readDirectPassages(this.pool, owner, question, NOTE_LIMIT);
+    return {
+      passages: safeguarded(passages, intent).slice(0, NOTE_LIMIT),
+      meaningUnavailable: Boolean(ranking?.meaningUnavailable),
+    };
+  }
+
   private clarification(): RecallResponse {
     return {
       mode: this.model?.mode ?? "disabled",
@@ -585,6 +667,7 @@ export class RecallRepository {
     separateRequests = true,
     projectScope?: ProjectScope[],
     searchNotes = true,
+    embedder?: QuestionEmbedder,
   ): Promise<RecallResponse> {
     if (
       !question.trim() ||
@@ -606,6 +689,10 @@ export class RecallRepository {
     const q = question.trim();
     const priorQuestion = context?.trim() || "";
     const requests = separateRequests ? splitGroundedRequests(q) : [q];
+    // Shared by the parts of this request.
+    const embed =
+      embedder ??
+      (this.model ? questionEmbedder(this.model, owner) : undefined);
     if (separateRequests && requests.length === 1 && needsAntecedent(q)) {
       const scope = await this.resolveAntecedent(
         owner,
@@ -613,17 +700,34 @@ export class RecallRepository {
         priorQuestion,
         repositoryIds,
       );
-      return scope
-        ? this.recall(
-            owner,
-            scopedQuestion(q, scope),
-            limit,
-            repositoryIds,
-            context,
-            false,
-            scope,
-          )
-        : this.clarification();
+      if (scope)
+        return this.recall(
+          owner,
+          scopedQuestion(q, scope),
+          limit,
+          repositoryIds,
+          context,
+          false,
+          scope,
+          true,
+          embed,
+        );
+      const reply = this.clarification();
+      // Which project is unclear, but the notes that match the question can still be listed.
+      if (
+        !searchNotes ||
+        repositoryIds ||
+        !(await this.noteSearch.indexed(owner))
+      )
+        return reply;
+      const notes = await this.matchingNotes(owner, q, priorQuestion, embed);
+      return {
+        ...reply,
+        directPassages: notes.passages,
+        uncertainties: notes.meaningUnavailable
+          ? [...reply.uncertainties, meaningUnavailable]
+          : reply.uncertainties,
+      };
     }
     if (requests.length > 1) {
       const evidence: MemoryEvidence[] = [];
@@ -680,6 +784,7 @@ export class RecallRepository {
                 false,
                 scope,
                 !whole,
+                embed,
               );
         const references = result.evidence.map((item) => {
           const existing = evidence.findIndex(({ id }) => id === item.id);
@@ -689,7 +794,17 @@ export class RecallRepository {
               ? evidence.push(item)
               : 0;
         });
-        found.push(result.directPassages ?? []);
+        // A part that only asks which project lists what the whole question matches.
+        if (anaphoric && !scope && searched && !whole) {
+          const notes = await this.matchingNotes(
+            owner,
+            q,
+            priorQuestion,
+            embed,
+          );
+          if (notes.meaningUnavailable) uncertainties.add(meaningUnavailable);
+          found.push(notes.passages);
+        } else found.push(result.directPassages ?? []);
         for (const link of result.relationships) {
           links.set(link.id, link);
           observedLinks.push(link);
@@ -766,20 +881,35 @@ export class RecallRepository {
             `${passage.captureId}:${passage.noteVersion}:${passage.spanStart}`,
             passage,
           );
-      const ranking = whole
-        ? await this.noteSearch.ranking(owner, q, { context: context?.trim() })
+      const wholeRanking = whole
+        ? await this.noteSearch
+            .ranking(owner, q, this.noteOptions(q, priorQuestion, embed))
+            .catch(rankingFailed)
         : undefined;
-      if (ranking?.meaningUnavailable) uncertainties.add(meaningUnavailable);
+      if (wholeRanking?.meaningUnavailable)
+        uncertainties.add(meaningUnavailable);
+      const fallback =
+        whole && !wholeRanking
+          ? await readDirectPassages(this.pool, owner, q, limit)
+          : undefined;
+      // The merged lists are read again with the validation below: the owner may have rejected a quote,
+      // or a repository been disconnected, while a later part was waiting.
+      const ranking =
+        wholeRanking ??
+        (searched && !whole
+          ? {
+              text: q,
+              ids: [...direct.keys()],
+              vector: null,
+              meaningUnavailable: false,
+            }
+          : undefined);
       let ranked: NonNullable<RecallResponse["directPassages"]> | undefined;
       // Check the previously observed evidence and owner decisions together.
       // A later facet can wait on an embedding while the earlier sources change.
       const validation = await this.pool.connect();
       let valid: boolean;
-      let eligibleDirect: {
-        id: string;
-        note_version: number;
-        correction_id: string | null;
-      }[] = [];
+      let eligibleDirect: { id: string; note_version: number }[] = [];
       try {
         await validation.query(
           "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
@@ -819,16 +949,17 @@ export class RecallRepository {
         }
         // Read in this same snapshot, so they need no second check.
         if (valid && ranking)
-          ranked = await this.noteSearch.passages(validation, owner, ranking);
-        if (valid && direct.size) {
+          ranked = await this.noteSearch.passages(
+            validation,
+            owner,
+            ranking,
+            NOTE_LIMIT,
+            whole ? undefined : direct,
+          );
+        if (valid && !searched && direct.size) {
           eligibleDirect = (
-            await validation.query<{
-              id: string;
-              note_version: number;
-              correction_id: string | null;
-            }>(
-              `SELECT c.id,c.note_version,(SELECT x.id FROM corrections x WHERE x.owner_id=c.owner_id AND x.capture_id=c.id
-                 AND x.note_version=c.note_version ORDER BY x.version DESC LIMIT 1) AS correction_id
+            await validation.query<{ id: string; note_version: number }>(
+              `SELECT c.id,c.note_version
                FROM captures c WHERE c.owner_id=$1 AND c.id=ANY($2::uuid[])`,
               [owner, [...direct.values()].map((passage) => passage.captureId)],
             )
@@ -851,13 +982,8 @@ export class RecallRepository {
             "A supporting note or owner decision changed during retrieval. Ask again for the current evidence.",
           missingEvidence: true,
         };
-      // A searched snippet must also still be of the note's latest correction, or of none.
-      const version = (id: string, note: number, correction?: string | null) =>
-        `${id}:${note}:${searched ? (correction ?? "") : ""}`;
       const activeDirect = new Set(
-        eligibleDirect.map((note) =>
-          version(note.id, note.note_version, note.correction_id),
-        ),
+        eligibleDirect.map((note) => `${note.id}:${note.note_version}`),
       );
       return {
         mode: this.model?.mode ?? "disabled",
@@ -865,13 +991,12 @@ export class RecallRepository {
         evidence,
         directPassages:
           ranked ??
+          fallback ??
           [...direct.values()]
             .filter((item) =>
-              activeDirect.has(
-                version(item.captureId, item.noteVersion, item.correctionId),
-              ),
+              activeDirect.has(`${item.captureId}:${item.noteVersion}`),
             )
-            .slice(0, searched ? NOTE_LIMIT : limit),
+            .slice(0, limit),
         relationships: [...links.values()].filter(
           (link) =>
             evidence.some(({ id }) => id === link.fromMemoryId) &&
@@ -887,15 +1012,9 @@ export class RecallRepository {
       [owner, repositoryIds ?? null],
     );
     const intent = recallEvidenceIntent(q);
-    // One query embedding to a request, shared by note search and memory ranking. The first text is
-    // the one note search uses.
-    let embedding: ReturnType<OwnerModel["embed"]> | undefined;
+    // Note search and memory ranking share the query embedding. The first text is the one note search uses.
     const embedQuery = () =>
-      (embedding ??= this.model!.embed(
-        owner,
-        priorQuestion ? [`${priorQuestion} ${q}`, q] : [q],
-        "query",
-      ));
+      embed!(priorQuestion ? [`${priorQuestion} ${q}`, q] : [q]);
     const noteOptions = {
       context: priorQuestion,
       embed: async () => (await embedQuery()).vectors[0],
@@ -905,7 +1024,9 @@ export class RecallRepository {
       searchNotes && !repositoryIds && (await this.noteSearch.indexed(owner));
     if (!hasSources.rowCount && !intent.givenName) {
       const notes = searched
-        ? await this.noteSearch.search(owner, q, noteOptions)
+        ? await this.noteSearch
+            .search(owner, q, noteOptions)
+            .catch(rankingFailed)
         : undefined;
       return {
         mode: this.model?.mode ?? "disabled",
@@ -973,7 +1094,9 @@ export class RecallRepository {
     // Ranked before the read transaction, which then never needs a second connection.
     const ranking =
       searched && !projectScope
-        ? await this.noteSearch.ranking(owner, q, noteOptions)
+        ? await this.noteSearch
+            .ranking(owner, q, noteOptions)
+            .catch(rankingFailed)
         : undefined;
     const client = await this.pool.connect();
     try {
@@ -1327,17 +1450,6 @@ export class RecallRepository {
         /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/i.test(
           quote,
         );
-      const termsIn = (value: string) =>
-        new Set(recallTerms(value).map(recallStem));
-      const termMatches = (term: string, sourceTerms: Set<string>) => {
-        const stem = recallStem(term);
-        const aliases = Object.values(recallAliases).find((group) =>
-          group.some((word) => recallStem(word) === stem),
-        );
-        return [term, stem, ...(aliases ?? [])].some((word) =>
-          sourceTerms.has(recallStem(word)),
-        );
-      };
       const scopedTopic = projectScope
         ? focusTerms.filter(
             (term) =>
@@ -1346,14 +1458,7 @@ export class RecallRepository {
               ),
           )
         : [];
-      const roleObjectTerms = recallTerms(intent.roleObject);
-      const roleIdentities = (quote: string) =>
-        intent.identitiesOf(quote, (clause) => {
-          const clauseTerms = termsIn(clause);
-          return roleObjectTerms.every((term) =>
-            termMatches(term, clauseTerms),
-          );
-        });
+      const roleIdentities = (quote: string) => identitiesIn(intent, quote);
       const sourceSupports = (m: MemoryEvidence) => {
         if (
           projectScope &&
@@ -1818,13 +1923,10 @@ export class RecallRepository {
         : directCandidates.filter(
             (passage) => !citedCaptures.has(passage.captureId),
           );
-      const directPassages = noteCandidates
-        .filter((passage) =>
-          intent.givenName
-            ? roleIdentities(passage.quote).length > 0
-            : !intent.filter || intent.filter(passage.quote),
-        )
-        .slice(0, ranking ? NOTE_LIMIT : limit);
+      const directPassages = safeguarded(noteCandidates, intent).slice(
+        0,
+        ranking ? NOTE_LIMIT : limit,
+      );
       const uncertainties: string[] =
         semanticUnavailable || ranking?.meaningUnavailable
           ? [meaningUnavailable]
