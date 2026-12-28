@@ -41,10 +41,7 @@ async function ask(page: Page, response: object) {
     await route.fulfill({ json: response });
   });
   await page.goto("/");
-  await page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("button", { name: "Remember" })
-    .click();
+  await page.getByRole("button", { name: "Remember", exact: true }).click();
   await page.getByLabel("Your memory question").fill("What does it cost?");
   await page.getByLabel("Your memory question").press("Enter");
   await expect(page.getByTestId("recall-answer")).toBeVisible();
