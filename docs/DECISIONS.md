@@ -37,3 +37,7 @@ The owner moved the UI work into the next sprint. After 002D merges, implement [
 ## D024 — Memory Engine 2.0
 
 Sprint 003 extends the same PostgreSQL/pgvector, API and leased worker. Original owner text remains independently retrievable. Derived evidence and suggested relationships carry revision-specific references and owner review. Default rollout treats the model configuration separately from retrieval, connection generation and UI changes. An uncertain cost or unsupported configuration closes remote processing. Budget controls, consent, deletion and rollback remain prerequisites. Development and comparative evaluation use synthetic notes only. Deploying a new model or reprocessing the personal notebook requires separate authorization.
+
+## D025 — Obelisk family presentation
+
+The owner requested a shared identity for Monolith and Obelisk. This supersedes the visual direction in D021 and D023 only. The original standing-book shape and open seam are retained. Its colors, uppercase Jost wordmark, app icon treatment and the UI follow Obelisk Identity 1.0. Keep the existing notebook interactions, privacy boundaries and memory evaluation requirements. The owner approved this identity on December 27, 2026. The [family brand guide and artwork](design-reference/obelisk-family/README.md) are canonical.

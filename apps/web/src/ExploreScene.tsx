@@ -31,6 +31,7 @@ import {
 
 export type CameraPose = { position: Point3; target: Point3 };
 interface SceneProps {
+  dark: boolean;
   graph: GraphResponse;
   cluster: string | null;
   selected: string | null;
@@ -49,10 +50,9 @@ interface SceneProps {
   reducedMotion: boolean;
 }
 
-const chalk = "#FAF8F3";
-const clay = "#CB8765";
-
 function World(p: SceneProps) {
+  const chalk = p.dark ? "#21221D" : "#F7F0E7";
+  const highlight = p.dark ? "#FFFDF9" : "#535641";
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const mesh = useRef<InstancedMesh>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -145,7 +145,7 @@ function World(p: SceneProps) {
       itemMatrix.scale.setScalar(active ? radius * 1.35 : radius);
       itemMatrix.updateMatrix();
       mesh.current!.setMatrixAt(index, itemMatrix.matrix);
-      const color = new Color(active ? clay : nodeColor(item.cluster));
+      const color = new Color(active ? highlight : nodeColor(item.cluster));
       if (!active && dimmed(item)) color.lerp(canvasColor, 0.77);
       mesh.current!.setColorAt(index, color);
     });
@@ -155,6 +155,8 @@ function World(p: SceneProps) {
     mesh.current.computeBoundingSphere();
     invalidate();
   }, [
+    chalk,
+    highlight,
     items,
     focalId,
     degree,
@@ -383,7 +385,11 @@ function World(p: SceneProps) {
   const progressive = items.filter((item) =>
     p.searchActive
       ? p.matches.has(item.id)
-      : nearby.has(item.id) || (near && p.cluster === item.cluster),
+      : nearby.has(item.id) ||
+        (near && p.cluster === item.cluster) ||
+        (items.length <= 6 &&
+          !focalId &&
+          (!p.cluster || p.cluster === item.cluster)),
   );
   const seenSources = new Set<string>();
   const takeLabels = (
@@ -407,7 +413,9 @@ function World(p: SceneProps) {
     position: item.position,
     content: (
       <button
-        className="explore-node-label"
+        className={
+          items.length <= 6 ? "explore-node-label sparse" : "explore-node-label"
+        }
         aria-current={p.selected === item.id ? "true" : undefined}
         onFocus={() => setHovered(item.id)}
         onBlur={() => setHovered(null)}
@@ -458,16 +466,20 @@ function World(p: SceneProps) {
           },
         ]
       : [];
+  const secondaryNodeLabels = nodeLabels.filter(
+    (entry) => entry.id !== focalId && entry.id !== hovered,
+  );
+  const secondaryClusterLabels = clusterLabels.filter(
+    (entry) => entry.id !== `cluster:${p.cluster}`,
+  );
   const labels = [
     ...nodeLabels.filter(
       (entry) => entry.id === focalId || entry.id === hovered,
     ),
     ...clusterLabels.filter((entry) => entry.id === `cluster:${p.cluster}`),
     ...hoverLabel,
-    ...clusterLabels.filter((entry) => entry.id !== `cluster:${p.cluster}`),
-    ...nodeLabels.filter(
-      (entry) => entry.id !== focalId && entry.id !== hovered,
-    ),
+    ...(items.length <= 6 ? secondaryNodeLabels : secondaryClusterLabels),
+    ...(items.length <= 6 ? secondaryClusterLabels : secondaryNodeLabels),
   ];
   return (
     <>
@@ -490,7 +502,7 @@ function World(p: SceneProps) {
         onChange={savePose}
       />
       {edgeBatches.map((batch) => {
-        const color = batch.highlighted ? clay : "#7F8B7B";
+        const color = batch.highlighted ? highlight : "#898976";
         const opacity = batch.highlighted
           ? 0.86
           : focalId

@@ -34,7 +34,7 @@ const sageClusters = new Set([
   "decision",
 ]);
 export const nodeColor = (cluster: string) =>
-  sageClusters.has(cluster) ? "#91A08F" : "#C7C4B9";
+  sageClusters.has(cluster) ? "#A6A884" : "#D6C7AD";
 function random(seed: string) {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);

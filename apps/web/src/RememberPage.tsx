@@ -31,7 +31,6 @@ type Props = {
 const tabs = ["Sources", "Timeline", "Related"] as const;
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
-  timeZone: "UTC",
 });
 
 function boundedTitle(firstLine: string) {
@@ -498,7 +497,23 @@ export function RememberPage({
               disabled={searchDisabled}
               type="submit"
             >
-              <span aria-hidden="true">→</span>
+              {mode === "disabled" ? (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                >
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m15.5 15.5 4.5 4.5" />
+                </svg>
+              ) : (
+                <span aria-hidden="true">→</span>
+              )}
             </button>
           </div>
           <div className="remember-search-actions">

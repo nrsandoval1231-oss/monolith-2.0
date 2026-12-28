@@ -1,6 +1,6 @@
 # PR #5 visual acceptance
 
-> Historical PR #5 receipt. Its approvals apply to that runtime. Use [04 Sage & Clay](BRAND.md) and the [canonical UI guide](MONOLITH_UI_CANONICAL.md) for current visual sign-off.
+> Historical PR #5 receipt. Its approvals apply to that runtime. Use [Obelisk family identity](BRAND.md) and the [canonical UI guide](MONOLITH_UI_CANONICAL.md) for current visual sign-off.
 
 At the PR #5 baseline, the three individually approved screenshots governed Home A, Remember B and the final Living Mind C. The rejected six-screen composite is not used. [Original images, supplied vector artwork and hashes](design-reference/README.md) are retained. All reference-image and standalone-brand-file intake gates are **closed**. The exact supplied M, Monolith 2.0 horizontal lockup and primary favicon are integrated without redrawing, cropping or generated substitutes.
 
