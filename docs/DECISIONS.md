@@ -37,3 +37,12 @@ The owner moved the UI work into the next sprint. After 002D merges, implement [
 ## D024 — Memory Engine 2.0
 
 Sprint 003 extends the same PostgreSQL/pgvector, API and leased worker. Original owner text remains independently retrievable. Derived evidence and suggested relationships carry revision-specific references and owner review. Default rollout treats the model configuration separately from retrieval, connection generation and UI changes. An uncertain cost or unsupported configuration closes remote processing. Budget controls, consent, deletion and rollback remain prerequisites. Development and comparative evaluation use synthetic notes only. Deploying a new model or reprocessing the personal notebook requires separate authorization.
+
+## D025 — Note search for Remember (proposed)
+
+Status: proposed. Remember lists matching notes from a note-level search
+(identifiers, then fused word and meaning ranks) over current text, indexed by
+the existing worker in PostgreSQL/pgvector. No answer is written from it. A
+local model may be configured with `MODEL_LOCAL=true` on a loopback address.
+Migrations 020–021 and re-running the runtime grants are required before
+deployment, which needs its own approval.

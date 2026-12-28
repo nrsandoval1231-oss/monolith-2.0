@@ -101,3 +101,16 @@ indicates gaps. Home queries after the existing saved writing pause. Explore
 continues to read a bounded persisted graph. Controlled reprocessing reuses the
 worker and version fences. Benchmarks and the sprint record identify which
 behaviors have been verified.
+
+## Note search (D025, proposed)
+
+When a model is configured, the worker embeds each current note (the whole note,
+then two-sentence windows) into `note_passages` before extraction; failures back
+off in `note_index_attempts` and never affect notes or extraction. Remember's
+matching notes then come from `NoteSearch`: exact identifiers first, then BM25
+word ranks over current text and passage embedding ranks fused by reciprocal
+rank fusion, up to ten notes, cited ones included. Each shows one snippet read
+with its eligibility in the same statement: an exact slice of the current
+revision, or of the owner's correction when there is one, never a sentence the
+owner rejected. Without a model, or before any note is indexed, the earlier word
+match over original text is used. The extractive answer is unchanged.
