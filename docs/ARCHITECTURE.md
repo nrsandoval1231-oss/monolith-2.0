@@ -114,3 +114,31 @@ with its eligibility in the same statement: an exact slice of the current
 revision, or of the owner's correction when there is one, never a sentence the
 owner rejected. Without a model, or before any note is indexed, the earlier word
 match over original text is used. The extractive answer is unchanged.
+
+## Note answers (D026, proposed, off by default)
+
+With `RECALL_NOTE_ANSWERS=true`, `NoteRecall` answers from the current original
+notes; with it unset, recall is as described above. Questions scoped to
+repositories always use memory recall.
+
+1. Pool: the `NoteSearch` ranking of the question, of short notes the model
+   imagines, and the notes sharing a name or identifier with the best ones,
+   merged by reciprocal rank fusion, at most 100.
+2. Evidence record: every pool note. The best eight and those a short gathering
+   call picks are set out in full; the rest are one line each. Gathering only
+   chooses the part. The record is limited to 12,000 characters for the 8192
+   token local slot; past that the lowest-ranked notes are cut to their best
+   sentence, then left out.
+3. One model call. The reply first copies the sentences that state what was
+   asked (`quotes`), and the server confirms each in its item.
+4. When the reply is unknown or has no confirmed copy, one more search with what
+   was missing adds notes to the record (never removes) and asks again. Without a
+   confirmed copy the reply is "Your notes don't record this." and the nearest
+   five notes. A confirmed copy with nothing made of it is itself the answer.
+5. The check warns and never withholds: names, numbers, dates and identifiers not
+   found in the cited note are listed on the sentence, as are a missing citation
+   and a conflict with the owner's correction or rejection.
+6. Citations are built from offsets and re-read before the response; if a note
+   changed, the question is answered once more, then the reply says so.
+
+Questions, note text and time zone are not logged.

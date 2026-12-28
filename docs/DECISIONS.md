@@ -46,3 +46,12 @@ the existing worker in PostgreSQL/pgvector. No answer is written from it. A
 local model may be configured with `MODEL_LOCAL=true` on a loopback address.
 Migrations 020–021 and re-running the runtime grants are required before
 deployment, which needs its own approval.
+
+## D026 — Answers from notes (proposed)
+
+Status: proposed, off by default behind `RECALL_NOTE_ANSWERS`. Every searched
+note goes into the evidence record. The reply copies its evidence before writing,
+and without a confirmed copy it is "not in your notes" with the nearest notes.
+The server check marks what a cited note does not hold and never removes a
+sentence. Citations are server-built and re-read. Enabling it needs the answer
+gates to be met and the owner's approval; no new migration is required.

@@ -16,6 +16,13 @@ embed every eligible note, which counts against the model budget. The gates are
 measured with `tests/recall-benchmark/search-run.mts`; no gate is recorded as
 passed here.
 
+## Note answers (proposed, D026)
+
+Written answers from notes exist behind `RECALL_NOTE_ANSWERS`, off by default
+and not enabled anywhere. They are measured with
+`tests/recall-benchmark/completion-run.mjs` and `score-answers.mjs`; no answer
+gate is recorded as passed, and enabling them needs the owner's go-ahead.
+
 ## Sprint 003 verification
 
 - **PR #77** integrates #74, #73, #70, #72, #76 and #75 with follow-up corrections. Runtime `cf09bb193958c8c12154a8fd29a1bf9628500e17` reproduced 25/26 exact source sets on the corrected benchmark. Both main and this runtime produced 19/24 exact sets on the broader 100-note diagnostic. See [verification and missed questions](../tests/evidence/memory-engine-2/integration-review/README.md).
