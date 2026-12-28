@@ -128,8 +128,7 @@ export function memoryRoutes(services: IntelligenceServices) {
       input.data.idempotencyKey,
     );
     // An explicit reprocess also lets a note the indexer gave up on be tried again.
-    if (job)
-      await services.retryIndex?.(c.get("user").id, c.req.param("id"));
+    if (job) await services.retryIndex?.(c.get("user").id, c.req.param("id"));
     return job
       ? c.json({ job }, 202)
       : c.json(error("not_found", "Capture not found."), 404);

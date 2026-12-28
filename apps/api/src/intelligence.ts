@@ -24,12 +24,7 @@ export function createIntelligence(
   return {
     model,
     processing: model
-      ? new ProcessingRepository(
-          pool,
-          model,
-          undefined,
-          githubApproved,
-        )
+      ? new ProcessingRepository(pool, model, undefined, githubApproved)
       : null,
     recall: new RecallRepository(pool, model, undefined, { githubApproved }),
     queueHealth: (owner) => queueHealth(pool, owner),
