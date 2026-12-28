@@ -58,6 +58,12 @@ function identitiesIn(
   });
 }
 
+/** Recall then uses the word match. Nothing about the owner or the question is logged. */
+function rankingFailed() {
+  console.error(JSON.stringify({ event: "memory_note_ranking_failed" }));
+  return undefined;
+}
+
 /** Keeps the passages a question about a person or a kind of statement may show. */
 const safeguarded = (
   passages: NonNullable<RecallResponse["directPassages"]>,
@@ -589,7 +595,7 @@ export class RecallRepository {
     const intent = recallEvidenceIntent(question);
     const ranking = await this.noteSearch
       .ranking(owner, question, this.noteOptions(question, context, embed))
-      .catch(() => undefined);
+      .catch(rankingFailed);
     const passages = ranking
       ? await this.noteSearch.passages(
           this.pool,
@@ -878,7 +884,7 @@ export class RecallRepository {
       const wholeRanking = whole
         ? await this.noteSearch
             .ranking(owner, q, this.noteOptions(q, priorQuestion, embed))
-            .catch(() => undefined)
+            .catch(rankingFailed)
         : undefined;
       if (wholeRanking?.meaningUnavailable)
         uncertainties.add(meaningUnavailable);
@@ -1020,7 +1026,7 @@ export class RecallRepository {
       const notes = searched
         ? await this.noteSearch
             .search(owner, q, noteOptions)
-            .catch(() => undefined)
+            .catch(rankingFailed)
         : undefined;
       return {
         mode: this.model?.mode ?? "disabled",
@@ -1090,7 +1096,7 @@ export class RecallRepository {
       searched && !projectScope
         ? await this.noteSearch
             .ranking(owner, q, noteOptions)
-            .catch(() => undefined)
+            .catch(rankingFailed)
         : undefined;
     const client = await this.pool.connect();
     try {

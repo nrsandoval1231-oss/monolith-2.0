@@ -20,7 +20,7 @@ import { parseConfig } from "@monolith/config";
 import { createApp } from "../apps/api/src/app";
 import { createIntelligence } from "../apps/api/src/intelligence";
 import { runOwnerBatch } from "../apps/worker/src/runner";
-import { passageOrigin, sourceCount } from "../apps/web/src/recall-sources";
+import { passageOrigin } from "../apps/web/src/recall-sources";
 import { createOwnerModel } from "@monolith/db/model";
 import { testPool } from "./db";
 
@@ -278,25 +278,9 @@ test("recall shows matching notes in rank order, cited ones included, one embedd
   );
 });
 
-test("GitHub documents are not searched without approval", async () => {
-  await note("Unrelated.");
-  // A row no approved connection stands behind is enough: unapproved, none is eligible.
-  await pool.query(
-    "INSERT INTO captures(id,owner_id,type,original_text,captured_at,source,idempotency_key) VALUES($1,$2,'text','The valve is brass.',now(),'github',$3)",
-    [crypto.randomUUID(), owner, crypto.randomUUID()],
-  );
-  expect(
-    (
-      await new NoteSearch(pool, fixtureModel(), {
-        githubApproved: false,
-      }).search(owner, "valve")
-    ).passages,
-  ).toEqual([]);
-});
-
 const down = () =>
   vi.fn(async (): Promise<never> => {
-    throw new Error("model_http_error");
+    throw Object.assign(new Error("model_http_error"), { status: 503 });
   });
 const hoursPass = (hours: number) =>
   pool.query(
@@ -389,29 +373,64 @@ const many = async (count: number) => {
   for (let i = 0; i < count; i++) await note(`Note ${i} about pumps.`);
 };
 
-test("an outage costs one probe an interval, however many notes are used up", async () => {
-  await many(20);
+const daysPass = (days: number) =>
+  pool.query(
+    "UPDATE note_index_attempts SET retry_after=retry_after-make_interval(days=>$1),failed_at=failed_at-make_interval(days=>$1)",
+    [days],
+  );
+/** Hours pass within the same day. */
+const laterToday = () =>
+  pool.query(
+    "UPDATE note_index_attempts SET retry_after=retry_after-interval '2 hours',failed_at=greatest(failed_at-interval '2 hours',date_trunc('day',now()))",
+  );
+
+test("an outage costs one call an interval, a used-up note's retry counting once", async () => {
+  await many(100);
   await pool.query(
-    `INSERT INTO note_index_attempts(owner_id,capture_id,model,note_version,correction_version,attempts,failed_at,retry_after)
-     SELECT owner_id,id,$1,0,0,3,now()-interval '2 days',now()-interval '1 minute' FROM captures`,
+    `INSERT INTO note_index_attempts(owner_id,capture_id,model,note_version,correction_version,attempts,outage,failed_at,retry_after)
+     SELECT owner_id,id,$1,0,0,3,true,now()-interval '2 days',now()-interval '1 minute' FROM captures`,
     [fixtureModel().embeddingModel],
   );
   const embed = down();
   const indexer = new NoteIndex(pool, { ...fixtureModel(), embed });
-  for (let tick = 0; tick < 30; tick++) await indexer.indexPending(owner);
-  expect(embed).toHaveBeenCalledTimes(1);
+  for (let interval = 1; interval <= 7; interval++) {
+    for (let tick = 0; tick < 5; tick++) await indexer.indexPending(owner);
+    expect(embed).toHaveBeenCalledTimes(Math.min(interval, 5));
+    await laterToday();
+  }
 });
 
-test("an owner's failed index calls stop at five a day", async () => {
+test("notes the provider rejects do not hold back a good one", async () => {
+  await note("Reject one.");
+  await note("Reject two.");
+  const base = fixtureModel();
+  const picky: OwnerModel = {
+    ...base,
+    embed: async (who, texts, ...rest) => {
+      if (texts.some((text) => text.startsWith("Reject")))
+        throw Object.assign(new Error("model_http_error"), { status: 400 });
+      return base.embed(who, texts, ...rest);
+    },
+  };
+  const indexer = new NoteIndex(pool, picky);
+  for (let tick = 0; tick < 6; tick++) {
+    await indexer.indexPending(owner);
+    await laterToday();
+  }
+  await note("A good note.");
+  expect(await indexer.indexPending(owner)).toBe(1);
+  await daysPass(2);
+  await note("Another good note.");
+  expect(await indexer.indexPending(owner)).toBe(1);
+});
+
+test("outage failures stop an owner's indexing at five a day", async () => {
   await many(30);
   const embed = down();
   const indexer = new NoteIndex(pool, { ...fixtureModel(), embed });
   for (let tick = 0; tick < 40; tick++) {
     await indexer.indexPending(owner);
-    // Hours pass, within the same day.
-    await pool.query(
-      "UPDATE note_index_attempts SET retry_after=retry_after-interval '2 hours',failed_at=greatest(failed_at-interval '2 hours',date_trunc('day',now()))",
-    );
+    await laterToday();
   }
   expect(embed).toHaveBeenCalledTimes(5);
 });
@@ -568,6 +587,7 @@ test("a ranking that fails falls back to the word match", async () => {
     new Error("read_deadline"),
   );
   const recall = new RecallRepository(pool, fixtureModel());
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   for (const question of [
     "interface mockups",
     "Where are the mockups? What about the interface?",
@@ -577,6 +597,9 @@ test("a ranking that fails falls back to the word match", async () => {
         (p) => p.captureId,
       ),
     ).toEqual([id]);
+  expect(logged.mock.calls).toContainEqual([
+    JSON.stringify({ event: "memory_note_ranking_failed" }),
+  ]);
 });
 
 test("a quote rejected while a later part waits is not listed", async () => {
@@ -661,46 +684,51 @@ test("a slow question embedding is waited for once, briefly, and words answer", 
   );
 }, 15000);
 
-test("a note is counted once among the sources, and a GitHub passage says so", async () => {
-  const passage = {
-    captureId: "a",
-    noteVersion: 0,
-    capturedAt: "2026-03-05T12:00:00.000Z",
-    quote: "q",
-    spanStart: 0,
-    spanEnd: 1,
+test("a GitHub document is found only while approved and its repository selected", async () => {
+  const [capture, version, observation] = [1, 2, 3].map(() =>
+    crypto.randomUUID(),
+  );
+  await note("Unrelated."); // creates the owner
+  await pool.query(
+    "INSERT INTO captures(id,owner_id,type,original_text,captured_at,source,idempotency_key) VALUES($1,$2,'text','The valve is brass.',now(),'github',$3)",
+    [capture, owner, crypto.randomUUID()],
+  );
+  for (const sql of [
+    "INSERT INTO github_connections(owner_id,installation_id,account_login) VALUES($1,'1','a')",
+    "INSERT INTO github_repositories(owner_id,repository_id,installation_id,full_name,default_branch,private) VALUES($1,'2','1','a/b','main',true)",
+    "INSERT INTO github_documents(owner_id,repository_id,path) VALUES($1,'2','README.md')",
+  ])
+    await pool.query(sql, [owner]);
+  await pool.query(
+    "INSERT INTO github_versions(id,owner_id,repository_id,path,document_type,content_sha256,capture_id) VALUES($1,$2,'2','README.md','overview',repeat('a',64),$3)",
+    [version, owner, capture],
+  );
+  await pool.query(
+    "INSERT INTO github_observations(id,owner_id,version_id,commit_sha,blob_sha,source_url) VALUES($1,$2,$3,repeat('a',40),repeat('b',40),'https://github.com/a/b')",
+    [observation, owner, version],
+  );
+  await pool.query("UPDATE github_documents SET current_observation_id=$1", [
+    observation,
+  ]);
+  await index();
+  const shown = async (githubApproved: boolean) => {
+    const found = await new NoteSearch(pool, fixtureModel(), {
+      githubApproved,
+    }).search(owner, "valve");
+    const reply = await new RecallRepository(pool, fixtureModel(), undefined, {
+      githubApproved,
+    }).recall(owner, "Where is their valve?");
+    expect(reply.answer).toContain("Please clarify which project");
+    return [found.passages, reply.directPassages!].map((list) =>
+      list.filter((p) => p.captureId === capture),
+    );
   };
-  expect(
-    sourceCount({
-      evidence: [{ captureId: "a" }, { captureId: "a" }] as never,
-      directPassages: [passage, { ...passage, captureId: "b" }],
-    }),
-  ).toBe(3);
-  expect(passageOrigin({ ...passage, github: true })).toBe("GitHub document");
-  // What the passage statement returns for an approved document.
-  const db = {
-    query: async () => ({
-      rows: [
-        {
-          id: "c",
-          captured_at: new Date(passage.capturedAt),
-          note_version: 0,
-          text: "The valve is brass.",
-          correction_id: null,
-          correction: null,
-          rejected: null,
-          span: null,
-          source: "github",
-        },
-      ],
-    }),
-  } as unknown as typeof pool;
-  expect(
-    await new NoteSearch(pool, null).passages(db, owner, {
-      text: "valve",
-      ids: ["c"],
-      vector: null,
-      meaningUnavailable: false,
-    }),
-  ).toMatchObject([{ captureId: "c", github: true }]);
+  const approved = await shown(true);
+  for (const list of approved) {
+    expect(list).toMatchObject([{ github: true }]);
+    expect(passageOrigin(list[0]!)).toBe("GitHub document");
+  }
+  expect(await shown(false)).toEqual([[], []]);
+  await pool.query("UPDATE github_repositories SET selected=false");
+  expect(await shown(true)).toEqual([[], []]);
 });

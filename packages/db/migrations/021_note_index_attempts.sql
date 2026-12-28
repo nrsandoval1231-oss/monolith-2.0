@@ -8,6 +8,10 @@ CREATE TABLE note_index_attempts (
   correction_version integer NOT NULL CHECK (correction_version >= 0),
   -- Zero records a budget pause, which is not the note's fault.
   attempts integer NOT NULL CHECK (attempts >= 0),
+  -- Whether the provider was at fault (network, timeout, 408, 429, 5xx) rather than this note.
+  outage boolean NOT NULL DEFAULT false,
+  -- Outage failures of this note on the day of failed_at.
+  day_calls integer NOT NULL DEFAULT 0 CHECK (day_calls >= 0),
   failed_at timestamptz NOT NULL DEFAULT now(),
   retry_after timestamptz NOT NULL,
   PRIMARY KEY (owner_id, capture_id, model),

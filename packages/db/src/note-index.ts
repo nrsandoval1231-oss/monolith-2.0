@@ -15,10 +15,19 @@ const USED_UP_SECONDS = 86_400;
 /** Wait after a note's first and second failure; also the pause after the budget is spent. */
 const RETRY_SECONDS = [60, 300];
 const MAX_PAUSE_SECONDS = 3600;
-/** Failed index calls an owner may make in a day; each keeps its worst-case budget reservation. */
+/** Outage failures after which an owner's indexing stops for the day; each keeps its budget reservation. */
 const MAX_DAILY_FAILURES = 5;
 /** No further note is started once a tick has spent this long indexing. */
 const TICK_MS = 15_000;
+
+/** The provider was unreachable or refusing everyone, as opposed to rejecting this one note. */
+function isOutage(error: unknown) {
+  const { name, status } = error as { name?: string; status?: number };
+  if (status !== undefined)
+    return status === 408 || status === 429 || status >= 500;
+  // fetch reports a network failure as a TypeError.
+  return error instanceof TypeError || name === "TimeoutError";
+}
 
 /** Lets the indexer try a skipped note again. */
 export async function resetIndexAttempts(
@@ -128,10 +137,15 @@ export class NoteIndex {
         failures = 0;
       } catch (error) {
         const budget = /quota/u.test((error as Error).message);
-        await this.failed(owner, note, budget);
-        // A spent budget, two failures in a row or the day's last allowed one end the tick; one bad note
-        // does not block the rest.
-        if (budget || ++failures >= 2 || ++failed >= pause.allowance) break;
+        const outage = !budget && isOutage(error);
+        await this.failed(owner, note, budget, outage);
+        // A spent budget, two outage failures in a row or the day's last allowed one end the tick. A note
+        // the provider rejects does not hold back the others.
+        if (
+          budget ||
+          (outage && (++failures >= 2 || ++failed >= pause.allowance))
+        )
+          break;
       }
     }
     return indexed;
@@ -155,9 +169,10 @@ export class NoteIndex {
   }
 
   /**
-   * Owner-wide pause: after a spent budget, after the day's allowed failures, or while several notes have
-   * failed and nothing has succeeded since (a provider that is down), doubling up to an hour, whatever
-   * their attempts. A single failing note pauses only itself.
+   * Owner-wide pause: after a spent budget, after the day's allowed outage failures, or while several notes
+   * have met an outage and nothing has succeeded since, doubling up to an hour, whatever their attempts.
+   * A note the provider rejects pauses only itself. The day's count comes from the rows still present, so a
+   * note since indexed, reprocessed or deleted no longer counts.
    */
   private async pause(owner: string) {
     const {
@@ -173,10 +188,9 @@ export class NoteIndex {
          count(*) FILTER (WHERE fresh)::int AS notes,
          COALESCE(sum(attempts) FILTER (WHERE fresh),0)::int AS failures,
          EXTRACT(EPOCH FROM now()-max(failed_at) FILTER (WHERE fresh))::float AS age,
-         -- A row's attempts all count on the day it last failed: never fewer than today's calls.
-         (SELECT COALESCE(sum(attempts),0)::int FROM note_index_attempts
+         (SELECT COALESCE(sum(day_calls),0)::int FROM note_index_attempts
            WHERE owner_id=$1 AND failed_at>=date_trunc('day',now())) AS today
-       FROM (SELECT a.*,a.attempts>0 AND a.failed_at>COALESCE(
+       FROM (SELECT a.*,a.outage AND a.failed_at>COALESCE(
            (SELECT max(p.created_at) FROM note_passages p WHERE p.owner_id=$1 AND p.model=$2),'-infinity') AS fresh
          FROM note_index_attempts a WHERE a.owner_id=$1 AND a.model=$2) rows`,
       [owner, this.model.embeddingModel],
@@ -206,6 +220,7 @@ export class NoteIndex {
       attempts: number;
     },
     budget: boolean,
+    outage: boolean,
   ) {
     const attempts = Math.min(MAX_ATTEMPTS, note.attempts + (budget ? 0 : 1));
     const wait =
@@ -223,13 +238,16 @@ export class NoteIndex {
         [owner, note.id],
       );
       if (locked.rowCount) {
-        await client.query(
-          "DELETE FROM note_index_attempts WHERE owner_id=$1 AND capture_id=$2 AND model=$3",
+        const {
+          rows: [earlier],
+        } = await client.query<{ calls: number }>(
+          `DELETE FROM note_index_attempts WHERE owner_id=$1 AND capture_id=$2 AND model=$3
+           RETURNING CASE WHEN failed_at>=date_trunc('day',now()) THEN day_calls ELSE 0 END AS calls`,
           [owner, note.id, this.model.embeddingModel],
         );
         await client.query(
-          `INSERT INTO note_index_attempts(owner_id,capture_id,model,note_version,correction_version,attempts,retry_after)
-           VALUES($1,$2,$3,$4,$5,$6,now()+make_interval(secs=>$7))`,
+          `INSERT INTO note_index_attempts(owner_id,capture_id,model,note_version,correction_version,attempts,retry_after,outage,day_calls)
+           VALUES($1,$2,$3,$4,$5,$6,now()+make_interval(secs=>$7),$8,$9)`,
           [
             owner,
             note.id,
@@ -238,6 +256,8 @@ export class NoteIndex {
             note.correction_version,
             attempts,
             wait,
+            outage,
+            (earlier?.calls ?? 0) + (outage ? 1 : 0),
           ],
         );
       }

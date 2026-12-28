@@ -108,9 +108,12 @@ When a model is configured, the worker embeds each current note (the whole note,
 then two-sentence windows) into `note_passages` after extraction. Indexing stops
 once the owner's usage for the day passes half the daily token or cost limit, and
 starts no further note after 15 seconds of a tick. Failures back off in
-`note_index_attempts` and never affect notes or extraction: a provider that is
-down gets one probe per interval, and an owner makes at most five failed index
-calls a day. Remember's
+`note_index_attempts` and never affect notes or extraction. A note the provider
+rejects (other 4xx, over budget, unusable response) is limited on its own. After
+outage failures (network, timeout, 408, 429, 5xx) a provider that is down gets one
+probe per interval, and indexing stops for the day once five are on record; the
+record of a note since indexed, reprocessed or deleted is gone and no longer
+counted. Remember's
 matching notes then come from `NoteSearch`: exact identifiers first, then BM25
 word ranks over current text and passage embedding ranks fused by reciprocal
 rank fusion, up to ten notes, cited ones included. Each shows one snippet read

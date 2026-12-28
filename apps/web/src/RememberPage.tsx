@@ -9,7 +9,7 @@ import { api } from "./api";
 import { connectionSummary, passageLocation } from "./connection-evidence";
 import { RecallPanel } from "./RecallPanel";
 import { LinkArrow } from "./LinkArrow";
-import { passageOrigin, sourceCount } from "./recall-sources";
+import { passageOrigin } from "./recall-sources";
 import "./remember.css";
 
 type Turn = {
@@ -284,7 +284,9 @@ export function RememberPage({
             onClick={() => setTab(name)}
           >
             {name}
-            {name === "Sources" ? ` (${sourceCount(result)})` : ""}
+            {name === "Sources"
+              ? ` (${result.evidence.length + directPassages.length})`
+              : ""}
           </button>
         ))}
       </div>

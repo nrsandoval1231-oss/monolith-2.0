@@ -89,7 +89,9 @@ export function configuration(env: ModelEnv) {
   // Node can send fetch through an environment proxy, which would carry notes off this machine.
   if (
     local &&
-    (env.NODE_USE_ENV_PROXY || env.NODE_OPTIONS?.includes("--use-env-proxy"))
+    (env.NODE_USE_ENV_PROXY ||
+      env.NODE_OPTIONS?.includes("--use-env-proxy") ||
+      globalThis.process?.execArgv?.includes("--use-env-proxy"))
   )
     throw new Error("Invalid model configuration: MODEL_LOCAL with a proxy");
   for (const key of [

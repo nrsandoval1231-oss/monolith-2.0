@@ -390,6 +390,12 @@ test("a local provider is a literal loopback address, with no environment proxy"
     expect(() => configuration({ ...local, ...change })).toThrow(
       /configuration/u,
     );
+  process.execArgv.push("--use-env-proxy");
+  try {
+    expect(() => configuration(local)).toThrow(/proxy/u);
+  } finally {
+    process.execArgv.pop();
+  }
   expect(configuration({ ...env, NODE_USE_ENV_PROXY: "1" })).toMatchObject({
     local: false,
   });
