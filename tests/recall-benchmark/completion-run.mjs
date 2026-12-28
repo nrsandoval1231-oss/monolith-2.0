@@ -4,10 +4,9 @@
  *
  *   TEST_DATABASE_URL=... npx tsx --env-file=.env tests/recall-benchmark/completion-run.mjs \
  *     --notes corpus.jsonl --questions questions.jsonl --output out.json [--concurrency 2] [--extract] [--time-zone America/Chicago]
- *     [--quote-first on|off]
  *
  * Per question it records the notes search found, the notes in the record the response came from, every
- * pass with its quotes, the values shown as unverified, whether the written answer was unavailable, and,
+ * pass, the values shown as unverified, whether the written answer was unavailable, and,
  * read again from the tables after each response, how many cited passages and nearest notes open.
  * score-answers.mjs scores the output; no answer key is read here.
  *
@@ -36,7 +35,6 @@ import { CaptureRepository } from "../../packages/db/src/captures.ts";
 import { LifecycleRepository } from "../../packages/db/src/lifecycle.ts";
 import { migrate } from "../../packages/db/src/migrate.ts";
 import { NoteIndex } from "../../packages/db/src/note-index.ts";
-import { NoteRecall } from "../../packages/db/src/note-recall.ts";
 import { createApp } from "../../apps/api/src/app.ts";
 import { createIntelligence } from "../../apps/api/src/intelligence.ts";
 import { openCitations, sameRun } from "./run-checks.mts";
@@ -50,16 +48,12 @@ const { values: options } = parseArgs({
     extract: { type: "boolean", default: false },
     // The zone the dataset's owner lives in, as the browser would send it.
     "time-zone": { type: "string", default: "UTC" },
-    "quote-first": { type: "string", default: "on" },
   },
 });
 if (!options.notes || !options.questions || !options.output)
   throw new Error(
     "Supply --notes --questions --output [--concurrency 2] [--extract]",
   );
-if (!["on", "off"].includes(options["quote-first"]))
-  throw new Error("--quote-first must be on or off");
-const quoteFirst = options["quote-first"] === "on";
 // Judgment keys must never reach a run.
 for (const path of [options.notes, options.questions])
   if (/key/iu.test(basename(path)))
@@ -106,7 +100,7 @@ if (!config) throw new Error("Configure a model in the environment");
 const hashes = {
   notes: notes.sha256,
   questions: questions.sha256,
-  prompt: sha256(noteAnswerPrompt(quoteFirst)),
+  prompt: sha256(noteAnswerPrompt()),
   imaginePrompt: sha256(IMAGINE_PROMPT),
   gatherPrompt: sha256(GATHER_PROMPT),
 };
@@ -115,7 +109,6 @@ const models = {
   extraction: config.model ?? null,
   answer: config.answerModel ?? null,
   embedding: config.embeddingModel ?? null,
-  quoteFirst,
 };
 // Answers already recorded for exactly this input are kept; errors are asked again.
 const done = new Map();
@@ -145,10 +138,6 @@ const sampler = setInterval(sample, 250);
 try {
   await migrate(pool);
   const intelligence = createIntelligence(pool, process.env);
-  if (intelligence.noteRecall)
-    intelligence.noteRecall = new NoteRecall(pool, intelligence.model, {
-      quoteFirst,
-    });
   const processingVersion = options.extract
     ? intelligence.model.version
     : undefined;
@@ -297,7 +286,6 @@ try {
         recorded: ofNotes(notes),
         output: seen.output,
         disposition: judged.disposition,
-        quotes: judged.quotes,
         missing: judged.missing,
       });
     });
@@ -334,13 +322,9 @@ try {
   function watched(seen) {
     if (!seen) return {};
     const { used, output: _, retryAnswered, records, passes, ...rest } = seen;
-    const from = passes.findLast(
-      (pass) => String(pass.recorded) === String(used),
-    );
     return {
       ...rest,
       recorded: used,
-      quotes: from?.quotes ?? [],
       records,
       passes,
       retry: { searched: records.length > 1, answered: retryAnswered },

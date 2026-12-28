@@ -50,9 +50,8 @@ deployment, which needs its own approval.
 ## D026 — Answers from notes (proposed)
 
 Status: proposed, off by default behind `RECALL_NOTE_ANSWERS`. Every searched
-note goes into the evidence record. The reply copies its evidence before writing,
-and without a confirmed copy it is "not in your notes" with the nearest notes.
-The server check marks what a cited note does not hold and never removes a
+note goes into the evidence record. A reply with no sentence to show, after one
+more search, is "not in your notes" with the nearest notes. The server check marks what a cited note does not hold and never removes a
 sentence. Citations are server-built and re-read. Enabling it needs the answer
 gates to be met and the owner's approval; no new migration is required.
 
@@ -62,3 +61,8 @@ needs a context of 12,288 tokens per request. By estimate at 2.55 characters a
 token, with 1,111 tokens of instructions, the longest question and follow-up
 context and 2,400 reply tokens, the first request takes about 11,300 tokens and
 the second about 12,200.
+
+Quote first, where the reply had to copy the sentence stating the answer before
+writing, was tried and removed by the owner's rule because answerable questions
+fell: with it on, 27 of 30 unanswerable ones were declined and 222 of 280
+answerable ones were right; with it off, 6 of 30 and 249 of 280.

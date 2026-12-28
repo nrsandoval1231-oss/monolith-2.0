@@ -13,7 +13,7 @@ export interface Read {
 }
 
 /** The figures, days, months and identifiers a text states. */
-export function hardFacts(text: string) {
+function hardFacts(text: string) {
   return new Set(
     atoms(normalise(text.replace(/ \((?:owner|marked)[^)]*\)$/u, ""))).flatMap(
       (a) =>

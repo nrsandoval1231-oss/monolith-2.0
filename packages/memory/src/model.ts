@@ -380,15 +380,13 @@ export function createModel(env: ModelEnv): OwnerModel | null {
             input: import("@monolith/contracts").EvidenceRecord,
             options?: import("@monolith/contracts").ModelCallOptions & {
               reasoning?: boolean;
-              quotes?: boolean;
             },
           ) {
-            const quotes = options?.quotes !== false;
             return structured(
               answering(options?.reasoning !== false),
               "note_answer",
-              noteAnswerSchema({ local: c.local, quotes }),
-              noteAnswerPrompt(quotes),
+              noteAnswerSchema({ local: c.local }),
+              noteAnswerPrompt(),
               noteAnswerMessage(input),
               { signal: options?.signal, timeout: c.answerTimeout },
             );

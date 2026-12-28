@@ -104,8 +104,6 @@ export interface EvidenceLine {
 export interface EvidenceRecord {
   question: string;
   context?: string;
-  /** For a second answer: sentences of the first with the values their cited notes do not hold. */
-  lacking?: Array<{ text: string; values: string[] }>;
   items: Array<{
     /** What the model cites. */
     n: number;
@@ -172,11 +170,8 @@ export interface OwnerModel {
   answerFromNotes?(
     owner: string,
     record: EvidenceRecord,
-    /**
-     * `reasoning: false` is the retry after a cut-off or unreadable reply. `quotes` asks the reply to
-     * copy the sentences of the record that state the answer before it writes.
-     */
-    options?: ModelCallOptions & { reasoning?: boolean; quotes?: boolean },
+    /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
+    options?: ModelCallOptions & { reasoning?: boolean },
   ): Promise<{ output: unknown; usage: ModelUsage }>;
   adjudicateConnection?(
     owner: string,

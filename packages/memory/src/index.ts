@@ -53,9 +53,8 @@ export {
   itemText,
   noteAnswerPrompt,
   noteAnswerSchema,
-  NOTE_ANSWER_PROMPT,
 } from "./note-answer";
-export type { JudgedClaim, JudgedNoteAnswer, JudgedQuote } from "./note-answer";
+export type { JudgedClaim, JudgedNoteAnswer } from "./note-answer";
 export {
   GATHER_PROMPT,
   gatherMessage,

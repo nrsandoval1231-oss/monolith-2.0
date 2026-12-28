@@ -66,10 +66,7 @@ const lines = (input: EvidenceRecord) =>
   input.items.flatMap((item) =>
     item.passage.map((line) => ({ ...line, n: item.n })),
   );
-/** Every sentence of the record, copied: what a reply that reads it all would quote. */
-const quoting = (input: EvidenceRecord) =>
-  lines(input).map((l) => ({ item: l.n, text: l.text }));
-/** Answers by quoting every supplied line containing `find`; `during` runs inside the model call. */
+/** Answers with every supplied line containing `find`, cited; `during` runs inside the model call. */
 function stub(
   find = "pump",
   during: (call: number) => Promise<unknown> = async () => undefined,
@@ -85,7 +82,6 @@ function stub(
       const matching = lines(input).filter((l) => l.text.includes(find));
       return {
         output: {
-          quotes: matching.map((l) => ({ item: l.n, text: l.text })),
           claims: matching.map((l) => ({
             text: l.text,
             cites: [l.n],
@@ -791,7 +787,6 @@ test("an unwritten value and a missing citation are warned about, never removed"
     ...model,
     answerFromNotes: async (_owner, input) => ({
       output: {
-        quotes: quoting(input),
         claims: [
           { text: "The pump is red.", cites: [1], calc: "" },
           { text: "The pump is 9 kW.", cites: [1], calc: "" },
@@ -1067,7 +1062,6 @@ test("a rejected statement inside a longer sentence is neither restated nor show
       inputs.push(input);
       return {
         output: {
-          quotes: quoting(input),
           claims: texts.map((text) => ({ text, cites: [1], calc: "" })),
           missing: [],
           disposition: "answered",
@@ -1141,7 +1135,6 @@ async function rejectedParking() {
     const { model } = stub();
     model.answerFromNotes = async (_owner, input) => ({
       output: {
-        quotes: quoting(input),
         claims: [
           {
             text,
@@ -1216,7 +1209,9 @@ test("a sum may not use a figure more often than the note states it", async () =
       usage: nothing,
     }),
   }).recall(owner, "paint");
-  expect(result.disposition).toBe("unknown");
+  expect(result.parts).toMatchObject([
+    { supported: false, unverified: ["80"] },
+  ]);
 });
 
 const editZone = "America/Los_Angeles";
@@ -1260,7 +1255,6 @@ async function asked(claims: Array<[string, string]>) {
       inputs.push(input);
       return {
         output: {
-          quotes: quoting(input),
           // A plain sentence leads, so that every claim under test comes after one.
           claims: [["Here it is.", claims[0]![1]] as const, ...claims].map(
             ([text, cite]) => ({
@@ -1370,7 +1364,6 @@ test("a calculation from a corrected figure is shown as unverified", async () =>
     ...base.model,
     answerFromNotes: async (_owner, input) => ({
       output: {
-        quotes: quoting(input),
         claims: [
           {
             text: "Ana still owes you $200.",
@@ -1498,17 +1491,14 @@ test("only the day of what is cited dates a claim, never that of a changed sente
 
 /**
  * Two notes, only one of which the question finds. `replies` is what the model returns on each call, its
- * quotes and claims citing the record item that holds the same words.
+ * claims citing the record item that holds the same words.
  */
 const SUPPLIED = "Halvorsen invoice arrived.";
 const RED = "The pump is red, invoice pending.";
-type Reply = { quotes?: string[]; claims?: string[]; missing?: string[] };
+type Reply = { claims?: string[]; missing?: string[] };
 async function retrying(
   replies: Reply[],
-  options: {
-    during?: (call: number) => Promise<unknown>;
-    quoteFirst?: boolean;
-  } = {},
+  options: { during?: (call: number) => Promise<unknown> } = {},
 ) {
   const first = await note(RED);
   const other = await note(SUPPLIED, "2026-03-04");
@@ -1525,10 +1515,6 @@ async function retrying(
         lines(input).find((l) => l.text === text)?.n ?? 99;
       return {
         output: {
-          quotes: (reply.quotes ?? []).map((text) => ({
-            item: item(text),
-            text,
-          })),
           claims: (reply.claims ?? []).map((text) => ({
             text,
             cites: [item(text)],
@@ -1541,14 +1527,10 @@ async function retrying(
       };
     },
   };
-  const ask = () =>
-    new NoteRecall(pool, model, { quoteFirst: options.quoteFirst }).recall(
-      owner,
-      "pump",
-    );
+  const ask = () => new NoteRecall(pool, model).recall(owner, "pump");
   return { ask, inputs, seen, first, other, model };
 }
-const answered = { quotes: [SUPPLIED], claims: [SUPPLIED] };
+const answered = { claims: [SUPPLIED] };
 
 test("an unknown is searched for once, and the second record holds all of the first", async () => {
   const { ask, inputs, seen } = await retrying([
@@ -1556,7 +1538,9 @@ test("an unknown is searched for once, and the second record holds all of the fi
     answered,
   ]);
   const result = await ask();
-  expect(result.answer).toBe(SUPPLIED);
+  expect(result).toMatchObject({ disposition: "answered", answer: SUPPLIED });
+  expect(result.directPassages).toMatchObject([{ quote: SUPPLIED }]);
+  expect(result.parts).toMatchObject([{ passages: [1], supported: true }]);
   expect(seen[0]!.hint).toEqual(["the Halvorsen invoice"]);
   expect(inputs).toHaveLength(2);
   expect(sent(inputs[1]!)).toEqual(expect.arrayContaining(sent(inputs[0]!)));
@@ -1570,7 +1554,6 @@ test("the retry adds notes and keeps every note of the first record", async () =
     ...model,
     answerFromNotes: async () => ({
       output: {
-        quotes: [],
         claims: [],
         missing: ["the gasket supplier"],
         disposition: "unknown",
@@ -1595,29 +1578,8 @@ test("the retry adds notes and keeps every note of the first record", async () =
   expect(second.record.items.length).toBe(first.record.items.length + 1);
 });
 
-test("a retry that says unknown beside a quote the record holds answers with that sentence, cited", async () => {
-  const { ask, inputs } = await retrying([
-    { missing: ["the invoice"] },
-    { quotes: [SUPPLIED] },
-  ]);
-  const result = await ask();
-  expect(inputs).toHaveLength(2);
-  expect(result).toMatchObject({ disposition: "answered", answer: SUPPLIED });
-  expect(result.directPassages).toMatchObject([{ quote: SUPPLIED }]);
-  expect(result.parts).toMatchObject([{ passages: [1], supported: true }]);
-});
-
-test("a first unknown beside a quote stays unknown unless the retry quotes too", async () => {
-  const { ask, inputs } = await retrying([{ quotes: [RED] }, {}]);
-  expect((await ask()).disposition).toBe("unknown");
-  expect(inputs).toHaveLength(2);
-});
-
-test("claims with no confirmed quote are searched again, and then not in the notes with the nearest", async () => {
-  const { ask, inputs } = await retrying([
-    { claims: [RED], quotes: ["The pump came from Mars."] },
-    { claims: [RED] },
-  ]);
+test("unknown twice is not in the notes, with the nearest listed", async () => {
+  const { ask, inputs } = await retrying([{ missing: ["the invoice"] }, {}]);
   const result = await ask();
   expect(inputs).toHaveLength(2);
   expect(result).toMatchObject({
@@ -1629,16 +1591,14 @@ test("claims with no confirmed quote are searched again, and then not in the not
   expect(result.fallback).toBeUndefined();
 });
 
-test("without quote first, claims are enough and only unknown is searched again", async () => {
-  const run = await retrying([{ claims: [RED] }], { quoteFirst: false });
+test("claims are enough: only unknown is searched again", async () => {
+  const run = await retrying([{ claims: [RED] }]);
   expect((await run.ask()).answer).toBe(RED);
   expect(run.inputs).toHaveLength(1);
 });
 
 test("a full answer is not searched again, warned or not, and no notes at all means no call", async () => {
-  const full = await retrying([
-    { quotes: [RED], claims: [RED, "It cost $912."] },
-  ]);
+  const full = await retrying([{ claims: [RED, "It cost $912."] }]);
   expect((await full.ask()).parts).toHaveLength(2);
   expect(full.seen).toEqual([]);
   expect(full.inputs).toHaveLength(1);
@@ -1700,21 +1660,27 @@ test("a note deleted or edited during the retry is not answered from", async () 
   for (const change of ["delete", "edit"] as const) {
     await pool.query("TRUNCATE users CASCADE");
     let other = "";
-    const run = await retrying([{}, answered], {
-      during: async (call) => {
-        if (call !== 2) return;
-        if (change === "delete") await lifecycle.delete(owner, other);
-        else
-          await captures.revise(owner, other, {
-            text: "Redacted.",
-            expectedVersion: 0,
-            operationId: crypto.randomUUID(),
-          });
+    const run = await retrying(
+      [{ missing: ["the Halvorsen invoice"] }, answered],
+      {
+        during: async (call) => {
+          if (call !== 2) return;
+          if (change === "delete") await lifecycle.delete(owner, other);
+          else
+            await captures.revise(owner, other, {
+              text: "Redacted.",
+              expectedVersion: 0,
+              operationId: crypto.randomUUID(),
+            });
+        },
       },
-    });
+    );
     other = run.other;
     const result = await run.ask();
     expect(JSON.stringify(result), change).not.toContain("invoice arrived");
+    expect(run.inputs, change).toHaveLength(2);
+    // The retry was sent the note before it changed.
+    expect(JSON.stringify(run.inputs[1]), change).toContain("invoice arrived");
   }
 });
 
@@ -1771,9 +1737,7 @@ test("a note cut down in the first record is whole again once the retry picks it
     null,
     ids,
     new Set([cut]),
-    {
-      keep: first.notes,
-    },
+    first.notes,
   );
   expect(linesOf(second)).toBe(21);
   expect(second.shortened).not.toContain(cut);
@@ -1805,7 +1769,6 @@ test("a note deleted while the retry gathers is not sent again", async () => {
       answers.push(input);
       return {
         output: {
-          quotes: [],
           claims: [],
           missing: ["the warranty"],
           disposition: "unknown",

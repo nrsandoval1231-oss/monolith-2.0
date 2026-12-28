@@ -74,8 +74,6 @@ export const RECORD_CHARS = 19_000;
 export const RETRY_CHARS = 21_000;
 /** A longer note contributes only its relevant sentences. */
 const NOTE_CHARS = 1_200;
-/** What the retry says about the first answer is cut to this many sentences. */
-const LACKING = 4;
 /** The most notes a second search adds by its ranking. */
 const ADDED = 40;
 /** Notes listed under "not in your notes". */
@@ -136,8 +134,6 @@ const stampSql = `SELECT md5(COALESCE(string_agg(c.id::text||':'||c.note_version
 
 /** Owners whose names and identifiers are kept between questions. */
 const LINKING_OWNERS = 20;
-/** The most notes the retry takes in because they hold a missing term. */
-const HOLDERS = 8;
 
 /** Every eligible note's current text, for the names and identifiers that connect notes. */
 const currentTextSql = `SELECT c.id,COALESCE(n.text,c.original_text) || COALESCE(E'\\n' || cr.text,'') AS text
@@ -344,7 +340,7 @@ export type Pass = {
   left: string[];
   shortened: string[];
 };
-type Answered = Pass & { judged: JudgedNoteAnswer; second?: boolean };
+type Answered = Pass & { judged: JudgedNoteAnswer };
 
 interface Asked {
   question: string;
@@ -394,27 +390,12 @@ function bestSentence(lines: Line[], question: string): Line[] {
   return lines.filter((line) => line === best || line.kind === "correction");
 }
 
-/**
- * The answer a pass gives, or none. Quote first: only with a sentence the record holds, and in the retry
- * that sentence itself when the reply made nothing of it.
- */
-function answerOf({ judged, second }: Answered, quoteFirst: boolean) {
-  if (quoteFirst && !judged.quoted.length) return null;
-  if (judged.claims.length) return judged;
-  return quoteFirst && second
-    ? {
-        ...judged,
-        claims: judged.quoted,
-        missing: [],
-        disposition: "answered" as const,
-      }
-    : null;
-}
+/** A pass has an answer when the check returned a sentence of it. */
+const answers = ({ judged }: Answered) => judged.claims.length > 0;
 
 export class NoteRecall {
   private readonly githubApproved: boolean;
   private readonly deadlineMs: number;
-  private readonly quoteFirst: boolean;
   private readonly notes: NoteSearch;
   /** Names and identifiers only, per owner, for the notes as they were at `stamp`. */
   private readonly linking = new Map<
@@ -427,13 +408,10 @@ export class NoteRecall {
     options: {
       githubApproved?: boolean;
       deadlineMs?: number;
-      /** The reply copies its evidence first, and without a copy the record holds there is no answer. */
-      quoteFirst?: boolean;
     } = {},
   ) {
     this.deadlineMs = options.deadlineMs ?? DEADLINE_MS;
     this.githubApproved = options.githubApproved ?? model.mode === "fixture";
-    this.quoteFirst = options.quoteFirst ?? true;
     this.notes = new NoteSearch(pool, model, {
       githubApproved: this.githubApproved,
     });
@@ -496,11 +474,7 @@ export class NoteRecall {
         }
         signal?.throwIfAborted();
         let second: Answered | null = null;
-        if (
-          first &&
-          !retried &&
-          (first.judged.disposition === "unknown" || !this.answers(first))
-        ) {
+        if (first && !retried && !answers(first)) {
           retried = true;
           // After a slow first pass the second answer goes without reasoning.
           second = await this.retry(owner, asked, found, first, {
@@ -512,14 +486,10 @@ export class NoteRecall {
         }
         // The retry's answer when it has one, else the first's: an answer is never traded for none.
         const chosen = [second, first].find(
-          (pass): pass is Answered => !!pass && this.answers(pass),
+          (pass): pass is Answered => !!pass && answers(pass),
         );
         const response = chosen
-          ? await this.respond(
-              answerOf(chosen, this.quoteFirst)!,
-              chosen.notes,
-              found,
-            )
+          ? await this.respond(chosen.judged, chosen.notes, found)
           : await this.abstain(owner, found, second ?? first);
         const citations = await this.verify(
           owner,
@@ -551,10 +521,6 @@ export class NoteRecall {
       ],
       disposition: "changed",
     };
-  }
-
-  private answers(pass: Answered) {
-    return answerOf(pass, this.quoteFirst) !== null;
   }
 
   /**
@@ -628,15 +594,7 @@ export class NoteRecall {
         time.abort,
         AbortSignal.timeout(Math.floor(forGather)),
       ]);
-      const lacking = first.judged.claims
-        .filter((claim) => claim.unverified.length)
-        .slice(0, LACKING)
-        .map((claim) => ({
-          text: Array.from(claim.text).slice(0, 200).join(""),
-          values: claim.unverified.slice(0, 8),
-        }));
-      const values = [...new Set(lacking.flatMap((l) => l.values))];
-      const missing = [...values, ...first.judged.sought];
+      const missing = first.judged.sought;
       const terms = [...missing, searchText(asked)].join(" ");
       // What follows sends words of the first answer's notes, so only while they are as they were.
       const current = () => this.unchanged(owner, first.notes);
@@ -645,7 +603,6 @@ export class NoteRecall {
         0,
         ADDED,
       );
-      const holders = await this.holding(owner, values);
       const sent = new Set(first.notes.map((note) => note.row.id));
       const picked = await this.gather(
         owner,
@@ -658,7 +615,7 @@ export class NoteRecall {
               .map((note) => note.row.id),
             ...ranked.filter((id) => !sent.has(id)),
           ]),
-        ].filter((id) => !holders.includes(id)),
+        ],
         missing,
         found.ranking.vector,
         limit,
@@ -668,12 +625,11 @@ export class NoteRecall {
         owner,
         asked,
         found.ranking.vector,
-        [...new Set([...holders, ...picked, ...found.pool, ...ranked])],
-        new Set([...holders, ...picked]),
-        { keep: first.notes, lacking },
+        [...new Set([...picked, ...found.pool, ...ranked])],
+        new Set(picked),
+        first.notes,
       );
-      const written = await this.write(owner, pass, time);
-      return written && { ...written, second: true };
+      return await this.write(owner, pass, time);
     } catch (error) {
       if (time.signal?.aborted) throw error;
       return null;
@@ -703,7 +659,7 @@ export class NoteRecall {
           ...record,
           items: record.items.map(({ noteId: _, ...item }) => item),
         },
-        { signal: limit, reasoning, quotes: this.quoteFirst },
+        { signal: limit, reasoning },
       );
       return judgeNoteAnswer(reply.output, record, time.rejected);
     };
@@ -872,20 +828,6 @@ export class NoteRecall {
     return index;
   }
 
-  /** The notes that write one of these terms exactly, those writing most of them first. */
-  private async holding(owner: string, terms: string[]) {
-    if (!terms.length) return [];
-    const { rows } = await read<{ id: string }>(
-      this.pool,
-      `SELECT n.id FROM (${currentTextSql}) n
-       CROSS JOIN jsonb_array_elements_text($3::jsonb) t(term)
-       WHERE n.text ~* ('(^|[^[:alnum:]])' || regexp_replace(t.term,'([^[:alnum:] ])','\\\\\\1','g') || '($|[^[:alnum:]])')
-       GROUP BY n.id ORDER BY count(*) DESC,n.id LIMIT $4`,
-      [owner, String(this.githubApproved), JSON.stringify(terms), HOLDERS],
-    );
-    return rows.map((row) => row.id);
-  }
-
   /**
    * The notes the model names as worth reading among `rest`. A failed batch contributes nothing and
    * starts no further one.
@@ -1032,13 +974,7 @@ export class NoteRecall {
     vector: string | null,
     wanted: string[],
     likely: Set<string>,
-    {
-      keep = [],
-      lacking = [],
-    }: {
-      keep?: PassNote[];
-      lacking?: NonNullable<EvidenceRecord["lacking"]>;
-    } = {},
+    keep: PassNote[] = [],
   ): Promise<Pass> {
     const kept = new Map(keep.map((note) => [note.row.id, note]));
     const ids = [
@@ -1101,9 +1037,8 @@ export class NoteRecall {
         other: !likely.has(id),
       });
     }
-    let total =
-      fixed.reduce((sum, note) => sum + size(note), 0) +
-      JSON.stringify(lacking).length;
+    // Two characters of the limit are held back, as they were when the answers were measured.
+    let total = 2 + fixed.reduce((sum, note) => sum + size(note), 0);
     // A note sent cut down that has become likely is set out in full again, where it fits.
     fixed.forEach((note, i) => {
       if (!note.cut || !likely.has(note.row.id)) return;
@@ -1142,7 +1077,6 @@ export class NoteRecall {
       record: {
         question,
         ...(context ? { context } : {}),
-        ...(lacking.length ? { lacking } : {}),
         items: notes.map((note, i) => item(note, i + 1)),
       },
       notes,
