@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { createOwnerModel } from "@monolith/db/model";
+import { configuration } from "@monolith/memory";
 import { ProcessingRepository } from "@monolith/db/processing";
 import { NoteIndex } from "@monolith/db/note-index";
 import { unclaimableJobs } from "@monolith/db/jobs";
@@ -49,6 +50,8 @@ export async function runOwnerBatch(
   pool: Pool,
   env: Record<string, string | undefined>,
   onFailure?: ConstructorParameters<typeof ProcessingRepository>[2],
+  /** How many notes were indexed: work was done, so more may be waiting. */
+  onIndexed?: (notes: number) => void,
 ) {
   const owner =
     env.PROCESSOR_OWNER_ID ??
@@ -58,13 +61,6 @@ export async function runOwnerBatch(
   if (!model) return 0;
   const githubApproved =
     env.GITHUB_IMPORT_APPROVED === "true" || model.mode === "fixture";
-  // Before extraction, so notes are searchable even when extraction fails.
-  try {
-    await new NoteIndex(pool, model, githubApproved).indexPending(owner);
-  } catch {
-    // Indexing never blocks extraction. Database errors can carry private data.
-    console.error(JSON.stringify({ event: "memory_worker_note_index_failed" }));
-  }
   const processed = await new ProcessingRepository(
     pool,
     model,
@@ -72,6 +68,19 @@ export async function runOwnerBatch(
     githubApproved,
     true, // Admit existing web notes on this configured owner worker.
   ).runBatch(owner, 2);
+  // After extraction, which gets the budget first; a failed job does not stop its note being indexed.
+  try {
+    const config = configuration(env);
+    const limits = config?.mode === "remote" ? config : undefined;
+    const indexed = await new NoteIndex(pool, model, githubApproved, {
+      dailyTokens: limits?.dailyTokens,
+      dailyCost: limits?.dailyCost,
+    }).indexPending(owner);
+    onIndexed?.(indexed);
+  } catch {
+    // Indexing never fails a batch. Database errors can carry private data.
+    console.error(JSON.stringify({ event: "memory_worker_note_index_failed" }));
+  }
   if (!processed && Date.now() - lastUnclaimableCheck >= 60000) {
     // Idle with work waiting for another processor version: check and say so,
     // at most once a minute per process, to keep idle polling cheap.

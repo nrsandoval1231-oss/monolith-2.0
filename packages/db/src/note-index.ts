@@ -15,6 +15,10 @@ const USED_UP_SECONDS = 86_400;
 /** Wait after a note's first and second failure; also the pause after the budget is spent. */
 const RETRY_SECONDS = [60, 300];
 const MAX_PAUSE_SECONDS = 3600;
+/** Failed index calls an owner may make in a day; each keeps its worst-case budget reservation. */
+const MAX_DAILY_FAILURES = 5;
+/** No further note is started once a tick has spent this long indexing. */
+const TICK_MS = 15_000;
 
 /** Lets the indexer try a skipped note again. */
 export async function resetIndexAttempts(
@@ -64,6 +68,12 @@ export class NoteIndex {
     readonly pool: Pool,
     readonly model: OwnerModel,
     readonly githubApproved = model.mode === "fixture",
+    /** The owner's daily budget, of which indexing may use up to half, and its time for one tick. */
+    private readonly limits: {
+      dailyTokens?: number;
+      dailyCost?: number;
+      tickMs?: number;
+    } = {},
   ) {}
 
   /**
@@ -94,7 +104,12 @@ export class NoteIndex {
     );
     let indexed = 0;
     let failures = 0;
-    for (const note of pending.rows) {
+    let failed = 0;
+    const deadline = Date.now() + (this.limits.tickMs ?? TICK_MS);
+    for (const [started, note] of pending.rows.entries()) {
+      if (started && Date.now() >= deadline) break;
+      // The rest of the day's budget is left to extraction and questions.
+      if (await this.halfSpent(owner)) break;
       try {
         const windows = passageWindows(note.text, note.correction);
         const vectors: number[][] = [];
@@ -114,16 +129,35 @@ export class NoteIndex {
       } catch (error) {
         const budget = /quota/u.test((error as Error).message);
         await this.failed(owner, note, budget);
-        // A spent budget or two failures in a row end the tick; one bad note does not block the rest.
-        if (budget || ++failures >= 2) break;
+        // A spent budget, two failures in a row or the day's last allowed one end the tick; one bad note
+        // does not block the rest.
+        if (budget || ++failures >= 2 || ++failed >= pause.allowance) break;
       }
     }
     return indexed;
   }
 
+  /** Whether today's usage, counted as the budget ledger counts it, has passed half of either limit. */
+  private async halfSpent(owner: string) {
+    const { dailyTokens = Infinity, dailyCost = Infinity } = this.limits;
+    if (dailyTokens === Infinity && dailyCost === Infinity) return false;
+    const recorded =
+      "status='completed' AND input_tokens IS NOT NULL AND output_tokens IS NOT NULL AND embedding_tokens IS NOT NULL AND cost_microusd IS NOT NULL";
+    const {
+      rows: [used],
+    } = await this.pool.query<{ tokens: number; cost: number }>(
+      `SELECT coalesce(sum(CASE WHEN ${recorded} THEN input_tokens+output_tokens+embedding_tokens ELSE reserved_tokens END),0)::float AS tokens,
+         coalesce(sum(CASE WHEN ${recorded} THEN cost_microusd ELSE reserved_cost END),0)::float AS cost
+       FROM model_usage WHERE owner_id=$1 AND created_at>=date_trunc('day',now())`,
+      [owner],
+    );
+    return used!.tokens > dailyTokens / 2 || used!.cost > dailyCost / 2;
+  }
+
   /**
-   * Owner-wide pause: after a spent budget, or while several notes have failed and nothing has succeeded
-   * since (a provider that is down), doubling up to an hour. A single failing note pauses only itself.
+   * Owner-wide pause: after a spent budget, after the day's allowed failures, or while several notes have
+   * failed and nothing has succeeded since (a provider that is down), doubling up to an hour, whatever
+   * their attempts. A single failing note pauses only itself.
    */
   private async pause(owner: string) {
     const {
@@ -133,12 +167,16 @@ export class NoteIndex {
       notes: number;
       failures: number;
       age: number | null;
+      today: number;
     }>(
       `SELECT COALESCE(bool_or(attempts=0 AND retry_after>now()),false) AS budget,
          count(*) FILTER (WHERE fresh)::int AS notes,
          COALESCE(sum(attempts) FILTER (WHERE fresh),0)::int AS failures,
-         EXTRACT(EPOCH FROM now()-max(failed_at) FILTER (WHERE fresh))::float AS age
-       FROM (SELECT a.*,a.attempts>0 AND a.attempts<${MAX_ATTEMPTS} AND a.failed_at>COALESCE(
+         EXTRACT(EPOCH FROM now()-max(failed_at) FILTER (WHERE fresh))::float AS age,
+         -- A row's attempts all count on the day it last failed: never fewer than today's calls.
+         (SELECT COALESCE(sum(attempts),0)::int FROM note_index_attempts
+           WHERE owner_id=$1 AND failed_at>=date_trunc('day',now())) AS today
+       FROM (SELECT a.*,a.attempts>0 AND a.failed_at>COALESCE(
            (SELECT max(p.created_at) FROM note_passages p WHERE p.owner_id=$1 AND p.model=$2),'-infinity') AS fresh
          FROM note_index_attempts a WHERE a.owner_id=$1 AND a.model=$2) rows`,
       [owner, this.model.embeddingModel],
@@ -148,9 +186,14 @@ export class NoteIndex {
       MAX_PAUSE_SECONDS,
       RETRY_SECONDS[0]! * 2 ** Math.min(20, row!.failures - 2),
     );
+    const allowance = MAX_DAILY_FAILURES - row!.today;
     return {
       suspect,
-      wait: row!.budget || (suspect && (row!.age ?? Infinity) < seconds),
+      allowance,
+      wait:
+        row!.budget ||
+        allowance <= 0 ||
+        (suspect && (row!.age ?? Infinity) < seconds),
     };
   }
 

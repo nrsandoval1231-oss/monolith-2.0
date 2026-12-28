@@ -1,6 +1,6 @@
 -- Failed indexing calls keep their usage reservation, so the backoff must survive restarts. No note text or
 -- error detail is stored. A row is removed when its note is indexed or deleted, and replaced for a new version.
-CREATE TABLE IF NOT EXISTS note_index_attempts (
+CREATE TABLE note_index_attempts (
   owner_id text NOT NULL,
   capture_id uuid NOT NULL,
   model text NOT NULL,
