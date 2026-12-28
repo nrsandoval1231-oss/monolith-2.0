@@ -1,5 +1,7 @@
 # Monolith state
 
+**Approved UI identity, December 27, 2026.** The [Obelisk family design](docs/BRAND.md) is a separate presentation change. The owner approved the original book in the shared Obelisk palette, Jost wordmark, light and Sovereign themes. The [brand guide and local previews](docs/design-reference/obelisk-family/README.md) are canonical. The UI code and brand assets are prepared on branch ui/obelisk-family. Local verification passed 516 tests, all three builds, 98 standard, six canonical, eight pilot Explore and one local production-header browser check; see the [integration receipt](docs/design-reference/obelisk-family/VERIFICATION.md) for baseline fixture failures and deployment limits. Independent source review passed. Memory work and rollout limits remain unchanged. Next UI step: designated reviewer and hosted/physical device acceptance before rollout.
+
 **Observed 2026-12-24.** [Main](https://github.com/nrsandoval1231-oss/monolith-2.0/commit/813548470c1380e0f94cf2fb3bd869617e3493a9) is merged Sprint 003 [PR #77](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/77). [Draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) is the open Sprint 003G recall-recovery line at evidence head `886eded4901f8d2da33317289b5b864f3968f88b`. Use [MISSION](MISSION.md) for the standing acceptance and authority.
 
 | Evidence | What it establishes |

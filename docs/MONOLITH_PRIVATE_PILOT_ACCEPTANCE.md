@@ -1,6 +1,6 @@
 # PR #5 acceptance and merge-continuation ledger
 
-> Historical PR #5 ledger. Visual approvals below apply to that runtime. [04 Sage & Clay](BRAND.md) and the [canonical UI guide](MONOLITH_UI_CANONICAL.md) govern current visual acceptance.
+> Historical PR #5 ledger. Visual approvals below apply to that runtime. [Obelisk family identity](BRAND.md) and the [canonical UI guide](MONOLITH_UI_CANONICAL.md) govern current visual acceptance.
 
 ## Authority and boundaries
 

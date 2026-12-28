@@ -71,11 +71,13 @@ function SearchIcon() {
   );
 }
 export default function ExplorePage({
+  dark,
   revision,
   focusIds,
   onOpen,
   onAsk,
 }: {
+  dark: boolean;
   revision: number;
   focusIds: string[];
   onOpen: (
@@ -592,6 +594,7 @@ export default function ExplorePage({
                 }
               >
                 <Scene
+                  dark={dark}
                   graph={activeGraph}
                   cluster={cluster}
                   selected={selected}

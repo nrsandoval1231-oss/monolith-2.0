@@ -1,6 +1,6 @@
 # Monolith — canonical UI
 
-Follow [PRD §4](PRD.md#4-product-experience), D020 and D021 in the [decision record](DECISIONS.md). The first action is writing. [Monolith 04 Sage & Clay](BRAND.md) is the sole visual identity. Use its standing-book mark, spaced lowercase wordmark, Chalk canvas, Ink text, Playfair Display headings and Inter controls. Reserve the tagline for brand moments and use **Monolith** in prose.
+Follow [PRD §4](PRD.md#4-product-experience), D020 and D025 in the [decision record](DECISIONS.md). The first action is writing. Follow the [shared identity](BRAND.md) for the standing book, Jost wordmark, Inter text and both themes.
 
 ## Navigation and responsive behavior
 
@@ -16,7 +16,7 @@ Keep Home, Remember and Explore centered on desktop, identity left and compact a
 
 **Remember.** One input for keywords or questions. Show matching notes with snippets and dates. Open the matching passage in one action and preserve scroll and query on return. Keep keyword lookup available without a model. Label any fallback. A grounded answer links each supported claim to the exact source revision. Preserve uncertainty and distinguish no results from service failure. Keep follow-ups explicit and bounded. Session history is temporary. Invalidate stale results after a revision, correction or deletion. Pass actual note IDs into Explore.
 
-**Explore.** Keep the existing React Three Fiber / Three.js scene with deterministic organic positions on the same Chalk canvas. Open one continuous Universe overhead and allow smooth rotation to oblique views, with zoom and progressive labels. Use matte Sage and Stone nodes, fine connections and Clay for selection. Dim unrelated nodes and expose the selected node’s sources. Omit time sliders and separate Map or Universe modes. Color and proximity describe layout only. Draw batched curves exclusively for supported persisted relationships. Distinguish suggested dashes from accepted edges with text equivalents. Keep unprocessed notes free of invented relationships. Counts reflect the bounded projection. Retain selection, focus, orbit, zoom, pan, recenter, search highlighting and an equivalent accessible list. Bound queries and GPU work. Load the scene separately so it never delays writing or search.
+**Explore.** Keep the existing React Three Fiber / Three.js scene with deterministic organic positions on the active theme canvas. Open one continuous Universe overhead and allow smooth rotation to oblique views, with zoom and progressive labels. Use matte Sage and Stone nodes, fine connections and a contrasting selection accent. Dim unrelated nodes and expose the selected node’s sources. Omit time sliders and separate Map or Universe modes. Color and proximity describe layout only. Draw batched curves exclusively for supported persisted relationships. Distinguish suggested dashes from accepted edges with text equivalents. Keep unprocessed notes free of invented relationships. Counts reflect the bounded projection. Retain selection, focus, orbit, zoom, pan, recenter, search highlighting and an equivalent accessible list. Bound queries and GPU work. Load the scene separately so it never delays writing or search.
 
 **Note detail and history.** Show the current owner text first. A citation opens the cited revision with the passage highlighted and a clear historical label if applicable. Make the original, time, provenance and earlier versions easy to inspect. Separate Edit note from Correct interpretation. Preserve explicit deletion, export, undo where supported and review history. Never show a deleted passage as current evidence.
 
@@ -30,8 +30,6 @@ Retain relevant screenshots and compare new work against the [approved identity]
 
 Extend the existing authenticated capture, detail, recall, review, correction, deletion and export contracts. Keep the React/Vite, Cloudflare Worker and PostgreSQL boundaries, owner isolation, no-store responses, revision checks and deletion reconciliation. Explore stays a read-only bounded projection. Opening it must never trigger model calls or infer relationships. Provider quality, production access, deployment, backup retention and physical-device performance require separate verification.
 
-## Approved assets and visual sign-off
+## Visual review
 
-The [brand specification](BRAND.md) defines the target. The [eight approved references](design-reference/04/README.md) include the 04 board. Production standing-book vectors and original outlined artwork remain outstanding. The wordmark uses Inter Medium as an approximation until the original artwork is supplied. Obtain approved, inspectable source assets before certifying the lockup, monochrome variant, Sage tile and favicon. Check those variants at their actual display sizes.
-
-Keep the earlier images, supplied SVGs and their hashes in the [historical reference register](design-reference/README.md). The runtime uses the provisional 04 vectors described in [BRAND](BRAND.md). Compare implementation screenshots against the approved 04 board on desktop and phone widths. A physical phone and owner visual sign-off remain separate checks.
+Keep [previous references](design-reference/04/README.md) for historical comparison. Check the new vectors at icon and header sizes. Verify both themes and the mobile keyboard on a physical device before final visual sign-off.
