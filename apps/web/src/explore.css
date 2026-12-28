@@ -495,3 +495,107 @@
     bottom: 76px;
   }
 }
+
+/* Canonical Monolith Universe: a real 3D graph in brand neutrals, not a sky image. */
+.explore-stage {
+  --ink: var(--ivory, #fffdf9);
+  --chalk: var(--night, #21221d);
+  --stone: var(--sage, #a6a884);
+  --oat: var(--charcoal, #343629);
+  --accent: var(--sand, #d6c7ad);
+  --explore-rule: var(--olive, #535641);
+  --explore-muted: var(--sand, #d6c7ad);
+  color: var(--ink);
+  background: radial-gradient(
+    ellipse at 50% 49%,
+    var(--brand-ink, #343629) 0%,
+    var(--night, #21221d) 65%
+  );
+}
+.explore-title {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font: 500 clamp(1.65rem, 3.2vw, 2.6rem)/1.15
+    var(--font-heading, Georgia, serif);
+  letter-spacing: -0.035em;
+}
+.explore-stage .explore-search input,
+.explore-stage .explore-list-toggle,
+.explore-stage .explore-tools button {
+  background: var(--chalk);
+  border-color: var(--explore-rule);
+  color: var(--ink);
+  box-shadow: 0 3px 12px #21221d50;
+}
+.explore-stage .explore-intro small {
+  background: transparent;
+  text-shadow: 0 1px 3px var(--chalk);
+}
+.explore-stage .explore-cluster {
+  background: color-mix(in srgb, var(--chalk) 88%, transparent);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 3px 8px;
+  letter-spacing: 0.045em;
+  color: var(--ink);
+  text-shadow: 0 1px 3px var(--chalk);
+}
+.explore-stage .explore-cluster:hover,
+.explore-stage .explore-cluster:focus-visible,
+.explore-stage .explore-cluster.active {
+  border-color: var(--accent);
+  background: var(--chalk);
+}
+.explore-stage .explore-node-label,
+.explore-stage .explore-preview,
+.explore-stage .explore-hover-card {
+  color: var(--ink);
+  background: var(--chalk);
+  border-color: var(--explore-rule);
+}
+.explore-stage .explore-preview,
+.explore-stage .explore-hover-card {
+  box-shadow: 0 8px 24px #21221d80;
+}
+.explore-stage .explore-list {
+  top: 178px;
+}
+.explore-stage .explore-fallback > p {
+  top: 151px;
+}
+.explore-stage .explore-fallback .explore-list {
+  top: 182px;
+}
+@media (max-width: 760px) {
+  .explore-stage .explore-cluster {
+    background: transparent;
+    font-size: 0.78rem;
+    padding-inline: 5px;
+  }
+  .explore-title {
+    margin-bottom: 8px;
+  }
+  .explore-reading .explore-title {
+    font-size: 1.25rem;
+  }
+  .explore-stage .explore-list {
+    top: 148px;
+  }
+  .explore-stage .explore-fallback > p {
+    top: 124px;
+  }
+  .explore-stage .explore-fallback .explore-list {
+    top: 157px;
+  }
+  .explore-reading .explore-stage .explore-list {
+    top: 92px;
+    bottom: 12px;
+  }
+  .explore-reading .explore-stage .explore-fallback .explore-list {
+    top: 157px;
+    bottom: 12px;
+  }
+  .explore-reading .explore-stage .explore-intro small {
+    display: none;
+  }
+}

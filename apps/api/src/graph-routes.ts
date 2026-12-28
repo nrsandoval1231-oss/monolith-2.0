@@ -4,6 +4,7 @@ import type { Session } from "@monolith/contracts";
 import { GraphRepository, graphKinds } from "@monolith/db/graph";
 const querySchema = z
   .strictObject({
+    scope: z.literal("universe").optional(),
     repositoryIds: z
       .string()
       .transform((value) => value.split(","))

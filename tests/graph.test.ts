@@ -76,6 +76,7 @@ test("graph returns only persisted edges and validated owner-scoped source evide
   expect(JSON.stringify(await response.json())).not.toContain("owner_id");
   expect((await app.request("/api/graph?ownerId=bob")).status).toBe(400);
   expect((await app.request("/api/graph?focus=bad")).status).toBe(400);
+  expect((await app.request("/api/graph?scope=all")).status).toBe(400);
 });
 test("reviews, source tampering, correction revisions and deletion remove graph evidence", async () => {
   const originals = await populate();
@@ -89,6 +90,11 @@ test("reviews, source tampering, correction revisions and deletion remove graph 
   expect(
     (await graph.projection("alice"))!.nodes.map((n) => n.id),
   ).not.toContain(node.id);
+  expect(
+    (await graph.projection("alice", { scope: "universe" }))!.nodes.map(
+      (n) => n.id,
+    ),
+  ).not.toContain(node.id);
   const remaining = (await graph.projection("alice"))!.nodes[0];
   await pool.query(
     "UPDATE memories SET source_sha256=$1 WHERE owner_id=$2 AND id=$3",
@@ -96,6 +102,11 @@ test("reviews, source tampering, correction revisions and deletion remove graph 
   );
   expect(
     (await graph.projection("alice"))!.nodes.map((n) => n.id),
+  ).not.toContain(remaining.id);
+  expect(
+    (await graph.projection("alice", { scope: "universe" }))!.nodes.map(
+      (n) => n.id,
+    ),
   ).not.toContain(remaining.id);
   // Correcting the capture invalidates even a previously source-valid extraction immediately.
   await pool.query(
@@ -128,6 +139,10 @@ test("disabled processing exposes bounded originals without invented nodes or ed
   expect(result.nodes).toEqual([]);
   expect(result.edges).toEqual([]);
   expect(result.clusters[0].id).toBe("captures");
+  const universe = (await graph.projection("alice", { scope: "universe" }))!;
+  expect(universe.captures).toHaveLength(31);
+  expect(universe.bounds.truncated).toBe(false);
+  expect(universe.edges).toEqual([]);
   expect(
     (await graph.projection("alice", { cluster: "decision" }))!.captures,
   ).toEqual([]);
@@ -297,3 +312,139 @@ test("the dense grounded graph loads within the projection deadline before analy
   );
   expect(result.bounds.truncated).toBe(false);
 }, 10000);
+
+test("universe includes processed notes and unrepresented owner originals without synthetic links", async () => {
+  await populate();
+  const raw = new CaptureRepository(pool);
+  const note = (
+    await raw.create("alice", {
+      originalText: "Unprocessed note with Unicode 🛰️",
+      capturedAt: "2026-11-01T12:00:00.000Z",
+      idempotencyKey: crypto.randomUUID(),
+    })
+  ).capture;
+  await raw.create("bob", {
+    originalText: "Private note",
+    capturedAt: "2026-11-01T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const regular = (await graph.projection("alice"))!;
+  const universe = (await graph.projection("alice", { scope: "universe" }))!;
+  expect(universe.scope).toBe("universe");
+  expect(universe.bounds).toEqual({
+    nodeLimit: 2500,
+    edgeLimit: 20000,
+    truncated: false,
+  });
+  expect(universe.nodes).toEqual(regular.nodes);
+  expect(universe.edges).toEqual(regular.edges);
+  expect(regular.captures).toEqual([]);
+  expect(universe.captures.map((capture) => capture.id)).toEqual([note.id]);
+  expect(universe.captures[0].currentText).toBe(note.originalText);
+  const foreign = (await graph.projection("bob", { scope: "universe" }))!;
+  expect(foreign.nodes).toEqual([]);
+  expect(foreign.edges).toEqual([]);
+  expect(foreign.captures).toHaveLength(1);
+  expect(foreign.captures[0].id).not.toBe(note.id);
+});
+
+test("universe projects 500 source notes and all 997 grounded relationships with full note lengths", async () => {
+  const client = await pool.connect();
+  try {
+    await client.query(`BEGIN;
+      CREATE TEMP TABLE dense_graph_sources ON COMMIT DROP AS
+      SELECT n, gen_random_uuid() AS capture_id, gen_random_uuid() AS job_id,
+        gen_random_uuid() AS memory_id, 'Riverside utility check ' || n AS quote
+      FROM generate_series(1,500) n;
+      INSERT INTO users(id) VALUES ('alice');
+      INSERT INTO captures(id,owner_id,type,original_text,captured_at,idempotency_key,state)
+      SELECT capture_id,'alice','text',quote || repeat(' Additional context 🛰️.', n % 100),'2026-11-01'::timestamptz + make_interval(days => n),capture_id,'ready'
+      FROM dense_graph_sources;
+      INSERT INTO processing_jobs(id,owner_id,capture_id,processor_version,status,finished_at)
+      SELECT job_id,'alice',capture_id,'dense-graph-fixture','completed',now() FROM dense_graph_sources;
+      INSERT INTO memories(id,owner_id,capture_id,kind,text,evidence_kind,span_start,span_end,source_sha256,
+        model,prompt_version,version,confidence,review_state,memory_type,job_id,is_current)
+      SELECT memory_id,'alice',capture_id,'claim',quote,'quotation',0,length(quote),encode(sha256(convert_to(quote || repeat(' Additional context 🛰️.', n % 100),'UTF8')),'hex'),
+        'fixture','v1',1,.9,'unreviewed','project',job_id,true FROM dense_graph_sources;
+      INSERT INTO note_organization(owner_id,capture_id,note_version,source_revision,job_id,title,tags,collections)
+      SELECT 'alice',capture_id,0,0,job_id,quote,'{}','[{"kind":"project","label":"Riverside","id":"project:riverside"}]'
+      FROM dense_graph_sources;
+      INSERT INTO note_relationships(id,owner_id,capture_low_id,capture_high_id,from_memory_id,to_memory_id,type,rationale,confidence,basis)
+      SELECT gen_random_uuid(),'alice',least(a.capture_id,b.capture_id),greatest(a.capture_id,b.capture_id),a.memory_id,b.memory_id,
+        'shared_project','Both passages describe Riverside utility work.',.9,repeat('a',64)
+      FROM dense_graph_sources a JOIN dense_graph_sources b ON b.n=a.n+1 OR b.n=a.n+2;
+      COMMIT;`);
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const result = (await graph.projection("alice", { scope: "universe" }))!;
+  expect(result.nodes).toHaveLength(500);
+  expect(result.edges).toHaveLength(997);
+  expect(result.edges.every((edge) => edge.type === "shared_project")).toBe(
+    true,
+  );
+  expect(result.bounds.truncated).toBe(false);
+  const persisted = (
+    await pool.query(
+      "SELECT id FROM current_note_relationships WHERE owner_id='alice'",
+    )
+  ).rows.map((r) => r.id);
+  expect(new Set(result.edges.map((edge) => edge.id))).toEqual(
+    new Set(persisted),
+  );
+  const sizes = new Map(
+    (
+      await pool.query(
+        "SELECT id, char_length(original_text) AS characters FROM captures WHERE owner_id='alice'",
+      )
+    ).rows.map((r) => [r.id, r.characters]),
+  );
+  for (const node of result.nodes)
+    expect(node.noteCharacters).toBe(sizes.get(node.evidence.captureId));
+  expect(
+    new Set(result.nodes.map((node) => node.noteCharacters)).size,
+  ).toBeGreaterThan(50);
+  const response = await app.request("/api/graph?scope=universe");
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.nodes).toHaveLength(500);
+  expect(body.edges).toHaveLength(997);
+  expect(body.captures).toEqual([]);
+}, 30000);
+
+test("universe note length follows the current revision and focused evidence stays owner-scoped", async () => {
+  const originals = await populate();
+  const id = originals[0]!.id;
+  const text =
+    "Revised Monolith project plans include a private notebook and source continuity. " +
+    "🛰️ Additional observations. ".repeat(15);
+  await captures.revise("alice", id, {
+    text,
+    expectedVersion: 0,
+    operationId: crypto.randomUUID(),
+  });
+  await services.processing!.runBatch("alice", 4);
+  const universe = (await graph.projection("alice", { scope: "universe" }))!;
+  const revised = universe.nodes.filter((n) => n.evidence.captureId === id);
+  expect(revised.length).toBeGreaterThan(0);
+  expect(
+    revised.every(
+      (n) =>
+        n.evidence.noteVersion === 1 &&
+        n.noteCharacters === Array.from(text).length,
+    ),
+  ).toBe(true);
+  const focus = revised[0]!.id;
+  const focused = (await graph.projection("alice", {
+    scope: "universe",
+    focus,
+  }))!;
+  expect(focused.nodes.some((n) => n.id === focus)).toBe(true);
+  expect(
+    await graph.projection("bob", { scope: "universe", focus }),
+  ).toBeNull();
+});
