@@ -471,7 +471,11 @@ function judgeSentence(
   if (text.endsWith("?")) return null;
   const cited = judging.usable.filter((line) => cites.has(line.item));
   const checked = checker(cited, judging.usable, calc, judging.question)(text);
-  const unverified = checked.missing;
+  // As the sentence writes them: the check folds the case of names.
+  const unverified = checked.missing.map((value) => {
+    const at = text.toLowerCase().indexOf(value.toLowerCase());
+    return at < 0 ? value : text.slice(at, at + value.length);
+  });
   return {
     text,
     lines: (checked.lines as Numbered[]).map((line) => line.n),
