@@ -20,6 +20,8 @@ import { parseConfig } from "@monolith/config";
 import { createApp } from "../apps/api/src/app";
 import { createIntelligence } from "../apps/api/src/intelligence";
 import { runOwnerBatch } from "../apps/worker/src/runner";
+import { passageOrigin, sourceCount } from "../apps/web/src/recall-sources";
+import { createOwnerModel } from "@monolith/db/model";
 import { testPool } from "./db";
 
 const pool = testPool();
@@ -141,9 +143,11 @@ test("snippets are exact slices of the current text, the window that matches", a
   expect(slice(text, passage!.spanStart, passage!.spanEnd)).toBe(
     passage!.quote,
   );
-  await note("word ".repeat(400) + "zeppelin.");
-  for (const found of await find("word zeppelin", null))
-    expect(Array.from(found.quote).length).toBeLessThanOrEqual(500);
+  const long = await note("word ".repeat(400) + "zeppelin.");
+  const clipped = await find("word zeppelin", null);
+  expect(clipped.map((p) => p.captureId)).toEqual([long]);
+  expect(clipped[0]!.quote).toContain("zeppelin");
+  expect(Array.from(clipped[0]!.quote).length).toBeLessThanOrEqual(500);
 });
 
 test("another owner's notes and deleted notes are never found", async () => {
@@ -162,9 +166,8 @@ test("an edited note's old text is neither found nor shown, indexed or not", asy
   await index();
   await revise(id, "The otter lives in the shed.");
   expect(await find("walrus", null)).toEqual([]);
-  // Still the old version's vectors: they are ignored.
-  for (const passage of await find("walrus"))
-    expect(passage.quote).not.toContain("walrus");
+  // Still the old version's vectors: they are ignored, so meaning alone finds nothing.
+  expect(await find("walrus")).toEqual([]);
   expect(await find("otter")).toMatchObject([
     { captureId: id, noteVersion: 1, quote: "The otter lives in the shed." },
   ]);
@@ -355,7 +358,13 @@ test("a failing note backs off across restarts until it changes or is reprocesse
 });
 
 test("the worker indexes pending notes, and an indexing failure does not stop it", async () => {
-  await note("The pump is red.");
+  await new CaptureRepository(pool, {
+    processingVersion: fixtureModel().version,
+  }).create(owner, {
+    originalText: "The pump is red.",
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
   const env = {
     MEMORY_MODE: "fixture",
     NODE_ENV: "test",
@@ -365,11 +374,333 @@ test("the worker indexes pending notes, and an indexing failure does not stop it
   const spy = vi
     .spyOn(NoteIndex.prototype, "indexPending")
     .mockRejectedValue(new Error("private detail"));
-  await expect(runOwnerBatch(pool, env)).resolves.toBeGreaterThanOrEqual(0);
+  // The one job is still processed.
+  await expect(runOwnerBatch(pool, env)).resolves.toBe(1);
   expect(logged).toHaveBeenCalledWith(
     JSON.stringify({ event: "memory_worker_note_index_failed" }),
   );
   spy.mockRestore();
   await runOwnerBatch(pool, env);
   expect((await pool.query("SELECT 1 FROM note_passages")).rowCount).toBe(1);
+});
+
+/** Every failed call keeps its reservation, so this many notes must not mean this many calls. */
+const many = async (count: number) => {
+  for (let i = 0; i < count; i++) await note(`Note ${i} about pumps.`);
+};
+
+test("an outage costs one probe an interval, however many notes are used up", async () => {
+  await many(20);
+  await pool.query(
+    `INSERT INTO note_index_attempts(owner_id,capture_id,model,note_version,correction_version,attempts,failed_at,retry_after)
+     SELECT owner_id,id,$1,0,0,3,now()-interval '2 days',now()-interval '1 minute' FROM captures`,
+    [fixtureModel().embeddingModel],
+  );
+  const embed = down();
+  const indexer = new NoteIndex(pool, { ...fixtureModel(), embed });
+  for (let tick = 0; tick < 30; tick++) await indexer.indexPending(owner);
+  expect(embed).toHaveBeenCalledTimes(1);
+});
+
+test("an owner's failed index calls stop at five a day", async () => {
+  await many(30);
+  const embed = down();
+  const indexer = new NoteIndex(pool, { ...fixtureModel(), embed });
+  for (let tick = 0; tick < 40; tick++) {
+    await indexer.indexPending(owner);
+    // Hours pass, within the same day.
+    await pool.query(
+      "UPDATE note_index_attempts SET retry_after=retry_after-interval '2 hours',failed_at=greatest(failed_at-interval '2 hours',date_trunc('day',now()))",
+    );
+  }
+  expect(embed).toHaveBeenCalledTimes(5);
+});
+
+test("indexing leaves half the daily budget, and a tick has a time limit", async () => {
+  await many(3);
+  const base = fixtureModel();
+  const embed = vi.fn(base.embed);
+  const limits = { dailyTokens: 100000, dailyCost: 1000 };
+  const spend = (tokens: number, cost: number) =>
+    pool.query(
+      "INSERT INTO model_usage(id,owner_id,operation,status,reserved_tokens,reserved_cost) VALUES($1,$2,'extract','reserved',$3,$4)",
+      [crypto.randomUUID(), owner, tokens, cost],
+    );
+  const indexer = new NoteIndex(pool, { ...base, embed }, false, limits);
+  for (const [tokens, cost] of [
+    [50001, 0],
+    [20000, 501],
+  ]) {
+    await spend(tokens!, cost!);
+    expect(await indexer.indexPending(owner)).toBe(0);
+    await pool.query("DELETE FROM model_usage");
+  }
+  expect(embed).not.toHaveBeenCalled();
+  const slow: OwnerModel = {
+    ...base,
+    embed: async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return base.embed(...args);
+    },
+  };
+  expect(
+    await new NoteIndex(pool, slow, false, { tickMs: 10 }).indexPending(owner),
+  ).toBe(1);
+});
+
+test("the worker extracts before it indexes, and reports what it indexed", async () => {
+  await note("The pump is red.");
+  const env = {
+    MEMORY_MODE: "fixture",
+    NODE_ENV: "test",
+    PROCESSOR_OWNER_ID: owner,
+  };
+  const order: string[] = [];
+  const run = ProcessingRepository.prototype.runBatch;
+  vi.spyOn(ProcessingRepository.prototype, "runBatch").mockImplementation(
+    function (this: ProcessingRepository, ...args) {
+      order.push("extract");
+      return run.apply(this, args);
+    },
+  );
+  const index = NoteIndex.prototype.indexPending;
+  vi.spyOn(NoteIndex.prototype, "indexPending").mockImplementation(function (
+    this: NoteIndex,
+    ...args
+  ) {
+    order.push("index");
+    return index.apply(this, args);
+  });
+  const indexed: number[] = [];
+  await runOwnerBatch(pool, env, undefined, (n) => indexed.push(n));
+  await runOwnerBatch(pool, env, undefined, (n) => indexed.push(n));
+  expect(order).toEqual(["extract", "index", "extract", "index"]);
+  expect(indexed).toEqual([1, 0]);
+});
+
+const priced = {
+  MEMORY_MODE: "remote",
+  NODE_ENV: "test",
+  MODEL_API_KEY: "k",
+  MODEL_BASE_URL: "https://api.invalid/v1",
+  EXTRACTION_MODEL: "m",
+  EMBEDDING_MODEL: "e",
+  EMBEDDING_DIMENSIONS: "32",
+  MODEL_TIMEOUT_MS: "2000",
+  MODEL_DAILY_TOKENS: "10000000",
+  MODEL_DAILY_COST_MICROUSD: "100000000",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "8000000",
+  MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "800000",
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "10000000",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "40000000",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "20000",
+};
+const free = {
+  ...priced,
+  MODEL_LOCAL: "true",
+  MODEL_BASE_URL: "http://127.0.0.1:9/v1",
+  MODEL_INPUT_MICROUSD_PER_MILLION: "0",
+  MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "0",
+  MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "0",
+  MODEL_OUTPUT_MICROUSD_PER_MILLION: "0",
+  MODEL_EMBEDDING_MICROUSD_PER_MILLION: "0",
+};
+
+test.each(["MODEL_TOTAL_COST_MICROUSD", "MODEL_MONTHLY_COST_MICROUSD"])(
+  "free local usage does not close the %s cap, and a tampered row still does",
+  async (cap) => {
+    await note("A user to bill."); // the ledger references the owner
+    await pool.query("DELETE FROM model_usage");
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [{ index: 0, embedding: new Array(32).fill(1) }],
+            usage: { prompt_tokens: 5 },
+          }),
+        ),
+    );
+    await createOwnerModel(pool, free)!.embed(owner, ["x"], "query");
+    const capped = createOwnerModel(pool, { ...priced, [cap]: "20000000" })!;
+    await expect(capped.embed(owner, ["x"], "query")).resolves.toBeDefined();
+    for (const tamper of [
+      "input_price_microusd_per_million=1",
+      "reserved_cost=1",
+    ]) {
+      await pool.query("DELETE FROM model_usage");
+      await createOwnerModel(pool, free)!.embed(owner, ["x"], "query");
+      await pool.query(`UPDATE model_usage SET ${tamper}`);
+      await expect(capped.embed(owner, ["x"], "query")).rejects.toThrow(
+        "model_quota_exceeded",
+      );
+    }
+    await pool.query("DELETE FROM model_usage");
+  },
+);
+
+test("without the passage table or its grant, recall uses the word match", async () => {
+  const id = await note("The interface mockups are blue.");
+  await index();
+  const denied = {
+    query: async () => {
+      throw Object.assign(new Error("denied"), { code: "42501" });
+    },
+  } as unknown as typeof pool;
+  expect(await new NoteSearch(denied, fixtureModel()).indexed(owner)).toBe(
+    false,
+  );
+  await pool.query("ALTER TABLE note_passages RENAME TO note_passages_away");
+  try {
+    const result = await new RecallRepository(pool, fixtureModel()).recall(
+      owner,
+      "interface mockups",
+    );
+    expect(result.directPassages!.map((p) => p.captureId)).toEqual([id]);
+  } finally {
+    await pool.query("ALTER TABLE note_passages_away RENAME TO note_passages");
+  }
+});
+
+test("a ranking that fails falls back to the word match", async () => {
+  const id = await note("The interface mockups are blue.");
+  await index();
+  vi.spyOn(NoteSearch.prototype, "ranking").mockRejectedValue(
+    new Error("read_deadline"),
+  );
+  const recall = new RecallRepository(pool, fixtureModel());
+  for (const question of [
+    "interface mockups",
+    "Where are the mockups? What about the interface?",
+  ])
+    expect(
+      (await recall.recall(owner, question)).directPassages!.map(
+        (p) => p.captureId,
+      ),
+    ).toEqual([id]);
+});
+
+test("a quote rejected while a later part waits is not listed", async () => {
+  const rejected = "We decided to keep the interface simple and capture-first.";
+  const processed = new CaptureRepository(pool, {
+    processingVersion: fixtureModel().version,
+  });
+  const { capture } = await processed.create(owner, {
+    originalText: rejected,
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await note("The garden shed needs paint.");
+  await new ProcessingRepository(pool, fixtureModel()).runBatch(owner);
+  await index();
+  const plain = new RecallRepository(pool, fixtureModel());
+  const [memory] = (await plain.detail(owner, capture.id))!.current;
+  const base = fixtureModel();
+  let calls = 0;
+  const racing: OwnerModel = {
+    ...base,
+    embed: async (...args) => {
+      if (++calls === 2)
+        await plain.review(owner, memory!.id, {
+          decision: "rejected",
+          expectedVersion: 0,
+          idempotencyKey: crypto.randomUUID(),
+        });
+      return base.embed(...args);
+    },
+  };
+  // The second part asks for a named person, so each part keeps its own list.
+  const result = await new RecallRepository(pool, racing).recall(
+    owner,
+    "Where is the garden shed? Which Sam leads the garden?",
+  );
+  expect(result.evidence).toEqual([]);
+  // The first part had already listed the note.
+  expect(result.directPassages).toMatchObject([
+    { quote: "The garden shed needs paint." },
+  ]);
+  expect(calls).toBeGreaterThanOrEqual(2);
+});
+
+test("asking which project still lists the matching notes, once notes are indexed", async () => {
+  const id = await note("Their interface mockups are in the blue folder.");
+  const recall = new RecallRepository(pool, fixtureModel());
+  const questions = [
+    "Where are their mockups?",
+    "Where are their mockups? What about the blue folder?",
+  ];
+  const before = [];
+  for (const question of questions) {
+    before.push(await recall.recall(owner, question));
+    expect(before.at(-1)!.answer).toContain("Please clarify which project");
+  }
+  expect(before[0]!.directPassages).toEqual([]);
+  await index();
+  for (const [i, question] of questions.entries()) {
+    const { directPassages, ...after } = await recall.recall(owner, question);
+    const { directPassages: _, ...earlier } = before[i]!;
+    expect(directPassages!.map((p) => p.captureId)).toEqual([id]);
+    expect(after).toEqual(earlier);
+  }
+});
+
+test("a slow question embedding is waited for once, briefly, and words answer", async () => {
+  const id = await note("The interface mockups are in the blue folder.");
+  await index();
+  const embed = vi.fn(() => new Promise<never>(() => {}));
+  const recall = new RecallRepository(pool, { ...fixtureModel(), embed });
+  const started = Date.now();
+  const result = await recall.recall(
+    owner,
+    "Where are the mockups? What about the blue folder? Is the interface there?",
+  );
+  expect(Date.now() - started).toBeLessThan(5000);
+  expect(embed).toHaveBeenCalledTimes(1);
+  expect(result.directPassages!.map((p) => p.captureId)).toEqual([id]);
+  expect(result.uncertainties).toContainEqual(
+    expect.stringContaining("Semantic matching was unavailable"),
+  );
+}, 15000);
+
+test("a note is counted once among the sources, and a GitHub passage says so", async () => {
+  const passage = {
+    captureId: "a",
+    noteVersion: 0,
+    capturedAt: "2026-03-05T12:00:00.000Z",
+    quote: "q",
+    spanStart: 0,
+    spanEnd: 1,
+  };
+  expect(
+    sourceCount({
+      evidence: [{ captureId: "a" }, { captureId: "a" }] as never,
+      directPassages: [passage, { ...passage, captureId: "b" }],
+    }),
+  ).toBe(3);
+  expect(passageOrigin({ ...passage, github: true })).toBe("GitHub document");
+  // What the passage statement returns for an approved document.
+  const db = {
+    query: async () => ({
+      rows: [
+        {
+          id: "c",
+          captured_at: new Date(passage.capturedAt),
+          note_version: 0,
+          text: "The valve is brass.",
+          correction_id: null,
+          correction: null,
+          rejected: null,
+          span: null,
+          source: "github",
+        },
+      ],
+    }),
+  } as unknown as typeof pool;
+  expect(
+    await new NoteSearch(pool, null).passages(db, owner, {
+      text: "valve",
+      ids: ["c"],
+      vector: null,
+      meaningUnavailable: false,
+    }),
+  ).toMatchObject([{ captureId: "c", github: true }]);
 });

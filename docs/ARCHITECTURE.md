@@ -105,12 +105,21 @@ behaviors have been verified.
 ## Note search (D025, proposed)
 
 When a model is configured, the worker embeds each current note (the whole note,
-then two-sentence windows) into `note_passages` before extraction; failures back
-off in `note_index_attempts` and never affect notes or extraction. Remember's
+then two-sentence windows) into `note_passages` after extraction. Indexing stops
+once the owner's usage for the day passes half the daily token or cost limit, and
+starts no further note after 15 seconds of a tick. Failures back off in
+`note_index_attempts` and never affect notes or extraction: a provider that is
+down gets one probe per interval, and an owner makes at most five failed index
+calls a day. Remember's
 matching notes then come from `NoteSearch`: exact identifiers first, then BM25
 word ranks over current text and passage embedding ranks fused by reciprocal
 rank fusion, up to ten notes, cited ones included. Each shows one snippet read
 with its eligibility in the same statement: an exact slice of the current
 revision, or of the owner's correction when there is one, never a sentence the
 owner rejected. Without a model, or before any note is indexed, the earlier word
-match over original text is used. The extractive answer is unchanged.
+match over original text is used; it is also the fallback when the ranking fails
+or the passage table or its grant is missing. A question embedding is given three
+seconds, and after one failure the rest of the request uses words alone. The
+extractive answer is unchanged. When notes are indexed, the "Please clarify which
+project" reply also lists the notes matching the whole question; its answer text,
+parts and missing-evidence flag are as before. Without an index it lists none.
