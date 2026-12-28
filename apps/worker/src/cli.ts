@@ -60,11 +60,16 @@ try {
     try {
       // "processed" counts attempts; report failed attempts by their generic code.
       const failed: object[] = [];
-      const count = await runOwnerBatch(pool, process.env, (code, detail) =>
-        failed.push({ code, ...detail }),
+      let indexed = 0;
+      const count = await runOwnerBatch(
+        pool,
+        process.env,
+        (code, detail) => failed.push({ code, ...detail }),
+        (notes) => (indexed = notes),
       );
+      // Indexing counts as work, so a backlog drains; a paused or capped indexer reports none.
       delay = nextDelayMs(
-        count,
+        count || indexed,
         failed.map((f) => (f as { code: string }).code),
         idle,
       );

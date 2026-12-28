@@ -34,7 +34,9 @@ export {
   validateVectors,
   sourceHash,
   sourceText,
+  sentences,
 } from "./validation";
+export type { Sentence } from "./validation";
 export { configuration } from "./config";
 export type { ModelEnv } from "./config";
 export {

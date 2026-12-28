@@ -41,3 +41,12 @@ Sprint 003 extends the same PostgreSQL/pgvector, API and leased worker. Original
 ## D025 — Obelisk family presentation
 
 The owner requested a shared identity for Monolith and Obelisk. This supersedes the visual direction in D021 and D023 only. The original standing-book shape and open seam are retained. Its colors, uppercase Jost wordmark, app icon treatment and the UI follow Obelisk Identity 1.0. Keep the existing notebook interactions, privacy boundaries and memory evaluation requirements. The owner approved this identity on December 27, 2026. The [family brand guide and artwork](design-reference/obelisk-family/README.md) are canonical.
+
+## D026 — Note search for Remember (proposed)
+
+Status: proposed. Remember lists matching notes from a note-level search
+(identifiers, then fused word and meaning ranks) over current text, indexed by
+the existing worker in PostgreSQL/pgvector. No answer is written from it. A
+local model may be configured with `MODEL_LOCAL=true` on a loopback address.
+Migrations 020–021 and re-running the runtime grants are required before
+deployment, which needs its own approval.

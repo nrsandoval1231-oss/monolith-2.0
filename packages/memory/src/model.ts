@@ -15,15 +15,28 @@ export function createModel(env: ModelEnv): OwnerModel | null {
   if (c.mode === "fixture") return fixtureModel();
   const remote = c;
   /** Read a timed provider response under an operation-specific byte bound; never expose provider error bodies. */
-  const request = async (path: string, body: unknown, maxBytes = 262144) => {
-    const response = await fetch(c.base + path, {
+  const request = async (
+    path: string,
+    body: unknown,
+    maxBytes = 262144,
+    base = c.base,
+    signal?: AbortSignal,
+  ) => {
+    // The model key goes only to the model server's origin; another server needs its own key.
+    const key =
+      new URL(base).origin === new URL(c.base).origin
+        ? c.apiKey
+        : c.embeddingApiKey;
+    const response = await fetch(base + path, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${c.apiKey}`,
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(c.timeout),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(c.timeout)])
+        : AbortSignal.timeout(c.timeout),
       // Never follow a redirect with the credential. Cloudflare Workers does not
       // implement "error" (it throws before sending), so return the 3xx and reject
       // it below as a non-OK response.
@@ -209,7 +222,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
         }
       : {}),
     /** Fetch one bounded embedding batch and require a unique response position for every input. */
-    async embed(_owner, texts) {
+    async embed(_owner, texts, role, options) {
       if (texts.length < 1 || texts.length > 8)
         throw new Error("invalid_embedding_batch");
       // JSON doubles fit within 32 bytes including a comma. Keep a bounded
@@ -218,11 +231,20 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       const data = await request(
         "/embeddings",
         {
-          model: c.embeddingModel,
-          input: texts,
+          model: c.embeddingName,
+          input:
+            role && (c.queryPrefix || c.documentPrefix)
+              ? texts.map(
+                  (text) =>
+                    (role === "query" ? c.queryPrefix : c.documentPrefix) +
+                    text,
+                )
+              : texts,
           dimensions: c.dimensions,
         },
         maxBytes,
+        c.embeddingBase,
+        options?.signal,
       );
       if (
         !Array.isArray(data.data) ||

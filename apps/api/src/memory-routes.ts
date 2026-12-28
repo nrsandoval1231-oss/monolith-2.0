@@ -127,6 +127,14 @@ export function memoryRoutes(services: IntelligenceServices) {
       c.req.param("id"),
       input.data.idempotencyKey,
     );
+    // An explicit reprocess also lets a note the indexer gave up on be tried again.
+    // Best effort: the job is queued, so this must not turn the request into an error.
+    if (job)
+      try {
+        await services.retryIndex?.(c.get("user").id, c.req.param("id"));
+      } catch {
+        console.error(JSON.stringify({ event: "memory_retry_index_failed" }));
+      }
     return job
       ? c.json({ job }, 202)
       : c.json(error("not_found", "Capture not found."), 404);

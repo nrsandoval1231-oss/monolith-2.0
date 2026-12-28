@@ -6,6 +6,17 @@
 - **Active sprint:** [003 Memory Engine 2.0](SPRINT.md). Model configuration, reproduction, retrieval, connections, synthesis, surfaces and existing-note reprocessing are independently reviewable. Verification uses synthetic notes and disposable infrastructure.
 - **Personal deployment:** [Windows operation](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md) remain the operator references. A live model change or notebook reprocessing requires separate owner authorization.
 
+## Note search (proposed, D026)
+
+Remember's matching notes use the note search in [Architecture](ARCHITECTURE.md).
+Before any deployment: apply migrations 020 and 021, then run the runtime grants
+again (`infra/cloudflare/processing-grants.sql`, or the personal provisioning
+script) for the API and processor roles. Configuring a model makes the worker
+embed every eligible note, which counts against the model budget. The gates are
+measured with `tests/recall-benchmark/search-run.mts`; no gate is recorded as
+passed here. A 24/24 result quoted for the 100-note diagnostic belongs to the
+unmerged #78; main and this branch score 19/24.
+
 ## Sprint 003 verification
 
 - **PR #77** integrates #74, #73, #70, #72, #76 and #75 with follow-up corrections. Runtime `cf09bb193958c8c12154a8fd29a1bf9628500e17` reproduced 25/26 exact source sets on the corrected benchmark. Both main and this runtime produced 19/24 exact sets on the broader 100-note diagnostic. See [verification and missed questions](../tests/evidence/memory-engine-2/integration-review/README.md).
