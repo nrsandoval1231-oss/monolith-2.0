@@ -4,7 +4,7 @@
 
 ## Memory completion
 
-- Branch `feat/memory-completion`, [draft PR #80](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/80). Sealed holdout A failed at 144/200; current code `e94bb49` is verified and reviewed. See the [evidence](../tests/evidence/memory-completion/README.md). It supersedes the active-branch statements below.
+- Branch `feat/memory-completion`, [PR #81](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/81). Sealed holdout A failed at 144/200. The rebuilt answer path `7b54dab` is not accepted: 166/200 on used questions and six open review blockers. See the [results](../tests/evidence/memory-completion/evidence-first.md). It supersedes the active-branch statements below.
 
 ## Memory architecture recovery
 

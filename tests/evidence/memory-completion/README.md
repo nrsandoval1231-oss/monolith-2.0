@@ -2,6 +2,8 @@
 
 All data is synthetic. No live notebook, paid model, deployment or production data was used.
 
+**Latest: the answer path was rebuilt on December 27, 2026 and is not accepted either. See [evidence-first results](evidence-first.md). Everything below describes the path it replaced.**
+
 **Result: the accuracy gates are not met. Recall from original notes stays off by default and must not be promoted.**
 
 ## Independent sealed evaluation

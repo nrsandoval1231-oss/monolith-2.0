@@ -178,6 +178,12 @@ statement, a value an owner correction replaced or exactly what a correction den
 a correction replaces a value only in the clause that shares its subject. A correction of a cited note is shown with the
 answer, which is partial when the sentence does not repeat it.
 
+**Known gaps, not fixed.** A word such as "Clinic" after a name the passage holds is released though the
+passage does not write it; some wrong names that open a sentence, ordinary lower-case words that are also
+people's names, and bare numbers after a label the code does not list are released too; and some denials
+("It wasn't $900.") do not remove the denied value. See the
+[review](../tests/evidence/memory-completion/evidence-first.md#independent-review-of-7b54dab).
+
 The check judges stated values only. It does not judge meaning: a right figure given the
 wrong subject, swapped roles, a negation or a plan told as done all pass with real values.
 
@@ -185,7 +191,8 @@ wrong subject, swapped roles, a negation or a plan told as done all pass with re
 sentence was removed: one more search uses the missing values, notes that write them go
 straight into the record, others not yet read are gathered, and the model is told which
 sentences lacked which values. A first sentence that is still removed, or nothing released,
-gives "Your notes don't record this.", never the remaining sentences. After a first pass of
+gives "Your notes don't record this.", never the remaining sentences. No second answer is asked for when
+nothing new was gathered and no note writes a missing value, even if the right note was already sent. After a first pass of
 more than 25 seconds the second answer is written without reasoning.
 
 Measured by running only the check over the written claims of two earlier runs (no model

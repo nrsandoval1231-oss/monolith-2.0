@@ -69,4 +69,6 @@ and the second look. The model's own confidence is used nowhere. Accepted trade-
 meaning made of the right words is no longer caught by any step; source passages are shown
 with every sentence so the owner can see it. An answer whose first sentence cannot be checked is
 withheld whole. The day a note was saved counts as recorded on it.
+Status on December 27, 2026: built and not accepted. It scores below the path it replaced.
+[Results](../tests/evidence/memory-completion/evidence-first.md)
 [Design](ARCHITECTURE.md#note-answers).

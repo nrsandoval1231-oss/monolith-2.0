@@ -4,7 +4,7 @@ Build a private notebook that preserves original writing and can recover the rig
 
 ## Current engineering assignment
 
-The owner's December 2026 completion mission covers recall accuracy and the remaining product requirements. [Draft PR #80](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/80) carries it and includes [draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) with its failed holdouts. The candidate failed its independent evaluation, so the mission is open. See [STATE](STATE.md) for the decision it waits on.
+The owner's December 2026 completion mission covers recall accuracy and the remaining product requirements. [PR #81](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/81) carries it and includes [draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) with its failed holdouts. One candidate failed its independent evaluation and the rebuilt answer path misses the bars on development questions, so the mission is open. See [STATE](STATE.md) for the decision it waits on.
 
 ## Acceptance and authority
 
