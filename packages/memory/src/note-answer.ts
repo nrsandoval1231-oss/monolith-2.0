@@ -11,7 +11,7 @@ import type {
 } from "@monolith/contracts";
 import { calendarNote } from "./calendar";
 import { noteDay } from "./note-day";
-import { agrees, negated, restates } from "./owner-control";
+import { agrees, hardFacts, negated, restates } from "./owner-control";
 import { unbraced, UNNAMED, unreferenced } from "./readable";
 import { checker } from "./support";
 import { common, contentWords, instruction, type Line } from "./text";
@@ -321,16 +321,29 @@ const wordish = /[\p{L}\p{N}]/u;
 const clauseBefore = /(?:[.!?,;:)\]]["']? | - |[([]["']?)$/u;
 const clauseAfter = /^(?:["']?[.!?,;:)\]]+["']?(?: |$)| - | ?[([{])/u;
 const punctuated = /[.!?,;:)\]]["']?$/u;
-/** A list marker before a line's words is not part of them. */
-const marker = /^(?:[-*•>] |\d{1,3}[.)] )$/u;
+/** Marks, bullets and numbering before a line's words are not part of them. */
+const marker = /^(?:[^\p{L}\p{N}]+|\d{1,3}[.)] )$/u;
+/** A copy of at least four words may also stop before, or start after, one of these. */
+const joinedBefore = / (?:and|but|so|because) $/u;
+const joinedAfter = /^ (?:and|but|so|because) /u;
 
 /**
  * The lines of an item that hold a copied sentence, or none. The one rule for how much must be copied: a
- * copy begins where a line or a clause of it begins, and ends where one ends. A note's words and its
- * correction's are not joined.
+ * copy begins where a line or a clause of it begins, and ends where one ends; one full stop added where
+ * a line ends is no difference. A note's words and its correction's are not joined.
  */
 function holding(quote: string, lines: Numbered[]): Numbered[] {
-  const wanted = plain(quote);
+  const held = matching(plain(quote), lines, false);
+  if (held.length || !/[^.]\.$/u.test(plain(quote))) return held;
+  return matching(plain(quote).slice(0, -1), lines, true);
+}
+
+function matching(
+  wanted: string,
+  lines: Numbered[],
+  toLineEnd: boolean,
+): Numbered[] {
+  const long = wanted.split(" ").length >= 4;
   if (!wordish.test(wanted)) return [];
   for (const group of [
     lines.filter((line) => line.label !== "owner correction"),
@@ -364,11 +377,15 @@ function holding(quote: string, lines: Numbered[]): Numbered[] {
             (span) =>
               span.from === at ||
               (span.from < at && marker.test(joined.slice(span.from, at))),
-          ) || clauseBefore.test(joined.slice(0, at));
+          ) ||
+          clauseBefore.test(joined.slice(0, at)) ||
+          (long && joinedBefore.test(joined.slice(0, at)));
         const ends =
           spans.some((span) => span.to === end) ||
-          clauseAfter.test(after) ||
-          (punctuated.test(wanted) && after.startsWith(" "));
+          (!toLineEnd &&
+            (clauseAfter.test(after) ||
+              (long && joinedAfter.test(after)) ||
+              (punctuated.test(wanted) && after.startsWith(" "))));
         if (begins && ends)
           return group.filter(
             (_, i) => spans[i]!.from < end && at < spans[i]!.to,
@@ -447,6 +464,10 @@ interface Judging {
   clarifying: boolean;
 }
 
+/** Whether the check's list names this value; it folds the case of some, on either side. */
+const holds = (values: string[], value: string) =>
+  values.some((other) => other.toLowerCase() === value.toLowerCase());
+
 /** What the owner's decisions say against a sentence, given the notes it cites. */
 function contradictions(
   text: string,
@@ -473,7 +494,7 @@ function contradictions(
     let held: string[] | undefined;
     if (
       corrections.some((line) => negated(text, line)) ||
-      unverified.some((value) => !(held ??= before()).includes(value))
+      unverified.some((value) => !holds((held ??= before()), value))
     )
       warnings.push("corrected");
     judging.differs ||= corrections.some(
@@ -498,7 +519,10 @@ function outdated(
 ) {
   const old = cited.filter((line) => line.label === "marked outdated by owner");
   if (!old.length) return false;
-  if (restates(text, old, old)) return true;
+  // A current line that says the sentence settles it.
+  if (cited.some((line) => !old.includes(line) && agrees(text, [line])))
+    return false;
+  if (old.some((line) => agrees(text, [line]))) return true;
   if (!unverified.length) return false;
   const still = checker(
     cited.map(({ label: _, ...line }) => line),
@@ -506,7 +530,7 @@ function outdated(
     calc,
     judging.question,
   )(text).missing;
-  return unverified.some((value) => !still.includes(value.toLowerCase()));
+  return unverified.some((value) => !holds(still, value));
 }
 
 /** Where a value the check names is written, as the sentence writes it: the check folds the case of names. */
@@ -561,26 +585,37 @@ function judgeSentence(
   );
 }
 
-/** A quoted sentence shown as an answer: judged as a claim that cites its item. */
+/**
+ * A quoted sentence shown as an answer: judged as a claim that cites its item. One the owner corrected,
+ * going by the words or values the correction shares with it, gives way to the correction's own sentences.
+ */
 function judgeQuoted(held: Numbered[], judging: Judging): JudgedClaim {
   const item = held[0]!.item;
   const cited = judging.usable.filter((line) => line.item === item);
-  const judged = assess(
-    held.map((line) => line.text).join(" "),
-    cited,
-    "",
-    judging,
-  );
   const corrections = cited.filter((line) => line.label === "owner correction");
+  const words = (lines: Numbered[]) => lines.map((line) => line.text).join(" ");
+  const was = words(held);
+  const theirs = new Set([
+    ...contentWords(words(corrections)),
+    ...hardFacts(words(corrections)),
+  ]);
+  const corrected =
+    corrections.length > 0 &&
+    !held.some((line) => corrections.includes(line)) &&
+    [...contentWords(was), ...hardFacts(was)].some((w) => theirs.has(w));
+  const shown = corrected ? corrections : held;
+  const judged = assess(words(shown), cited, "", judging);
   return {
     ...judged,
-    lines: [
-      ...new Set(
-        [...held.map((line) => line.n), ...judged.lines].concat(
-          corrections.map((line) => line.n),
-        ),
-      ),
-    ].sort((a, b) => a - b),
+    lines: corrected
+      ? corrections.map((line) => line.n)
+      : [
+          ...new Set([
+            ...held.map((line) => line.n),
+            ...judged.lines,
+            ...corrections.map((line) => line.n),
+          ]),
+        ].sort((a, b) => a - b),
   };
 }
 

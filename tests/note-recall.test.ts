@@ -1757,6 +1757,13 @@ test("a note cut down in the first record is whole again once the retry picks it
   const cut = first.shortened[0] as string;
   const linesOf = (pass: any) =>
     pass.notes.find((n: any) => n.row.id === cut).lines.length;
+  // The retry also finds more than the room left can hold.
+  for (let i = 30; i < 50; i++)
+    ids.push(
+      await note(
+        `The pump entry ${i}. ${"Filler words about the weather today. ".repeat(20)}`,
+      ),
+    );
   expect(linesOf(first)).toBe(1);
   const second = await recall.evidence(
     owner,
@@ -1877,4 +1884,30 @@ test("the fallback reads GitHub documents only when they are approved", async ()
     );
   expect(await result(true)).toContain("brass");
   expect(await result(false)).not.toContain("brass");
+});
+
+test("gathering stops at the first sign that the notes changed", async () => {
+  await crowd(90);
+  const { seen, gatherNotes } = gatherer("nothing");
+  const recall = new NoteRecall(pool, {
+    ...stub().model,
+    gatherNotes,
+    gatherConcurrency: 1,
+  }) as any;
+  const ids = (await pool.query("SELECT id FROM captures")).rows.map(
+    (row) => row.id as string,
+  );
+  const current = vi.fn(async () => false);
+  await recall.gather(
+    owner,
+    { question: "pump" },
+    [],
+    ids,
+    [],
+    null,
+    new AbortController().signal,
+    current,
+  );
+  expect(seen).toEqual([]);
+  expect(current).toHaveBeenCalledTimes(1);
 });

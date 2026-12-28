@@ -355,7 +355,7 @@ test("a quote is confirmed only by the item's own words", () => {
   );
   // Shown as an answer it is checked as a claim is, and the correction is cited with it.
   expect(quoted).toMatchObject([
-    { text: "It ships Friday.", lines: [2, 3], warnings: ["corrected"] },
+    { text: "It ships Monday.", lines: [3], warnings: [] },
   ]);
 });
 
@@ -1314,4 +1314,89 @@ test("a quoted sentence giving what was marked outdated is warned on", () => {
       },
     ]),
   ).toMatchObject([{ warnings: ["outdated"], unverified: ["500"] }]);
+});
+
+test("a copy may gain a full stop at a line end, drop a leading mark and stop at a conjunction", () => {
+  const passage = [
+    { text: "the shed code is 4471 and bins go out tuesday" },
+    { text: "# Wifi code 4471" },
+    { text: "\u2705 Paid the rent to Orla" },
+    { text: "It costs $5 but it was cheap." },
+  ];
+  for (const whole of [
+    "the shed code is 4471 and bins go out tuesday.",
+    "the shed code is 4471",
+    "bins go out tuesday",
+    "Wifi code 4471",
+    "Paid the rent to Orla",
+  ])
+    expect(quoteOf(whole, passage), whole).toHaveLength(1);
+  for (const fragment of [
+    "It was",
+    "the shed code.",
+    "It costs $5",
+    "the shed code is.",
+    "bins go out tuesday..",
+  ])
+    expect(quoteOf(fragment, passage), fragment).toEqual([]);
+});
+
+test("a quoted sentence the owner corrected is answered with the correction", () => {
+  for (const [old, correction] of [
+    ["The rent is $500 a month.", "The rent is $650 a month."],
+    ["The rent is $500 a month.", "Not $500, it is $650."],
+    ["Orrin supplies the gaskets.", "Tess supplies them, not Orrin."],
+    ["The pump ships Friday.", "It ships Monday instead of Friday."],
+  ])
+    expect(
+      quoteOf(old!, [
+        { text: old! },
+        { text: correction!, label: "owner correction" },
+      ]),
+      correction,
+    ).toMatchObject([{ text: correction, lines: [2], warnings: [] }]);
+  expect(
+    quoteOf("Bo has the keys.", [
+      { text: "Bo has the keys." },
+      { text: "The rent is $650.", label: "owner correction" },
+    ]),
+  ).toMatchObject([{ text: "Bo has the keys." }]);
+});
+
+test("only a value the old text holds makes a sentence corrected or outdated", () => {
+  const warned = (claim: string, passage: EvidenceLine[]) =>
+    checkNote(
+      {
+        claims: [{ text: claim, cites: [1], calc: "" }],
+        missing: [],
+        disposition: "answered",
+      },
+      {
+        question: "What is it?",
+        items: [{ n: 1, savedAt: "2026-03-05T09:00:00Z", passage }],
+      },
+    ).all[0]!.warnings;
+  expect(
+    warned("Halvorsen supplies the gaskets.", [
+      { text: "Orrin supplies the gaskets." },
+      { text: "The delivery is Tuesday.", label: "owner correction" },
+    ]),
+  ).toEqual([]);
+  const marked: EvidenceLine[] = [
+    { text: "Bo has the keys.", label: "marked outdated by owner" },
+    { text: "The pump is rated 40 kW." },
+  ];
+  for (const claim of [
+    "The pump serial is ZX9-14.",
+    "The pump was fitted on May 9.",
+    "The pump was fitted one Tuesday in March.",
+  ])
+    expect(warned(claim, marked), claim).toEqual([]);
+  const siblings: EvidenceLine[] = [
+    { text: "The kitchen pump is red.", label: "marked outdated by owner" },
+    { text: "The kitchen pump is blue." },
+  ];
+  expect(warned("The kitchen pump is blue.", siblings)).toEqual([]);
+  expect(warned("The kitchen pump is green.", siblings)).toEqual([]);
+  expect(warned("The kitchen pump is red.", siblings)).toEqual(["outdated"]);
 });

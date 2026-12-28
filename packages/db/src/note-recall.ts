@@ -922,7 +922,11 @@ export class NoteRecall {
           return line ? [{ id, row: row!, text: line }] : [];
         });
       const notes = lines(listed, LINE_CHARS);
-      if (!notes.length || !(await current())) return;
+      if (!notes.length) return;
+      if (!(await current())) {
+        failed = true;
+        return;
+      }
       signal.throwIfAborted();
       const reply = await this.model.gatherNotes!(
         owner,
@@ -1098,7 +1102,7 @@ export class NoteRecall {
       });
     }
     let total =
-      [...fixed, ...added].reduce((sum, note) => sum + size(note), 0) +
+      fixed.reduce((sum, note) => sum + size(note), 0) +
       JSON.stringify(lacking).length;
     // A note sent cut down that has become likely is set out in full again, where it fits.
     fixed.forEach((note, i) => {
@@ -1109,6 +1113,7 @@ export class NoteRecall {
       fixed[i] = whole;
       total += grown;
     });
+    total += added.reduce((sum, note) => sum + size(note), 0);
     // Over the budget, and only then: long notes are trimmed, then cut to a sentence, then left out.
     for (const cut of [
       (note: PassNote) =>
