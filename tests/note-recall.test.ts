@@ -1726,6 +1726,12 @@ test("a retry that says unknown beside a quote the record holds answers with tha
   expect(result.parts).toMatchObject([{ passages: [1], supported: true }]);
 });
 
+test("a first unknown beside a quote stays unknown unless the retry quotes too", async () => {
+  const { ask, inputs } = await retrying([{ quotes: [RED] }, {}]);
+  expect((await ask()).disposition).toBe("unknown");
+  expect(inputs).toHaveLength(2);
+});
+
 test("claims with no confirmed quote are searched again, and then not in the notes with the nearest", async () => {
   const { ask, inputs } = await retrying([
     { claims: [RED], quotes: ["The pump came from Mars."] },

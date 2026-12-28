@@ -339,7 +339,7 @@ export type Pass = {
   left: string[];
   shortened: string[];
 };
-type Answered = Pass & { judged: JudgedNoteAnswer };
+type Answered = Pass & { judged: JudgedNoteAnswer; second?: boolean };
 
 interface Asked {
   question: string;
@@ -390,13 +390,13 @@ function bestSentence(lines: Line[], question: string): Line[] {
 }
 
 /**
- * The answer a pass gives, or none. Quote first: only with a sentence the record holds, and that sentence
- * itself when the reply made nothing of it.
+ * The answer a pass gives, or none. Quote first: only with a sentence the record holds, and in the retry
+ * that sentence itself when the reply made nothing of it.
  */
-function answerOf({ judged }: Answered, quoteFirst: boolean) {
+function answerOf({ judged, second }: Answered, quoteFirst: boolean) {
   if (quoteFirst && !judged.quoted.length) return null;
   if (judged.claims.length) return judged;
-  return quoteFirst
+  return quoteFirst && second
     ? {
         ...judged,
         claims: judged.quoted,
@@ -647,7 +647,8 @@ export class NoteRecall {
         new Set([...holders, ...picked]),
         { keep: first.notes, lacking },
       );
-      return await this.write(owner, pass, time);
+      const written = await this.write(owner, pass, time);
+      return written && { ...written, second: true };
     } catch (error) {
       if (time.signal?.aborted) throw error;
       return null;
