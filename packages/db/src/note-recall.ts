@@ -26,7 +26,6 @@ import {
   type Sentence,
   type JudgedClaim,
   type JudgedNoteAnswer,
-  UNNAMED,
 } from "@monolith/memory";
 import { queryWithDeadline } from "./deadline";
 import {
@@ -615,10 +614,7 @@ export class NoteRecall {
           values: claim.unverified.slice(0, 8),
         }));
       const values = [...new Set(lacking.flatMap((l) => l.values))];
-      const missing = [
-        ...values,
-        ...first.judged.missing.filter((phrase) => phrase !== UNNAMED),
-      ];
+      const missing = [...values, ...first.judged.sought];
       const terms = [...missing, searchText(asked)].join(" ");
       const ranked = (
         await this.notes.ranking(owner, terms, { signal: limit })

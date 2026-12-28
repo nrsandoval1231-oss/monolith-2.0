@@ -223,6 +223,8 @@ export interface JudgedNoteAnswer {
   /** The confirmed sentences as the record holds them, each a cited sentence of its own. */
   quoted: JudgedClaim[];
   missing: string[];
+  /** The same as the model wrote them: search input only, never shown. */
+  sought: string[];
   disposition: AnswerDisposition;
 }
 
@@ -566,6 +568,10 @@ export function judgeNoteAnswer(
       : reply.disposition === "unknown" || differs || reply.missing.length
         ? "partial"
         : "answered";
+  const sought = reply.missing
+    .map((m) => Array.from(m.trim()).slice(0, 200).join(""))
+    .filter(Boolean)
+    .slice(0, 4);
   const missing =
     disposition === "partial" || disposition === "unknown"
       ? [
@@ -582,6 +588,7 @@ export function judgeNoteAnswer(
     quotes,
     quoted: [...quoted.values()],
     missing,
+    sought,
     disposition,
   };
 }
