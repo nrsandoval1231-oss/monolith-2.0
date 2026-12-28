@@ -6,7 +6,7 @@
 - **Active sprint:** [003 Memory Engine 2.0](SPRINT.md). Model configuration, reproduction, retrieval, connections, synthesis, surfaces and existing-note reprocessing are independently reviewable. Verification uses synthetic notes and disposable infrastructure.
 - **Personal deployment:** [Windows operation](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md) remain the operator references. A live model change or notebook reprocessing requires separate owner authorization.
 
-## Note search (proposed, D025)
+## Note search (proposed, D026)
 
 Remember's matching notes use the note search in [Architecture](ARCHITECTURE.md).
 Before any deployment: apply migrations 020 and 021, then run the runtime grants

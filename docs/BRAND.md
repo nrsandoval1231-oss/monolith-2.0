@@ -1,36 +1,26 @@
-# Monolith · 04 Sage & Clay
+# Monolith in the Obelisk family
 
-Sole identity for the app, icons, exports, marketing and design handoffs under [D021](DECISIONS.md). [Product requirements](PRD.md) govern feature availability. [UI guide](MONOLITH_UI_CANONICAL.md) governs interactions. Earlier boards, sprint prompts and installed assets have no visual authority.
+Use the Obelisk Identity 1.0 palette, typography and spacing. Monolith opens directly into writing. Keep controls quiet and give notes the most space.
 
-## Signature
+## Standing book
 
-Use a standing book that reads as a single architectural slab. The broad Ink face rises to the right. A narrow open seam separates it from the slim Clay return. Keep the base flat. Preserve the silhouette at favicon size. Use a single solid color with an open seam for monochrome. On a Sage app tile use a Chalk face and warm sand return. No metallic M, orbital decoration, gradients or shadows on the mark.
+Preserve the original option 04 standing-book silhouette and open seam. Use the Obelisk charcoal face and sand spine on light backgrounds; use an ivory face and sand spine on dark backgrounds. Keep one quarter of the symbol height clear around the logo. Use the symbol by itself at icon sizes. The app tile uses Obelisk ivory. No circle or sun is added to the Monolith mark.
 
-Set **monolith** in spaced lowercase geometric sans beside the mark. Use Inter Medium as a working approximation pending the original outlined artwork. In prose use **Monolith** without a version. Reserve “Your world. Connected.” for brand moments. Keep the editor free of slogans.
+Use the runtime artwork in apps/web/public/brand and the [approved brand guide and outlined lockups](design-reference/obelisk-family/README.md). The 04 board and its provenance remain in the [reference archive](design-reference/04/README.md).
 
-## Palette
+## Type and color
 
-| Token | sRGB | Role |
-| --- | --- | --- |
-| Chalk | #FAF8F3 | Continuous warm ivory canvas |
-| Oat | #E6DED5 | Secondary surfaces |
-| Stone | #C7C4B9 | Decorative rules and distant nodes |
-| Sage | #91A08F | Quiet emphasis, clusters, icon tile |
-| Clay | #CB8765 | Selected connection or focal detail |
-| Ink | #302D2D | Text, outline icons and primary controls |
+Set MONOLITH in Jost Regular with 0.14634em letter spacing. Use Jost for display text and Inter for notes, labels and controls. Load fonts locally. Write Monolith in prose.
 
-Keep essential text in Ink on light surfaces. Check contrast for each state, including focus. Pair color with shape or a visible label. Use identical tokens across the app, including the 3D canvas.
+| Role | Value |
+| --- | --- |
+| Ivory canvas | #F7F0E7 |
+| Paper | #FFFDF9 |
+| Ink | #343629 |
+| Charcoal book face | #393B2B |
+| Olive controls | #535641 |
+| Sage accent | #A6A884 |
+| Sand book spine | #D6C7AD |
+| Sovereign canvas | #21221D |
 
-## Type and rhythm
-
-Playfair Display 48/32 px for editorial headings. Inter 16 px for notes and controls, 12 px for captions. Allow text scaling. Space on 4, 8, 12, 16, 24 and 32 px steps. Use 4, 8 and 16 px corner radii. Favor thin outline icons, clear labels and open space.
-
-## Review at desktop and phone widths
-
-- Home opens ready to write. Keep secondary capture compact and contextual recall dismissible.
-- Remember leads with one search field and readable, dated source excerpts.
-- Explore presents a single rotatable Universe. Check overhead, tilted and selected states with the same graph. Keep labels legible as density increases. Preserve keyboard access, reduced motion and the equivalent list.
-
-Compare screenshots with the [approved 04 board and seven companion references](design-reference/04/README.md) before declaring visual fidelity. The source artwork is still needed for exact logo reproduction.
-
-The bundled standing-book mark, monochrome symbol and Sage tile are provisional vectors reconstructed from option 04. The favicon reuses the standing-book mark and the 180 px touch icon is a raster rendering of the tile. The live wordmark uses Inter Medium. Production outlines, seams and proportions remain subject to approval when the original vector artwork arrives. Playfair Display and Inter ship with the application for same-origin use.
+Use packages/ui/src/tokens.css for theme values. Keep green accents small. Fade the fine radial lines behind the empty editor and remove them when writing begins. Keep save state, focus, revisions, citations and disabled processing recognizable in both themes.

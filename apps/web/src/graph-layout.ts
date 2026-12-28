@@ -34,7 +34,7 @@ const sageClusters = new Set([
   "decision",
 ]);
 export const nodeColor = (cluster: string) =>
-  sageClusters.has(cluster) ? "#91A08F" : "#C7C4B9";
+  sageClusters.has(cluster) ? "#A6A884" : "#D6C7AD";
 function random(seed: string) {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -50,24 +50,22 @@ export function clusterCenter(id: string): Point3 {
   const r = random("cluster:" + id);
   if (id === "captures") return [0, 0, 0];
   const index = clusterOrder.indexOf(id);
-  const angle =
-    ((index === -1 ? r() : index / clusterOrder.length) + (r() - 0.5) * 0.05) *
-    Math.PI *
-    2;
-  const radius = 5.5 + r() * 2;
+  const slot = index === -1 ? Math.floor(r() * clusterOrder.length) : index;
+  const angle = slot * Math.PI * (3 - Math.sqrt(5)) + (r() - 0.5) * 0.12;
+  const radius = 8.1 * Math.sqrt((slot + 0.65) / clusterOrder.length);
   return [
     Math.cos(angle) * radius,
-    (r() - 0.5) * 2.8,
-    Math.sin(angle) * radius * 0.8,
+    (r() - 0.5) * 5.4,
+    Math.sin(angle) * radius * 0.88,
   ];
 }
 export function nodePosition(id: string, cluster: string): Point3 {
   const r = random(id);
   const c = clusterCenter(cluster);
   return [
-    c[0] + (r() + r() + r() - 1.5) * 3.4,
-    c[1] + (r() + r() + r() - 1.5) * 2.7,
-    c[2] + (r() + r() + r() - 1.5) * 3.1,
+    c[0] + (r() + r() + r() - 1.5) * 4.2,
+    c[1] + (r() + r() + r() - 1.5) * 3.8,
+    c[2] + (r() + r() + r() - 1.5) * 3.8,
   ];
 }
 export function visibleEdges(
@@ -75,14 +73,12 @@ export function visibleEdges(
   edges: MemoryConnection[],
 ) {
   const ids = new Set(nodes.map((n) => n.id));
-  return edges
-    .filter(
-      (e) =>
-        e.status !== "rejected" &&
-        ids.has(e.fromMemoryId) &&
-        ids.has(e.toMemoryId),
-    )
-    .slice(0, 200);
+  return edges.filter(
+    (e) =>
+      e.status !== "rejected" &&
+      ids.has(e.fromMemoryId) &&
+      ids.has(e.toMemoryId),
+  );
 }
 
 /** One connected-note entry per source, with all of its in-view persisted edges. */
@@ -132,7 +128,7 @@ export function mergeProjection(
     ...new Map(
       [...expansion.edges, ...overview.edges].map((e) => [e.id, e]),
     ).values(),
-  ]);
+  ]).slice(0, 200);
   const captures = nodes.length ? [] : expansion.captures.slice(0, 30);
   const clusterMap = new Map(
     [...overview.clusters, ...expansion.clusters].map((c) => [c.id, c]),
@@ -193,4 +189,121 @@ export function projectionMatches(
       )
       .map((c) => c.id),
   ]);
+}
+
+export interface NoteGraphNode {
+  id: string;
+  memoryIds: string[];
+  clusters: string[];
+  subject: string;
+  excerpt: string;
+  date: string;
+  characters: number;
+}
+export function noteGraphNodes(graph: GraphResponse): NoteGraphNode[] {
+  const grouped = new Map<string, NoteGraphNode>();
+  for (const n of graph.nodes) {
+    const e = n.evidence;
+    const length =
+      n.noteCharacters ?? Array.from(e.quote || e.text || "").length;
+    const note = grouped.get(e.captureId);
+    if (note) {
+      note.memoryIds.push(n.id);
+      if (!note.clusters.includes(n.clusterId)) note.clusters.push(n.clusterId);
+      note.characters = Math.max(note.characters, length);
+    } else {
+      grouped.set(e.captureId, {
+        id: e.captureId,
+        memoryIds: [n.id],
+        clusters: [n.clusterId],
+        subject: e.subject || e.kind,
+        excerpt: e.quote,
+        date: e.capturedAt,
+        characters: length,
+      });
+    }
+  }
+  for (const c of graph.captures) {
+    const text = c.currentText ?? c.originalText;
+    const length = Array.from(text).length;
+    const note = grouped.get(c.id);
+    if (note) note.characters = length;
+    else
+      grouped.set(c.id, {
+        id: c.id,
+        memoryIds: [],
+        clusters: ["captures"],
+        subject:
+          c.title ||
+          text.trim().split("\n")[0]!.slice(0, 70) ||
+          "Untitled note",
+        excerpt: text,
+        date: c.capturedAt,
+        characters: length,
+      });
+  }
+  return [...grouped.values()];
+}
+export function noteRadius(characters: number): number {
+  const length = Math.max(0, Number.isFinite(characters) ? characters : 0);
+  return 0.12 + Math.min(0.48, 0.46 * Math.cbrt(length / 10000));
+}
+export function noteGraphEdges(graph: GraphResponse) {
+  const source = new Map(graph.nodes.map((n) => [n.id, n.evidence.captureId]));
+  const pairs = new Map<
+    string,
+    {
+      from: string;
+      to: string;
+      suggested: boolean;
+      records: MemoryConnection[];
+    }
+  >();
+  for (const record of visibleEdges(graph.nodes, graph.edges)) {
+    const a = source.get(record.fromMemoryId)!;
+    const b = source.get(record.toMemoryId)!;
+    if (a === b) continue;
+    const [from, to] = a < b ? [a, b] : [b, a];
+    const key = JSON.stringify([from, to]);
+    const pair = pairs.get(key);
+    if (pair) {
+      pair.records.push(record);
+      pair.suggested &&= record.status === "suggested";
+    } else
+      pairs.set(key, {
+        from,
+        to,
+        records: [record],
+        suggested: record.status === "suggested",
+      });
+  }
+  return [...pairs.values()];
+}
+
+/** Use one passage selection rule across the sphere, preview and accessible list. */
+export function representativeMemory(
+  note: NoteGraphNode,
+  byId: ReadonlyMap<string, GraphNode>,
+  options: {
+    selected?: string | null;
+    preview?: string | null;
+    matches: ReadonlySet<string>;
+    searchActive: boolean;
+    cluster: string | null;
+    handoff: ReadonlySet<string>;
+  },
+): string {
+  const eligible = note.memoryIds.filter(
+    (id) => !options.searchActive || options.matches.has(id),
+  );
+  const candidates = eligible.length ? eligible : note.memoryIds;
+  return (
+    candidates.find(
+      (id) => id === options.selected || id === options.preview,
+    ) ??
+    candidates.find((id) => options.handoff.has(id)) ??
+    candidates.find((id) => byId.get(id)?.clusterId === options.cluster) ??
+    candidates[0] ??
+    note.id
+  );
 }

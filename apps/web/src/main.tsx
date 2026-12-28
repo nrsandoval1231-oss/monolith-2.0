@@ -37,9 +37,9 @@ import { relationshipPassagePath } from "./NoteRelationships";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
-import "@fontsource/playfair-display/400.css";
-import "@fontsource/playfair-display/400-italic.css";
-import "@fontsource/playfair-display/500.css";
+import "@fontsource/jost/400.css";
+import "@fontsource/jost/700.css";
+import "@fontsource/jost/500.css";
 import "@monolith/ui/tokens.css";
 import "./style.css";
 
@@ -141,6 +141,25 @@ function queueNotice(queue: QueueHealth | null): string | null {
   return null;
 }
 function App() {
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem("monolith.theme") === "sovereign";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const theme = dark ? "sovereign" : "light";
+    document.documentElement.dataset.theme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", dark ? "#21221d" : "#f7f0e7");
+    try {
+      localStorage.setItem("monolith.theme", theme);
+    } catch {
+      /* A blocked preference store must never prevent capture. */
+    }
+  }, [dark]);
   const [focusIds, setFocusIds] = useState<string[]>([]);
   const lifecycleSender = useRef(crypto.randomUUID());
   const [initialQuestion, setInitialQuestion] = useState("");
@@ -640,7 +659,7 @@ function App() {
             navigate("home");
           }}
         >
-          <Brand />
+          <Brand dark={dark} />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {(["home", "remember", "explore"] as const).map((item) => (
@@ -655,6 +674,32 @@ function App() {
           ))}
         </nav>
         <div className="header-actions">
+          <button
+            className="saved-button"
+            type="button"
+            onClick={() => setDark((value) => !value)}
+            aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+            title={dark ? "Light theme" : "Dark theme"}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {dark ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                </>
+              ) : (
+                <path d="M20 14A8.5 8.5 0 0 1 10 4 8.5 8.5 0 1 0 20 14Z" />
+              )}
+            </svg>
+          </button>
           <button
             className="saved-button"
             aria-label="All notes"
@@ -812,6 +857,7 @@ function App() {
         {session && page === "explore" && (
           <Suspense fallback={<p role="status">Opening your connections…</p>}>
             <ExplorePage
+              dark={dark}
               revision={intelligenceRevision}
               focusIds={focusIds}
               onOpen={openCapture}

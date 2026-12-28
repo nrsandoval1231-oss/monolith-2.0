@@ -1,5 +1,7 @@
 # Monolith mission
 
+**Approved UI identity, December 27, 2026.** The [Obelisk family design](docs/BRAND.md) is a separate presentation change. Memory work and rollout limits remain unchanged.
+
 Build a private notebook that preserves original writing and can recover the right passage from a remembered fragment or question. The [product requirements](docs/PRD.md) own capture, privacy and retrieval behavior. [D022](docs/DECISIONS.md#d022--local-memory-engine-development-december-18-2026) authorizes local synthetic memory-engine development with independent review.
 
 ## Current engineering assignment

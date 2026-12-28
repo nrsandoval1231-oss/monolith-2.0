@@ -6,6 +6,10 @@ import {
   nodePosition,
   projectionMatches,
   visibleEdges,
+  noteGraphNodes,
+  noteGraphEdges,
+  noteRadius,
+  representativeMemory,
 } from "../apps/web/src/graph-layout";
 import type {
   GraphNode,
@@ -130,4 +134,91 @@ it("matches only actual source captures and memories in the projection", () => {
   expect([...projectionMatches({ nodes, captures }, "September")]).toEqual([
     "revised",
   ]);
+});
+
+it("creates one sphere per source and sizes it from the entire note", () => {
+  const node = (id: string, captureId: string, noteCharacters: number) =>
+    ({
+      id,
+      clusterId: "project",
+      noteCharacters,
+      evidence: { captureId, quote: "short" },
+    }) as GraphNode;
+  const graph = {
+    nodes: [node("a1", "a", 20), node("a2", "a", 20), node("b1", "b", 10000)],
+    captures: [],
+    edges: [],
+  } as unknown as GraphResponse;
+  expect(
+    noteGraphNodes(graph).map((n) => [n.id, n.characters, n.memoryIds]),
+  ).toEqual([
+    ["a", 20, ["a1", "a2"]],
+    ["b", 10000, ["b1"]],
+  ]);
+  expect(noteRadius(10000)).toBeGreaterThan(noteRadius(20));
+  expect(noteRadius(0)).toBeGreaterThan(0);
+});
+it("keeps more than 200 genuine note pairs and all records per pair", () => {
+  const nodes = Array.from(
+    { length: 302 },
+    (_, i) =>
+      ({ id: String(i), evidence: { captureId: String(i) } }) as GraphNode,
+  );
+  const edge = (id: string, from: string, to: string, status = "accepted") =>
+    ({ id, fromMemoryId: from, toMemoryId: to, status }) as MemoryConnection;
+  const edges = Array.from({ length: 301 }, (_, i) =>
+    edge(String(i), "0", String(i + 1), "suggested"),
+  );
+  edges.push(
+    edge("accepted", "1", "0"),
+    edge("rejected", "2", "3", "rejected"),
+    edge("self", "0", "0"),
+  );
+  const pairs = noteGraphEdges({ nodes, edges } as GraphResponse);
+  expect(pairs).toHaveLength(301);
+  expect(pairs[0]?.records).toHaveLength(2);
+  expect(pairs[0]?.suggested).toBe(false);
+});
+it("resolves multiple source passages consistently for search, cluster and handoff", () => {
+  const nodes = [
+    {
+      id: "a",
+      clusterId: "project",
+      evidence: { captureId: "same", quote: "First passage" },
+    },
+    {
+      id: "b",
+      clusterId: "person",
+      evidence: { captureId: "same", quote: "Second passage" },
+    },
+  ] as GraphNode[];
+  const [note] = noteGraphNodes({
+    nodes,
+    captures: [],
+  } as unknown as GraphResponse);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const opts = {
+    matches: new Set(["b"]),
+    searchActive: true,
+    preview: "a",
+    cluster: "project",
+    handoff: new Set(["a"]),
+  };
+  expect(representativeMemory(note!, byId, opts)).toBe("b");
+  expect(
+    representativeMemory(note!, byId, {
+      ...opts,
+      searchActive: false,
+      preview: null,
+      handoff: new Set(),
+      cluster: "person",
+    }),
+  ).toBe("b");
+  expect(
+    representativeMemory(note!, byId, {
+      ...opts,
+      searchActive: false,
+      preview: null,
+    }),
+  ).toBe("a");
 });

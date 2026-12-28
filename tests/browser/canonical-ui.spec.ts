@@ -219,15 +219,26 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
     const fullWorld = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === "/api/graph" &&
-        !new URL(response.url()).search &&
+        new URL(response.url()).search === "?scope=universe" &&
         response.status() === 200,
     );
     await page.getByRole("button", { name: "Recenter constellation" }).click();
     await fullWorld;
-    const projection = await (await page.request.get("/api/graph")).json();
+    const projection = await (
+      await page.request.get("/api/graph?scope=universe")
+    ).json();
+    expect(projection.scope).toBe("universe");
+    expect(projection.bounds).toMatchObject({
+      nodeLimit: 2500,
+      edgeLimit: 20000,
+    });
     expect(projection.nodes.length).toBeGreaterThan(0);
-    expect(projection.nodes.length).toBeLessThanOrEqual(120);
-    expect(projection.edges.length).toBeLessThanOrEqual(200);
+    expect(projection.nodes.length).toBeLessThanOrEqual(
+      projection.bounds.nodeLimit,
+    );
+    expect(projection.edges.length).toBeLessThanOrEqual(
+      projection.bounds.edgeLimit,
+    );
     for (const edge of projection.edges)
       expect(edge.status).not.toBe("rejected");
     metrics.projection = {
@@ -310,7 +321,9 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       .getByRole("button", { name: "Delete permanently", exact: true })
       .click();
     await expect(page.getByTestId("original-text")).toHaveCount(0);
-    const after = await (await page.request.get("/api/graph")).json();
+    const after = await (
+      await page.request.get("/api/graph?scope=universe")
+    ).json();
     expect(after.nodes.length).toBeLessThan(projection.nodes.length);
     await expect(page.locator(".explore-context blockquote")).toHaveCount(0);
     expect(

@@ -51,7 +51,6 @@ const reviewNotice: Record<NoteRelationship["status"], string> = {
 };
 const passageDate = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
-  timeZone: "UTC",
 });
 
 export function relationshipPassagePath(passage: NoteRelationshipPassage) {

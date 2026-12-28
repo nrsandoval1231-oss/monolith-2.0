@@ -25,12 +25,16 @@ import {
   nodeColor,
   nodePosition,
   passageLabel,
-  visibleEdges,
+  noteGraphNodes,
+  noteGraphEdges,
+  noteRadius,
+  representativeMemory,
   type Point3,
 } from "./graph-layout";
 
 export type CameraPose = { position: Point3; target: Point3 };
 interface SceneProps {
+  dark: boolean;
   graph: GraphResponse;
   cluster: string | null;
   selected: string | null;
@@ -49,10 +53,9 @@ interface SceneProps {
   reducedMotion: boolean;
 }
 
-const chalk = "#FAF8F3";
-const clay = "#CB8765";
-
 function World(p: SceneProps) {
+  const chalk = "#21221D";
+  const highlight = "#FFFDF9";
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const mesh = useRef<InstancedMesh>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -76,77 +79,91 @@ function World(p: SceneProps) {
   }, [gl, p.onContextLoss]);
 
   const items = useMemo(
-    () => [
-      ...p.graph.nodes.map((n) => ({
-        id: n.id,
-        sourceId: n.evidence.captureId,
-        cluster: n.clusterId,
-        subject: n.evidence.subject || n.evidence.kind,
-        excerpt: n.evidence.quote,
-        date: n.evidence.capturedAt,
-        position: nodePosition(n.id, n.clusterId),
+    () =>
+      noteGraphNodes(p.graph).map((note) => ({
+        ...note,
+        sourceId: note.id,
+        cluster: note.clusters[0]!,
+        position: nodePosition(note.id, note.clusters[0]!),
+        radius: noteRadius(note.characters),
       })),
-      ...p.graph.captures.map((c) => {
-        const text = c.currentText ?? c.originalText;
-        return {
-          id: c.id,
-          sourceId: c.id,
-          cluster: "captures",
-          subject:
-            c.title ||
-            text.trim().split("\n")[0].slice(0, 70) ||
-            "Untitled note",
-          excerpt: text,
-          date: c.capturedAt,
-          position: nodePosition(c.id, "captures"),
-        };
-      }),
-    ],
     [p.graph],
   );
   const positions = useMemo(
     () => new Map(items.map((item) => [item.id, item.position])),
     [items],
   );
-  const edges = useMemo(
-    () => visibleEdges(p.graph.nodes, p.graph.edges),
-    [p.graph],
+  const sourceByMemory = useMemo(
+    () =>
+      new Map(
+        items.flatMap((item) =>
+          [item.id, ...item.memoryIds].map((id) => [id, item.id] as const),
+        ),
+      ),
+    [items],
   );
-  const focalId = p.selected ?? p.preview;
-  const { degree, nearby } = useMemo(() => {
-    const degree = new Map<string, number>();
-    const nearby = new Set<string>();
+  const itemClusters = useMemo(
+    () => new Map(items.map((item) => [item.id, item.clusters])),
+    [items],
+  );
+  const edges = useMemo(() => noteGraphEdges(p.graph), [p.graph]);
+  const selectedSource = sourceByMemory.get(p.selected ?? "");
+  const previewSource = sourceByMemory.get(p.preview ?? "");
+  const focalId = selectedSource ?? previewSource ?? null;
+  const nearby = useMemo(() => {
+    const result = new Set<string>();
     for (const edge of edges) {
-      degree.set(edge.fromMemoryId, (degree.get(edge.fromMemoryId) ?? 0) + 1);
-      degree.set(edge.toMemoryId, (degree.get(edge.toMemoryId) ?? 0) + 1);
-      if (edge.fromMemoryId === focalId) nearby.add(edge.toMemoryId);
-      if (edge.toMemoryId === focalId) nearby.add(edge.fromMemoryId);
+      if (edge.from === focalId) result.add(edge.to);
+      if (edge.to === focalId) result.add(edge.from);
     }
-    return { degree, nearby };
+    return result;
   }, [edges, focalId]);
   const handoff = new Set(p.handoffIds);
+  const isHandoff = (item: (typeof items)[number]) =>
+    handoff.has(item.id) || item.memoryIds.some((id) => handoff.has(id));
+  const isMatch = (item: (typeof items)[number]) =>
+    p.matches.has(item.id) || item.memoryIds.some((id) => p.matches.has(id));
+  const memoryById = useMemo(
+    () => new Map(p.graph.nodes.map((node) => [node.id, node])),
+    [p.graph],
+  );
+  const openId = (item: (typeof items)[number]) =>
+    representativeMemory(item, memoryById, {
+      selected: p.selected,
+      preview: p.preview,
+      matches: p.matches,
+      searchActive: p.searchActive,
+      cluster: p.cluster,
+      handoff,
+    });
+  const display = (item: (typeof items)[number]) => {
+    const evidence = memoryById.get(openId(item))?.evidence;
+    return evidence
+      ? { subject: evidence.subject || evidence.kind, excerpt: evidence.quote }
+      : item;
+  };
   const dimmed = (item: (typeof items)[number]) =>
-    (p.searchActive && !p.matches.has(item.id)) ||
+    (p.searchActive && !isMatch(item)) ||
     (focalId
       ? item.id !== focalId && !nearby.has(item.id)
-      : Boolean(p.cluster && item.cluster !== p.cluster));
+      : Boolean(p.cluster && !item.clusters.includes(p.cluster)));
 
+  useEffect(() => {
+    gl.domElement.dataset.noteSpheres = String(items.length);
+    gl.domElement.dataset.noteLinks = String(edges.length);
+  }, [gl, items.length, edges.length]);
   useLayoutEffect(() => {
     if (!mesh.current) return;
     const itemMatrix = new Object3D();
     const canvasColor = new Color(chalk);
     items.forEach((item, index) => {
-      const active =
-        item.id === focalId ||
-        handoff.has(item.id) ||
-        handoff.has(item.sourceId);
-      const radius = 0.15 + Math.min(0.14, (degree.get(item.id) ?? 0) * 0.024);
+      const active = item.id === focalId || isHandoff(item);
       itemMatrix.position.fromArray(item.position);
-      itemMatrix.scale.setScalar(active ? radius * 1.35 : radius);
+      itemMatrix.scale.setScalar(item.radius);
       itemMatrix.updateMatrix();
       mesh.current!.setMatrixAt(index, itemMatrix.matrix);
-      const color = new Color(active ? clay : nodeColor(item.cluster));
-      if (!active && dimmed(item)) color.lerp(canvasColor, 0.77);
+      const color = new Color(active ? highlight : nodeColor(item.cluster));
+      if (!active && dimmed(item)) color.lerp(canvasColor, 0.74);
       mesh.current!.setColorAt(index, color);
     });
     mesh.current.instanceMatrix.needsUpdate = true;
@@ -155,9 +172,10 @@ function World(p: SceneProps) {
     mesh.current.computeBoundingSphere();
     invalidate();
   }, [
+    chalk,
+    highlight,
     items,
     focalId,
-    degree,
     nearby,
     p.cluster,
     p.searchActive,
@@ -178,12 +196,18 @@ function World(p: SceneProps) {
       }
     >();
     for (const edge of edges) {
-      const from = positions.get(edge.fromMemoryId);
-      const to = positions.get(edge.toMemoryId);
+      const from = positions.get(edge.from);
+      const to = positions.get(edge.to);
       if (!from || !to) continue;
-      const suggested = edge.status === "suggested";
+      const suggested = edge.suggested;
       const highlighted =
-        edge.fromMemoryId === focalId || edge.toMemoryId === focalId;
+        edge.from === focalId ||
+        edge.to === focalId ||
+        Boolean(
+          p.cluster &&
+          itemClusters.get(edge.from)?.includes(p.cluster) &&
+          itemClusters.get(edge.to)?.includes(p.cluster),
+        );
       const key = `${suggested}:${highlighted}`;
       let batch = batches.get(key);
       if (!batch) {
@@ -193,9 +217,9 @@ function World(p: SceneProps) {
       const start = new Vector3(...from);
       const end = new Vector3(...to);
       const midpoint = start.clone().lerp(end, 0.5);
-      midpoint.y += Math.min(0.35, start.distanceTo(end) * 0.08);
+      midpoint.y += Math.min(1, start.distanceTo(end) * 0.16);
       const points = new QuadraticBezierCurve3(start, midpoint, end).getPoints(
-        12,
+        edges.length > 2000 ? 2 : edges.length > 500 ? 5 : 10,
       );
       let distance = 0;
       for (let index = 1; index < points.length; index++) {
@@ -232,7 +256,7 @@ function World(p: SceneProps) {
         highlighted: batch.highlighted,
       };
     });
-  }, [edges, positions, focalId]);
+  }, [edges, positions, focalId, p.cluster, itemClusters]);
   useEffect(
     () => () => {
       for (const batch of edgeBatches) batch.geometry.dispose();
@@ -284,9 +308,9 @@ function World(p: SceneProps) {
       radius: Math.max(3.5, ...points.map((point) => point.distanceTo(center))),
     };
   }, [positions]);
-  const aspect = Math.max(0.5, Math.min(1, size.width / size.height));
-  const point = p.selected
-    ? (positions.get(p.selected) ?? overview.center)
+  const aspect = Math.max(0.42, Math.min(1, size.width / size.height));
+  const point = selectedSource
+    ? (positions.get(selectedSource) ?? overview.center)
     : p.cluster
       ? clusterCenter(p.cluster)
       : overview.center;
@@ -315,11 +339,14 @@ function World(p: SceneProps) {
     } else {
       const distance = Math.min(
         88,
-        (overview.radius * 2.55) / Math.sqrt(aspect),
+        items.length <= 6
+          ? (overview.radius * 2.55) / Math.sqrt(aspect)
+          : (overview.radius * (aspect < 1 ? 2.65 : 2.4)) /
+              Math.pow(aspect, 0.8),
       );
       destination = target
         .clone()
-        .add(new Vector3(0, distance, distance * 0.048));
+        .add(new Vector3(-0.22 * distance, 0.77 * distance, 0.6 * distance));
     }
 
     const immediate = initial || p.reducedMotion;
@@ -353,6 +380,7 @@ function World(p: SceneProps) {
     p.restore,
     p.reducedMotion,
     overview.radius,
+    items.length,
     aspect,
     camera,
     invalidate,
@@ -361,29 +389,27 @@ function World(p: SceneProps) {
   const subjects = new Map<string, string>();
   const repeated = new Set<string>();
   for (const item of items) {
-    const firstSourceId = subjects.get(item.subject);
-    if (firstSourceId && firstSourceId !== item.sourceId)
-      repeated.add(item.subject);
-    subjects.set(item.subject, item.sourceId);
+    const { subject } = display(item);
+    const firstSourceId = subjects.get(subject);
+    if (firstSourceId && firstSourceId !== item.sourceId) repeated.add(subject);
+    subjects.set(subject, item.sourceId);
   }
-  const label = (item: (typeof items)[number]) =>
-    repeated.has(item.subject)
-      ? passageLabel(item.subject, item.excerpt)
-      : item.subject;
+  const label = (item: (typeof items)[number]) => {
+    const { subject, excerpt } = display(item);
+    return repeated.has(subject) ? passageLabel(subject, excerpt) : subject;
+  };
 
   const hoverItem = items.find((item) => item.id === hovered);
   const selectedItem = items.find((item) => item.id === focalId);
-  const prioritized = [
-    selectedItem,
-    hoverItem,
-    ...items.filter(
-      (item) => handoff.has(item.id) || handoff.has(item.sourceId),
-    ),
-  ];
+  const prioritized = [selectedItem, hoverItem, ...items.filter(isHandoff)];
   const progressive = items.filter((item) =>
     p.searchActive
-      ? p.matches.has(item.id)
-      : nearby.has(item.id) || (near && p.cluster === item.cluster),
+      ? isMatch(item)
+      : nearby.has(item.id) ||
+        (near && item.clusters.includes(p.cluster ?? "")) ||
+        (items.length <= 6 &&
+          !focalId &&
+          (!p.cluster || item.clusters.includes(p.cluster ?? ""))),
   );
   const seenSources = new Set<string>();
   const takeLabels = (
@@ -407,11 +433,13 @@ function World(p: SceneProps) {
     position: item.position,
     content: (
       <button
-        className="explore-node-label"
-        aria-current={p.selected === item.id ? "true" : undefined}
+        className={
+          items.length <= 6 ? "explore-node-label sparse" : "explore-node-label"
+        }
+        aria-current={selectedSource === item.id ? "true" : undefined}
         onFocus={() => setHovered(item.id)}
         onBlur={() => setHovered(null)}
-        onClick={() => p.onOpen(item.id)}
+        onClick={() => p.onOpen(openId(item))}
       >
         {label(item)}
       </button>
@@ -439,7 +467,9 @@ function World(p: SceneProps) {
       };
     });
   const hoverLabel: ExploreLabel[] =
-    hoverItem && hoverItem.id !== p.preview && hoverItem.id !== p.selected
+    hoverItem &&
+    hoverItem.id !== previewSource &&
+    hoverItem.id !== selectedSource
       ? [
           {
             id: `hover:${hoverItem.id}`,
@@ -452,31 +482,50 @@ function World(p: SceneProps) {
                     dateStyle: "medium",
                   })}
                 </time>
-                <p>{hoverItem.excerpt.slice(0, 144)}</p>
+                <p>{display(hoverItem).excerpt.slice(0, 144)}</p>
               </div>
             ),
           },
         ]
       : [];
+  const secondaryNodeLabels = nodeLabels.filter(
+    (entry) => entry.id !== focalId && entry.id !== hovered,
+  );
+  const secondaryClusterLabels = clusterLabels.filter(
+    (entry) => entry.id !== `cluster:${p.cluster}`,
+  );
+  if (items.length <= 6)
+    secondaryClusterLabels.sort((a, b) => a.id.localeCompare(b.id));
   const labels = [
     ...nodeLabels.filter(
       (entry) => entry.id === focalId || entry.id === hovered,
     ),
     ...clusterLabels.filter((entry) => entry.id === `cluster:${p.cluster}`),
     ...hoverLabel,
-    ...clusterLabels.filter((entry) => entry.id !== `cluster:${p.cluster}`),
-    ...nodeLabels.filter(
-      (entry) => entry.id !== focalId && entry.id !== hovered,
-    ),
+    // In the sparse overview, keep at least one cluster entry ahead of
+    // general note labels so a phone can enter a cluster without collision.
+    ...(items.length <= 6 && !focalId && !p.searchActive
+      ? [
+          ...secondaryClusterLabels.slice(0, 1),
+          ...secondaryNodeLabels,
+          ...secondaryClusterLabels.slice(1),
+        ]
+      : items.length <= 6
+        ? [...secondaryNodeLabels, ...secondaryClusterLabels]
+        : [...secondaryClusterLabels, ...secondaryNodeLabels]),
   ];
   return (
     <>
-      <color attach="background" args={[chalk]} />
-      <hemisphereLight args={["#fffaf0", "#9a9a87", 2.1]} />
+      <hemisphereLight args={["#F7F0E7", "#535641", 1.65]} />
       <directionalLight
-        color="#fffaf0"
-        intensity={1.8}
-        position={[-4, 12, 5]}
+        color="#FFFDF9"
+        intensity={2.8}
+        position={[-5, 12, 6]}
+      />
+      <directionalLight
+        color="#D6C7AD"
+        intensity={0.9}
+        position={[7, -4, -5]}
       />
       <OrbitControls
         ref={controls}
@@ -485,19 +534,23 @@ function World(p: SceneProps) {
         minDistance={2}
         maxDistance={90}
         minPolarAngle={0.035}
-        maxPolarAngle={Math.PI * 0.49}
+        maxPolarAngle={Math.PI - 0.035}
         onStart={() => cancelAnimationFrame(frame.current)}
         onChange={savePose}
       />
       {edgeBatches.map((batch) => {
-        const color = batch.highlighted ? clay : "#7F8B7B";
+        const color = batch.highlighted
+          ? highlight
+          : batch.suggested
+            ? "#A6A884"
+            : "#D6C7AD";
         const opacity = batch.highlighted
-          ? 0.86
-          : focalId
-            ? 0.15
+          ? 0.95
+          : focalId || p.cluster
+            ? 0.1
             : batch.suggested
-              ? 0.36
-              : 0.48;
+              ? 0.54
+              : 0.7;
         return (
           <lineSegments key={batch.key} geometry={batch.geometry}>
             {batch.suggested ? (
@@ -527,8 +580,8 @@ function World(p: SceneProps) {
           event.stopPropagation();
           const item = items[event.instanceId ?? -1];
           if (!item || event.delta > 5) return;
-          if (item.id === p.preview) p.onOpen(item.id);
-          else p.onPreview(item.id);
+          if (item.id === previewSource) p.onOpen(openId(item));
+          else p.onPreview(openId(item));
         }}
         onPointerMove={(event) => {
           event.stopPropagation();
@@ -541,8 +594,8 @@ function World(p: SceneProps) {
           setHovered(null);
         }}
       >
-        <sphereGeometry args={[1, 14, 10]} />
-        <meshStandardMaterial roughness={0.96} metalness={0} />
+        <sphereGeometry args={[1, 24, 16]} />
+        <meshStandardMaterial roughness={0.58} metalness={0.08} />
       </instancedMesh>
       <ExploreLabels labels={labels} />
     </>
@@ -552,10 +605,10 @@ function World(p: SceneProps) {
 export default function ExploreScene(p: SceneProps) {
   return (
     <Canvas
-      camera={{ position: [0, 24, 1.2], fov: 48 }}
+      camera={{ position: [-6, 22, 18], fov: 48, far: 300 }}
       dpr={[1, 1.35]}
       frameloop="demand"
-      gl={{ antialias: true, alpha: false }}
+      gl={{ antialias: true, alpha: true }}
       onPointerMissed={() => p.onPreview(null)}
     >
       <World {...p} />

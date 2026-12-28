@@ -16,9 +16,12 @@ export interface GraphNode {
   id: string;
   clusterId: MemoryKind;
   evidence: MemoryEvidence;
+  /** Unicode code-point count of the full source note, not the extracted passage. */
+  noteCharacters?: number;
 }
 export interface GraphResponse {
   mode: ModelMode;
+  scope?: "universe";
   clusters: GraphCluster[];
   nodes: GraphNode[];
   edges: MemoryConnection[];

@@ -102,7 +102,7 @@ continues to read a bounded persisted graph. Controlled reprocessing reuses the
 worker and version fences. Benchmarks and the sprint record identify which
 behaviors have been verified.
 
-## Note search (D025, proposed)
+## Note search (D026, proposed)
 
 When a model is configured, the worker embeds each current note (the whole note,
 then two-sentence windows) into `note_passages` after extraction. Indexing stops
