@@ -116,9 +116,10 @@ test("renders a connected 108-note Universe with exact persisted evidence", asyn
   const fixture = await seedDenseUniverse();
   const session = await page.request.get("/api/session");
   expect(await session.json()).toMatchObject({ id: denseUniverseOwner });
-  const projection = await page.request.get("/api/graph");
+  const projection = await page.request.get("/api/graph?scope=universe");
   expect(projection.ok(), await projection.text()).toBe(true);
   const graph = (await projection.json()) as GraphResponse;
+  expect(graph.scope).toBe("universe");
   expect(graph.nodes).toHaveLength(108);
   expect(graph.clusters).toHaveLength(9);
   expect(graph.edges).toHaveLength(170);
@@ -130,6 +131,12 @@ test("renders a connected 108-note Universe with exact persisted evidence", asyn
   const sources = new Map(
     fixture.sources.map((source) => [source.memoryId, source]),
   );
+  const noteLengths = graph.nodes.map((node) => {
+    const source = sources.get(node.id)!;
+    expect(node.noteCharacters).toBe(Array.from(source.quote).length);
+    return node.noteCharacters;
+  });
+  expect(new Set(noteLengths).size).toBeGreaterThan(1);
   const neighbors = new Map(
     graph.nodes.map(({ id }) => [id, new Set<string>()]),
   );
@@ -174,6 +181,8 @@ test("renders a connected 108-note Universe with exact persisted evidence", asyn
   const canvas = explore.locator("canvas");
   await expect(canvas).toBeVisible({ timeout: 20000 });
   await expect(explore).toHaveAttribute("aria-busy", "false");
+  await expect(canvas).toHaveAttribute("data-note-spheres", "108");
+  await expect(canvas).toHaveAttribute("data-note-links", "170");
   await expect
     .poll(async () =>
       canvas.evaluate((element: HTMLCanvasElement) => {

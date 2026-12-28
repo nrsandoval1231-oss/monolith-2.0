@@ -20,6 +20,9 @@ import {
   connectedSources,
   passageLabel,
   projectionMatches,
+  noteGraphNodes,
+  noteGraphEdges,
+  representativeMemory,
 } from "./graph-layout";
 const Scene = lazy(() => import("./ExploreScene"));
 class SceneBoundary extends Component<
@@ -159,7 +162,7 @@ export default function ExplorePage({
     setTrail([]);
     setRestoredCamera(null);
     setError("");
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ scope: "universe" });
     if (localFocusIds.length > 1) params.set("ids", focusKey);
     else if (localFocusIds[0]) params.set("focus", localFocusIds[0]);
     fetch("/api/graph?" + params, {
@@ -229,7 +232,8 @@ export default function ExplorePage({
     setExpanding(false);
     if (!overview || overviewRevision.current !== revision) return;
     setGraph(overview);
-    if (!cluster || !overview.bounds.truncated) return;
+    if (!cluster || !overview.bounds.truncated || overview.scope === "universe")
+      return;
     const controller = new AbortController();
     let current = true;
     setExpanding(true);
@@ -419,10 +423,20 @@ export default function ExplorePage({
     );
   }
 
-  const projectedNotes = new Set([
-    ...nodes.map((entry) => entry.evidence.captureId),
-    ...captures.map((entry) => entry.id),
-  ]).size;
+  const visualNotes = useMemo(
+    () => (activeGraph ? noteGraphNodes(activeGraph) : []),
+    [activeGraph],
+  );
+  const projectedNotes = visualNotes.length;
+  const matchingNotes = visualNotes.filter(
+    (note) =>
+      matches.has(note.id) || note.memoryIds.some((id) => matches.has(id)),
+  ).length;
+  const projectedLinks = useMemo(
+    () => (activeGraph ? noteGraphEdges(activeGraph).length : 0),
+    [activeGraph],
+  );
+  const memoryById = new Map(nodes.map((node) => [node.id, node]));
   const listView = (
     <div className="explore-list">
       <nav aria-label="Memory clusters">
@@ -445,31 +459,41 @@ export default function ExplorePage({
         {query.trim() && matches.size === 0 && (
           <p className="explore-no-results">No matching notes in this view.</p>
         )}
-        {nodes
-          .filter((entry) => !query || matches.has(entry.id))
-          .map((entry) => (
-            <button
-              type="button"
-              key={entry.id}
-              aria-pressed={selected === entry.id}
-              onClick={() => openReader(entry.id)}
-            >
-              <span>{entry.evidence.subject || entry.evidence.kind}</span>
-              <p>{entry.evidence.quote}</p>
-            </button>
-          ))}
-        {captures
-          .filter((entry) => !query || matches.has(entry.id))
-          .map((entry) => (
-            <button
-              type="button"
-              key={entry.id}
-              aria-pressed={selected === entry.id}
-              onClick={() => openReader(entry.id)}
-            >
-              {(entry.currentText ?? entry.originalText).slice(0, 160)}
-            </button>
-          ))}
+        {visualNotes
+          .filter(
+            (note) =>
+              !query.trim() ||
+              matches.has(note.id) ||
+              note.memoryIds.some((id) => matches.has(id)),
+          )
+          .map((note) => {
+            const id = representativeMemory(note, memoryById, {
+              selected,
+              preview,
+              matches,
+              searchActive: !!query.trim(),
+              cluster,
+              handoff: new Set(localFocusIds),
+            });
+            const entry = memoryById.get(id);
+            return (
+              <button
+                type="button"
+                key={note.id}
+                aria-pressed={selected === id}
+                onClick={() => openReader(id)}
+              >
+                {entry ? (
+                  <>
+                    <span>{entry.evidence.subject || entry.evidence.kind}</span>
+                    <p>{entry.evidence.quote}</p>
+                  </>
+                ) : (
+                  note.excerpt.slice(0, 160)
+                )}
+              </button>
+            );
+          })}
       </div>
     </div>
   );
@@ -482,6 +506,9 @@ export default function ExplorePage({
     >
       <div className="explore-stage">
         <header className="explore-intro">
+          {!previous && !activeCluster && (
+            <h1 className="explore-title">Universe</h1>
+          )}
           {(previous || activeCluster) && (
             <div className="explore-trail">
               {previous && (
@@ -507,7 +534,10 @@ export default function ExplorePage({
               id="explore-search"
               ref={search}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPreview(null);
+              }}
               placeholder="Find a note…"
             />
             {query && (
@@ -516,6 +546,7 @@ export default function ExplorePage({
                 aria-label="Clear projection search"
                 onClick={() => {
                   setQuery("");
+                  setPreview(null);
                   search.current?.focus();
                 }}
               >
@@ -536,9 +567,14 @@ export default function ExplorePage({
               aria-atomic="true"
             >
               {query
-                ? `${matches.size} ${matches.size === 1 ? "match" : "matches"} in this projection`
+                ? `${matchingNotes} ${matchingNotes === 1 ? "match" : "matches"} in this projection`
                 : `${projectedNotes} ${projectedNotes === 1 ? "note" : "notes"} in this projection`}
-              {activeGraph.bounds.truncated && " · Bounded view"}
+              {!query &&
+                ` · ${projectedLinks} ${projectedLinks === 1 ? "connection" : "connections"}`}
+              {activeGraph.bounds.truncated &&
+                (activeGraph.scope === "universe"
+                  ? " · Partial archive"
+                  : " · Bounded view")}
             </small>
           )}
         </header>
@@ -759,6 +795,33 @@ export default function ExplorePage({
               )}
             </>
           )}
+          {source &&
+            nodes.filter(
+              (entry) =>
+                entry.evidence.captureId === sourceId && entry.id !== selected,
+            ).length > 0 && (
+              <details className="explore-evidence">
+                <summary>Other passages in this note</summary>
+                {nodes
+                  .filter(
+                    (entry) =>
+                      entry.evidence.captureId === sourceId &&
+                      entry.id !== selected,
+                  )
+                  .map((entry) => (
+                    <blockquote key={entry.id}>
+                      {entry.evidence.quote}
+                      <button
+                        type="button"
+                        className="explore-text-button"
+                        onClick={() => openReader(entry.id)}
+                      >
+                        Read passage <LinkArrow />
+                      </button>
+                    </blockquote>
+                  ))}
+              </details>
+            )}
           {related.length > 0 && (
             <section className="explore-related" aria-label="Connected notes">
               <h3>Connected notes</h3>

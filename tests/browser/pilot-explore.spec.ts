@@ -83,6 +83,11 @@ for (const previouslyOpened of [false, true]) {
       await page
         .getByRole("button", { name: "List view", exact: true })
         .click();
+      // One row represents each note; searching a specific passage makes
+      // that exact interpretation the representative instead of another
+      // passage from the same source.
+      await expect(page.locator(".explore-access-list button")).toHaveCount(2);
+      await page.getByLabel("Search this projection").fill("August");
       const oldEntry = page
         .locator(".explore-access-list button")
         .filter({ hasText: original!.evidence.quote });
@@ -91,7 +96,9 @@ for (const previouslyOpened of [false, true]) {
       if (previouslyOpened) {
         await oldEntry.click();
         await expect(
-          panel.locator(".explore-evidence > blockquote"),
+          panel
+            .locator(".explore-evidence > blockquote")
+            .filter({ hasText: original!.evidence.quote }),
         ).toHaveText(original!.evidence.quote);
         await expect(
           panel.getByRole("region", { name: "Connected notes" }),
