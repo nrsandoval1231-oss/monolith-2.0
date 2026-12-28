@@ -30,6 +30,8 @@ const latencies = [];
 const citations = { valid: 0, total: 0 };
 const warned = { right: 0, wrong: 0 };
 let retries = 0;
+/** Questions with a needed note that the record held only as its best sentence. */
+let shortened = 0;
 for (const result of JSON.parse(readFileSync(run, "utf8")).results) {
   const key = keys.get(result.id);
   const claims = (result.parts ?? []).filter((part) => part.kind === "claim");
@@ -67,6 +69,9 @@ for (const result of JSON.parse(readFileSync(run, "utf8")).results) {
   if (claims.some((claim) => claim.unverified || claim.warnings))
     warned[right ? "right" : "wrong"] += 1;
   retries += Boolean(result.retry?.searched);
+  shortened += key.requiredNoteIds.some((id) =>
+    result.records?.some((record) => record.shortened.includes(id)),
+  );
   latencies.push(result.latencyMs);
   const listing = [
     `${result.id} ${key.category} ${right ? "right" : "WRONG"} ${result.disposition ?? result.error} found=${holds(result.found) ? "ok" : "MISSING"} recorded=${holds(result.recorded) ? "ok" : "MISSING"}`,
@@ -87,6 +92,7 @@ for (const [group, [right, total, found, recorded]] of table)
     `${group}: ${right}/${total}, found ${found}, recorded ${recorded}`,
   );
 console.log(`valid citations: ${citations.valid}/${citations.total}`);
+console.log(`questions with a needed note cut to one sentence: ${shortened}`);
 console.log(
   `answers with a warning: ${warned.right} right, ${warned.wrong} wrong`,
 );
