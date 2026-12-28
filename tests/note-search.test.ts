@@ -278,9 +278,9 @@ test("recall shows matching notes in rank order, cited ones included, one embedd
   );
 });
 
-const down = () =>
+const down = (status = 503) =>
   vi.fn(async (): Promise<never> => {
-    throw Object.assign(new Error("model_http_error"), { status: 503 });
+    throw Object.assign(new Error("model_http_error"), { status });
   });
 const hoursPass = (hours: number) =>
   pool.query(
@@ -424,16 +424,20 @@ test("notes the provider rejects do not hold back a good one", async () => {
   expect(await indexer.indexPending(owner)).toBe(1);
 });
 
-test("outage failures stop an owner's indexing at five a day", async () => {
-  await many(30);
-  const embed = down();
-  const indexer = new NoteIndex(pool, { ...fixtureModel(), embed });
-  for (let tick = 0; tick < 40; tick++) {
-    await indexer.indexPending(owner);
-    await laterToday();
-  }
-  expect(embed).toHaveBeenCalledTimes(5);
-});
+// 401: a wrong or expired key fails every note, like an outage.
+test.each([503, 401])(
+  "%i failures stop an owner's indexing at five a day",
+  async (status) => {
+    await many(30);
+    const embed = down(status);
+    const indexer = new NoteIndex(pool, { ...fixtureModel(), embed });
+    for (let tick = 0; tick < 40; tick++) {
+      await indexer.indexPending(owner);
+      await laterToday();
+    }
+    expect(embed).toHaveBeenCalledTimes(5);
+  },
+);
 
 test("indexing leaves half the daily budget, and a tick has a time limit", async () => {
   await many(3);

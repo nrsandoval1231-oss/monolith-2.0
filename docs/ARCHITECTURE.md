@@ -110,7 +110,7 @@ once the owner's usage for the day passes half the daily token or cost limit, an
 starts no further note after 15 seconds of a tick. Failures back off in
 `note_index_attempts` and never affect notes or extraction. A note the provider
 rejects (other 4xx, over budget, unusable response) is limited on its own. After
-outage failures (network, timeout, 408, 429, 5xx) a provider that is down gets one
+outage failures (network, timeout, 401, 403, 408, 429, 5xx) a provider that is down gets one
 probe per interval, and indexing stops for the day once five are on record; the
 record of a note since indexed, reprocessed or deleted is gone and no longer
 counted. Remember's

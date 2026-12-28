@@ -24,7 +24,7 @@ const TICK_MS = 15_000;
 function isOutage(error: unknown) {
   const { name, status } = error as { name?: string; status?: number };
   if (status !== undefined)
-    return status === 408 || status === 429 || status >= 500;
+    return [401, 403, 408, 429].includes(status) || status >= 500;
   // fetch reports a network failure as a TypeError.
   return error instanceof TypeError || name === "TimeoutError";
 }
