@@ -51,9 +51,10 @@ deployment, which needs its own approval.
 
 Status: proposed, off by default behind `RECALL_NOTE_ANSWERS`. Every searched
 note goes into the evidence record. A reply with no sentence to show, after one
-more search, is "not in your notes" with the nearest notes. The server check marks what a cited note does not hold and never removes a
-sentence. Citations are server-built and re-read. Enabling it needs the answer
-gates to be met and the owner's approval; no new migration is required.
+more search, is "not in your notes" with the nearest notes. The server check marks
+what a cited note does not hold and never removes a sentence. Citations are
+server-built and re-read. Enabling it needs the answer gates to be met and the
+owner's approval; no new migration is required.
 
 The record holds up to 19,000 characters of notes, 21,000 on the second search,
 so that 100 notes averaging 150 characters go in whole. A local model therefore

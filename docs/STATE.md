@@ -21,8 +21,11 @@ unmerged #78; main and this branch score 19/24.
 
 Written answers from notes exist behind `RECALL_NOTE_ANSWERS`, off by default
 and not enabled anywhere. They are measured with
-`tests/recall-benchmark/completion-run.mjs` and `score-answers.mjs`; no answer
-gate is recorded as passed, and enabling them needs the owner's go-ahead.
+`tests/recall-benchmark/completion-run.mjs` and `score-answers.mjs`. On the two
+used synthetic sets, with the local 8B model, 249 of 280 answerable questions
+were right and 6 of 30 unanswerable ones were declined (the bar is 95% for each),
+and 520 of 520 citations opened. The accuracy gates are not met, and enabling
+note answers needs the owner's go-ahead.
 
 ## Sprint 003 verification
 
