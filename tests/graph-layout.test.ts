@@ -4,6 +4,7 @@ import {
   connectedSources,
   mergeProjection,
   nodePosition,
+  layoutNotes,
   projectionMatches,
   visibleEdges,
   noteGraphNodes,
@@ -221,4 +222,44 @@ it("resolves multiple source passages consistently for search, cluster and hando
       preview: null,
     }),
   ).toBe("a");
+});
+
+it("keeps dense positions stable across reordering and appending unrelated notes", () => {
+  const captures = Array.from({ length: 544 }, (_, i) => ({
+    id: String(i),
+    originalText: "🌱".repeat(i + 1),
+  }));
+  const graph = { nodes: [], edges: [], captures } as unknown as GraphResponse;
+  const first = layoutNotes(graph);
+  const next = layoutNotes({
+    ...graph,
+    captures: [...graph.captures].reverse().slice(1),
+  });
+  expect(first.map((n) => n.characters)).toEqual(captures.map((_, i) => i + 1));
+  expect(first.slice(0, -1)).toEqual(next.reverse());
+  expect(first.every((n) => n.position.every(Number.isFinite))).toBe(true);
+  expect(first.every((n, i) => !i || n.radius >= first[i - 1].radius)).toBe(
+    true,
+  );
+  expect(noteGraphEdges(graph)).toEqual([]);
+});
+
+it("finds an exact passage and an unprocessed title in the projection", () => {
+  const nodes = [
+    {
+      id: "m",
+      evidence: {
+        subject: "A walk",
+        text: "An outing",
+        quote: "I crossed the North Pier.",
+      },
+    } as GraphNode,
+  ];
+  const captures = [
+    { id: "n", title: "North Pier", originalText: "Friday" },
+  ] as GraphResponse["captures"];
+  expect([...projectionMatches({ nodes, captures }, "north pier")]).toEqual([
+    "m",
+    "n",
+  ]);
 });

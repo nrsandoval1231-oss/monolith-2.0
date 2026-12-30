@@ -3,6 +3,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -72,6 +73,49 @@ function SearchIcon() {
     </svg>
   );
 }
+// Keep the two passage buttons and rationale out of the DOM until requested.
+// A large notebook can have thousands of evidence records in a single view.
+function ConnectionDetails({
+  status,
+  title,
+  render,
+}: {
+  status: string;
+  title: string;
+  render: () => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const detail = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    // Keep the trigger and the start of its evidence together in a short sheet.
+    const row = detail.current?.closest("li");
+    const panel = row?.closest("aside");
+    if (
+      open &&
+      row &&
+      panel &&
+      row.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom
+    )
+      row.scrollIntoView({ block: "start" });
+  }, [open]);
+  return (
+    <details
+      ref={detail}
+      className="explore-evidence"
+      name="memory-inspection"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary
+        aria-label={`${status} · Why connected to ${title}?`}
+        title="Why are these connected?"
+      >
+        {status}
+      </summary>
+      {open && render()}
+    </details>
+  );
+}
+
 export default function ExplorePage({
   dark,
   revision,
@@ -106,20 +150,43 @@ export default function ExplorePage({
     } | null>(null),
     [sourceRetry, setSourceRetry] = useState(0),
     [query, setQuery] = useState(""),
+    [focus, setFocus] = useState(false),
+    [suggest, setSuggest] = useState(false),
+    [showLinks, setShowLinks] = useState(false),
+    [cursor, setCursor] = useState(0),
     [list, setList] = useState(false),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [focusNotice, setFocusNotice] = useState(""),
     [retry, setRetry] = useState(0),
     [recenter, setRecenter] = useState(0),
-    [reduced, setReduced] = useState(false),
+    [reduced, setReduced] = useState(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
     [zoom, setZoom] = useState(0),
     [localFocusIds, setLocalFocusIds] = useState<string[]>(() =>
       boundedFocusIds(focusIds),
     );
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+      }
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
   const overviewRevision = useRef<number | null>(null);
   const renderedRevision = useRef<number | null>(null);
   const cameraPose = useRef<CameraPose | null>(null);
+  const beforePreview = useRef<CameraPose | null>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
   const readerHeading = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const focusKey = localFocusIds.join(",");
@@ -140,6 +207,8 @@ export default function ExplorePage({
     setQuery("");
     setPreview(null);
     setTrail([]);
+    setFocus(false);
+    setShowLinks(false);
     setRestoredCamera(null);
     setSourceRead(null);
     cameraPose.current = null;
@@ -160,6 +229,8 @@ export default function ExplorePage({
     setSelected(null);
     setPreview(null);
     setTrail([]);
+    setFocus(false);
+    setShowLinks(false);
     setRestoredCamera(null);
     setError("");
     const params = new URLSearchParams({ scope: "universe" });
@@ -285,12 +356,40 @@ export default function ExplorePage({
       ? sourceRead
       : null;
   const source = capture ?? loadedSource?.source;
-  const readerTitle = source ? noteTitle(source) : "Note";
+  const body = source?.currentText ?? source?.originalText;
+  const readerTitle = source && (source.title || node?.evidence.subject);
+  const evidence = node?.evidence;
+  const otherPassages = source
+    ? nodes.filter(
+        (entry) =>
+          entry.evidence.captureId === sourceId && entry.id !== selected,
+      )
+    : [];
   const previous = trail.at(-1);
-  const related =
-    source && sourceId && activeGraph
-      ? connectedSources(activeGraph, sourceId)
-      : [];
+  const sameNote =
+    !!source &&
+    previous?.selected &&
+    nodes.some(
+      (entry) =>
+        entry.id === previous.selected && entry.evidence.captureId === sourceId,
+    );
+  const related = useMemo(() => {
+    if (!source || !sourceId || !activeGraph) return [];
+    const entries = connectedSources(activeGraph, sourceId);
+    const counts = new Map<string, number>();
+    for (const { node } of entries) {
+      const title = node.evidence.subject;
+      counts.set(title, (counts.get(title) ?? 0) + 1);
+    }
+    return entries.map(({ node, edges }) => {
+      const { subject, quote, kind } = node.evidence;
+      const title =
+        subject === evidence?.subject || (counts.get(subject) ?? 0) > 1
+          ? passageLabel(subject, quote)
+          : subject || kind;
+      return { node, edges, title };
+    });
+  }, [source, sourceId, activeGraph, evidence?.subject]);
   const activeCluster = activeGraph?.clusters.find(
     (item) => item.id === cluster,
   );
@@ -298,14 +397,16 @@ export default function ExplorePage({
   const previewCapture = captures.find((item) => item.id === preview);
   const previewTitle = previewCapture
     ? noteTitle(previewCapture)
-    : previewNode?.evidence.subject;
-  const previewDate =
-    previewCapture?.capturedAt ?? previewNode?.evidence.capturedAt;
+    : previewNode?.evidence.subject || previewNode?.evidence.kind;
+
   const previewExcerpt =
     previewNode?.evidence.quote ??
     previewCapture?.currentText ??
     previewCapture?.originalText;
 
+  useEffect(() => {
+    if (preview) previewHeading.current?.focus({ preventScroll: true });
+  }, [preview]);
   useEffect(() => {
     if (selected) readerHeading.current?.focus({ preventScroll: true });
   }, [selected]);
@@ -358,7 +459,11 @@ export default function ExplorePage({
   }, [selected, sourceId, capture, revision, selectedVersion, sourceRetry]);
 
   function rememberLocation() {
-    const location = { cluster, selected, camera: cameraPose.current };
+    const location = {
+      cluster,
+      selected,
+      camera: preview ? beforePreview.current : cameraPose.current,
+    };
     setTrail((items) => [...items.slice(-19), location]);
     setRestoredCamera(null);
     setPreview(null);
@@ -367,6 +472,7 @@ export default function ExplorePage({
     if (!previous) return;
     setSourceRead(null);
     setTrail((items) => items.slice(0, -1));
+    if (!previous.selected) setFocus(false);
     setCluster(previous.cluster);
     setSelected(previous.selected);
     setRestoredCamera(previous.camera);
@@ -376,6 +482,7 @@ export default function ExplorePage({
   function openReader(id: string) {
     if (id === selected) return;
     setSourceRead(null);
+
     rememberLocation();
     if (list) cameraPose.current = null;
     setSelected(id);
@@ -385,6 +492,7 @@ export default function ExplorePage({
     const initial = trail[firstReader];
     setTrail((items) => (initial ? items.slice(0, firstReader) : []));
     setSelected(null);
+    setFocus(false);
     if (initial) setCluster(initial.cluster);
     setRestoredCamera(initial?.camera ?? null);
     setPreview(null);
@@ -401,6 +509,9 @@ export default function ExplorePage({
     setCluster(id);
   }
   function recenterView() {
+    setQuery("");
+    setFocus(false);
+    setSuggest(false);
     setTrail([]);
     setSelected(null);
     setPreview(null);
@@ -427,16 +538,92 @@ export default function ExplorePage({
     () => (activeGraph ? noteGraphNodes(activeGraph) : []),
     [activeGraph],
   );
-  const projectedNotes = visualNotes.length;
-  const matchingNotes = visualNotes.filter(
-    (note) =>
-      matches.has(note.id) || note.memoryIds.some((id) => matches.has(id)),
-  ).length;
-  const projectedLinks = useMemo(
-    () => (activeGraph ? noteGraphEdges(activeGraph).length : 0),
-    [activeGraph],
+  const listCluster = list ? cluster : null;
+  const visibleNotes = useMemo(
+    () =>
+      listCluster
+        ? visualNotes.filter((note) => note.clusters.includes(listCluster))
+        : visualNotes,
+    [visualNotes, listCluster],
   );
-  const memoryById = new Map(nodes.map((node) => [node.id, node]));
+  const projectedNotes = visibleNotes.length;
+  const matching = !query.trim()
+    ? visibleNotes
+    : visibleNotes.filter(
+        (note) =>
+          matches.has(note.id) || note.memoryIds.some((id) => matches.has(id)),
+      );
+  const matchingNotes = matching.length;
+  const projectedLinks = useMemo(() => {
+    if (!activeGraph) return 0;
+    const links = noteGraphEdges(activeGraph);
+    if (!listCluster) return links.length;
+    const ids = new Set(visibleNotes.map((note) => note.id));
+    return links.filter(({ from, to }) => ids.has(from) && ids.has(to)).length;
+  }, [activeGraph, listCluster, visibleNotes]);
+  const memoryById = useMemo(
+    () => new Map(nodes.map((node) => [node.id, node])),
+    [nodes],
+  );
+  const handoff = useMemo(() => new Set(localFocusIds), [localFocusIds]);
+  const previewSource = previewNode?.evidence.captureId ?? previewCapture?.id;
+  const links = useMemo(
+    () =>
+      activeGraph && previewSource
+        ? connectedSources(activeGraph, previewSource)
+        : [],
+    [activeGraph, previewSource],
+  );
+  function visit(id: string | null) {
+    setSuggest(false);
+    setShowLinks(false);
+    setQuery("");
+    if (id && list) cameraPose.current = null;
+    if (id && !preview) beforePreview.current = cameraPose.current;
+    setRestoredCamera(id ? null : beforePreview.current);
+    if (selected && id) openReader(id);
+    else setPreview(id);
+    if (!id) {
+      setFocus(false);
+      if (!window.matchMedia("(pointer:coarse)").matches)
+        search.current?.focus({ preventScroll: true });
+    }
+  }
+  function resultId(note: (typeof visualNotes)[number]) {
+    return representativeMemory(note, memoryById, {
+      selected,
+      preview,
+      matches,
+      searchActive: !!query.trim(),
+      cluster,
+      handoff,
+    });
+  }
+  const needle = query.trim().toLocaleLowerCase();
+  const results = !needle
+    ? []
+    : matching
+        .sort((a, b) => {
+          const rank = (title: string) =>
+            title === needle
+              ? 0
+              : title.startsWith(needle)
+                ? 1
+                : title.includes(needle)
+                  ? 2
+                  : 3;
+          return (
+            rank(a.subject.toLocaleLowerCase()) -
+            rank(b.subject.toLocaleLowerCase())
+          );
+        })
+        .slice(0, 6);
+  function choose(index: number) {
+    if (!results[index]) return;
+    const id = resultId(results[index]);
+    setList(false);
+    visit(id);
+  }
   const listView = (
     <div className="explore-list">
       <nav aria-label="Memory clusters">
@@ -446,7 +633,10 @@ export default function ExplorePage({
             type="button"
             className={cluster === item.id ? "active" : ""}
             aria-pressed={cluster === item.id}
-            onClick={() => selectCluster(item.id)}
+            onClick={() => {
+              setList(true);
+              selectCluster(item.id);
+            }}
           >
             {item.label}
           </button>
@@ -456,44 +646,30 @@ export default function ExplorePage({
         className="explore-access-list"
         aria-label="Memories in this projection"
       >
-        {query.trim() && matches.size === 0 && (
+        {query.trim() && matchingNotes === 0 && (
           <p className="explore-no-results">No matching notes in this view.</p>
         )}
-        {visualNotes
-          .filter(
-            (note) =>
-              !query.trim() ||
-              matches.has(note.id) ||
-              note.memoryIds.some((id) => matches.has(id)),
-          )
-          .map((note) => {
-            const id = representativeMemory(note, memoryById, {
-              selected,
-              preview,
-              matches,
-              searchActive: !!query.trim(),
-              cluster,
-              handoff: new Set(localFocusIds),
-            });
-            const entry = memoryById.get(id);
-            return (
-              <button
-                type="button"
-                key={note.id}
-                aria-pressed={selected === id}
-                onClick={() => openReader(id)}
-              >
-                {entry ? (
-                  <>
-                    <span>{entry.evidence.subject || entry.evidence.kind}</span>
-                    <p>{entry.evidence.quote}</p>
-                  </>
-                ) : (
-                  note.excerpt.slice(0, 160)
-                )}
-              </button>
-            );
-          })}
+        {matching.map((note) => {
+          const id = resultId(note);
+          const entry = memoryById.get(id);
+          return (
+            <button
+              type="button"
+              key={note.id}
+              aria-pressed={selected === id}
+              onClick={() => openReader(id)}
+            >
+              {entry ? (
+                <>
+                  <span>{entry.evidence.subject || entry.evidence.kind}</span>
+                  <p>{entry.evidence.quote}</p>
+                </>
+              ) : (
+                note.excerpt.slice(0, 160)
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -502,12 +678,15 @@ export default function ExplorePage({
     <section
       className={"explore-page" + (sourceId ? " explore-reading" : "")}
       aria-label="Explore your memories"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && preview) visit(null);
+      }}
       aria-busy={loading}
     >
       <div className="explore-stage">
         <header className="explore-intro">
           {!previous && !activeCluster && (
-            <h1 className="explore-title">Universe</h1>
+            <h1 className="explore-sr">Universe</h1>
           )}
           {(previous || activeCluster) && (
             <div className="explore-trail">
@@ -525,7 +704,12 @@ export default function ExplorePage({
               </span>
             </div>
           )}
-          <div className="explore-search">
+          <div
+            className="explore-search"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setSuggest(false);
+            }}
+          >
             <label className="explore-sr" htmlFor="explore-search">
               Search this projection
             </label>
@@ -536,10 +720,55 @@ export default function ExplorePage({
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setSuggest(true);
+                setCursor(0);
+                setFocus(false);
                 setPreview(null);
               }}
-              placeholder="Find a note…"
+              onFocus={() => setSuggest(true)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Escape") {
+                  setSuggest(false);
+                  setQuery("");
+                  return;
+                }
+                if (!query.trim() || !results.length) return;
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  choose(cursor);
+                }
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSuggest(true);
+                  setCursor(
+                    (cursor +
+                      (e.key === "ArrowDown" ? 1 : -1) +
+                      results.length) %
+                      results.length,
+                  );
+                }
+              }}
+              aria-keyshortcuts="Meta+K Control+K"
+              placeholder="Find a memory…"
             />
+            {!query && <kbd aria-hidden="true">⌘ K</kbd>}
+            {query.trim() && suggest && !list && results.length > 0 && (
+              <div className="explore-results">
+                {results.map((item, i) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-current={i === cursor}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(i)}
+                  >
+                    {memoryById.get(resultId(item))?.evidence.subject ||
+                      item.subject}
+                  </button>
+                ))}
+              </div>
+            )}
             {query && (
               <button
                 type="button"
@@ -562,7 +791,15 @@ export default function ExplorePage({
           {expansionError && <small role="status">{expansionError}</small>}
           {activeGraph && (
             <small
-              className="explore-projection"
+              className={
+                "explore-projection" +
+                (!query &&
+                !activeGraph.bounds.truncated &&
+                projectedNotes > 6 &&
+                !list
+                  ? " explore-sr"
+                  : "")
+              }
               aria-live="polite"
               aria-atomic="true"
             >
@@ -578,14 +815,62 @@ export default function ExplorePage({
             </small>
           )}
         </header>
-        <button
-          type="button"
-          className="explore-list-toggle"
-          aria-pressed={list}
-          onClick={() => setList((value) => !value)}
-        >
-          {list ? "3D view" : "List view"}
-        </button>
+        <div className="explore-modes" role="group" aria-label="Explore modes">
+          <button
+            aria-label={list ? "Universe · 3D view" : "Universe"}
+            aria-pressed={!list && !focus}
+            onClick={() => {
+              if (!list && !focus) recenterView();
+              setList(false);
+              setFocus(false);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="14" cy="5" r="2.5" />
+              <circle cx="5" cy="17" r="2.5" />
+              <circle cx="20" cy="19" r="2.5" />
+              <path d="M12 7 7 15m1 2 9 2M15 8l4 8" />
+            </svg>
+            Universe
+          </button>
+          <button
+            aria-pressed={focus && !list}
+            disabled={!projectedNotes || !matchingNotes}
+            onClick={() => {
+              setList(false);
+              if (needle || (!selected && !preview)) {
+                const item =
+                  matching.reduce<(typeof matching)[number] | undefined>(
+                    (best, n) =>
+                      !best || n.characters > best.characters ? n : best,
+                    undefined,
+                  ) ?? visibleNotes[0];
+                if (item) visit(resultId(item));
+              }
+              setFocus(true);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+            Focus
+          </button>
+          <button
+            aria-label="List view"
+            aria-pressed={list}
+            onClick={() => {
+              setList(true);
+              setFocus(false);
+              setPreview(null);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M8 5h13M8 12h13M8 19h13M2 5h2M2 12h2M2 19h2" />
+            </svg>
+            List
+          </button>
+        </div>
         <div className="explore-universe">
           {error ? (
             <div className="explore-state" role="alert">
@@ -631,6 +916,7 @@ export default function ExplorePage({
               >
                 <Scene
                   dark={dark}
+                  focus={focus && !!(selected || preview)}
                   graph={activeGraph}
                   cluster={cluster}
                   selected={selected}
@@ -643,7 +929,7 @@ export default function ExplorePage({
                   cameraPose={cameraPose}
                   restore={restoredCamera}
                   onContextLoss={() => setList(true)}
-                  onPreview={setPreview}
+                  onPreview={visit}
                   onOpen={openReader}
                   onCluster={selectCluster}
                   reducedMotion={reduced}
@@ -657,41 +943,78 @@ export default function ExplorePage({
             <button
               type="button"
               className="explore-icon-button explore-preview-close"
-              onClick={() => setPreview(null)}
+              onClick={() => visit(null)}
               aria-label="Close preview"
             >
               ×
             </button>
-            <h2>{previewTitle}</h2>
-            {previewDate && (
-              <time dateTime={previewDate}>{shownDate(previewDate)}</time>
-            )}
+            <h2 tabIndex={-1} ref={previewHeading}>
+              {previewTitle}
+            </h2>
             <p>{previewExcerpt?.slice(0, 170)}</p>
-            <button
-              type="button"
-              className="explore-text-button"
-              onClick={() => openReader(preview)}
-            >
-              Open note <LinkArrow />
-            </button>
+            <footer>
+              <button
+                type="button"
+                disabled={!links.length}
+                aria-expanded={showLinks}
+                onClick={() => setShowLinks(!showLinks)}
+              >
+                <svg viewBox="0 0 24 24">
+                  <circle cx="14" cy="5" r="2.5" />
+                  <circle cx="5" cy="17" r="2.5" />
+                  <circle cx="20" cy="19" r="2.5" />
+                  <path d="M12 7 7 15m1 2 9 2M15 8l4 8" />
+                </svg>
+                {links.length}{" "}
+                {links.length === 1 ? "connection" : "connections"}
+              </button>
+              <button
+                type="button"
+                className="explore-open"
+                onClick={() => openReader(preview)}
+              >
+                Open memory <LinkArrow />
+              </button>
+            </footer>
+            {showLinks && (
+              <div className="preview-links">
+                {links.map(({ node: peer, edges }) => (
+                  <button key={peer.id} onClick={() => visit(peer.id)}>
+                    <span>{peer.evidence.subject || peer.evidence.kind}</span>
+                    <small>
+                      {edges.every((edge) => edge.status === "suggested")
+                        ? "Suggested"
+                        : "Accepted"}
+                    </small>
+                    <LinkArrow />
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
+        )}
+        {!list && (
+          <span className="explore-help">
+            Drag to rotate · Scroll to zoom
+            <span className="explore-sr"> · Shift + drag to pan</span>
+          </span>
         )}
         <div className="explore-tools" aria-label="Universe controls">
           {!list && (
             <>
               <button
                 type="button"
-                aria-label="Zoom in"
-                onClick={() => setZoom((value) => value + 1)}
-              >
-                +
-              </button>
-              <button
-                type="button"
                 aria-label="Zoom out"
                 onClick={() => setZoom((value) => value - 1)}
               >
                 −
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoom((value) => value + 1)}
+              >
+                +
               </button>
             </>
           )}
@@ -707,14 +1030,14 @@ export default function ExplorePage({
               strokeWidth="1.5"
               aria-hidden="true"
             >
-              <circle cx="12" cy="12" r="6" />
-              <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+              <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
             </svg>
           </button>
         </div>
       </div>
       {sourceId && (
         <aside
+          key={selected}
           className="explore-context"
           aria-label="Reading panel"
           onKeyDown={(event) => {
@@ -725,13 +1048,16 @@ export default function ExplorePage({
           }}
         >
           <div className="explore-reader-actions">
+            <time dateTime={source?.capturedAt ?? evidence?.capturedAt}>
+              {shownDate(source?.capturedAt ?? node!.evidence.capturedAt)}
+            </time>
             <button
               type="button"
               className="explore-text-button"
               aria-label="Open source memory"
               onClick={() => onOpen(sourceId)}
             >
-              Open source memory <LinkArrow />
+              Open <LinkArrow />
             </button>
             <button
               type="button"
@@ -743,152 +1069,137 @@ export default function ExplorePage({
             </button>
           </div>
           <h2 ref={readerHeading} tabIndex={-1}>
-            {readerTitle}
+            {readerTitle && readerTitle !== body ? readerTitle : "Memory"}
           </h2>
-          <time dateTime={source?.capturedAt ?? node?.evidence.capturedAt}>
-            {shownDate(source?.capturedAt ?? node!.evidence.capturedAt)}
-          </time>
-          {capture ? (
-            <blockquote className="explore-original-text">
-              {capture.currentText ?? capture.originalText}
-            </blockquote>
+          {source ? (
+            capture || evidence?.quote === body ? (
+              <div className="explore-evidence">
+                <blockquote className="explore-original-text">
+                  {body}
+                </blockquote>
+              </div>
+            ) : (
+              <div className="explore-original-text">{body}</div>
+            )
+          ) : loadedSource?.error ? (
+            <p role="status">
+              {loadedSource.error}{" "}
+              <button
+                type="button"
+                className="explore-text-button"
+                onClick={() => setSourceRetry((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </p>
           ) : (
-            <>
-              {source && (
-                <div className="explore-original-text">
-                  {source.currentText ?? source.originalText}
-                </div>
-              )}
-              {!source && !loadedSource?.error && (
-                <p role="status">Loading note…</p>
-              )}
-              {loadedSource?.error && (
-                <p role="status">
-                  {loadedSource.error}{" "}
-                  <button
-                    type="button"
-                    className="explore-text-button"
-                    onClick={() => setSourceRetry((value) => value + 1)}
-                  >
-                    Try again
-                  </button>
-                </p>
-              )}
-              {source && node && (
-                <details className="explore-evidence" open>
-                  <summary>
-                    {node.evidence.sourceKind === "correction"
-                      ? "Owner correction"
-                      : node.evidence.noteVersion
-                        ? `Revision ${node.evidence.noteVersion} passage`
-                        : "Original passage"}
-                  </summary>
-                  <blockquote>{node.evidence.quote}</blockquote>
-                  <p>
-                    {node.evidence.kind} · {node.evidence.reviewState}
-                    {node.evidence.attribution === "uncertain"
-                      ? " · Attribution uncertain"
-                      : ""}
-                  </p>
-                  <p>{node.evidence.text}</p>
-                </details>
-              )}
-            </>
+            <p role="status">Loading note…</p>
           )}
-          {source &&
-            nodes.filter(
-              (entry) =>
-                entry.evidence.captureId === sourceId && entry.id !== selected,
-            ).length > 0 && (
-              <details className="explore-evidence">
-                <summary>Other passages in this note</summary>
-                {nodes
-                  .filter(
-                    (entry) =>
-                      entry.evidence.captureId === sourceId &&
-                      entry.id !== selected,
-                  )
-                  .map((entry) => (
-                    <blockquote key={entry.id}>
-                      {entry.evidence.quote}
-                      <button
-                        type="button"
-                        className="explore-text-button"
-                        onClick={() => openReader(entry.id)}
-                      >
-                        Read passage <LinkArrow />
-                      </button>
-                    </blockquote>
-                  ))}
-              </details>
-            )}
+          {source && evidence && (
+            <details
+              className="explore-evidence note-details"
+              name="memory-inspection"
+              open={!!sameNote}
+            >
+              <summary>Note details</summary>
+              <p>
+                {evidence.sourceKind === "correction"
+                  ? "Owner correction"
+                  : evidence.noteVersion
+                    ? `Revision ${evidence.noteVersion} passage`
+                    : "Original passage"}
+                {" · "}
+                {evidence.kind} · {evidence.reviewState}
+                {evidence.attribution === "uncertain"
+                  ? " · Attribution uncertain"
+                  : ""}
+              </p>
+              {evidence.quote !== body && (
+                <blockquote>{evidence.quote}</blockquote>
+              )}
+              {evidence.text !== evidence.quote && evidence.text !== body && (
+                <p>Interpretation · {evidence.text}</p>
+              )}
+              {otherPassages.length > 0 && <p>Other passages in this note</p>}
+              {otherPassages.map((entry) => (
+                <button
+                  type="button"
+                  key={entry.id}
+                  className="explore-passage"
+                  onClick={() => openReader(entry.id)}
+                >
+                  {entry.evidence.quote}
+                  <LinkArrow />
+                </button>
+              ))}
+            </details>
+          )}
           {related.length > 0 && (
             <section className="explore-related" aria-label="Connected notes">
-              <h3>Connected notes</h3>
+              <h3>Related memories</h3>
               <ul>
-                {related.map(({ node: linked, edges }) => (
-                  <li key={linked.evidence.captureId}>
-                    <button
-                      type="button"
-                      className="explore-connected"
-                      onClick={() => openReader(linked.id)}
-                    >
-                      <span>
-                        {linked.evidence.subject === node?.evidence.subject ||
-                        related.some(
-                          ({ node: other }) =>
-                            other.id !== linked.id &&
-                            other.evidence.subject === linked.evidence.subject,
-                        )
-                          ? passageLabel(
-                              linked.evidence.subject,
-                              linked.evidence.quote,
-                            )
-                          : linked.evidence.subject || linked.evidence.kind}
-                      </span>
-                      <time dateTime={linked.evidence.capturedAt}>
-                        {shownDate(linked.evidence.capturedAt)}
-                      </time>
-                      <LinkArrow />
-                    </button>
-                    <details className="explore-evidence">
-                      <summary>
-                        {edges.length === 1
-                          ? connectionSummary(edges[0]!)
-                          : `${edges.length} connections`}
-                      </summary>
-                      {edges.map((edge) => (
-                        <div key={edge.id}>
-                          {edges.length > 1 && <p>{connectionSummary(edge)}</p>}
-                          <p>{edge.rationale}</p>
-                          {edge.evidence.map((passage, index) => (
-                            <blockquote key={index}>
-                              {passage.quote}
-                              <button
-                                type="button"
-                                className="explore-text-button"
-                                onClick={() =>
-                                  onOpen(
-                                    passage.captureId,
-                                    passageLocation(passage),
-                                  )
-                                }
-                              >
-                                Open evidence <LinkArrow />
-                              </button>
-                            </blockquote>
-                          ))}
-                        </div>
-                      ))}
-                    </details>
-                  </li>
-                ))}
+                {related.map(({ node: linked, edges, title }) => {
+                  const peer = linked.evidence;
+                  const status =
+                    edges.length > 1
+                      ? `${edges.length} links`
+                      : edges[0]!.status === "accepted"
+                        ? "Confirmed"
+                        : "Suggested";
+                  return (
+                    <li key={peer.captureId}>
+                      <button
+                        type="button"
+                        className="explore-connected"
+                        onClick={() => openReader(linked.id)}
+                      >
+                        <span>{title}</span>
+                        <time className="explore-sr" dateTime={peer.capturedAt}>
+                          {shownDate(peer.capturedAt)}
+                        </time>
+                      </button>
+                      <ConnectionDetails
+                        status={status}
+                        title={title}
+                        render={() =>
+                          edges.map((edge) => (
+                            <div key={edge.id} className="explore-reason">
+                              <p>{connectionSummary(edge)}</p>
+                              <p>{edge.rationale}</p>
+                              {edge.evidence.map((passage, index) => (
+                                <button
+                                  key={index}
+                                  type="button"
+                                  className="explore-passage"
+                                  onClick={() =>
+                                    onOpen(
+                                      passage.captureId,
+                                      passageLocation(passage),
+                                    )
+                                  }
+                                >
+                                  <strong>
+                                    {passage.captureId === sourceId
+                                      ? "This memory"
+                                      : title}{" "}
+                                    <LinkArrow />
+                                  </strong>
+                                  {passage.quote}
+                                </button>
+                              ))}
+                            </div>
+                          ))
+                        }
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
           <button
             type="button"
-            className="explore-text-button explore-ask-action"
+            className="explore-ask-action"
             disabled={!source}
             onClick={ask}
           >

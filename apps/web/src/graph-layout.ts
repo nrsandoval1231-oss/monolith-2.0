@@ -1,3 +1,4 @@
+import palette from "../../../brand/family-tokens.json";
 import type {
   GraphNode,
   GraphResponse,
@@ -26,15 +27,14 @@ const clusterOrder = [
   "relationship",
   "preference",
 ];
-const sageClusters = new Set([
-  "project",
-  "person",
-  "goal",
-  "relationship",
-  "decision",
-]);
-export const nodeColor = (cluster: string) =>
-  sageClusters.has(cluster) ? "#A6A884" : "#D6C7AD";
+export function nodeColor(id: string) {
+  const tone = random("pigment:" + id)();
+  return tone < 0.25
+    ? palette.olive
+    : tone < 0.58
+      ? palette.sage
+      : palette.sand;
+}
 function random(seed: string) {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -52,21 +52,106 @@ export function clusterCenter(id: string): Point3 {
   const index = clusterOrder.indexOf(id);
   const slot = index === -1 ? Math.floor(r() * clusterOrder.length) : index;
   const angle = slot * Math.PI * (3 - Math.sqrt(5)) + (r() - 0.5) * 0.12;
-  const radius = 8.1 * Math.sqrt((slot + 0.65) / clusterOrder.length);
+  const radius = Math.sqrt((slot + 1.6) / clusterOrder.length);
   return [
-    Math.cos(angle) * radius,
-    (r() - 0.5) * 5.4,
-    Math.sin(angle) * radius * 0.88,
+    Math.cos(angle) * radius * 10.7,
+    Math.sin(angle) * radius * 5.3,
+    (r() - 0.5) * 3.5,
   ];
 }
 export function nodePosition(id: string, cluster: string): Point3 {
   const r = random(id);
   const c = clusterCenter(cluster);
+  const spread = 0.68 + r() ** 3;
   return [
-    c[0] + (r() + r() + r() - 1.5) * 4.2,
-    c[1] + (r() + r() + r() - 1.5) * 3.8,
-    c[2] + (r() + r() + r() - 1.5) * 3.8,
+    c[0] + (r() + r() + r() - 1.5) * 5.6 * spread,
+    c[1] + (r() + r() + r() - 1.5) * 3.4 * spread,
+    c[2] + (r() + r() + r() - 1.5) * 7 * spread,
   ];
+}
+
+// Seed dense neighbourhoods by the earliest adjacent source ID. Clusters
+// occupy a loose ellipse; unrelated notes never acquire links via placement.
+function neighbourhood(anchor: string, id: string): Point3 {
+  const group = random("layout:" + anchor);
+  const slot = Math.floor(group() * 7);
+  const jitter = random("offset:" + id);
+  const gaussian = (r: () => number) => r() + r() + r() - 1.5;
+  const horizontal = slot === 6 ? 0 : ((slot % 3) - 1) * 7.6;
+  const vertical =
+    slot === 6 ? 0 : (slot < 3 ? 1 : -1) * (slot % 3 === 1 ? 3.1 : 3.45);
+  const spread = 0.56 + jitter() ** 3;
+  const x =
+    horizontal + gaussian(group) * 2.4 + gaussian(jitter) * 3.5 * spread;
+  const y = vertical + gaussian(group) * 1.3 + gaussian(jitter) * 2.6 * spread;
+  const z = gaussian(group) * 3.4 + gaussian(jitter) * 5.8 * spread;
+  // A small fraction of memories sit on the near and far surfaces
+  // of the volume. Use angular coordinates so those remain navigable.
+  if (jitter() < 0.018) {
+    const angle = jitter() * Math.PI * 2;
+    const depth = 1.25 + jitter() * 3;
+    return [
+      Math.cos(angle) * depth * 0.85,
+      Math.sin(angle) * depth * 0.5,
+      16 - depth,
+    ];
+  }
+  return [x, y, z];
+}
+
+export const layoutDensity = (count: number) =>
+  Math.max(0, Math.min(1, (count - 100) / 96));
+
+export function layoutNotes(graph: GraphResponse) {
+  const notes = noteGraphNodes(graph);
+  const anchors = new Map<string, string>();
+  const edges = noteGraphEdges(graph);
+  for (const { from, to } of edges) {
+    if (from < (anchors.get(to) ?? to)) anchors.set(to, from);
+  }
+  const density = layoutDensity(notes.length);
+  const items = notes.map((note) => {
+    const position = nodePosition(note.id, note.clusters[0]);
+    if (density) {
+      const dense = neighbourhood(anchors.get(note.id) ?? note.id, note.id);
+      for (let i = 0; i < 3; i++)
+        position[i] += (dense[i] - position[i]) * density;
+    }
+    return {
+      ...note,
+      sourceId: note.id,
+      cluster: note.clusters[0],
+      position,
+      radius: noteRadius(note.characters),
+    };
+  });
+
+  // Leave space for the selection ring and a visible segment of each
+  // relationship in the opening view. Relax only actual neighbours in a
+  // stable order so unrelated insertions cannot rearrange the archive.
+  if (density) {
+    const positions = new Map(items.map((item) => [item.id, item.position]));
+    edges.sort(
+      (a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
+    );
+    for (let pass = 0; pass < 3; pass++) {
+      for (const { from, to } of edges) {
+        const a = positions.get(from);
+        const b = positions.get(to);
+        if (!a || !b) continue;
+        const dx = a[0] - b[0];
+        const dy = a[1] - b[1];
+        const distance = Math.hypot(dx, dy);
+        if (!distance || distance >= 3.1) continue;
+        const move = ((3.1 - distance) * density) / (2 * distance);
+        a[0] += dx * move;
+        a[1] += dy * move;
+        b[0] -= dx * move;
+        b[1] -= dy * move;
+      }
+    }
+  }
+  return items;
 }
 export function visibleEdges(
   nodes: Pick<GraphNode, "id">[],
@@ -178,14 +263,18 @@ export function projectionMatches(
   return new Set([
     ...graph.nodes
       .filter((n) =>
-        (n.evidence.text + " " + n.evidence.subject)
+        [n.evidence.subject, n.evidence.text, n.evidence.quote]
+          .join(" ")
           .toLocaleLowerCase()
           .includes(needle),
       )
       .map((n) => n.id),
     ...graph.captures
       .filter((c) =>
-        (c.currentText ?? c.originalText).toLocaleLowerCase().includes(needle),
+        [c.title, c.currentText ?? c.originalText]
+          .join(" ")
+          .toLocaleLowerCase()
+          .includes(needle),
       )
       .map((c) => c.id),
   ]);
@@ -246,7 +335,7 @@ export function noteGraphNodes(graph: GraphResponse): NoteGraphNode[] {
 }
 export function noteRadius(characters: number): number {
   const length = Math.max(0, Number.isFinite(characters) ? characters : 0);
-  return 0.12 + Math.min(0.48, 0.46 * Math.cbrt(length / 10000));
+  return 0.038 + Math.min(0.68, 0.21 * Math.pow(length / 2000, 0.64));
 }
 export function noteGraphEdges(graph: GraphResponse) {
   const source = new Map(graph.nodes.map((n) => [n.id, n.evidence.captureId]));
