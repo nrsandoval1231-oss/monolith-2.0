@@ -241,6 +241,17 @@ async function verify(page: Page, mobile: boolean) {
   await expect(page.locator(".explore-access-list button")).toHaveCount(
     notes.length,
   );
+  await button("Originals").click();
+  await expect(page.locator(".explore-access-list button")).toHaveCount(8);
+  await search.fill("GridLens design rules");
+  await search.press("Enter");
+  await expect(page.locator(".explore-no-results")).toBeVisible();
+  await expect(page.locator(".explore-projection")).toContainText("0 matches");
+  await expect(button("Focus")).toBeDisabled();
+  await button("Originals").click();
+  await expect(
+    page.locator(".explore-access-list button").first(),
+  ).toBeVisible();
   await search.fill("no such passage 947321");
   await expect(page.locator(".explore-no-results")).toBeVisible();
   await button("Clear projection search").click();

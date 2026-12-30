@@ -466,18 +466,29 @@ export default function ExplorePage({
     () => (activeGraph ? noteGraphNodes(activeGraph) : []),
     [activeGraph],
   );
-  const projectedNotes = visualNotes.length;
+  const listCluster = list ? cluster : null;
+  const visibleNotes = useMemo(
+    () =>
+      listCluster
+        ? visualNotes.filter((note) => note.clusters.includes(listCluster))
+        : visualNotes,
+    [visualNotes, listCluster],
+  );
+  const projectedNotes = visibleNotes.length;
   const matching = !query.trim()
-    ? visualNotes
-    : visualNotes.filter(
+    ? visibleNotes
+    : visibleNotes.filter(
         (note) =>
           matches.has(note.id) || note.memoryIds.some((id) => matches.has(id)),
       );
   const matchingNotes = matching.length;
-  const projectedLinks = useMemo(
-    () => (activeGraph ? noteGraphEdges(activeGraph).length : 0),
-    [activeGraph],
-  );
+  const projectedLinks = useMemo(() => {
+    if (!activeGraph) return 0;
+    const links = noteGraphEdges(activeGraph);
+    if (!listCluster) return links.length;
+    const ids = new Set(visibleNotes.map((note) => note.id));
+    return links.filter(({ from, to }) => ids.has(from) && ids.has(to)).length;
+  }, [activeGraph, listCluster, visibleNotes]);
   const memoryById = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
     [nodes],
@@ -550,7 +561,10 @@ export default function ExplorePage({
             type="button"
             className={cluster === item.id ? "active" : ""}
             aria-pressed={cluster === item.id}
-            onClick={() => selectCluster(item.id)}
+            onClick={() => {
+              setList(true);
+              selectCluster(item.id);
+            }}
           >
             {item.label}
           </button>
@@ -560,32 +574,30 @@ export default function ExplorePage({
         className="explore-access-list"
         aria-label="Memories in this projection"
       >
-        {query.trim() && matches.size === 0 && (
+        {query.trim() && matchingNotes === 0 && (
           <p className="explore-no-results">No matching notes in this view.</p>
         )}
-        {matching
-          .filter((note) => !cluster || note.clusters.includes(cluster))
-          .map((note) => {
-            const id = resultId(note);
-            const entry = memoryById.get(id);
-            return (
-              <button
-                type="button"
-                key={note.id}
-                aria-pressed={selected === id}
-                onClick={() => openReader(id)}
-              >
-                {entry ? (
-                  <>
-                    <span>{entry.evidence.subject || entry.evidence.kind}</span>
-                    <p>{entry.evidence.quote}</p>
-                  </>
-                ) : (
-                  note.excerpt.slice(0, 160)
-                )}
-              </button>
-            );
-          })}
+        {matching.map((note) => {
+          const id = resultId(note);
+          const entry = memoryById.get(id);
+          return (
+            <button
+              type="button"
+              key={note.id}
+              aria-pressed={selected === id}
+              onClick={() => openReader(id)}
+            >
+              {entry ? (
+                <>
+                  <span>{entry.evidence.subject || entry.evidence.kind}</span>
+                  <p>{entry.evidence.quote}</p>
+                </>
+              ) : (
+                note.excerpt.slice(0, 160)
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -754,13 +766,13 @@ export default function ExplorePage({
             disabled={!projectedNotes || !matchingNotes}
             onClick={() => {
               setList(false);
-              if (!selected && !preview) {
+              if (needle || (!selected && !preview)) {
                 const item =
                   matching.reduce<(typeof matching)[number] | undefined>(
                     (best, n) =>
                       !best || n.characters > best.characters ? n : best,
                     undefined,
-                  ) ?? visualNotes[0];
+                  ) ?? visibleNotes[0];
                 if (item) visit(resultId(item));
               }
               setFocus(true);
