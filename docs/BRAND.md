@@ -24,3 +24,5 @@ Set MONOLITH in Jost Regular with 0.14634em letter spacing. Use Jost for display
 | Sovereign canvas | #21221D |
 
 Use packages/ui/src/tokens.css for theme values. Keep green accents small. Fade the fine radial lines behind the empty editor and remove them when writing begins. Keep save state, focus, revisions, citations and disabled processing recognizable in both themes.
+
+The authoritative Software Factory family kit revision 3 and runtime artwork hashes are pinned in [brand/family-manifest.json](../brand/family-manifest.json). Earlier design references are historical, not shipping assets.
