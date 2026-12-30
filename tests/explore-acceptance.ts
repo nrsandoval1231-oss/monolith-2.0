@@ -61,6 +61,9 @@ async function verify(page: Page, mobile: boolean) {
   await expect(scene).toHaveAttribute("data-note-links", String(edges.length));
   const readyMs = Date.now() - start;
   await snap("universe");
+  const initialBuffer = await scene.evaluate(
+    (node) => (node as HTMLCanvasElement).width,
+  );
   console.log(platform, "ready", readyMs);
   const initial = await position();
   await page.waitForTimeout(480);
@@ -173,6 +176,9 @@ async function verify(page: Page, mobile: boolean) {
   };
   console.log(platform, metrics[platform]);
   await snap("rotated");
+  await expect
+    .poll(() => scene.evaluate((node) => (node as HTMLCanvasElement).width))
+    .toBe(initialBuffer);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button("Recenter constellation").click();
   await page.waitForTimeout(400);
@@ -202,6 +208,7 @@ async function verify(page: Page, mobile: boolean) {
   }
   await expect(page.locator(".explore-preview")).toBeVisible();
   await button("Close preview").click();
+  await page.mouse.move(4, 4);
   await page.keyboard.press("Control+k");
   const search = page.locator("#explore-search");
   await expect(search).toBeFocused();

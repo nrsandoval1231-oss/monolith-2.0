@@ -79,19 +79,20 @@ function World(p: SceneProps) {
   // Only lower the raster cost when navigation is missing frame deadlines.
   // Restore the full buffer as soon as the camera comes to rest.
   useFrame((_, delta) => {
-    if (!interacting.current && !frame.current) {
-      slowFrames.current = 0;
+    if (interacting.current || frame.current) {
+      slowFrames.current = delta > 1 / 29 ? slowFrames.current + 1 : 0;
+      if (slowFrames.current === 2 && viewport.dpr > 0.7)
+        setDpr(delta > 0.07 ? 0.5 : 0.68);
+      window.clearTimeout(restoreQuality.current);
+      restoreQuality.current = 0;
       return;
     }
-    if (delta > 1 / 29) slowFrames.current++;
-    else slowFrames.current = 0;
-    if (slowFrames.current >= 3 && viewport.dpr > 0.7) setDpr(0.68);
-    if (viewport.dpr <= 0.7 || slowFrames.current >= 3) {
-      window.clearTimeout(restoreQuality.current);
-      restoreQuality.current = window.setTimeout(
-        () => setDpr(viewport.initialDpr),
-        300,
-      );
+    slowFrames.current = 0;
+    if (viewport.dpr < viewport.initialDpr && !restoreQuality.current) {
+      restoreQuality.current = window.setTimeout(() => {
+        restoreQuality.current = 0;
+        setDpr(viewport.initialDpr);
+      }, 200);
     }
   });
   useEffect(() => {
@@ -666,6 +667,7 @@ function World(p: SceneProps) {
         }}
         onEnd={() => {
           interacting.current = false;
+          invalidate();
         }}
         onChange={savePose}
       />

@@ -105,12 +105,13 @@ export const layoutDensity = (count: number) =>
 export function layoutNotes(graph: GraphResponse) {
   const notes = noteGraphNodes(graph);
   const anchors = new Map<string, string>();
-  for (const { from, to } of noteGraphEdges(graph)) {
+  const edges = noteGraphEdges(graph);
+  for (const { from, to } of edges) {
     if (from < (anchors.get(to) ?? to)) anchors.set(to, from);
   }
-  return notes.map((note) => {
+  const density = layoutDensity(notes.length);
+  const items = notes.map((note) => {
     const position = nodePosition(note.id, note.clusters[0]);
-    const density = layoutDensity(notes.length);
     if (density) {
       const dense = neighbourhood(anchors.get(note.id) ?? note.id, note.id);
       for (let i = 0; i < 3; i++)
@@ -124,6 +125,33 @@ export function layoutNotes(graph: GraphResponse) {
       radius: noteRadius(note.characters),
     };
   });
+
+  // Leave space for the selection ring and a visible segment of each
+  // relationship in the opening view. Relax only actual neighbours in a
+  // stable order so unrelated insertions cannot rearrange the archive.
+  if (density) {
+    const positions = new Map(items.map((item) => [item.id, item.position]));
+    edges.sort(
+      (a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
+    );
+    for (let pass = 0; pass < 3; pass++) {
+      for (const { from, to } of edges) {
+        const a = positions.get(from);
+        const b = positions.get(to);
+        if (!a || !b) continue;
+        const dx = a[0] - b[0];
+        const dy = a[1] - b[1];
+        const distance = Math.hypot(dx, dy);
+        if (!distance || distance >= 3.1) continue;
+        const move = ((3.1 - distance) * density) / (2 * distance);
+        a[0] += dx * move;
+        a[1] += dy * move;
+        b[0] -= dx * move;
+        b[1] -= dy * move;
+      }
+    }
+  }
+  return items;
 }
 export function visibleEdges(
   nodes: Pick<GraphNode, "id">[],

@@ -70,7 +70,8 @@ export function sphereMaterial(dark: boolean) {
         pigment = instanceColor;
         depth = -center.z / focusDistance;
         // Enclose the perspective silhouette even at oblique angles.
-        float extent = 1.42 * max(1., length(center) / max(.1, -center.z - radius));
+        float padding = (state > 0. || (depth > .81 && depth < 1.06)) ? 1.12 : 1.55;
+        float extent = padding * max(1., length(center) / max(.1, -center.z - radius));
         vRay = center + vec3(position.xy * radius * extent,0.);
         gl_Position = projectionMatrix * vec4(vRay,1.);
         if (radius <= 0. || -center.z <= radius) gl_Position = vec4(2.,2.,2.,1.);
