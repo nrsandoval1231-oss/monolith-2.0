@@ -361,3 +361,18 @@ test("a bridge query does not repeat evidence deleted during expansion", async (
   expect(events).toEqual([]);
   expect(result.disposition).toBe("unknown");
 });
+
+test("full evidence preserves source whitespace outside citation spans", async () => {
+  const raw = "  \r\nThe astrolabe alignment is square.\r\n\u2003 ";
+  const id = await save(raw);
+  const { events, recall } = search();
+  await recall.recall(owner, "What is the astrolabe alignment?");
+  expect(events[0]!.message).toContain(raw);
+  const [{ start, end }] = events[0]!.items.find(
+    (item) => item.captureId === id,
+  )!.spans;
+  expect(Array.from(raw).slice(start, end).join("")).toBe(
+    "The astrolabe alignment is square.",
+  );
+  expect(events[0]!.shortened).toEqual([]);
+});

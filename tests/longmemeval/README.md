@@ -57,3 +57,7 @@ Merge the completed runs with one command. Merge verifies each result file's SHA
 ```sh
 npm run test:longmemeval -- --merge .tmp/longmemeval/shard-1 --merge .tmp/longmemeval/shard-2 --merge .tmp/longmemeval/shard-3 --merge .tmp/longmemeval/shard-4 --output .tmp/longmemeval/merged
 ```
+
+## Source boundary regression check
+
+`npm run test:longmemeval -- --source-boundary-check --output .tmp/longmemeval/boundary-check` runs B, C and D on every case with a materialized capture that starts or ends with whitespace. It adds the first four whitespace-free cases as controls for exact writer-input hash comparisons. Selection uses original captures and no question text, answer labels or annotations. The receipt identifies the selection rule, affected ordinals, capture count and controls. This scoped run cannot be merged or reported as a complete benchmark matrix.

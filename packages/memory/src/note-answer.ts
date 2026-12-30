@@ -155,7 +155,14 @@ function sourceLine(line: EvidenceLine, first: boolean) {
     line.speaker && line.gap === undefined
       ? `[${line.speaker} continued] `
       : "";
-  return gap + label + speaker + line.text;
+  return (
+    gap +
+    label +
+    speaker +
+    (line.leading ?? "") +
+    line.text +
+    (line.trailing ?? "")
+  );
 }
 
 function sourceDate(line: EvidenceLine, item: Item) {

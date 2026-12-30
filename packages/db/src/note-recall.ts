@@ -1145,6 +1145,13 @@ export class NoteRecall {
           }
         : undefined;
       const speakers = source ? speakerStarts(row.text, source) : [];
+      const trailing = source
+        ? {
+            note: row.text.slice(row.text.trimEnd().length),
+            correction:
+              row.correction?.slice(row.correction.trimEnd().length) ?? "",
+          }
+        : undefined;
       return {
         n,
         noteId: row.id,
@@ -1167,8 +1174,16 @@ export class NoteRecall {
               ? speakers.filter((turn) => turn.start < line.start).at(-1)
                   ?.speaker
               : undefined;
+          const tail = trailing?.[line.kind];
           return {
             text: line.text,
+            ...(original && line.index === 0 && line.start
+              ? { leading: original[line.kind].slice(0, line.start).join("") }
+              : {}),
+            ...(tail &&
+            line.end + Array.from(tail).length === original![line.kind].length
+              ? { trailing: tail }
+              : {}),
             ...(speaker && !/^(?:You|ChatGPT|Claude|Gemini): /u.test(line.text)
               ? { speaker }
               : {}),

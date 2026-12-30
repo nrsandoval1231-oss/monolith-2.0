@@ -92,7 +92,9 @@ export function verifyCases(
   limit: number,
   shard: Shard,
   complete: boolean,
+  selection?: readonly number[],
 ) {
+  const selected = selection && new Set(selection);
   const ids = new Map<number, string>();
   const indices = new Map<string, number>();
   const coordinates = new Set<string>();
@@ -106,6 +108,7 @@ export function verifyCases(
       index < 0 ||
       index >= limit ||
       !belongs(index, shard) ||
+      (selected !== undefined && !selected.has(index)) ||
       !expectedConfigs.has(config) ||
       typeof questionId !== "string" ||
       !questionId ||
@@ -122,7 +125,11 @@ export function verifyCases(
     ids.set(index, identity);
     indices.set(questionId, index);
   }
-  if (complete && cases.length !== questionCount(limit, shard) * configs.length)
+  if (
+    complete &&
+    cases.length !==
+      (selected?.size ?? questionCount(limit, shard)) * configs.length
+  )
     throw new Error(
       "Benchmark result is missing expected case/configuration pairs",
     );

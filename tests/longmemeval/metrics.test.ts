@@ -72,6 +72,12 @@ test("shards require complete, unique and in-range case/configuration coordinate
     })),
   );
   expect(() => verifyCases(cases, ["A", "B"], 8, shard, true)).not.toThrow();
+  expect(() =>
+    verifyCases(cases, ["A", "B"], 8, { index: 1, count: 1 }, true, [1, 4, 7]),
+  ).not.toThrow();
+  expect(() =>
+    verifyCases(cases, ["A", "B"], 8, { index: 1, count: 1 }, true, [1, 4, 6]),
+  ).toThrow(/out-of-shard/i);
   expect(() => verifyCases(cases.slice(1), ["A", "B"], 8, shard, true)).toThrow(
     /missing/i,
   );

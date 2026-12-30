@@ -135,6 +135,9 @@ export interface EvidenceLine {
   text: string;
   /** Exact source whitespace after the preceding eligible line. */
   gap?: string;
+  /** Whitespace before the first or after the last sentence of this source. */
+  leading?: string;
+  trailing?: string;
   /** A transcript continuation whose speaker label is outside the selected text. */
   speaker?: string;
   /** The preceding selected text is from a non-adjacent source span. */

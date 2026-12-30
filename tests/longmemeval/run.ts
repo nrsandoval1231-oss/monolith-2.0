@@ -71,12 +71,13 @@ const { values } = parseArgs({
     mode: { type: "string", default: "deterministic" },
     dataset: { type: "string", default: `.tmp/longmemeval/${dataset.file}` },
     output: { type: "string", default: ".tmp/longmemeval/run" },
-    configs: { type: "string", default: suite.join(",") },
+    configs: { type: "string" },
     limit: { type: "string", default: "500" },
     download: { type: "boolean" },
     resume: { type: "boolean" },
     shard: { type: "string", default: "1/1" },
     merge: { type: "string", multiple: true },
+    "source-boundary-check": { type: "boolean" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -468,6 +469,7 @@ type BenchmarkProtocol = {
   commit: string;
   shard: Shard;
   code: Awaited<ReturnType<typeof codeManifest>>;
+  selector?: ReturnType<typeof sourceBoundaryCases>;
 };
 
 async function merge(root: string, output: string, paths: string[]) {
@@ -490,6 +492,10 @@ async function merge(root: string, output: string, paths: string[]) {
       rawResultsSha256: string;
     };
     const { shard, ...protocol } = source.protocol;
+    if (protocol.selector)
+      throw new Error(
+        "A source-boundary check cannot be merged as a full matrix",
+      );
     if (
       JSON.stringify(protocol.dataset) !== JSON.stringify(dataset) ||
       (common && JSON.stringify(protocol) !== JSON.stringify(common)) ||
@@ -564,6 +570,30 @@ class HistoricalSearch extends NoteSearch {
   }
 }
 
+/** Select diagnostics from stored source shape only, without consulting question text or labels. */
+function sourceBoundaryCases(corpus: Awaited<ReturnType<typeof loadCorpus>>) {
+  const affected: number[] = [];
+  const controls: number[] = [];
+  let affectedCaptures = 0;
+  for (const [index, row] of corpus.entries()) {
+    const edges = captures(history(row), index).filter(({ text }) =>
+      /^\s|\s$/u.test(text),
+    ).length;
+    if (edges) {
+      affected.push(index);
+      affectedCaptures += edges;
+    } else if (controls.length < 4) {
+      controls.push(index);
+    }
+  }
+  return {
+    version: "capture-edge-whitespace-v1",
+    affected,
+    controls,
+    affectedCaptures,
+  };
+}
+
 async function main() {
   if (values.help) {
     console.log(
@@ -572,11 +602,21 @@ async function main() {
     console.log(
       "npm run test:longmemeval -- --merge DIRECTORY --merge DIRECTORY ... --output DIRECTORY",
     );
+    console.log(
+      "npm run test:longmemeval -- --source-boundary-check --output DIRECTORY",
+    );
     return;
   }
   if (values.mode !== "deterministic" && values.mode !== "inference")
     throw new Error("--mode must be deterministic or inference");
-  const configs = [...new Set(values.configs.split(","))] as Config[];
+  const boundaryCheck = values["source-boundary-check"] === true;
+  const configs = [
+    ...new Set(
+      (values.configs ?? (boundaryCheck ? "B,C,D" : suite.join(","))).split(
+        ",",
+      ),
+    ),
+  ] as Config[];
   if (!configs.length || configs.some((config) => !suite.includes(config)))
     throw new Error("--configs must contain historical, A, B, C or D");
   const limit = Number(values.limit);
@@ -586,10 +626,26 @@ async function main() {
   const output = await privatePath(root, values.output);
   await mkdir(output, { recursive: true, mode: 0o700 });
   if (values.merge) {
+    if (boundaryCheck)
+      throw new Error(
+        "A source-boundary check cannot be merged as a full matrix",
+      );
     await merge(root, output, values.merge);
     return;
   }
   const shard = parseShard(values.shard);
+  if (
+    boundaryCheck &&
+    (values.mode !== "deterministic" ||
+      limit !== 500 ||
+      shard.count !== 1 ||
+      configs.length !== 3 ||
+      ["B", "C", "D"].some((name) => !configs.includes(name as Variant)))
+  ) {
+    throw new Error(
+      "A source-boundary check requires an unsharded deterministic B,C,D run over the pinned corpus",
+    );
+  }
   if (!questionCount(limit, shard))
     throw new Error("The shard contains no questions");
   const { connectionString, name: databaseName } = databaseUrl();
@@ -597,6 +653,9 @@ async function main() {
     await privatePath(root, values.dataset),
     values.download === true,
   );
+  const selector = boundaryCheck ? sourceBoundaryCases(corpus) : undefined;
+  const selected =
+    selector && new Set([...selector.affected, ...selector.controls]);
   const out = (filename: string) => resolve(output, filename);
   const pool = new Pool({
     connectionString,
@@ -612,6 +671,7 @@ async function main() {
     limit,
     commit: git("rev-parse", "HEAD"),
     shard,
+    ...(selector ? { selector } : {}),
     code: await codeManifest(root),
     node: process.version,
     variants,
@@ -645,7 +705,14 @@ async function main() {
         "Resume requires the original revision, protocol, prompts and model artifacts",
       );
     results.push(...(await readCases<Result>(out("results.jsonl"))));
-    verifyCases(results, configs, limit, shard, false);
+    verifyCases(
+      results,
+      configs,
+      limit,
+      shard,
+      false,
+      selected ? [...selected] : undefined,
+    );
   }
 
   const lock = await pool.connect();
@@ -719,7 +786,8 @@ async function main() {
         machine,
       });
       for (const [index, row] of corpus.slice(0, limit).entries()) {
-        if (!belongs(index, shard)) continue;
+        if (!belongs(index, shard) || (selected && !selected.has(index)))
+          continue;
         // Rotate order across and within shards to distribute cache and warm-up effects.
         const phase =
           (index + (shard.count === 1 ? 0 : Math.floor(index / shard.count))) %
@@ -811,7 +879,7 @@ async function main() {
         completed++;
         if (completed % 25 === 0)
           console.log(
-            `LongMemEval shard ${shard.index}/${shard.count} processed ${completed}/${questionCount(limit, shard)} cases`,
+            `LongMemEval shard ${shard.index}/${shard.count} processed ${completed}/${selected?.size ?? questionCount(limit, shard)} cases`,
           );
       }
       const databaseBytes = Number(
@@ -821,7 +889,14 @@ async function main() {
           )
         ).rows[0]?.bytes,
       );
-      verifyCases(results, configs, limit, shard, true);
+      verifyCases(
+        results,
+        configs,
+        limit,
+        shard,
+        true,
+        selected ? [...selected] : undefined,
+      );
       const summary = {
         protocol: receipt,
         rawResultsSha256: await fileSha256(out("results.jsonl")),
@@ -833,7 +908,7 @@ async function main() {
         results: summarize(
           results,
           configs,
-          limit === 500 && shard.count === 1,
+          !selector && limit === 500 && shard.count === 1,
         ),
       };
       await writeJson(out("summary.json"), summary);
