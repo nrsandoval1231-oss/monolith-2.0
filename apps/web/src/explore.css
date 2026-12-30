@@ -705,8 +705,12 @@
     top: 64px;
     bottom: 68px;
   }
-  .explore-reading .explore-stage .explore-intro small {
-    display: none;
+  .explore-reading .explore-stage .explore-projection {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (max-height: 540px) {
@@ -783,9 +787,6 @@
     max-height: calc(100% - 152px);
     overflow: auto;
   }
-  .explore-reading .explore-tools {
-    display: none;
-  }
 }
 
 .explore-preview h2:focus {
@@ -797,6 +798,24 @@
     display: none;
   }
 }
+@container (max-width:799px) {
+  .explore-reading .explore-stage .explore-tools {
+    top: 9px;
+    bottom: auto;
+    right: 8px;
+  }
+  .explore-reading .explore-tools button:not(:last-child) {
+    display: none;
+  }
+  .explore-reading .explore-stage .explore-intro {
+    width: min(320px, calc(100% - 84px));
+    left: calc(50% - 24px);
+  }
+  .explore-reading .explore-stage .explore-intro:has(.explore-trail) {
+    width: min(320px, calc(100% - 136px));
+    left: 50%;
+  }
+}
 @container (max-width:660px) {
   .explore-intro:has(.explore-trail) {
     width: min(320px, calc(100% - 85px));
@@ -806,9 +825,6 @@
     right: 10px;
     bottom: 84px;
     flex-direction: column;
-  }
-  .explore-reading .explore-tools {
-    display: none;
   }
 }
 .explore-context .explore-reader-actions {
