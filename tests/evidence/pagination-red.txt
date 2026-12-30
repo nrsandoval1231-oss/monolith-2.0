@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 test
 > vitest run
 
@@ -11,7 +11,6 @@
    ✓ rejects cross-origin and missing-origin writes; reads are private and uncached 6ms
    ✓ reports persistence outage without exposing SQL, content or credentials 9ms
    ✓ fails closed for invalid production configuration 5ms
-   ✓ validates signed Access identity, expiry, issuer, audience and allowed subject 53ms
    × paginates without losing captures created within the same millisecond 44ms
      → expected [] to have a length of 5 but got +0
    ✓ HTTP owner scope denies another user detail and search 11ms

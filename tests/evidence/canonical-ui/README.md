@@ -1,5 +1,7 @@
 # Canonical UI verification — 2026-11-08
 
+> Historical excerpt. Totals apply to the original run.
+
 Base `c975bdefa1f907685338f4c7a63050909777c43a` (PR #4 merged). Initial integrated implementation `f8b4a42fc8546fd0dd71043d4e443bde2890d642`; reviewed repairs `c6ff5104571e44f6c6c412adbb4bb03a9ebd4c3f`. Reviewed final runtime: `49b6bf05d637119c8aead4ab965258b27b94becc`; original evidence-only head: `c512206624dde4e5574850f52233951c0fd7d47b`. New pilot acceptance is recorded separately in ../private-pilot/README.md.
 
 These receipts use synthetic development/test data only. No real personal captures, credentials, production deployment, remote model or production identity provider were used.
@@ -47,7 +49,7 @@ Implemented: authenticated capture/retry, three page experiences, extractive sou
 
 Verified locally: commands/results above and independent review scope. Fixture-tested: extraction/semantic relevance and source-backed answers, not live-model quality. Failure-path browser routing is used only for explicit retries/errors in existing regression tests; canonical successful journeys use actual authenticated APIs/database.
 
-Unavailable/deferred by existing infrastructure: image/audio/file ingestion, durable conversations, connected ingestion. Historical external gates at this receipt: production auth/Cloudflare configuration/provider privacy and quality/cost/latency, backup retention/restore reconciliation, physical mobile performance and long-session GPU profiling. The approved identity/reference-file intake is now complete; newer renderer-capacity measurements are separately scoped in the merge continuation. No merge, deployment or public site publication occurred during this historical run.
+Unavailable/deferred by existing infrastructure: image/audio/file ingestion, durable conversations, connected ingestion. Historical external gates at this receipt: production auth/provider privacy and quality/cost/latency, backup retention/restore reconciliation, physical mobile performance and long-session GPU profiling. The approved identity/reference-file intake is now complete; newer renderer-capacity measurements are separately scoped in the merge continuation. No merge, deployment or public site publication occurred during this historical run.
 
 ## Execution evidence / metrics
 

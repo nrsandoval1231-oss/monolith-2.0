@@ -24,7 +24,7 @@ test("connector runs with column-level runtime grants; immutable evidence cannot
     await c.query(`GRANT DELETE ON captures TO ${role}`);
     await c.query(`GRANT UPDATE(state) ON captures TO ${role}`);
     await c.query(
-      (await readFile("infra/cloudflare/github-grants.sql", "utf8")).replaceAll(
+      (await readFile("infra/personal/github-grants.sql", "utf8")).replaceAll(
         ':"app_role"',
         role,
       ),

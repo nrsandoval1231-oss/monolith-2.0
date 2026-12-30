@@ -1,5 +1,7 @@
 # Sprint 002E · Explore re-review
 
+> Historical excerpt. Totals apply to the original run.
+
 Implementation `55e6446dd7b9a2220aa75d4493d4673db35ae767` follows the first UI review at `271ac20ebc08dc97f8d2c148acf8c2ec00d20257`. [PR #67](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/67)
 
 Markdown remediation is independently reviewable at `b0f9afbd756f56c4c76db7d236d9ca901fdb7e4e`. [PR #66](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/66)
@@ -22,7 +24,7 @@ The [dense visual receipt](dense-universe/README.md) includes overhead, orbit, c
 | --- | --- |
 | `npm ci` | Passed |
 | `npm run verify:fast -- --db` | Typecheck and 129 tests across 20 files passed |
-| `npm run verify` | Typecheck, 422 tests across 61 files, web build and API and worker dry-run builds passed |
+| `npm run verify` | Typecheck, 422 tests across 61 files, web build passed |
 | `npm run test:browser` | 94 desktop and mobile checks passed |
 | `npm run test:browser:csp` | One check passed with actual WebGL under the shipped policy |
 | `npm run test:browser:canonical` | Four desktop and mobile checks passed |
@@ -39,4 +41,4 @@ An earlier intelligence run encountered a 503 during fixture cleanup while the A
 
 ## Combined tree
 
-`git merge-tree --write-tree` produced `dbee8d9ff3a73739d01fd763e8decc1541a35209` from the UI implementation and the updated Markdown head. The archived tree passed `npm ci`, `npm run typecheck`, `npm test -- tests/markdown-export.test.ts tests/export.test.ts tests/graph.test.ts tests/explore-label-layout.test.ts tests/note-relationships.test.ts` (31 tests), and `npm run build -w @monolith/web`. A fresh database run of `npm run verify` passed typecheck, all 428 tests across 62 files, the web build and the API and worker dry-run builds. An isolated Playwright replay passed four desktop and mobile Markdown checks, including the combined All notes control, JSON availability and blocked incomplete downloads. The integration tree was exercised without merging either branch.
+`git merge-tree --write-tree` produced `dbee8d9ff3a73739d01fd763e8decc1541a35209` from the UI implementation and the updated Markdown head. The archived tree passed `npm ci`, `npm run typecheck`, `npm test -- tests/markdown-export.test.ts tests/export.test.ts tests/graph.test.ts tests/explore-label-layout.test.ts tests/note-relationships.test.ts` (31 tests), and `npm run build -w @monolith/web`. A fresh database run of `npm run verify` passed typecheck, all 428 tests across 62 files, the web build. An isolated Playwright replay passed four desktop and mobile Markdown checks, including the combined All notes control, JSON availability and blocked incomplete downloads. The integration tree was exercised without merging either branch.

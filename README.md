@@ -20,11 +20,8 @@ npm run dev
 Open **http://localhost:5173**. Local development uses the explicit development
 identity in `.env`; this is a convenience for your own machine, not a sign-in
 provider. Both development servers bind loopback. Never expose them publicly.
-Production uses verified Cloudflare Access identity; see
-[Cloudflare setup](infra/cloudflare/README.md).
-
 The separate Windows personal runtime uses owner-only Tailscale HTTPS and an
-isolated PostgreSQL/pgvector database. It is distinct from hosted staging.
+isolated PostgreSQL/pgvector database.
 See [Windows personal deployment](docs/PERSONAL_DEPLOYMENT.md) and its
 [disaster recovery runbook](docs/DISASTER_RECOVERY.md) for setup and controls.
 
@@ -66,7 +63,7 @@ Retained results, screenshots and independent review are indexed in
 [tests/evidence/intelligence/README.md](tests/evidence/intelligence/README.md). Canonical UI receipts are also indexed in [canonical evidence](tests/evidence/canonical-ui/README.md);
 current private-pilot acceptance is in [pilot evidence](tests/evidence/private-pilot/README.md).
 No GitHub Actions or deployed
-resources are required by these commands. The Worker build is a dry run only.
+resources are required by these commands. The build typechecks all workspaces and bundles the web client.
 
 ## Working scope
 
@@ -96,16 +93,12 @@ encryption at rest and least-privilege database credentials before real use.
 
 Individual deletion, versioned interpretations and JSON export are implemented.
 [Data lifecycle policy and export format](docs/DATA_LIFECYCLE.md) describe active
-storage, browser copies, audit metadata, future R2 cleanup, export limits and
-backups. The historical hosted staging/VPS arrangement used Neon history plus nightly
-encrypted dumps retained for 30 days, as documented in [the data lifecycle record](docs/DATA_LIFECYCLE.md).
-Those resources do not back up or restore the Windows personal database. The personal
-deployment has a separate daily encrypted archive and hourly protected deletion ledger;
-see its [backup and recovery runbook](docs/DISASTER_RECOVERY.md). Recovery evidence for
-one environment does not verify the other.
+storage, browser copies, audit metadata, export limits and
+backups. Windows personal uses a daily encrypted archive and an hourly protected
+deletion ledger. See the [backup and recovery runbook](docs/DISASTER_RECOVERY.md).
 Active-data deletion does not imply backup or physical-media erasure.
 
 GitHub adapter setup and synthetic acceptance are documented in
 [GitHub project intelligence](docs/MEMORY_INTELLIGENCE.md#github-project-intelligence-phase-1).
-The native GitHub App and five real-repository staging pilot are not provisioned
+The native GitHub App and real-repository pilot are not provisioned
 by the implementation; security/retention gates remain required before content import.

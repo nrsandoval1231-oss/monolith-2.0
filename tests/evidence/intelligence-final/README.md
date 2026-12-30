@@ -1,5 +1,7 @@
 # PR #4 final merge-readiness repairs
 
+> Historical excerpt. Totals apply to the original run.
+
 Starting head: `e45cc87be4b5cdb6911d68e29fba63280d82e67c`.
 Reviewed runtime repair: `b0152d41cf1eccf77a1cef4d3608d44974e03ced`.
 Existing branch and PR retained. No merge, deployment, new dependency or provider call.
@@ -52,7 +54,7 @@ ten. All three new defects were confirmed and fixed. IDs: findings.json.
 | Command/check | Receipt | Result |
 | --- | --- | --- |
 | `npm ci` | install.txt | Clean committed-lockfile install; 152 packages |
-| `npm run verify` | verification.txt | Strict typecheck; **91 tests / 14 files**; production web build and both Worker dry-runs pass |
+| `npm run verify` | verification.txt | Strict typecheck; **91 tests / 14 files**; production web build pass |
 | Fresh database migrations | migrations.txt | All five migrations applied on monolith_pr4_final_test |
 | `npm run db:migrate` on existing DB | existing-migrations.txt | Pass; no migration SQL changed |
 | `npm run test:browser` | prior-browser.txt | **30 desktop/mobile checks pass** |

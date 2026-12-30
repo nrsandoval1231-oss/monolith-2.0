@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -31,14 +31,11 @@
  ✓ tests/live-recall-quality.test.ts (1 test) 970ms
    ✓ deterministic cited recall answers the approved 24-question matrix without entity, numeric, or context leakage  947ms
  ✓ tests/processing-model.test.ts (14 tests) 288ms
- ✓ tests/hosted-ai-acceptance-safety.test.ts (8 tests) 39ms
- ✓ tests/staging-gates.test.ts (4 tests) 483ms
  ✓ tests/github-evaluation.test.ts (2 tests) 600ms
    ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  448ms
  ✓ tests/live-evaluation-budget.test.ts (13 tests) 11ms
  ✓ tests/recall-temporal.test.ts (9 tests) 26ms
  ✓ tests/github-security.test.ts (7 tests) 300ms
- ❯ tests/vps-backup.test.ts (14 tests | 14 skipped) 28ms
    ↓ an unencrypted dump is refused unless explicitly allowed; bad settings are rejected without touching the database
    ↓ a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret
    ↓ a pg_dump whose major version differs from the server is refused and nothing is written
@@ -55,7 +52,6 @@
    ↓ a remote host with anything but verify-full is refused before any connection
  ✓ tests/intelligence-api.test.ts (9 tests) 847ms
  ✓ tests/recall-context.test.ts (13 tests) 3174ms
- ✓ tests/hosted-budget.test.ts (12 tests) 218ms
  ✓ tests/graph.test.ts (6 tests) 609ms
  ✓ tests/export.test.ts (7 tests) 2744ms
    ✓ cursor batches export every record and enforce budgets before returning any document  348ms
@@ -80,45 +76,31 @@
  ✓ tests/lifecycle-api.test.ts (6 tests) 357ms
  ✓ tests/model-config.test.ts (10 tests) 9ms
  ✓ tests/correction-version.test.ts (6 tests) 339ms
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
-backup: monolith-staging-20261123T010339Z.dump.enc
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 PASS backup decrypts and authenticates
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
-stripped 0 Neon-only pg_attver column option lines (no other changes)
 PASS backup restores into the scratch database
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 restored counts: {"captures":2,"memories":1,"embeddings":1,"tombstones":1}
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 live deletion record: 2 tombstones, 0 pending object tasks; 1 deleted after this backup, 1 would have come back without reconciliation
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 PASS no capture deleted in the live database survives in the restored copy (by id or idempotency key) (0 survivors of 2 tombstones)
 PASS no memories or jobs remain for any deleted capture (0 derived rows)
 PASS every live tombstone is present with its original capture id and deleted_at (2/2)
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 reconciled counts: {"captures":1,"memories":1,"embeddings":1,"tombstones":2}
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 RESTORE CHECK PASSED
 scratch database dropped; decrypted temp file removed
 
- ✓ tests/backup.test.ts (4 tests) 4856ms
-   ✓ end to end: encrypted backup, then restore-check re-applies a deletion made after the backup  4623ms
  ✓ tests/review-order.test.ts (2 tests) 364ms
    ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  326ms
  ✓ tests/processing-validation.test.ts (9 tests) 6ms
- ✓ tests/scheduled-worker.test.ts (6 tests) 5ms
  ✓ tests/intelligence-grants.test.ts (1 test) 168ms
  ✓ tests/read-deadline.test.ts (4 tests) 1117ms
    ✓ source reads fail fast with SourceReadTimeoutError when the database stalls  477ms
    ✓ the API maps a source read timeout to a fast 503 without exposing details  473ms
- ✓ tests/staging-acceptance-safety.test.ts (5 tests) 10ms
  ✓ tests/live-evaluation-audit.test.ts (10 tests) 8ms
  ✓ tests/capture.test.ts (7 tests) 177ms
  ✓ tests/web-api.test.ts (6 tests) 7ms
@@ -139,14 +121,11 @@ scratch database dropped; decrypted temp file removed
  ❯ tests/restore-drill.test.ts (1 test | 1 failed) 342ms
    × the restore drill passes every check 342ms
      → expected 1 to be +0 // Object.is equality
- ✓ tests/request-log.test.ts (1 test) 3ms
  ✓ tests/retrieval.test.ts (1 test) 3ms
 
 ⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  tests/vps-backup.test.ts [ tests/vps-backup.test.ts ]
 Error: backup-role.sql failed: undefined
- ❯ tests/vps-backup.test.ts:82:29
 
  Test Files  3 failed | 47 passed (50)
       Tests  2 failed | 330 passed | 14 skipped (346)

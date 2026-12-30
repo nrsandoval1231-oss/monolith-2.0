@@ -1,12 +1,14 @@
 # GitHub adapter acceptance — 2026-11-13
 
+> Historical excerpt. Totals apply to the original run.
+
 Scope: native read-only documentation adapter; approved design in
 `docs/superpowers/specs/2026-11-13-github-project-intelligence-design.md`.
 No live GitHub App, real repository content import, merge or deployment performed.
 
 ## Final results
 
-- `verify-final.txt`: `npm run verify`, typecheck, **193/193 Vitest tests**, web build and API/processor Worker **dry runs**.
+- `verify-final.txt`: `npm run verify`, typecheck, **193/193 Vitest tests**, web build.
 - `tests-final.txt`: fresh full **193/193** after strengthening the five-project evaluation to use the real HTTP API for discovery/selection/import/recall.
 - `pilot-http-green.txt`: actual Hono routes → synthetic GitHub transport → PostgreSQL captures/jobs → deterministic extraction/embedding → cited cross-project HTTP recall. Five synthetic repositories selected and imported. OAuth is separately exercised with an ephemeral synthetic user token and generated test RSA key.
 - `browser-regression.txt`: **76/76** desktop/mobile Chromium checks, including **4/4** Sources cases. Connector responses in browser cases are mocked; persistence and authorization use the API/DB suites.
@@ -61,7 +63,7 @@ repositories), owner-bound OAuth callback, secrets and runtime grants for migrat
 009/010. Complete existing credential rotation, provider policy/spending, private
 identity/isolation, backup-retention and restore/deletion-reconciliation gates
 before setting `GITHUB_IMPORT_APPROVED=true` on API and processor. This flag is
-unset by default. Repeat synthetic acceptance on private staging after explicit
+unset by default. Repeat synthetic acceptance on an isolated instance after explicit
 deployment approval. Choose the intended APEX repository through discovery;
 apex-3.0 and apex-operating-system both exist. The real five-repository Definition
 of Done remains gated, not claimed by local fixtures.
@@ -73,10 +75,10 @@ database, with dependencies installed inside an isolated source archive:
 
 | Slice | Result | Receipt |
 | --- | --- | --- |
-| Selection/client | typecheck, 173 tests, all build dry runs pass | slice-client-verify.txt |
-| Evidence/lifecycle | typecheck, 177 tests, all build dry runs pass | slice-evidence-verify.txt |
-| App/manual sync | typecheck, 190 tests, all build dry runs pass | slice-app-verify.txt |
-| Complete pilot | typecheck, 193 tests, all build dry runs pass | verify-final.txt and tests-final.txt |
+| Selection/client | typecheck, 173 tests, the web build pass | slice-client-verify.txt |
+| Evidence/lifecycle | typecheck, 177 tests, the web build pass | slice-evidence-verify.txt |
+| App/manual sync | typecheck, 190 tests, the web build pass | slice-app-verify.txt |
+| Complete pilot | typecheck, 193 tests, the web build pass | verify-final.txt and tests-final.txt |
 
 The first client-snapshot attempt accidentally used the full stack's schema-10
 scratch database. Its two old restricted-role tests correctly failed against
@@ -89,7 +91,7 @@ or ingested repositories.
 ## Authorized merge gate
 
 Owner explicitly authorized merging #18–#21 when green. Fresh `npm run verify`
-passes typecheck, 193 tests and all build dry runs (`merge-verify.txt`);
+passes typecheck, 193 tests and the web build (`merge-verify.txt`);
 `npm run format:check` passes (`merge-format.txt`). The source heads match the
 independently reviewed/fixed pilot; only these merge receipts are added afterward.
 GitHub reports no commit statuses, Actions runs, check runs, submitted reviews or

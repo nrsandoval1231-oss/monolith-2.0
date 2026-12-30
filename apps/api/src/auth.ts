@@ -1,40 +1,47 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
-import type { JWTVerifyGetKey } from "jose";
-import type { Config } from "@monolith/config";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { type Config, isLoopback } from "@monolith/config";
 import type { Session } from "@monolith/contracts";
-const keySets = new Map<string, JWTVerifyGetKey>();
+
 export async function authenticate(
   request: Request,
   config: Config,
-  testKeys?: JWTVerifyGetKey,
 ): Promise<Session | null> {
-  if (config.AUTH_MODE === "development") {
-    // Defense in depth: never accept dev identity over a remotely addressed API.
-    if (
-      config.NODE_ENV === "production" ||
-      !["localhost", "127.0.0.1"].includes(new URL(request.url).hostname)
-    )
-      return null;
-    return { id: config.DEV_USER_ID!, mode: "development" };
-  }
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token) return null;
-  try {
-    const issuer = config.ACCESS_ISSUER!;
-    let keys = testKeys ?? keySets.get(issuer);
-    if (!keys) {
-      keys = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
-      keySets.set(issuer, keys);
-    }
-    const { payload } = await jwtVerify(token, keys, {
-      issuer,
-      audience: config.ACCESS_AUDIENCE,
-      algorithms: ["RS256"],
-      requiredClaims: ["sub", "exp", "iat"],
-    });
-    if (!payload.sub || payload.sub !== config.ACCESS_SUBJECT) return null;
-    return { id: payload.sub, mode: "access" };
-  } catch {
+  // Check the addressed API separately from the configured browser origin.
+  if (
+    !["development", "test"].includes(config.NODE_ENV) ||
+    config.AUTH_MODE !== "development" ||
+    !config.DEV_USER_ID?.trim() ||
+    !isLoopback(new URL(request.url))
+  )
     return null;
-  }
+  return { id: config.DEV_USER_ID, mode: "development" };
+}
+
+// The personal server also requires the enrolled device and login at its gate.
+export function ownerAuthenticator(ownerId: string, ownerSecret: string) {
+  if (!ownerId.trim())
+    throw new Error("Personal runtime requires PERSONAL_OWNER_ID");
+  if (ownerSecret.length < 32)
+    throw new Error(
+      "Personal owner secret must contain at least 32 characters",
+    );
+  const ownerDigest = createHash("sha256").update(ownerSecret).digest();
+  return async (request: Request): Promise<Session | null> => {
+    const authorization = request.headers.get("authorization") ?? "";
+    const match = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec(authorization);
+    if (!match) return null;
+    let decoded: string;
+    try {
+      decoded = Buffer.from(match[1], "base64").toString("utf8");
+    } catch {
+      return null;
+    }
+    const separator = decoded.indexOf(":");
+    if (separator < 0 || decoded.slice(0, separator) !== "owner") return null;
+    const submitted = createHash("sha256")
+      .update(decoded.slice(separator + 1))
+      .digest();
+    if (!timingSafeEqual(ownerDigest, submitted)) return null;
+    return { id: ownerId, mode: "personal" };
+  };
 }

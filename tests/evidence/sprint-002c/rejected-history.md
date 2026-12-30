@@ -1,5 +1,7 @@
 # Rejected relationship history · PR #62 re-review
 
+> Historical excerpt. Totals apply to the original run.
+
 Verified implementation `d166282dba211e4e33881e353d83d4fe5bcb0f8a`. The original PR head was `e3e181a53b1800e0e8650fa4e717a132426bc3e7`.
 
 ## Fix and regression evidence
@@ -16,7 +18,7 @@ Verified implementation `d166282dba211e4e33881e353d83d4fe5bcb0f8a`. The original
 | --- | --- |
 | `npm ci` | 240 packages installed |
 | `npm run verify:fast -- --db` | Typecheck and 213 tests across 29 files passed |
-| `npm run verify` | Typecheck, 397 tests across 58 files, web build and API and worker dry-run builds passed |
+| `npm run verify` | Typecheck, 397 tests across 58 files, web build passed |
 | `npm run test:browser` | 90 passed |
 | `npm run test:browser:intelligence` | 16 passed |
 | `npm run test:browser:canonical` | 4 passed |
@@ -25,4 +27,4 @@ Verified implementation `d166282dba211e4e33881e353d83d4fe5bcb0f8a`. The original
 | `npm run test:browser:intelligence -- --grep 'rejected relationships stay\|Riverside editor opens'` | 4 passed |
 | `npm run test:restore-drill` | 40/40 checks passed |
 
-The remediation uses the existing database schema and role permissions. Verification used disposable local PostgreSQL with pgvector, deterministic synthetic notes, desktop Chromium and mobile emulation. The existing physical-device, screen-reader and hosted-provider checks remain outstanding.
+The remediation uses the existing database schema and role permissions. Verification used disposable local PostgreSQL with pgvector, deterministic synthetic notes, desktop Chromium and mobile emulation. The existing physical-device, screen-reader and provider checks remain outstanding.

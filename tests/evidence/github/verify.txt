@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -171,32 +171,3 @@ dist/assets/ExploreScene-QzeoopYr.js                      960.56 kB │ gzip: 25
 ✓ built in 6.51s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 1225.60 KiB / gzip: 224.98 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit
-
---dry-run: exiting now.
-
-Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
-
-
-
- ⛅️ wrangler 4.158.0 (update available 4.162.0)
-───────────────────────────────────────────────
-Total Upload: 246.60 KiB / gzip: 54.09 KiB
-No bindings found.
---dry-run: exiting now.

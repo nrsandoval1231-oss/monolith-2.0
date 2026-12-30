@@ -340,8 +340,7 @@ test("session expiry preserves entered text", async ({ page }) => {
   await page.route("**/api/captures", (route) => route.abort("failed"));
   await page.route("**/api/session", (route) =>
     route.fulfill({
-      status: 302,
-      headers: { location: "https://team.cloudflareaccess.invalid/login" },
+      status: 401,
     }),
   );
   const entered = "Synthetic note during session expiry.";
@@ -350,7 +349,7 @@ test("session expiry preserves entered text", async ({ page }) => {
   await expect(editor(page)).toHaveValue(entered);
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
-  ).toHaveAttribute("href", "/cdn-cgi/access/login");
+  ).toHaveAttribute("href", "/");
 });
 
 test("an older keyword response cannot republish text superseded by another tab", async ({

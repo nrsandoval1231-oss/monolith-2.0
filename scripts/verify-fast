@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
 
 const localTests = new Set([
+  "auth",
   "contextual-recall-poll",
   "explore-label-layout",
   "note-relationship-evidence",
@@ -18,8 +19,6 @@ const localTests = new Set([
   "model-config",
   "organization-model",
   "processing-validation",
-  "release",
-  "request-log",
   "verify-fast",
   "web-api",
 ]);
@@ -57,14 +56,8 @@ const areas = [
   },
   {
     paths: /^(apps\/api\/|packages\/(contracts|config)\/)/,
-    tests: [
-      "request-log",
-      "release",
-      "api",
-      "lifecycle-api",
-      "intelligence-api",
-    ],
-    browsers: ["capture", "lifecycle"],
+    tests: ["api", "auth", "lifecycle-api", "intelligence-api"],
+    browsers: ["capture", "lifecycle", "csp"],
   },
   {
     paths:
@@ -120,12 +113,16 @@ const areas = [
     browsers: ["contextual-recall", "intelligence", ...draftChecks],
   },
   {
-    paths: /^infra\/cloudflare\/(processing-grants\.sql|apply-processing-grants\.mjs|enable-processing\.ts)$/,
+    paths: /^infra\/personal\/(processing-grants\.sql|apply-processing-grants\.mjs|provision\.mjs)$/,
     tests: ["intelligence-grants"],
   },
   {
-    paths: /^infra\/(backup|vps)\//,
-    tests: ["backup", "vps-backup"],
+    paths: /^infra\/personal\/github-grants\.sql$/,
+    tests: ["github-grants"],
+  },
+  {
+    paths: /^infra\/(backup\/|personal\/backup)/,
+    tests: ["postgres-backup", "personal-backup-lock"],
   },
   {
     paths: /^(package(-lock)?\.json|tsconfig.*\.json|vitest\.config\.ts)$/,
@@ -312,7 +309,6 @@ function main() {
     MEMORY_MODE: "disabled",
     GITHUB_MODE: "disabled",
     GITHUB_IMPORT_APPROVED: "false",
-    WRANGLER_SEND_METRICS: "false",
   };
   const testArgs = [...unit, ...(values.db ? integration : [])].map(
     (name) => `tests/${name}.test.ts`,

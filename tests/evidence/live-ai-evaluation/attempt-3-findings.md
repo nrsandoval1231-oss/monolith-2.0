@@ -1,5 +1,7 @@
 # Independent review — attempt 3
 
+> Historical excerpt. Totals apply to the original run.
+
 Reviewed November 17, 2026 by the separately dispatched Astra final critic. **Not a full quality pass:** Q08 falsely abstains despite correct retained evidence. This report preserves the actual attempt-3 result and must not be relabeled after repairs.
 
 The reviewer independently read all 24 answers, their evidence and uncertainty fields, all 27 retained interpretations, and the approved 20-source fictional corpus. No provider calls, secret-file access, production changes or application-source edits were performed by this reviewer.
@@ -72,6 +74,6 @@ All interpretations remain unreviewed. Model confidence is not independent verif
 
 The finalized receipt reports cumulative configured-rate cost **USD 0.193173** across 167 completed model operations, with zero failed or unresolved reservations. Relative to the USD 0.133604 pre-run ledger, this attempt adds **USD 0.059569**. Gross reservation accounting of USD 33.40 is not a charge and is separate from the USD 20 actual-plus-unresolved cumulative gate. No invoice was inspected. Independent final database cleanup/runtime observations are a separate owner receipt.
 
-The run took 177,287 ms including processing and cleanup; question latencies range 635–907 ms. These are one synthetic run's timings, not production service guarantees. Hosted processing, a browser AI journey, production deployment, real personal data and the canonical 100-capture longitudinal pilot remain outside this acceptance.
+The run took 177,287 ms including processing and cleanup; question latencies range 635–907 ms. These are one synthetic run's timings, not production service guarantees. A browser AI journey, production deployment, real personal data and the canonical 100-capture longitudinal pilot remain outside this acceptance.
 
 Exact reviewed attempt-3 Git blob: `dd34286ece8e8da6ab8b0af65298f2f893bb4f5e`; file SHA-256: `fcabc7348ccf02dd4051f2b79a76780add6fe6f5a14d58c0a6478f9bb0cacc76`. Run candidate commit: `45b91f6e35b69da574631df4c4a52cdf092828b4`; recall blob: `bdb1e014af00e6f9a3a3c66bb651de1c17da5f90`; model blob: `54b53393276115eff59b3e81fdc667a0b3166889`; harness blob: `78bc5a738b7420344c511126db8b9181ba505858`.

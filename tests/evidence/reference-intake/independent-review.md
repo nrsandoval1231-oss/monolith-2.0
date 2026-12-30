@@ -1,5 +1,7 @@
 # Independent review — approved-reference intake
 
+> Historical excerpt. Totals apply to the original run.
+
 **LOCAL ENGINEERING REVIEW ACCEPTED** for exact integrated candidate `a89631ace5ee9a1ac809e4320b0d2104ca3bcba8`. Full visual/product/private-pilot readiness remains open. Reviewer authored no product code and performed no database mutations, provider calls, merge or deployment. This report is the reviewer's only repository edit in this pass.
 
 ## Exact scope and integrity
@@ -12,7 +14,7 @@ The prior reviewed auth/owner isolation, original-versus-interpretation separati
 
 ## Fresh evidence reviewed
 
-Read the fresh verification and all four accepted browser receipts: **102/102 automated tests across 16 files**, typecheck, production web build and both Worker dry-runs; **46 standard + 2 pilot + 4 canonical + 6 intelligence = 58 browser checks passed**. These are coordinator-executed retained runs, not a claim that the reviewer reran them. The interrupted standard attempt is separately labeled and is not counted as a pass. Independently verified **28/28 screenshot SHA-256 values** and that **all four performance JSON cleanupFailures arrays are empty**. Read CSS formatting receipt. No duplicate full-suite run was needed for this review.
+Read the fresh verification and all four accepted browser receipts: **102/102 automated tests across 16 files**, typecheck, production web build; **46 standard + 2 pilot + 4 canonical + 6 intelligence = 58 browser checks passed**. These are coordinator-executed retained runs, not a claim that the reviewer reran them. The interrupted standard attempt is separately labeled and is not counted as a pass. Independently verified **28/28 screenshot SHA-256 values** and that **all four performance JSON cleanupFailures arrays are empty**. Read CSS formatting receipt. No duplicate full-suite run was needed for this review.
 
 Viewed fresh desktop/mobile Home, desktop Remember ready/active, mobile source-sheet viewport, desktop Explore universe, mobile Explore focus, and desktop original detail against the supplied references and prior acceptance context. The desktop active pill and capture rim move closer to A; mobile now gives the question prominence and strengthens the central Speak rim. Source-first detail, interpretation/fixture labels, cited answer and progressive sources remain visible. The mobile sheet's handoff clears the bottom navigation. No new material functional visual regression was observed in these inspected states.
 
@@ -24,6 +26,6 @@ Explore remains a real sparse projection with three fixture nodes and one persis
 
 Fresh software-WebGL fixture timings are **171 ms recall on desktop and emulated mobile**, **3087 ms desktop / 4190 ms emulated-mobile Explore startup**. Orbit interval p95 is **183.4 ms desktop / 66.7 ms mobile**. Three unmount samples, zero remaining canvases and context-loss fallback establish only the tested short local sequence; they do not certify rendered 60fps, physical-device behavior, dense projections or prolonged GPU leak freedom.
 
-The three original reference-binary intake gate is closed. Standalone brand integration, remaining surface/mobile composition differences and owner visual approval remain open. Real-provider quality/privacy/cost configuration, physical iPhone Safari/desktop-device acceptance, live Cloudflare/Access/Hyperdrive/effective grants/secrets and backup retention/restore deletion reconciliation remain open. Prior disabled-provider HTTP/restart and production-header renderer smoke are historical, honestly scoped evidence; they were not rerun or promoted to live-provider/production proof in this CSS-only pass.
+The three original reference-binary intake gate is closed. Standalone brand integration, remaining surface/mobile composition differences and owner visual approval remain open. Real-provider quality/privacy/cost configuration, physical iPhone Safari/desktop-device acceptance, live effective grants/secrets and backup retention/restore deletion reconciliation remain open. Prior disabled-provider HTTP/restart and production-header renderer smoke are historical, honestly scoped evidence; they were not rerun or promoted to live-provider/production proof in this CSS-only pass.
 
 **Disposition:** accept the bounded local engineering change and retained evidence at `a89631ace5ee9a1ac809e4320b0d2104ca3bcba8`, with no new actionable material code finding. Do not claim full canonical fidelity, real-use private-pilot readiness, or authorization to merge/deploy. A final descendant containing this receipt only should receive an exact-head/diff confirmation.

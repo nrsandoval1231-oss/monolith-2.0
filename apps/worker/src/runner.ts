@@ -9,11 +9,15 @@ import { unclaimableJobs } from "@monolith/db/jobs";
 export const processingDisabledLine = JSON.stringify({
   event: "memory_worker_processing_disabled",
 });
-/**
- * Delay between ticks that found no work. Defaults to the historical 1 second.
- * Neon Free suspends an idle database after 5 minutes but meters it while awake, so a
- * long-running processor sets PROCESSOR_IDLE_POLL_SECONDS well above 300.
- */
+export function configuredOwner(env: Record<string, string | undefined>) {
+  const owner =
+    env.PROCESSOR_OWNER_ID ??
+    (env.NODE_ENV === "production" ? undefined : env.DEV_USER_ID);
+  if (!owner?.trim()) throw new Error("PROCESSOR_OWNER_ID is required");
+  return owner;
+}
+
+/** Delay between ticks that found no work. */
 export function idlePollMs(env: Record<string, string | undefined>) {
   const raw = env.PROCESSOR_IDLE_POLL_SECONDS;
   if (raw === undefined) return 1000;
@@ -53,10 +57,7 @@ export async function runOwnerBatch(
   /** How many notes were indexed: work was done, so more may be waiting. */
   onIndexed?: (notes: number) => void,
 ) {
-  const owner =
-    env.PROCESSOR_OWNER_ID ??
-    (env.NODE_ENV === "production" ? undefined : env.DEV_USER_ID);
-  if (!owner) throw new Error("PROCESSOR_OWNER_ID is required");
+  const owner = configuredOwner(env);
   const model = createOwnerModel(pool, env);
   if (!model) return 0;
   const githubApproved =

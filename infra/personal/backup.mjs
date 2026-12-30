@@ -16,7 +16,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { acquireBackupLock } from "./backup-lock.mjs";
-import { readTombstoneList } from "../vps/reconcile.ts";
+import { readTombstoneList } from "../backup/reconcile.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const destination = process.env.PERSONAL_BACKUP_DIR;

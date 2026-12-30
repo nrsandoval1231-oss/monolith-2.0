@@ -1,10 +1,12 @@
 # PR #5 current-main integration acceptance
 
+> Historical excerpt. Totals apply to the original run.
+
 Runtime candidate: `ba2571242ed6e671f3f1144f988144731cc7d820`; test-only measured mobile watchdog update: `238e3e22298a828583337f491ecf2018ec37ac0d`. Initial integrated runtime was `904b2d77f7e6d63908d89febb1dc628e25d60fa7`. Main advanced to `e015e87f38e2548c3d946b62733ebe9ca9e081a3` (PR #6) before the authorized merge. Historical [105/74 receipts](../merge-acceptance/README.md) do not certify this integration. Final reviewed SHA and GitHub merge outcome will be recorded in PR #5.
 
 ## Verified
 
-- `verify-final.txt`: **127 tests across 18 files**, strict typecheck, production web build and both Worker dry runs passed on `238e3e2`. Earlier `verify.txt` binds initial integration only.
+- `verify-final.txt`: **127 tests across 18 files**, strict typecheck, production web build passed on `238e3e2`. Earlier `verify.txt` binds initial integration only.
 - **78 browser cases passed:** `browser-standard-final.txt` 62; `browser-pilot-final.txt` 4; `browser-intelligence.txt` 8; four canonical cases across the three passing cases in `browser-canonical-ba25712-trial.txt` and the single mobile pass in `browser-canonical-mobile-budget.txt`. This is explicitly a split aggregate, not one green four-case suite. `238e3e2` changes only the mobile watchdog from runtime/test base `ba25712`; runtime, requests, all 89 frame intervals and assertions are unchanged. The targeted fallback privacy 2/2 pass is additional repeated coverage, not added to 78. Initial standard/pilot receipts remain historical.
 - Main's carried owner-review provenance and stale-review checks are preserved. The sole RecallPanel merge conflict retains compact evidence guards and carried-review labels; Remember's custom source cards also expose carried provenance.
 - `review-order-red.txt` reproduces a transaction-start-time ordering race. Capture-local monotonic `review_order`, allocated under the existing capture lock, prevents an older acceptance from overriding a later committed rejection. Targeted 47 checks and the full 127 tests pass. Migration safety tests retain immutable history and reject old writers that omit ordering.
@@ -14,7 +16,7 @@ Runtime candidate: `ba2571242ed6e671f3f1144f988144731cc7d820`; test-only measure
 - `intelligence-acceptance.txt/.json`: actual authenticated local HTTP capture, fixture processing, cited recall, deletion/reprocessing/isolation/export and PostgreSQL restart passed.
 - `restart.txt`: original survives a real PostgreSQL restart; API recovers without restarting. `restart-cleanup.txt` confirms deletion of only the exact known synthetic text under verified development identity.
 - `controlled-memory-journey.txt/.json`: five invented project/decision/commitment sources; capture/idempotency, originals, correction/export/deletion, restart and honest disabled-provider abstention passed. Cleanup finishes before atomic passing receipt publication. No remote provider was called.
-- `production-build-smoke.txt/.json/.png`: actual built bundle and Pages CSP/security headers, decoded exact brand assets, local fonts, favicon and lazy WebGL passed with no CSP errors or external origins. API replies are explicit renderer stubs, not live identity/provider evidence.
+- `production-build-smoke.txt/.json/.png`: actual built bundle and CSP/security headers, decoded exact brand assets, local fonts, favicon and lazy WebGL passed with no CSP errors or external origins. API replies are explicit renderer stubs, not live identity/provider evidence.
 - `screenshot-sha256.json`: **33 fresh screenshots**, covering desktop/mobile Home, Remember ready/active, carried sources, Explore universe/focus, detail, recovery/fallback and separately labeled capacity/build stubs. Historical outputs were restored after fresh copies were retained. All four current canonical metric cleanup-failure arrays are empty.
 
 ## Final review
@@ -49,4 +51,4 @@ Deterministic bounded file ownership replaces unavailable Orloom/Jev infrastruct
 
 ## Reproduce
 
-Run existing commands sequentially against disposable local test storage: `npm run verify`; `npm run format:check`; `npm run test:browser`; `npm run test:browser:pilot`; `npm run test:browser:canonical`; `npm run test:browser:intelligence`; `npm run test:retrieval`; `npm run test:intelligence:acceptance`; `npm run test:restart` with the disabled-mode local API running; `npm run test:pilot:acceptance`; then `node tests/evidence/main-integration/built-smoke.mjs`. Never restart PostgreSQL during browser sessions. The recorded canonical pass is split as described above; do not rewrite its failed trial as a pass.
+Run existing commands sequentially against disposable local test storage: `npm run verify`; `npm run format:check`; `npm run test:browser`; `npm run test:browser:pilot`; `npm run test:browser:canonical`; `npm run test:browser:intelligence`; `npm run test:retrieval`; `npm run test:intelligence:acceptance`; `npm run test:restart` with the disabled-mode local API running; `npm run test:pilot:acceptance`; then `node --import tsx tests/evidence/main-integration/built-smoke.mjs`. Never restart PostgreSQL during browser sessions. The recorded canonical pass is split as described above; do not rewrite its failed trial as a pass.

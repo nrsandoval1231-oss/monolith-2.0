@@ -93,7 +93,7 @@ export function readCollections(cursor?: string) {
   return api<CollectionList>("/api/collections?" + params);
 }
 const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
-/** Tell the app shell (which shows a sign-in link and keeps drafts) that the Access session is gone. */
+/** Tell the app shell (which shows a sign-in link and keeps drafts) that the session has ended. */
 let sessionEndedAnnounced = false;
 function announceSessionEnded() {
   sessionEndedAnnounced = true;
@@ -101,8 +101,7 @@ function announceSessionEnded() {
     window.dispatchEvent(new Event("monolith:session-ended"));
 }
 /**
- * An expired Access session answers with a cross-origin redirect, which the page's connect-src policy blocks,
- * so the original request looks like a network failure. A same-origin probe that is not followed distinguishes it.
+ * After a failed request, check the same-origin session before reporting an outage.
  */
 async function sessionHasEnded(signal?: AbortSignal | null): Promise<boolean> {
   try {

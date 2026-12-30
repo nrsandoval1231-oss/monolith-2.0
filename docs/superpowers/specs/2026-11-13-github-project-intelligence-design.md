@@ -28,7 +28,7 @@ These are source inspections, not new passing tests or live-state measurements.
 
 | Area | Current evidence | Adapter consequence |
 | --- | --- | --- |
-| Product | PRD, D001–D013, ARCHITECTURE.md: React/Vite, Hono, PostgreSQL/pgvector, Cloudflare | Keep existing deployment/package boundaries; no extra service or dependencies planned. |
+| Product | PRD, D001–D013, ARCHITECTURE.md: React/Vite, Hono, PostgreSQL/pgvector | Keep existing deployment/package boundaries; no extra service or dependencies planned. |
 | Capture | `packages/db/src/captures.ts`, migration 001: immutable originals, 10,000-character text cap, transactional owner/idempotency lock, audit and enqueue | Extend creation through one shared transaction helper; never insert adapter captures in an unrelated transaction or forge web submissions. |
 | Attribution | Capture DTO, graph fallback and repository mapping hardcode `source: web` | Add GitHub source kind/provenance to contracts and all relevant read paths, including unprocessed search and graph. |
 | Processing | `processing.ts`, `jobs.ts`, migrations 004–008: owner jobs, two concurrent leases, three attempts, generation and correction fencing | Reuse this queue for LLM processing. Import fetch progress needs separate bounded checkpoint state, not another LLM queue. |
@@ -37,23 +37,9 @@ These are source inspections, not new passing tests or live-state measurements.
 | Recall | `recall.ts`: owner filtering, source hash revalidation, 200-candidate hybrid ranking, extractive cited answers, abstention/rationale handling | Add repository scope before candidate LIMIT/ranking. Source citations need repo/path/commit, not only capture UUIDs. |
 | History/conflicts | `reconcile.ts`: generation retirement and suggested conflicts; current eligibility follows corrections, not repository document versions | Add one shared document-current eligibility condition to recall/graph/reconciliation; keep historical detail accessible. Do not automatically resolve conflicting documents. |
 | Claim state | `contracts/intelligence.ts`: attribution, temporal and review states; no implementation-status dimension | Add orthogonal proposed/reported-implemented/uncertain state for imported claims. Human acceptance is not implementation verification. No verified state producer in Phase 1. |
-| Authentication | `api/auth.ts`, `api/app.ts`, `api/index.ts`: RS256 Access JWT issuer/audience/subject, pinned production auth, exact Origin on mutations, native limiter, no-store | All GitHub endpoints use these gates. Installation IDs submitted by clients are not proof of ownership. |
+| Authentication | `api/auth.ts`, `api/app.ts`, owner authentication, exact Origin on mutations, rate limits, no-store | All GitHub endpoints use these gates. Installation IDs submitted by clients are not proof of ownership. |
 | Lifecycle | `lifecycle.ts`, migration 003: tombstones, cascade delete, source locks; `export.ts`: owner snapshot, 8 MiB/100,000 rows | Add connector metadata to bounded export and explicit repository removal; no hidden retention path outside the capture lifecycle. |
 | UI | `apps/web/src/main.tsx`, SourceMemoryPanel: capture, Remember, Explore, original/source inspection | Add a compact Sources entry/panel, not another top-level workspace or sidebar. |
-| Staging | `infra/cloudflare/README.md`, `tests/evidence/deploy/README.md` | Existing private Cloudflare staging is documented. Latest 2026-11-13 receipt reports live synthetic extraction/recall; older summaries still say processing disabled. Do not treat those older summaries as current live state. |
-
-Latest staging receipt records credential rotation, provider spending cap, backup
-retention/restore drill, second-identity and physical-device gates still open.
-It also records a prior-question retrieval quality gap. No staging credentials,
-database access or deployment configuration are configured in this execution
-environment; none of those live gates has been independently rechecked here.
-Do not process pre-existing staging captures or rotate credentials as part of this adapter.
-
-Read-only live probe at 2026-11-13 19:07 UTC: an unauthenticated HEAD request to
-`https://monolith.sabrathena.com/api/session` returned HTTP 302 to Cloudflare
-Access, with private/no-store caching. This checks only anonymous admission at
-that URL, not authenticated isolation, deployed code, processing or retention.
-Cookie values and signed redirect metadata are intentionally not retained.
 
 ## Discovery
 
@@ -91,17 +77,17 @@ GitHub App permissions: repository Metadata read and Contents read only; selecte
 repositories installation; no organization/account permissions, PR/issue access,
 write permission, webhooks or automatic sync in Phase 1. Private repositories use
 short-lived installation tokens minted server-side with an explicit selected
-repository ID and reduced read permissions. App key remains a Worker secret;
+repository ID and reduced read permissions. App key remains a server-side secret;
 never persist tokens or send them to the browser/export/logs.
 
-Connect starts behind Access and Origin/limiter checks. Use short-lived, one-use
+Connect starts behind owner authentication, origin checks and rate limits. Use short-lived, one-use
 state bound to the authenticated Monolith owner and intended GitHub App. Verify
 the installer identity and installation association via GitHub's authenticated
 user authorization flow before recording the connection; App JWT access alone
 cannot prove that a submitted installation belongs to this owner. Bind callback
 to the same owner and fixed configured HTTPS redirect URI, reject replay and
 unrequested installation IDs. Keep user authorization tokens ephemeral and omit
-them from logs. Do not weaken Access for callbacks; operator configuration must
+them from logs. Do not weaken owner checks for callbacks; operator configuration must
 allow the authenticated owner to return to the fixed callback path.
 
 Revalidate installation permission/access and repository membership at selection,
@@ -258,7 +244,7 @@ no invalid citations, no duplicate captures/memories on unchanged import and no
 superseded source in current recall. Quality thresholds require a measured baseline.
 
 Before sensitive import: independently verify recorded credential rotations,
-provider policy/spend cap, private staging access/isolation, retention and restore
+provider policy/spend cap, owner isolation, retention and restore
 deletion reconciliation. Before deploy: full existing verification, synthetic
 adapter acceptance, independent review and explicit owner approval. Live quality,
 cost and the five-repository Definition of Done remain unproven until that pilot.
@@ -275,5 +261,5 @@ no further product decision beyond APEX selection was identified. This is design
 review only, not implementation, security certification or passing test evidence.
 
 Checkpoint validation: `git diff --check` passed. No product code, migrations,
-dependencies, staging configuration or production content changed. Application
+dependencies, configuration or production content changed. Application
 tests have not been run for this documentation-only checkpoint.

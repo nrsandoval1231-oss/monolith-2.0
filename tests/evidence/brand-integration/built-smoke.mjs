@@ -1,4 +1,4 @@
-// Reproduce after npm run build. Static/CSP renderer smoke only; API replies are explicit stubs.
+// Archived UI harness. Use node --import tsx after npm run build. Static/CSP renderer smoke only; API replies are explicit stubs.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, stat, writeFile } from 'node:fs/promises';
@@ -6,8 +6,7 @@ import { resolve, sep, extname } from 'node:path';
 import { once } from 'node:events';
 import { chromium } from '@playwright/test';
 const dist=resolve('apps/web/dist');
-const headerLines=(await readFile('apps/web/public/_headers','utf8')).split('\n').slice(1);
-const headers=Object.fromEntries(headerLines.filter(line=>/^\s+\S/.test(line)).map(line=>{const split=line.indexOf(':');return [line.slice(0,split).trim(),line.slice(split+1).trim()];}));
+import { personalHeaders as headers } from "../../../apps/api/src/personal-headers.ts";
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{try {const path=new URL(req.url,'http://localhost').pathname;let file=resolve(dist,'.'+(path==='/'?'/index.html':path));if(!file.startsWith(dist+sep)){res.writeHead(403);res.end();return;}await stat(file);res.writeHead(200,{...headers,'Content-Type':mime[extname(file)]??'application/octet-stream'});res.end(await readFile(file));} catch {res.writeHead(404);res.end();}});
 server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -38,6 +37,6 @@ try {
  await page.locator('.explore-page canvas').waitFor();
  await page.screenshot({path:'tests/evidence/brand-integration/production-build-smoke.png'});
  assert.deepEqual(errors,[]);assert.deepEqual(cspErrors,[]);assert.deepEqual(external,[]);
- const result={passed:true,browser:await browser.version(),headless:true,physicalDevice:false,servesViteProductionBundle:true,appliesActualPagesHeaders:true,apiData:'explicit synthetic renderer stubs; not authentication/provider/memory evidence',pages:['Home','Remember','Explore'],brandImages,svgFaviconStatus:icon.status(),webgl:await page.locator('canvas').evaluate(el=>{const gl=el.getContext('webgl2')??el.getContext('webgl');return gl?{version:gl.getParameter(gl.VERSION),lost:gl.isContextLost()}:null}),cspErrors,externalOrigins:external,headers};
- await writeFile('tests/evidence/brand-integration/production-build-smoke.json',JSON.stringify(result,null,2)+'\n');console.log('PASS: production bundle, actual Pages CSP/security headers, local fonts and lazy WebGL startup; synthetic API stubs only.');
+ const result={passed:true,browser:await browser.version(),headless:true,physicalDevice:false,servesViteProductionBundle:true,appliesPersonalHeaders:true,apiData:'explicit synthetic renderer stubs; not authentication/provider/memory evidence',pages:['Home','Remember','Explore'],brandImages,svgFaviconStatus:icon.status(),webgl:await page.locator('canvas').evaluate(el=>{const gl=el.getContext('webgl2')??el.getContext('webgl');return gl?{version:gl.getParameter(gl.VERSION),lost:gl.isContextLost()}:null}),cspErrors,externalOrigins:external,headers};
+ await writeFile('tests/evidence/brand-integration/production-build-smoke.json',JSON.stringify(result,null,2)+'\n');console.log('PASS: production bundle, personal CSP/security headers, local fonts and lazy WebGL startup; synthetic API stubs only.');
 } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

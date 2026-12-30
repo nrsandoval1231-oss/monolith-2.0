@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -93,7 +93,6 @@
    ↓ rejects cross-origin and missing-origin writes; reads are private and uncached
    ↓ reports persistence outage without exposing SQL, content or credentials
    ↓ fails closed for invalid production configuration
-   ↓ validates signed Access identity, expiry, issuer, audience and allowed subject
    ↓ paginates without losing captures created within the same millisecond
    ↓ HTTP owner scope denies another user detail and search
    ↓ rate-limited writes are rejected before persistence
@@ -198,4 +197,3 @@ Error: connect ECONNREFUSED 127.0.0.1:5432
       Tests  1 failed | 9 passed | 92 skipped (102)
    Start at  16:06:33
    Duration  7.00s (transform 512ms, setup 0ms, collect 2.20s, tests 186ms, environment 4ms, prepare 1.39s)
-

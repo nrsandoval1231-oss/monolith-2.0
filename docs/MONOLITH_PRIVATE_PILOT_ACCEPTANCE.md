@@ -52,6 +52,6 @@ Use deterministic exclusive file ownership because no existing Orloom/Jev servic
 
 ## Open real-use gates
 
-Source-backed intelligence browser results use labeled fixtures. The realistic five-memory actual HTTP journey deliberately keeps remote processing disabled and abstains rather than inventing model output. Real-provider endpoint/models/credentials/privacy/prices/spending controls, physical iPhone Safari/desktop acceptance, live Access/Hyperdrive/grants/secrets and backup retention/restore deletion reconciliation remain unverified. Final aesthetic/product approval is distinct from an authorized engineering merge.
+Source-backed intelligence browser results use labeled fixtures. The realistic five-memory actual HTTP journey deliberately keeps remote processing disabled and abstains rather than inventing model output. Real-provider endpoint/models/credentials/privacy/prices/spending controls, physical iPhone Safari/desktop acceptance, personal installation checks for grants and secrets and backup retention/restore deletion reconciliation remain unverified. Final aesthetic/product approval is distinct from an authorized engineering merge.
 
 Follow [the concrete operator checklist](MONOLITH_PRIVATE_PILOT_READINESS.md) before any later deployment or personal-data admission. Never put secrets in chat/GitHub, use fixtures as live-quality proof, or infer authorization to deploy from this merge continuation.

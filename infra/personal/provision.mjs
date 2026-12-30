@@ -90,7 +90,7 @@ try {
     `GRANT UPDATE (blocked,current_observation_id) ON github_documents TO ${roleNames.api}`,
   );
   const notebook = await readFile(
-    new URL("../cloudflare/notebook-grants.sql", import.meta.url),
+    new URL("./notebook-grants.sql", import.meta.url),
     "utf8",
   );
   const notebookSql = notebook
@@ -117,7 +117,7 @@ try {
     stage = `${role} processing grants`;
     const helper = spawnSync(
       process.execPath,
-      ["infra/cloudflare/apply-processing-grants.mjs", role],
+      ["infra/personal/apply-processing-grants.mjs", role],
       {
         encoding: "utf8",
         env: { ...process.env, ADMIN_DATABASE_URL: url },

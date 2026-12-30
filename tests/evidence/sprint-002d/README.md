@@ -1,5 +1,7 @@
 # Sprint 002D verification
 
+> Historical excerpt. Totals apply to the original run.
+
 Implementation `8ca6689d27f4f7142dd53d138a9d0dc3df56f72a` on `affab548b69f7e8b787bc964348f7fea45017e3d` (PR #62).
 
 The [pending lifecycle remediation receipt](pending-lifecycle.md) records delayed-publication regressions, request bounds and follow-up verification for PR #63.
@@ -25,7 +27,7 @@ Both runs inspect the exact marked passages inline and check the draft, selectio
 | --- | --- |
 | `npm ci` | 240 packages installed |
 | `npm run verify:fast -- --db` | Typecheck and 78 tests across 14 files passed |
-| `npm run verify` | Typecheck, 401 tests across 59 files, web build and API and worker dry-run builds passed |
+| `npm run verify` | Typecheck, 401 tests across 59 files, web build passed |
 | `npm run test:browser` | 92 passed on a clean rerun |
 | `npm run test:browser:intelligence` | 20 passed |
 | `npm run test:browser:canonical` | 4 passed |
@@ -35,4 +37,4 @@ Both runs inspect the exact marked passages inline and check the draft, selectio
 
 Initial browser runs overlapped a local Vite reload during edits. The affected autosave and focus cases passed after the application files were stable, including in the complete browser suites.
 
-All databases were disposable local PostgreSQL with pgvector. Processing used deterministic synthetic fixtures or was disabled. No new database schema or role grants are required by contextual recall. Physical devices, screen readers, hosted operation, and comparison to the approved brand artwork remain outside this receipt.
+All databases were disposable local PostgreSQL with pgvector. Processing used deterministic synthetic fixtures or was disabled. No new database schema or role grants are required by contextual recall. Physical devices, screen readers, and comparison to the approved brand artwork remain outside this receipt.

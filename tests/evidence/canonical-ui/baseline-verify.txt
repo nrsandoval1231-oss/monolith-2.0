@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -71,32 +71,3 @@ dist/assets/index-B6h3Kyd0.js   255.15 kB │ gzip: 78.96 kB
 ✓ built in 1.87s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 1149.05 KiB / gzip: 206.42 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource        
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit      
-
---dry-run: exiting now.
-
-Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 233.70 KiB / gzip: 50.82 KiB
-No bindings found.
---dry-run: exiting now.

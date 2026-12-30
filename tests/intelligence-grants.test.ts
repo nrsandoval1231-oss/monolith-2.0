@@ -174,9 +174,8 @@ test("restricted runtime role processes, corrects, reviews, exports and deletes 
   }
 });
 
-test("deployed processor grants support idle catch-up and edited note publication without API write grants", async () => {
+test("personal processor grants support idle catch-up and edited note publication without API write grants", async () => {
   const url = new URL(testDatabaseUrl);
-  const database = decodeURIComponent(url.pathname.slice(1));
   const role = "processor_test_" + crypto.randomUUID().replaceAll("-", "");
   const password = crypto.randomUUID();
   const owner = "worker-" + crypto.randomUUID();
@@ -188,16 +187,20 @@ test("deployed processor grants support idle catch-up and edited note publicatio
     `CREATE ROLE ${role} LOGIN PASSWORD ${escapeLiteral(password)}`,
   );
   try {
+    // Exercise the same grant helper invoked by personal provisioning after its base grants.
+    await admin.query(`GRANT USAGE ON SCHEMA public TO ${role};
+      GRANT SELECT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks,artifacts,processing_jobs,memories,memory_embeddings,memory_relationships,memory_reviews,model_usage TO ${role};
+      GRANT INSERT ON users,captures,audit_events,corrections,capture_tombstones,object_deletion_tasks TO ${role};
+      GRANT DELETE ON captures TO ${role};
+      GRANT UPDATE (state) ON captures TO ${role};`);
     const setup = spawnSync(
       process.execPath,
-      [
-        "--import",
-        "tsx",
-        "infra/cloudflare/enable-processing.ts",
-        role,
-        database,
-      ],
-      { input: `${url}\n`, encoding: "utf8", timeout: 15000 },
+      ["infra/personal/apply-processing-grants.mjs", role],
+      {
+        env: { ...process.env, ADMIN_DATABASE_URL: url.toString() },
+        encoding: "utf8",
+        timeout: 15000,
+      },
     );
     if (setup.error) throw setup.error;
     expect(setup.status, setup.stderr).toBe(0);

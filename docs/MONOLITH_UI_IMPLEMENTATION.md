@@ -10,7 +10,7 @@ This document records the original implementation plan and historical repair led
 
 - Default branch main: c975bdefa1f907685338f4c7a63050909777c43a. PRs #1–#4 merged; #4 merged 2026-11-08 02:27:23 UTC, delivering memory intelligence. No merge dependency gate or duplicate implementation required.
 - React/Vite capture controller, native dialogs, draft recovery and frozen retry payloads work by existing implementation/tests. Preserve them.
-- Hono Cloudflare API and PostgreSQL/pgvector processing, recall, review, correction, deletion and export exist. Existing production boundaries remain.
+- Hono API and PostgreSQL/pgvector processing, recall, review, correction, deletion and export exist. Existing production boundaries remain.
 - Reuse RecallPanel, SourceMemoryPanel, MemoryControls, source validation helpers, authenticated request middleware and database lifecycle cascades.
 - At original reconnaissance, image/audio/file ingestion, durable conversations, production provider verification and approved logo files were missing. Logo files have since been supplied and integrated; the other boundaries remain. Artifacts schema is a boundary, not an ingestion implementation.
 - No Orloom/Jev runtime exists here. Deterministic assignment below replaces unavailable routing; no orchestration is added to the consumer product.

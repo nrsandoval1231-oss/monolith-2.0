@@ -1,5 +1,7 @@
 # Explore reader and rendering follow-up
 
+> Historical excerpt. Totals apply to the original run.
+
 Implementation `470fa19e555fdc88f9e78882e77036159beab109` on [draft PR 88](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/88). The [earlier verification](../README.md) records integration checks at the previous revisions.
 
 ## Reader
@@ -24,7 +26,7 @@ This comparison measures geometry only. It excludes lines, compositing, CPU time
 
 ## Verification
 
-- TypeScript and all 47 tests selected by `npm run verify:fast` passed. The three workspace builds passed, with Wrangler in dry-run mode. The lazy Explore scene bundle is 264 kB gzipped and still triggers the Vite size warning.
+- TypeScript and all 47 tests selected by `npm run verify:fast` passed. The three workspace builds passed. The lazy Explore scene bundle is 264 kB gzipped and still triggers the Vite size warning.
 - The eight pilot browser checks passed, including keyboard and camera restoration, stale evidence on another device, deletion and a lost WebGL context.
 - The standalone HTML used the same revision of the Explore component, scene and brand assets with a local read-only snapshot. Its capture set and graph were checked against the disposable notebook. Playwright blocked network access and observed zero outbound requests or page errors during the desktop and mobile flows. The checks included real orbit input, search, travel, source passages, a single expanded explanation, keyboard changes, opening a cited passage, Focus, List and theme switching. Home, Remember, Connections and live AI are outside the offline file.
 - Follow-up independent source inspection flagged the pre-validation title, mismatched Open label and same-note passage changes. The updated reader waits for the revision check, uses the visible Open text as the accessible label prefix, and reopens details after selecting another passage in the same note. This is not the designated D006 approval.

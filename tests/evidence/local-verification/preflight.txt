@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Local-only verification; no live service commands authorized.
 Base commit:
 e39bac39c9d16cd809a631c1628a384272eda907
@@ -13,10 +14,3 @@ psql MISSING on PATH
 age MISSING on PATH
 age-keygen MISSING on PATH
 bash available on PATH
-ssh available on PATH
-Task query (task-specific output only):
-
-Folder: \
-TaskName                                 Next Run Time          Status
-======================================== ====================== ===============
-MonolithStagingBackup                    11/23/2026 3:00:00 AM  Ready

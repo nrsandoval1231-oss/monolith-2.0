@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file=../../.env src/dev.ts",
-    "build": "wrangler deploy --dry-run --outdir dist"
+    "dev": "tsx watch --env-file=../../.env src/dev.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.6",
@@ -16,8 +15,5 @@
     "@monolith/contracts": "*",
     "@monolith/db": "*",
     "fflate": "0.8.3"
-  },
-  "devDependencies": {
-    "wrangler": "^4.45.0"
   }
 }

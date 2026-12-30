@@ -1,8 +1,7 @@
 # Your memories belong to you
 
-This policy documents implemented behavior and operational limits. It is not a
-claim that production storage, backups or R2 have been provisioned. It accompanies
-the canonical PRD; it does not replace it. No new service or dependency is needed.
+This policy documents implemented behavior and operational limits. It accompanies
+the [canonical PRD](PRD.md). Verify the actual installation separately.
 
 ## Originals, interpretations and corrections
 
@@ -106,9 +105,9 @@ on each device to remove remaining browser copies. Failed correction text stays
 in memory while its detail view remains open; leaving asks before discarding an
 unsaved interpretation. Correction drafts are not persisted to browser storage.
 
-## Future R2, embeddings and relationships
+## Future uploads, embeddings and relationships
 
-No upload or R2 deletion consumer exists. Artifact rows and any source object
+No upload or object deletion consumer exists. Artifact rows and any source object
 reference become minimal `object_deletion_tasks` in the same deletion transaction.
 A receipt says `objectCleanup: pending` when such references exist, never that an
 object was physically removed. Tasks retain object keys (not object contents)
@@ -132,139 +131,20 @@ requires an approved provider, retention/no-training terms and spend limits;
 no provider behavior is guaranteed by local code. Read MEMORY_INTELLIGENCE.md.
 Future external indexes still require verified transactional cleanup consumers.
 
-## Backups and deployment gate
+## Personal backups and recovery
 
-**Historical hosted staging backup arrangement (owner decision D016, 2026-11-22; it extends the 2026-11-16 Neon-only choice):**
+The [Windows personal runtime](PERSONAL_DEPLOYMENT.md) schedules a daily
+encrypted PostgreSQL archive and an hourly encrypted deletion ledger. The
+computer must be on and the owner signed in. Archives have a 30-day retention
+policy. A deleted note can remain in an older archive until that copy expires.
+The owner must also protect any separately retained copies.
 
-This arrangement is not connected to the separate Windows personal deployment. The personal database, daily encrypted archive, hourly protected deletion ledger, and restore path are documented in [Windows personal deployment](PERSONAL_DEPLOYMENT.md) and [disaster recovery](DISASTER_RECOVERY.md). Do not use the staging resources or credentials to reconstruct the personal notebook.
-
-1. **Neon's history window** (point-in-time "instant restore") on the root branch `production` of project
-   `monolith-preflight`: **6 hours on the Free plan**, capped at 1 GB of change history (Neon documentation, read
-   2026-11-22). Paid plans keep longer (Launch up to 7 days); a plan change alters this paragraph and must update it
-   in the same change. No manual or scheduled Neon snapshots are used.
-2. **Nightly dumps taken from a VPS** (`infra/vps/`, runbook `infra/vps/README.md`): `pg_dump` over a direct
-   connection with a read-only role, a client of the same major version as the server, one consistent snapshot,
-   compressed, dated, encrypted to a public key, mode 600. **30 days of dumps are kept; older ones are deleted
-   automatically** (after a new dump succeeds, never below 3 dumps).
-
-This records choices, not verified recovery. Do not claim a period in application code.
-
-- **Deletion expiry (plainly):** deleting a capture removes it from active data immediately, but **a deleted memory
-  remains in backups for up to 30 days** (in every nightly dump taken before the deletion, until that dump expires;
-  **longer while backups are failing**, because expired dumps are pruned only after a new dump succeeds and the newest
-  three are always kept, so a run of failures leaves old dumps in place until it is fixed; the `backup` service reports
-  `unhealthy` when no dump is under 36 hours old)
-  and in Neon's history for up to about 6 hours. Neon's behavior beyond its window has not been verified here; obtain
-  it from Neon. Nothing here erases a backup early. A restore therefore must re-apply deletions before use (below).
-- **Recovery consequence:** a mistake noticed within the Neon window is best undone with Neon's history, which carries
-  writes and deletions only up to the chosen moment. **Rewinding to a past moment also rewinds the deletion record:**
-  a capture deleted after that moment returns, without its tombstone. An instant restore therefore follows the same
-  rule as a dump restore: export the deletion record first (`export-tombstones`), keep the app and processor stopped,
-  re-apply every recorded deletion and verify before reconnecting. The automated `reconcile` refuses a database it
-  did not create, so for an instant restore this is a manual procedure (`infra/vps/README.md`, "Backups"). A dump is a point in time: a restore from it loses everything
-  written after it except deletions that the deletion record re-applies (new captures, corrections and reviews are
-  not recoverable from it). Beyond 30 days nothing but the owner's own JSON export remains, which Monolith cannot
-  revoke or delete (see Personal JSON export below).
-- **Confidentiality:** dumps contain private capture text. They are written mode 600 in a mode 700 directory and
-  are encrypted with `age` to a public key; the VPS holds only the public key, and the private key is kept off the
-  VPS by the owner. Unencrypted dumps are refused unless explicitly enabled. Disk or provider-level encryption on
-  the VPS has **not** been reviewed.
-- **Neon dump quirk:** a real Neon dump carries `ALTER ... SET (pg_attver=N)` column options that ordinary PostgreSQL
-  rejects (found by the earlier staging restore drill, below). `infra/vps/restore.ts` removes exactly those lines, reports
-  the count, rolls back on any other load error, and the drill covers both.
-- **Tested locally:** `npm run test:restore-drill` and `tests/vps-backup.test.ts` run the shipped scripts against a
-  throwaway PostgreSQL with synthetic data (receipt: `tests/evidence/backup-restore/`). On 2026-11-16 a scratch Neon
-  branch was restored from a past point in time and manually reconciled (`tests/evidence/deploy/restore-drill.txt`);
-  that coverage was partial (no memories or embeddings, no full restore over `production`).
-- **Not done:** a live dump from Neon, a restore of a live dump, the backup role on the real database, VPS disk/provider encryption, key custody and access (project ADMIN) review.
-
-Deleting active data does not expire backups. Never expose a restored database until deletions since the dump have
-been re-applied and verified, including the tombstones that prevent old submissions from returning. There is **no
-external deletion journal**: the live database's `capture_tombstones` and pending `object_deletion_tasks` are the
-sole record of what was deleted since a dump. Reconciliation is automated by `infra/vps/restore.ts`
-(`restore` and `reconcile`, sharing `infra/vps/reconcile.ts` with the drill):
-
-1. **The deletion record.** One consistent snapshot (a single repeatable-read transaction; its timestamp is the transaction
-   start, never later than the snapshot). Read from the live database through the read-only backup role (`--live-from-env`), or
-   loaded from a file made earlier with `export-tombstones` (ids, keys and dates only, no memory text). **If the live
-   database is lost and there is no recent file, every deletion since the dump comes back.** Tombstones also cascade
-   from `users` (migration 003), so deleting an owner erases that owner's deletion record; keep an exported file for as
-   long as any backup older than those deletions exists.
-2. **Restore into a new, empty database only,** never over live and never reachable by the application. The tool
-   refuses a non-empty target and a target equal to the live database (same host and database), and loads the dump in
-   one transaction. Reconciliation finishes before anything can write: a stale offline retry creates a new capture id
-   under the same idempotency key, so an id-based delete misses it and the tombstone insert still succeeds.
-3. **Reconcile.** For each recorded tombstone (creating the `users` row first if the owner was created after the dump)
-   delete every capture matching its `capture_id` **or** its `(owner_id, idempotency_key)` through the application
-   delete path (`LifecycleRepository.delete`, which writes object tasks, tombstone and audit and cascades memories,
-   embeddings, relationships, reviews and jobs), then set the tombstone's original `capture_id` and `deleted_at`
-   (insert it when absent) and restore pending object tasks. Idempotent.
-4. **Verify,** content-free: no listed capture, memory, embedding or job remains (other derived tables follow by
-   foreign-key cascade), `captures` joined to the record on `(owner_id, idempotency_key)` returns nothing, and every
-   tombstone is present. The tool prints `SAFE TO USE (relative to the deletion record exported at X)` (exit 0) only
-   then. That is proof against the record it was given, **not** against deletions made after the record was exported:
-   the tool refuses a record that is not at least 60 seconds newer than the dump and warns about one older than 24 hours or empty, but cannot know
-   about newer deletions. A restore without a record (`--no-tombstones`) exits 3 and is not safe.
-5. **Guards.** `reconcile` changes only a database that `restore` itself created (it leaves a
-   `monolith_restore_marker` table, which the live database never has), so it cannot be pointed at the live database
-   under any name or address; `restore` refuses a non-empty target. Remote connections must say
-   `sslmode=verify-full`. The dump's `.sha256` file is checked to catch damage in transfer. It does **not** stop a
-   substituted dump: the VPS holds the public encryption key, so anyone who can write to the dump directory can create a
-   valid-looking dump and checksum. Treat write access to that directory as sensitive, and compare a dump's checksum
-   with one recorded off the VPS when it matters.
-
-The drill records three KNOWN GAPs of a plain restore and checks that reconciliation closes each: a capture deleted
-after the dump reappears with its derived data; a capture created and deleted after the dump has no tombstone, so a
-stale retry of its key would be accepted; and a stale retry written before reconciliation creates a new capture id under
-the deleted key. It also covers the pending object-task path and a positive control that the verifier flags an
-unreconciled copy. It does not prove any provider's backup, PITR or retention behavior.
-
-A tested retention/recovery mechanism on the real infrastructure is a production blocker, not a delivered guarantee.
-The existing container restart test proves local persistence and reconnection, not backup restoration or secure
-backup erasure.
-
-### Earlier backup arrangements (superseded by D016, retained for the evidence they hold)
-
-**Gate 1 backup (owner decision D015, 2026-11-17): free daily encrypted backup plus
-Neon's 6-hour history.** _Superseded for alpha by D016 (above); `infra/backup/` and its `npm run backup*` scripts remain in the repository, unscheduled, and its real staging drill below is retained as evidence._ Expect up to 24 hours of loss after a total failure, less
-(down to the 6-hour window) when Neon's history can still serve the restore point.
-A deleted capture can remain in a retained backup for up to 14 days; restore-check
-re-applies deletions before any restored copy is used.
-
-- `npm run backup`: `pg_dump -Fc` of the staging database, encrypted (AES-256-GCM,
-  scrypt key) with `BACKUP_PASSPHRASE`, written to `BACKUP_DIR` (an absolute folder
-  outside the repo; the script refuses a folder inside it), verified decryptable and
-  a valid archive before it counts, newest 14 kept. pg_dump comes from PATH or the
-  pinned `pgvector/pgvector:pg17` Docker image. Never prints secrets.
-- `npm run restore-check`: decrypts the newest backup, restores into a local scratch
-  database (`RESTORE_SCRATCH_URL`, localhost, name ending `_scratch`, dropped
-  afterwards), reads the content-free tombstone and pending object-task record from
-  the live database (read-only), re-applies every deletion through the application
-  delete path, and verifies that nothing deleted survives and every tombstone is
-  present with its original `deleted_at`. It reports how many captures would have
-  reappeared without that step.
-- Private settings live in `%USERPROFILE%\.monolith-backup.env` (outside the repo):
-  `BACKUP_DATABASE_URL` (Neon direct URL of a role that can read every table),
-  `BACKUP_PASSPHRASE` (16+ characters), `BACKUP_DIR`, `RESTORE_SCRATCH_URL`. Keep the
-  passphrase also in the owner's password manager: a backup without it is
-  unrecoverable. The env file and the backup folder should not be synced to the
-  same place.
-- Schedule: `npm run backup:schedule` creates a per-user Windows task at 03:00 local
-  time (output appended to `%USERPROFILE%\monolith-backup.log`). Remove with
-  `schtasks /Delete /TN MonolithStagingBackup /F`. The computer must be on; a missed
-  day widens the loss window and is visible as a missing file.
-- Neon metadata: a Neon dump carries Neon-only `ALTER COLUMN ... SET (pg_attver=N)` lines that
-  ordinary PostgreSQL rejects. restore-check removes exactly those lines, reports the count
-  in its receipt (186 on 2026-11-18), and loads everything else with `ON_ERROR_STOP`. Any other
-  difference fails the check.
-
-The earlier staging selection follows.
-
-**Selected for private staging (owner decision, 2026-11-16): the Neon Free plan's
-6-hour history window, with no snapshots.** This records a choice, not a
-verification. Before real personal data is deployed the operator must still record
-encryption/access controls and provider commitments, and show evidence of a
-recovery test. Do not claim a period in application code.
+Verify replication to an independent destination and keep the recovery key
+separate. Recover only into a fresh isolated database. Reapply the latest
+deletion ledger and verify its coverage before cutover. Stop if the ledger
+is missing, stale, or incomplete. The [disaster recovery procedure](DISASTER_RECOVERY.md)
+covers verification, restore and deletion reconciliation. A successful local
+test drill establishes behavior on its disposable fixtures only.
 
 ## Personal JSON export v1
 
@@ -360,11 +240,11 @@ Downloaded copies stay under the owner's control.
 
 ## Remaining production blockers
 
-Live Access/Hyperdrive/edge/model verification; correct least-privilege grants for
-the new tables; actual database TLS/encryption; operator-selected backup period and
-restoration/deletion reconciliation; large-account export procedure; physical
-mobile/accessibility testing. Before future uploads, add verified R2 cleanup.
-No merge, deployment or production infrastructure change is authorized by this PR.
+Verify owner and device admission, role grants, storage protection, backup
+freshness, restore and deletion reconciliation on the personal installation.
+Check physical mobile and assistive technology behavior, large-account export,
+and provider settings if processing is enabled. Uploads remain deferred until
+object cleanup has been implemented and verified.
 
 ### Capture-local review order
 
@@ -373,7 +253,7 @@ Direct and carried review decisions remain immutable owner history. Their intern
 ### Notebook runtime schema
 
 Migration 011 adds the revision table and provenance fields. Apply the migration
-and [least-privilege role delta](../infra/cloudflare/notebook-grants.sql) before
+and [least-privilege role delta](../infra/personal/notebook-grants.sql) before
 starting the new API and processor. Coordinate API and processor versions so old
 workers cannot claim jobs for edited text. Existing backup roles with default read
 privileges include the table. The disposable restore drill verifies a kept note's
@@ -387,9 +267,9 @@ generated projection and `noteOrganizationOverrides` for owner choices, includin
 empty tag overrides and dismissed collection IDs. Both are owner-scoped.
 
 Apply migrations 011 and 012 before the matching runtime. The
-[notebook grants](../infra/cloudflare/notebook-grants.sql) enable reads and owner
+[notebook grants](../infra/personal/notebook-grants.sql) enable reads and owner
 choices with processing disabled. Enable generated-organization writes only with
-the [processing grants](../infra/cloudflare/processing-grants.sql) and the existing
+the [processing grants](../infra/personal/processing-grants.sql) and the existing
 processing opt-in. Backups can contain metadata until operator retention expires.
 
 ### Grounded note relationships

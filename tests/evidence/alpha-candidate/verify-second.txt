@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -57,7 +57,6 @@
    ✓ per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag  304ms
    ✓ per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails  306ms
    ✓ per-memory embedding model/dimension mismatch note > never puts memory ids or text in the note  321ms
- ✓ tests/vps-backup.test.ts (14 tests) 6227ms
    ✓ a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret  451ms
    ✓ daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day  3322ms
    ✓ a leftover .part or checksum file from a killed run does not count as today's dump  306ms
@@ -69,7 +68,6 @@
    ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  457ms
    ✓ follow-up context is a separate low-weight signal > keeps separate context from adding prior-topic matches or scaffold recency  475ms
    ✓ follow-up context is a separate low-weight signal > treats stopword-only questions as having no terms, but not questions with a real term  449ms
-   ✓ follow-up context is a separate low-weight signal > abstains on an unrelated follow-up with context on, with and without embeddings (staging gap)  424ms
    ✓ follow-up context is a separate low-weight signal > falls back to keyword-only when the second query vector is invalid  416ms
    ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency  407ms
    ✓ follow-up context is a separate low-weight signal > lets context carry a content-free follow-up such as 'why?'  395ms
@@ -85,37 +83,25 @@
  ✓ tests/export.test.ts (7 tests) 3178ms
    ✓ cursor batches export every record and enforce budgets before returning any document  377ms
    ✓ a lock wait fails fast with 55P03 instead of the statement timeout, and is not an export limit  2137ms
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
-backup: monolith-staging-20261122T200629Z.dump.enc
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 PASS backup decrypts and authenticates
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
-stripped 0 Neon-only pg_attver column option lines (no other changes)
 PASS backup restores into the scratch database
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 restored counts: {"captures":2,"memories":1,"embeddings":1,"tombstones":1}
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 live deletion record: 2 tombstones, 0 pending object tasks; 1 deleted after this backup, 1 would have come back without reconciliation
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 PASS no capture deleted in the live database survives in the restored copy (by id or idempotency key) (0 survivors of 2 tombstones)
 PASS no memories or jobs remain for any deleted capture (0 derived rows)
 PASS every live tombstone is present with its original capture id and deleted_at (2/2)
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 reconciled counts: {"captures":1,"memories":1,"embeddings":1,"tombstones":2}
 
-stdout | tests/backup.test.ts > end to end: encrypted backup, then restore-check re-applies a deletion made after the backup
 RESTORE CHECK PASSED
 scratch database dropped; decrypted temp file removed
 
- ✓ tests/backup.test.ts (4 tests) 1793ms
    ✓ encryption round-trips, and a wrong passphrase or any alteration is rejected  348ms
-   ✓ end to end: encrypted backup, then restore-check re-applies a deletion made after the backup  1425ms
  ✓ tests/github-lifecycle-budget.test.ts (6 tests) 2648ms
    ✓ call-budget: a 60-directory, 20-document repo imports within budget in app mode and persists accurate accounting  875ms
    ✓ call-budget-routes: the same repo completes through the real step route with a new app and service per request  719ms
@@ -132,14 +118,12 @@ scratch database dropped; decrypted temp file removed
  ✓ tests/github-evaluation.test.ts (2 tests) 908ms
    ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  636ms
  ✓ tests/github-security.test.ts (7 tests) 1042ms
- ✓ tests/staging-gates.test.ts (4 tests) 970ms
  ✓ tests/capture.test.ts (7 tests) 743ms
  ✓ tests/api.test.ts (9 tests) 789ms
  ✓ tests/github-lifecycle-retire.test.ts (2 tests) 980ms
    ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  526ms
    ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  423ms
  ✓ tests/correction-version.test.ts (6 tests) 1110ms
- ✓ tests/hosted-budget.test.ts (12 tests) 1736ms
  ✓ tests/review-order.test.ts (2 tests) 970ms
    ✓ carrying a claim uses capture-lock commit order even when an earlier transaction starts first  618ms
    ✓ review order has no implicit default and legacy migration preserves contents and immutability  315ms
@@ -153,22 +137,18 @@ scratch database dropped; decrypted temp file removed
  ✓ tests/intelligence-grants.test.ts (1 test) 228ms
  ✓ tests/least-privilege.test.ts (1 test) 240ms
  ✓ tests/github-grants.test.ts (1 test) 118ms
- ✓ tests/hosted-ai-acceptance-safety.test.ts (8 tests) 56ms
  ✓ tests/recall-temporal.test.ts (9 tests) 60ms
  ✓ tests/evaluation-cleanup.test.ts (1 test) 39ms
- ✓ tests/staging-acceptance-safety.test.ts (5 tests) 17ms
  ✓ tests/live-provider-evaluation.test.ts (2 tests) 33ms
  ✓ tests/github-lifecycle-routes.test.ts (1 test) 11ms
  ✓ tests/model-config.test.ts (10 tests) 16ms
  ✓ tests/live-evaluation-budget.test.ts (13 tests) 16ms
  ✓ tests/github-client.test.ts (4 tests) 14ms
- ✓ tests/scheduled-worker.test.ts (6 tests) 8ms
  ✓ tests/web-api.test.ts (6 tests) 10ms
  ✓ tests/live-evaluation-audit.test.ts (10 tests) 11ms
  ✓ tests/release.test.ts (8 tests) 10ms
  ✓ tests/processing-validation.test.ts (9 tests) 11ms
  ✓ tests/retrieval.test.ts (1 test) 6ms
- ✓ tests/request-log.test.ts (1 test) 6ms
  ✓ tests/graph-layout.test.ts (5 tests) 6ms
  ✓ tests/acceptance-run.test.ts (3 tests) 4ms
 
@@ -259,31 +239,3 @@ dist/assets/ExploreScene-CmtncceU.js                      960.56 kB │ gzip: 25
 ✓ built in 5.20s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 1263.58 KiB / gzip: 234.42 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource        
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit      
-
---dry-run: exiting now.
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0 (update available 4.166.0)
-───────────────────────────────────────────────
-Total Upload: 257.36 KiB / gzip: 56.52 KiB
-No bindings found.
---dry-run: exiting now.
-exit=0

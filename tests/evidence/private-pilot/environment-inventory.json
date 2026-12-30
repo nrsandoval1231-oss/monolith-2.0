@@ -30,26 +30,6 @@
     "MODEL_DAILY_COST_MICROUSD": {
       "process": false,
       "localFile": false
-    },
-    "ACCESS_ISSUER": {
-      "process": false,
-      "localFile": false
-    },
-    "ACCESS_AUDIENCE": {
-      "process": false,
-      "localFile": false
-    },
-    "ACCESS_SUBJECT": {
-      "process": false,
-      "localFile": false
-    },
-    "CLOUDFLARE_API_TOKEN": {
-      "process": false,
-      "localFile": false
-    },
-    "CLOUDFLARE_ACCOUNT_ID": {
-      "process": false,
-      "localFile": false
     }
   },
   "managedEnvironmentSecrets": [],
@@ -64,5 +44,6 @@
     "adb": null
   },
   "productionEnabled": false,
-  "externalModelCallsMade": false
+  "externalModelCallsMade": false,
+  "scopeNote": "Historical excerpt retaining local and provider checks only."
 }

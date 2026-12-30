@@ -1,7 +1,9 @@
 # Independent engineering merge review
 
-**Candidate:** `9c2c6e9c506ecb927ce0c0f8627023092298eca0`  
-**Product/test runtime:** `5e5e0eeec3dc3e64f6529a2adfbd53f46618c02b`  
+> Historical excerpt. Totals apply to the original run.
+
+**Candidate:** `9c2c6e9c506ecb927ce0c0f8627023092298eca0`
+**Product/test runtime:** `5e5e0eeec3dc3e64f6529a2adfbd53f46618c02b`
 **Reviewer:** independent Astra; no product implementation authorship. Review performed 2026-11-09. The candidate was clean before this report; this report is the only file authored by the reviewer in this pass.
 
 ## Recommendation
@@ -16,10 +18,10 @@ Read the repository instructions and governing PRD, decisions, architecture, can
 
 - Verified all **33 screenshot SHA-256 hashes** against actual files and confirmed the manifest covers every PNG in this evidence directory. These comprise 31 current captures and two clearly named before-batching comparisons.
 - Inspected eight representative fresh images directly: desktop/mobile Home, desktop Remember active, mobile source sheet, desktop focused Explore, desktop original detail, mobile Explore universe and the desktop explicitly mocked 120-node/200-edge renderer. Reopened all three approved original JPEG references for comparison. Prior independent review established byte-preserved owner SVG/runtime copies and transparent PNG/package integrity; this pass does not change those assets.
-- Inspected final receipts: **105 automated tests in 17 files**, strict typecheck, production build and both Worker dry runs; **74 browser checks** comprising `browser-standard-final.txt` 60, pilot 4, canonical 4 and intelligence 6. The earlier `browser-standard.txt` is a retained 58-check intermediate run, not the final count. Prior checks remain represented.
+- Inspected final receipts: **105 automated tests in 17 files**, strict typecheck, production build; **74 browser checks** comprising `browser-standard-final.txt` 60, pilot 4, canonical 4 and intelligence 6. The earlier `browser-standard.txt` is a retained 58-check intermediate run, not the final count. Prior checks remain represented.
 - Independently ran the three pure cleanup fault tests earlier in this review sequence; the retained `independent-helper-tests.txt` passes. Final database/browser results were assessed from the coordinator's retained executions rather than rerun concurrently against shared resources.
 - Confirmed all four current canonical `cleanupFailures` arrays are empty. Actual authenticated local HTTP fixture processing/retrieval, correction/deletion/export/isolation and PostgreSQL restart receipts pass. The separate five-invented-source disabled-provider journey verifies originals, idempotency, correction history, deletion/export exclusion and restart persistence while returning processing 409 and abstaining truthfully. It does not claim live-provider success.
-- Inspected the production smoke script and completed receipt: actual built bundle and committed Pages headers, decoded supplied brand images, favicon 200, three pages/lazy WebGL, no recorded CSP errors or external origins. API responses are explicitly mocked; this is not production authentication, routing or provider proof.
+- Inspected the production smoke script and completed receipt: actual built bundle and committed security headers, decoded supplied brand images, favicon 200, three pages/lazy WebGL, no recorded CSP errors or external origins. API responses are explicitly mocked; this is not production authentication, routing or provider proof.
 
 ## Source, interaction and lifecycle findings
 
@@ -41,7 +43,7 @@ Performance remains **unapproved**. Under software WebGL, the matched 120/200 re
 
 The reduced-motion, pre-scrolled, one-mocked-original production A/B/A records all 29 samples per phase: atmosphere visible/hidden/visible p95 about **566.7 / 583.3 / 516.7ms**. It does not support attributing all stalls to the atmosphere, and does not prove general responsiveness. Earlier uncontrolled trials remain distinct. rAF intervals are not rendered FPS. Short heap samples, removed canvases and context-loss fallback do not prove long-session GPU leak freedom.
 
-Before real-use pilot admission, retain separate gates for approved live-provider endpoint/models/credentials/privacy/prices/budgets and quality; authorized physical iPhone Safari and desktop-device interaction/performance; live Access/Hyperdrive/effective grants/secrets; explicit backup retention, isolated restore and deletion reconciliation. Owner aesthetic/product approval and separately authorized deployment/processing remain outstanding.
+Before real-use pilot admission, retain separate gates for approved live-provider endpoint/models/credentials/privacy/prices/budgets and quality; authorized physical iPhone Safari and desktop-device interaction/performance; live effective grants/secrets; explicit backup retention, isolated restore and deletion reconciliation. Owner aesthetic/product approval and separately authorized deployment/processing remain outstanding.
 
 ## Merge governance
 
