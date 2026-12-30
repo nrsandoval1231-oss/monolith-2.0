@@ -1,0 +1,872 @@
+{
+  "protocol": {
+    "dataset": {
+      "repository": "xiaowu0162/longmemeval-cleaned",
+      "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+      "file": "longmemeval_s_cleaned.json",
+      "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+      "bytes": 277383467
+    },
+    "mode": "deterministic",
+    "configs": [
+      "historical",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "limit": 500,
+    "commit": "70986b0196ad9607b9e8c047fd8ddca37fbaa6e7",
+    "code": {
+      "files": 103,
+      "sha256": "fff18a4112020bc3260be894da239acfa3fa8022da9e42014315dbd05e155672",
+      "applicationSha256": "d0ec327074ce118718dbc9d95bc4c2f666aa34662cabfb85d9eed23b4b372045",
+      "harnessSha256": "d78cc5765c0c54cd35f747954ea66a2bdcd3f118e65b8030693ad443badcde5a"
+    },
+    "node": "v24.22.3",
+    "variants": {
+      "A": {
+        "evidenceDelivery": false,
+        "intelligentReading": false,
+        "multiHop": false
+      },
+      "B": {
+        "evidenceDelivery": true,
+        "intelligentReading": false,
+        "multiHop": false
+      },
+      "C": {
+        "evidenceDelivery": true,
+        "intelligentReading": true,
+        "multiHop": false
+      },
+      "D": {
+        "evidenceDelivery": true,
+        "intelligentReading": true,
+        "multiHop": true
+      }
+    },
+    "embeddings": "disabled for all conditions",
+    "writerDeadlineMs": 80000,
+    "readerOutputTokens": 2400,
+    "gradingProtocol": {
+      "source": "https://github.com/xiaowu0162/LongMemEval/blob/9e0b455f4ef0e2ab8f2e582289761153549043fc/src/evaluation/evaluate_qa.py",
+      "accuracyPromptHashes": {
+        "single-session-user": "74b38ff50e68d071a67ddc45b222b0099b383c9d44697f0ffad4d105ab9b2118",
+        "single-session-assistant": "74b38ff50e68d071a67ddc45b222b0099b383c9d44697f0ffad4d105ab9b2118",
+        "multi-session": "74b38ff50e68d071a67ddc45b222b0099b383c9d44697f0ffad4d105ab9b2118",
+        "temporal-reasoning": "d1c749528d28af552518c39a9882744d7c2a6dc4263e847c85029deaf7394b83",
+        "knowledge-update": "f8cae0f615009b838a1ccec6dfbaf771fd49f63333d9e0507d36933d23374ec6",
+        "single-session-preference": "6d7507a2eff5cd5306da2e591e84bdfdef081a1367a1270bc644efdb0f866e81",
+        "abstention": "1a86c76266e5c9259ae2424797310265f07f000249c601489e8299d661035dc2"
+      },
+      "supportPromptHash": "d0926ee1ff480984d0946f7175332a13b299bf3688e5d863de1bb5b9c1445da7",
+      "seed": 42,
+      "temperature": 0,
+      "outputTokens": 512,
+      "timeoutMs": 90000
+    },
+    "prompts": {
+      "readerA": "e4ab5608355f7f21eb2c870da0b5e0ba63ca745d8b0de717bd70b301e538cd47",
+      "readerB": "26bcb19c381df77b3d0c044c909193e69e7d4fc5da6d460612c4d9bbe00cd37c",
+      "readerCD": "b38ad62554193a67504d81ac89d91f908e14014ea0eb3537b3912c00f163361d",
+      "imagine": "8c5edfcb44c90320390e20f101a19a36889a9961d4a0fb1fbf3a6b491f138830",
+      "gather": "807454a1e2bf2448bfb054b74d22abd9a3834081700adb82da6019e903cce13f"
+    },
+    "inference": "PENDING"
+  },
+  "shards": [
+    {
+      "shard": {
+        "index": 1,
+        "count": 4
+      },
+      "database": {
+        "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+        "pgvector": "1.0.0"
+      },
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "cpus": 4,
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "totalMemoryBytes": 18882637824
+      },
+      "executionMs": 1182959.703212,
+      "databaseBytes": 20772531,
+      "resourceUsage": {
+        "userCPUTime": 398484248,
+        "systemCPUTime": 25784806,
+        "maxRSS": 1526696,
+        "sharedMemorySize": 0,
+        "unsharedDataSize": 0,
+        "unsharedStackSize": 0,
+        "minorPageFault": 622138,
+        "majorPageFault": 0,
+        "swappedOut": 0,
+        "fsRead": 0,
+        "fsWrite": 23616,
+        "ipcSent": 0,
+        "ipcReceived": 0,
+        "signalsCount": 0,
+        "voluntaryContextSwitches": 48350,
+        "involuntaryContextSwitches": 251226
+      },
+      "rawResultsSha256": "2e69d2f12e0091237daacdb95dfb181dcfd3390c8fdd64c45c02fe563791b9bd"
+    },
+    {
+      "shard": {
+        "index": 2,
+        "count": 4
+      },
+      "database": {
+        "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+        "pgvector": "1.0.0"
+      },
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "cpus": 4,
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "totalMemoryBytes": 18882637824
+      },
+      "executionMs": 1192091.3936349999,
+      "databaseBytes": 20993715,
+      "resourceUsage": {
+        "userCPUTime": 397282185,
+        "systemCPUTime": 25055893,
+        "maxRSS": 1580312,
+        "sharedMemorySize": 0,
+        "unsharedDataSize": 0,
+        "unsharedStackSize": 0,
+        "minorPageFault": 659463,
+        "majorPageFault": 0,
+        "swappedOut": 0,
+        "fsRead": 0,
+        "fsWrite": 23864,
+        "ipcSent": 0,
+        "ipcReceived": 0,
+        "signalsCount": 0,
+        "voluntaryContextSwitches": 48562,
+        "involuntaryContextSwitches": 248709
+      },
+      "rawResultsSha256": "5998286c65e945985eafad362cb25ca0c619b3667285f21e8faba6423dc2f8c1"
+    },
+    {
+      "shard": {
+        "index": 3,
+        "count": 4
+      },
+      "database": {
+        "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+        "pgvector": "1.0.0"
+      },
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "cpus": 4,
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "totalMemoryBytes": 18882637824
+      },
+      "executionMs": 1194128.143314,
+      "databaseBytes": 20739763,
+      "resourceUsage": {
+        "userCPUTime": 405051816,
+        "systemCPUTime": 27353728,
+        "maxRSS": 1597904,
+        "sharedMemorySize": 0,
+        "unsharedDataSize": 0,
+        "unsharedStackSize": 0,
+        "minorPageFault": 639583,
+        "majorPageFault": 0,
+        "swappedOut": 0,
+        "fsRead": 16,
+        "fsWrite": 23888,
+        "ipcSent": 0,
+        "ipcReceived": 0,
+        "signalsCount": 0,
+        "voluntaryContextSwitches": 49717,
+        "involuntaryContextSwitches": 254207
+      },
+      "rawResultsSha256": "a07779e1aefdc88ab3d6e7eb749d0466fa8ba2acbdfa0ad2e75c0fec99244c34"
+    },
+    {
+      "shard": {
+        "index": 4,
+        "count": 4
+      },
+      "database": {
+        "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+        "pgvector": "1.0.0"
+      },
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "cpus": 4,
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "totalMemoryBytes": 18882637824
+      },
+      "executionMs": 1161032.3134309999,
+      "databaseBytes": 20903603,
+      "resourceUsage": {
+        "userCPUTime": 390087803,
+        "systemCPUTime": 25744789,
+        "maxRSS": 1571380,
+        "sharedMemorySize": 0,
+        "unsharedDataSize": 0,
+        "unsharedStackSize": 0,
+        "minorPageFault": 666018,
+        "majorPageFault": 0,
+        "swappedOut": 0,
+        "fsRead": 296,
+        "fsWrite": 23600,
+        "ipcSent": 0,
+        "ipcReceived": 0,
+        "signalsCount": 0,
+        "voluntaryContextSwitches": 47538,
+        "involuntaryContextSwitches": 249883
+      },
+      "rawResultsSha256": "a2172b4ee524d4d51394ce4537566023e19b940ab9d9bbf134352b42df842878"
+    }
+  ],
+  "rawResultsSha256": "60bed5f7cc0242786b8595d896510b8a2ed18f790eb699ccd9941bbfaa45c748",
+  "results": {
+    "historical": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 462,
+        "allMessagesRanked": 461,
+        "allConversationsRepresented": 429,
+        "allMessagesRepresented": 242,
+        "allMessagesIntact": 25,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 462,
+        "allMessagesRanked": 461,
+        "allConversationsRepresented": 429,
+        "allMessagesRepresented": 242,
+        "allMessagesIntact": 25,
+        "answerable": 470
+      },
+      "topTen": 10,
+      "snippetCodePoints": 500,
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 9,
+        "retrievedButIncomplete": 436,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 25
+      },
+      "integrity": {
+        "directPassages": 0,
+        "exactDirectPassages": 0,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 0,
+        "writerAttempts": 0,
+        "writerResultsValidated": 0,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 0,
+        "declaredShortening": 0,
+        "unreportedOmissions": 0,
+        "unreportedClips": 0,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 2113,
+        "p95": 2589,
+        "max": 3264
+      },
+      "latencyMs": {
+        "p50": 739.3468540000031,
+        "p95": 1987.8507540000137,
+        "max": 3747.349321000016
+      },
+      "processCpuUs": 84911119,
+      "sampledPeakRssBytes": 1636253696,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 42,
+          "allMessagesIntact": 6,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 116,
+          "allMessagesRanked": 114,
+          "allConversationsRepresented": 104,
+          "allMessagesRepresented": 41,
+          "allMessagesIntact": 2,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 27,
+          "allMessagesRepresented": 7,
+          "allMessagesIntact": 4,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 124,
+          "allMessagesRanked": 125,
+          "allConversationsRepresented": 107,
+          "allMessagesRepresented": 75,
+          "allMessagesIntact": 11,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 71,
+          "allMessagesRepresented": 43,
+          "allMessagesIntact": 2,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 56,
+          "allMessagesRepresented": 34,
+          "allMessagesIntact": 0,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    },
+    "A": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 465,
+        "allMessagesRepresented": 361,
+        "allMessagesIntact": 12,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 465,
+        "allMessagesRepresented": 361,
+        "allMessagesIntact": 12,
+        "answerable": 470
+      },
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 1,
+        "retrievedButIncomplete": 457,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 12
+      },
+      "integrity": {
+        "directPassages": 506,
+        "exactDirectPassages": 506,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 0,
+        "writerAttempts": 500,
+        "writerResultsValidated": 500,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 0,
+        "declaredShortening": 28114,
+        "unreportedOmissions": 0,
+        "unreportedClips": 15,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 18586,
+        "p95": 19049,
+        "max": 19136
+      },
+      "latencyMs": {
+        "p50": 1757.5116019999987,
+        "p95": 4199.734836999996,
+        "max": 8455.319763000007
+      },
+      "processCpuUs": 401739314,
+      "sampledPeakRssBytes": 1614721024,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 56,
+          "allMessagesIntact": 6,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 121,
+          "allMessagesRanked": 121,
+          "allConversationsRepresented": 119,
+          "allMessagesRepresented": 79,
+          "allMessagesIntact": 1,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 30,
+          "allMessagesRepresented": 18,
+          "allMessagesIntact": 3,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 126,
+          "allMessagesRanked": 126,
+          "allConversationsRepresented": 124,
+          "allMessagesRepresented": 107,
+          "allMessagesIntact": 0,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 72,
+          "allMessagesRepresented": 62,
+          "allMessagesIntact": 1,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 56,
+          "allMessagesRepresented": 39,
+          "allMessagesIntact": 1,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    },
+    "B": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 422,
+        "allMessagesRepresented": 341,
+        "allMessagesIntact": 341,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 422,
+        "allMessagesRepresented": 341,
+        "allMessagesIntact": 341,
+        "answerable": 470
+      },
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 1,
+        "retrievedButIncomplete": 128,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 341
+      },
+      "integrity": {
+        "directPassages": 522,
+        "exactDirectPassages": 522,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 0,
+        "writerAttempts": 500,
+        "writerResultsValidated": 500,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 22193,
+        "declaredShortening": 5888,
+        "unreportedOmissions": 0,
+        "unreportedClips": 3,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 43126,
+        "p95": 43173,
+        "max": 43179
+      },
+      "latencyMs": {
+        "p50": 1691.811336999992,
+        "p95": 3677.7186559999827,
+        "max": 6049.922880000027
+      },
+      "processCpuUs": 380537613,
+      "sampledPeakRssBytes": 1625337856,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 58,
+          "allMessagesIntact": 58,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 121,
+          "allMessagesRanked": 121,
+          "allConversationsRepresented": 111,
+          "allMessagesRepresented": 79,
+          "allMessagesIntact": 79,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 28,
+          "allMessagesRepresented": 13,
+          "allMessagesIntact": 13,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 126,
+          "allMessagesRanked": 126,
+          "allConversationsRepresented": 110,
+          "allMessagesRepresented": 96,
+          "allMessagesIntact": 96,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 71,
+          "allMessagesRepresented": 63,
+          "allMessagesIntact": 63,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 38,
+          "allMessagesRepresented": 32,
+          "allMessagesIntact": 32,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    },
+    "C": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 422,
+        "allMessagesRepresented": 341,
+        "allMessagesIntact": 341,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 422,
+        "allMessagesRepresented": 341,
+        "allMessagesIntact": 341,
+        "answerable": 470
+      },
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 1,
+        "retrievedButIncomplete": 128,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 341
+      },
+      "integrity": {
+        "directPassages": 522,
+        "exactDirectPassages": 522,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 0,
+        "writerAttempts": 500,
+        "writerResultsValidated": 500,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 22193,
+        "declaredShortening": 5888,
+        "unreportedOmissions": 0,
+        "unreportedClips": 3,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 43126,
+        "p95": 43173,
+        "max": 43179
+      },
+      "latencyMs": {
+        "p50": 1676.6050420000684,
+        "p95": 3568.314147000012,
+        "max": 5970.359193000011
+      },
+      "processCpuUs": 372936803,
+      "sampledPeakRssBytes": 1630355456,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 58,
+          "allMessagesIntact": 58,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 121,
+          "allMessagesRanked": 121,
+          "allConversationsRepresented": 111,
+          "allMessagesRepresented": 79,
+          "allMessagesIntact": 79,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 28,
+          "allMessagesRepresented": 13,
+          "allMessagesIntact": 13,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 126,
+          "allMessagesRanked": 126,
+          "allConversationsRepresented": 110,
+          "allMessagesRepresented": 96,
+          "allMessagesIntact": 96,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 71,
+          "allMessagesRepresented": 63,
+          "allMessagesIntact": 63,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 38,
+          "allMessagesRepresented": 32,
+          "allMessagesIntact": 32,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    },
+    "D": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 422,
+        "allMessagesRepresented": 341,
+        "allMessagesIntact": 341,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 422,
+        "allMessagesRepresented": 341,
+        "allMessagesIntact": 341,
+        "answerable": 470
+      },
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 1,
+        "retrievedButIncomplete": 128,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 341
+      },
+      "integrity": {
+        "directPassages": 522,
+        "exactDirectPassages": 522,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 0,
+        "writerAttempts": 500,
+        "writerResultsValidated": 500,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 22190,
+        "declaredShortening": 5888,
+        "unreportedOmissions": 0,
+        "unreportedClips": 3,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 43126,
+        "p95": 43173,
+        "max": 43179
+      },
+      "latencyMs": {
+        "p50": 1645.2428549999604,
+        "p95": 3802.2396849999786,
+        "max": 6138.90144799999
+      },
+      "processCpuUs": 372826550,
+      "sampledPeakRssBytes": 1636253696,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 58,
+          "allMessagesIntact": 58,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 121,
+          "allMessagesRanked": 121,
+          "allConversationsRepresented": 111,
+          "allMessagesRepresented": 79,
+          "allMessagesIntact": 79,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 28,
+          "allMessagesRepresented": 13,
+          "allMessagesIntact": 13,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 126,
+          "allMessagesRanked": 126,
+          "allConversationsRepresented": 110,
+          "allMessagesRepresented": 96,
+          "allMessagesIntact": 96,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 71,
+          "allMessagesRepresented": 63,
+          "allMessagesIntact": 63,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 38,
+          "allMessagesRepresented": 32,
+          "allMessagesIntact": 32,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    }
+  }
+}

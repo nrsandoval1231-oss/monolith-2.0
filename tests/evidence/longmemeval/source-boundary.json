@@ -1,0 +1,67 @@
+{
+  "baseRunCommit": "70986b0196ad9607b9e8c047fd8ddca37fbaa6e7",
+  "verifiedScopeCommit": "d037b491e7876ba3834a5eacd1e13453c50d5d20",
+  "selectedCaseCount": 33,
+  "sourceBoundaryCases": 29,
+  "sourceBoundaryCaptures": 29,
+  "controlCases": 4,
+  "identicalControlWriterHashes": 12,
+  "totalControlWriterHashes": 12,
+  "sameWriterHashesOverall": 90,
+  "caseConfigurationPairs": 99,
+  "rawResultsSha256": "2edaccd5b39dfd4cd6b59643c0ccd02c60c0b4a811cbf1e29389623c6befb0bc",
+  "code": {
+    "files": 103,
+    "sha256": "35dd58cb126cc46b3006a66acd76cf9153a49d05ff8cfb6af0bfab6438da7d92",
+    "applicationSha256": "f71c3aae14880b600e916def52b697bf2c89b620e2a50477896527196aed2b12",
+    "harnessSha256": "b201ec410d0b9f8960319a96beb0411fac3aa7fda35f9eb89f25c48a8f2aa812"
+  },
+  "integrity": {
+    "before": {
+      "B": {
+        "unreportedClips": 3,
+        "unreportedOmissions": 0,
+        "verifiedCitations": 33,
+        "citations": 33,
+        "invalidClaimReferences": 0
+      },
+      "C": {
+        "unreportedClips": 3,
+        "unreportedOmissions": 0,
+        "verifiedCitations": 33,
+        "citations": 33,
+        "invalidClaimReferences": 0
+      },
+      "D": {
+        "unreportedClips": 3,
+        "unreportedOmissions": 0,
+        "verifiedCitations": 33,
+        "citations": 33,
+        "invalidClaimReferences": 0
+      }
+    },
+    "after": {
+      "B": {
+        "unreportedClips": 0,
+        "unreportedOmissions": 0,
+        "verifiedCitations": 33,
+        "citations": 33,
+        "invalidClaimReferences": 0
+      },
+      "C": {
+        "unreportedClips": 0,
+        "unreportedOmissions": 0,
+        "verifiedCitations": 33,
+        "citations": 33,
+        "invalidClaimReferences": 0
+      },
+      "D": {
+        "unreportedClips": 0,
+        "unreportedOmissions": 0,
+        "verifiedCitations": 33,
+        "citations": 33,
+        "invalidClaimReferences": 0
+      }
+    }
+  }
+}
