@@ -1,0 +1,32 @@
+[
+  {
+    "notes": 544,
+    "distance": 16.2,
+    "frames": 180,
+    "previousMeanPixels": 260580,
+    "currentMeanPixels": 195003,
+    "previousPeakPixels": 339886,
+    "currentPeakPixels": 270834,
+    "reductionPercent": 25.2
+  },
+  {
+    "notes": 544,
+    "distance": 12,
+    "frames": 180,
+    "previousMeanPixels": 963319,
+    "currentMeanPixels": 276514,
+    "previousPeakPixels": 5026292,
+    "currentPeakPixels": 498183,
+    "reductionPercent": 71.3
+  },
+  {
+    "notes": 544,
+    "distance": 8,
+    "frames": 180,
+    "previousMeanPixels": 3337683,
+    "currentMeanPixels": 365891,
+    "previousPeakPixels": 12626297,
+    "currentPeakPixels": 720300,
+    "reductionPercent": 89
+  }
+]
