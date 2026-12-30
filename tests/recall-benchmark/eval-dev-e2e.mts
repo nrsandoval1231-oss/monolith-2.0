@@ -5,7 +5,7 @@
  * and deleted/cross-owner/stale leakage.
  *
  * Usage:
- *   TEST_DATABASE_URL=postgresql://... npx tsx --env-file=.env.local-ai.example tests/recall-benchmark/eval-dev-e2e.mts [setName] [limit]
+ *   RECALL_PASSAGE_ANSWERS=true TEST_DATABASE_URL=postgresql://... npx tsx --env-file=.env.local-ai.example tests/recall-benchmark/eval-dev-e2e.mts [setName] [limit]
  */
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -18,11 +18,17 @@ import { createApp } from "../../apps/api/src/app.ts";
 import type { RecallResponse } from "@monolith/contracts";
 
 const setName = process.argv[2] ?? "completion-development";
+if (!["completion-development", "holdout-a-exposed"].includes(setName))
+  throw new Error("Choose a checked-in development set");
+if (process.env.RECALL_PASSAGE_ANSWERS !== "true")
+  throw new Error("This diagnostic requires RECALL_PASSAGE_ANSWERS=true");
 const maxQuestions = process.argv[3] ? Number(process.argv[3]) : Infinity;
 
 const database = new URL(process.env.TEST_DATABASE_URL ?? "");
 if (
   !["postgres:", "postgresql:"].includes(database.protocol) ||
+  database.search ||
+  database.hash ||
   !["127.0.0.1", "localhost", "[::1]"].includes(database.hostname) ||
   !/^\/[a-z][a-z0-9_]*_test$/u.test(database.pathname)
 )
@@ -58,6 +64,7 @@ try {
       APP_ORIGIN: ORIGIN,
       authenticateRequest: async (req) => ({
         id: req.headers.get("x-test-owner") ?? owner,
+        mode: "development" as const,
       }),
     },
     async () => true,
@@ -81,7 +88,9 @@ try {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok)
-      throw new Error(`${method} ${path} failed (${res.status}): ${JSON.stringify(data)}`);
+      throw new Error(
+        `${method} ${path} failed (${res.status}): ${JSON.stringify(data)}`,
+      );
     return data;
   };
 
@@ -105,7 +114,12 @@ try {
       idempotencyKey: randomUUID(),
     });
     captureIds.set(note.id, capture.id);
-    current.set(capture.id, { note: note.id, text, version: 0, deleted: false });
+    current.set(capture.id, {
+      note: note.id,
+      text,
+      version: 0,
+      deleted: false,
+    });
   }
 
   // Add a decoy cross-owner note to verify zero cross-owner leakage
@@ -188,7 +202,8 @@ try {
       const i = nextIdx++;
       const q = questions[i];
       const key = keys.get(q.id);
-      const ctx = [q.context ?? []].flat().join(" ").trim().slice(0, 350) || undefined;
+      const ctx =
+        [q.context ?? []].flat().join(" ").trim().slice(0, 350) || undefined;
       const resp = (await apiCall("POST", "/api/recall", {
         question: q.question,
         ...(ctx ? { context: ctx } : {}),
@@ -246,7 +261,9 @@ try {
       if (key.answerable) {
         const reqNotes: string[] = key.requiredNoteIds ?? [];
         const in5 = reqNotes.every((id) => foundNotes.slice(0, 5).includes(id));
-        const in10 = reqNotes.every((id) => foundNotes.slice(0, 10).includes(id));
+        const in10 = reqNotes.every((id) =>
+          foundNotes.slice(0, 10).includes(id),
+        );
         if (in5) st.recall5++;
         if (in10) st.recall10++;
 

@@ -164,6 +164,11 @@ test("with Web Locks only one tab can recover a released draft", async ({
   const original = "Exclusive recovery " + crypto.randomUUID();
   await editor(a).fill(original);
   await expect(status(a)).toContainText("Save needs retry");
+  await a.evaluate(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent("pagehide", { persisted: true }),
+    );
+  });
   await Promise.all([
     recover(b, original).click(),
     recover(c, original).click(),
