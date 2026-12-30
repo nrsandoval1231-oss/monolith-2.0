@@ -469,13 +469,9 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     await destination(page, "Explore");
     const canvas = page.locator(".explore-page canvas");
     await expect(canvas).toBeVisible({ timeout: 20000 });
-    const projectLabel = page
-      .locator(".explore-cluster")
-      .filter({ hasText: "Renderer project" });
-    await expect(projectLabel).toHaveCount(1);
-    measurements.startupToCanvasAndLabelsMs = Math.round(
-      performance.now() - started,
-    );
+    await expect(canvas).toHaveAttribute("data-note-spheres", "120");
+    await expect(page.locator(".explore-label")).toHaveCount(0);
+    measurements.startupToCanvasMs = Math.round(performance.now() - started);
     measurements.webgl = await canvas.evaluate((element: HTMLCanvasElement) => {
       const gl = element.getContext("webgl2") ?? element.getContext("webgl");
       return gl
@@ -487,26 +483,8 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
         : null;
     });
     expect(measurements.webgl).not.toBeNull();
-    const labelPosition = () =>
-      projectLabel.evaluate((element) => {
-        const label = element.getBoundingClientRect();
-        const canvas = document
-          .querySelector(".explore-page canvas")!
-          .getBoundingClientRect();
-        return {
-          x: label.x - canvas.x,
-          y: label.y - canvas.y,
-          viewportX: label.x,
-          viewportY: label.y,
-          canvasViewportX: canvas.x,
-          canvasViewportY: canvas.y,
-          scrollX: window.scrollX,
-          scrollY: window.scrollY,
-        };
-      });
-    const overviewLabelPosition = await labelPosition();
-    measurements.overviewLabelPosition = overviewLabelPosition;
-
+    const overviewCamera = await canvas.getAttribute("data-camera-position");
+    expect(overviewCamera).toBeTruthy();
     await page.getByRole("button", { name: /List view/ }).click();
     await expect(page.locator(".explore-access-list button")).toHaveCount(120);
     measurements.renderedAccessibleNodeCount = 120;
@@ -517,10 +495,9 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     ).toContainText(graph.nodes[0].evidence.quote);
     await page.getByRole("button", { name: /3D view/ }).click();
     await expect(canvas).toBeVisible();
+    await expect(page.locator(".explore-label")).toHaveCount(0);
     await expect(
-      page
-        .locator(".explore-node-label")
-        .filter({ hasText: "Renderer subject 0" }),
+      page.getByRole("heading", { name: "Renderer subject 0", exact: true }),
     ).toBeVisible();
     await expect(canvas).toHaveAttribute("data-camera-position", /./);
     const initialCamera = await canvas.getAttribute("data-camera-position");
@@ -550,24 +527,27 @@ test("mocked contract-limit renderer retains focus, search and accessible contex
     await page
       .getByRole("button", { name: "Close memory", exact: true })
       .click();
+    await page.getByRole("button", { name: "List view" }).click();
     const cluster = page
-      .locator(".explore-cluster")
-      .filter({ hasText: "Renderer project" });
+      .getByRole("navigation", { name: "Memory clusters" })
+      .getByRole("button", { name: "Renderer project", exact: true });
     await cluster.click();
-    await expect(cluster).toHaveClass(/active/);
+    await expect(cluster).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /3D view/ }).click();
+    await expect(page.locator(".explore-trail")).toContainText(
+      "Renderer project",
+    );
+    await expect(canvas).not.toHaveAttribute(
+      "data-camera-position",
+      overviewCamera!,
+    );
     await page.getByRole("button", { name: "Recenter constellation" }).click();
-    await expect(cluster).not.toHaveClass(/active/);
-    await expect
-      .poll(async () => {
-        const current = await labelPosition();
-        measurements.recenterLabelPosition = current;
-        return Math.max(
-          Math.abs(current.x - overviewLabelPosition.x),
-          Math.abs(current.y - overviewLabelPosition.y),
-        );
-      })
-      .toBeLessThan(2);
-    measurements.recenterLabelDriftLimitCssPx = 2;
+    await expect(page.locator(".explore-trail")).toHaveCount(0);
+    await expect(canvas).toHaveAttribute(
+      "data-camera-position",
+      overviewCamera!,
+    );
+    measurements.recenterCameraRestored = true;
     // Synthetic renderer composition only; not canonical actual-data or provider evidence.
     await page.screenshot({
       path: `tests/evidence/merge-acceptance/${info.project.name}-mocked-limit-renderer.png`,

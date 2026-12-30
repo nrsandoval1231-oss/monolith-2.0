@@ -4,3 +4,4 @@ package-lock.json
 tests/evidence
 test-results
 playwright-report
+vendor/siwc

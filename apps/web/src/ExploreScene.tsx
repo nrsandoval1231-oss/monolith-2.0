@@ -20,7 +20,9 @@ import {
   Object3D,
 } from "three";
 import type { GraphResponse } from "@monolith/contracts";
-import { ExploreLabels, type ExploreLabel } from "./ExploreLabels";
+import { ExploreLabels } from "./ExploreLabels";
+import { useSphereDrag } from "./useSphereDrag";
+import type { Placement } from "./explore-placement";
 import {
   clusterCenter,
   nodeColor,
@@ -53,7 +55,8 @@ interface SceneProps {
   onContextLoss: () => void;
   onPreview: (id: string | null) => void;
   onOpen: (id: string) => void;
-  onCluster: (id: string) => void;
+  layout: Placement;
+  onDrop: (id: string, position: Point3) => void;
   reducedMotion: boolean;
 }
 
@@ -68,7 +71,7 @@ function World(p: SceneProps) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const mesh = useRef<InstancedMesh>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const [near, setNear] = useState(false);
+
   const lastZoom = useRef(p.zoom);
   const frame = useRef(0);
   const mounted = useRef(false);
@@ -121,7 +124,15 @@ function World(p: SceneProps) {
     };
   }, [gl, p.onContextLoss]);
 
-  const items = useMemo(() => layoutNotes(p.graph), [p.graph]);
+  const automatic = useMemo(() => layoutNotes(p.graph), [p.graph]);
+  const items = useMemo(
+    () =>
+      automatic.map((item) => ({
+        ...item,
+        position: [...(p.layout.pins.get(item.id) ?? item.position)] as Point3,
+      })),
+    [automatic, p.layout.pins],
+  );
   const emphasis = useMemo(
     () => new InstancedBufferAttribute(new Float32Array(items.length), 1),
     [items],
@@ -238,6 +249,7 @@ function World(p: SceneProps) {
       {
         suggested: boolean;
         highlighted: boolean;
+        endpoints: Map<string, number[]>;
         vertices: number[];
         distances: number[];
       }
@@ -260,11 +272,22 @@ function World(p: SceneProps) {
       const key = `${suggested}:${highlighted}`;
       let batch = batches.get(key);
       if (!batch) {
-        batch = { suggested, highlighted, vertices: [], distances: [] };
+        batch = {
+          suggested,
+          highlighted,
+          endpoints: new Map(),
+          vertices: [],
+          distances: [],
+        };
         batches.set(key, batch);
       }
       const start = new Vector3(...from);
       const end = new Vector3(...to);
+      for (const id of [edge.from, edge.to]) {
+        const indices = batch.endpoints.get(id) ?? [];
+        indices.push(batch.vertices.length / 3 + (id === edge.to ? 1 : 0));
+        batch.endpoints.set(id, indices);
+      }
       batch.vertices.push(...from, ...to);
       batch.distances.push(0, start.distanceTo(end));
     }
@@ -282,6 +305,7 @@ function World(p: SceneProps) {
       return {
         key,
         geometry,
+        endpoints: batch.endpoints,
         suggested: batch.suggested,
         highlighted: batch.highlighted,
       };
@@ -308,7 +332,7 @@ function World(p: SceneProps) {
     gl.domElement.dataset.cameraTarget = pose.target
       .map((n) => n.toFixed(4))
       .join(",");
-    setNear(camera.position.distanceToSquared(target) < 100);
+
     invalidate();
   }
   function fly(target: Vector3, destination: Vector3, duration: number) {
@@ -351,10 +375,27 @@ function World(p: SceneProps) {
     );
   }, [p.zoom]);
 
+  useSphereDrag({
+    mesh,
+    controls,
+    items,
+    batches: edgeBatches,
+    start: () => {
+      cancelFlight();
+      interacting.current = true;
+      setHovered(null);
+    },
+    stop: () => {
+      interacting.current = false;
+    },
+    drop: p.onDrop,
+  });
+
   // Render on demand while reading or inspecting, and pause drift on input.
   useEffect(() => {
     if (
       p.reducedMotion ||
+      p.layout.pins.size ||
       focalId ||
       p.cluster ||
       p.searchActive ||
@@ -376,6 +417,7 @@ function World(p: SceneProps) {
     return () => window.clearInterval(timer);
   }, [
     p.reducedMotion,
+    p.layout.pins.size,
     focalId,
     p.cluster,
     p.searchActive,
@@ -394,9 +436,7 @@ function World(p: SceneProps) {
   });
 
   const overview = useMemo(() => {
-    const points = [...positions.values()].map(
-      (point) => new Vector3(...point),
-    );
+    const points = automatic.map((item) => new Vector3(...item.position));
     const center = points
       .reduce((sum, point) => sum.add(point), new Vector3())
       .divideScalar(Math.max(1, points.length));
@@ -404,7 +444,7 @@ function World(p: SceneProps) {
       center: center.toArray(),
       radius: Math.max(3.5, ...points.map((point) => point.distanceTo(center))),
     };
-  }, [positions]);
+  }, [automatic]);
   const aspect = Math.max(0.42, Math.min(1, size.width / size.height));
   const point = focalId
     ? (positions.get(focalId) ?? overview.center)
@@ -417,7 +457,10 @@ function World(p: SceneProps) {
     if (!orbit) return;
     const initial = !mounted.current;
     mounted.current = true;
-    const previous = initial ? p.cameraPose.current : null;
+    const previous = initial
+      ? (p.cameraPose.current ??
+        (!focalId && !p.cluster ? p.layout.pose : null))
+      : null;
     const restore = p.preview ? null : (p.restore ?? previous);
     const target = new Vector3(targetX, targetY, targetZ);
     let destination: Vector3;
@@ -453,9 +496,9 @@ function World(p: SceneProps) {
     fly(target, destination, initial ? 0 : 700);
     return cancelFlight;
   }, [
-    targetX,
-    targetY,
-    targetZ,
+    // A drop changes the target coordinates without asking the camera to fly.
+    focalId,
+    automatic,
     p.preview,
     p.focus,
     size.width,
@@ -500,179 +543,23 @@ function World(p: SceneProps) {
 
   const hoverItem = items.find((item) => item.id === hovered);
   const selectedItem = items.find((item) => item.id === focalId);
-  const prioritized = [selectedItem, hoverItem, ...items.filter(isHandoff)];
-  const landmarks = useMemo(() => {
-    const ranked = items
-      .slice()
-      .sort(
-        (a, b) =>
-          b.characters / (b.subject.length + 10) -
-          a.characters / (a.subject.length + 10),
-      );
-    const picks: typeof items = [];
-    for (const item of ranked) {
-      const [x, y, z] = item.position;
-      if (Math.abs(z) > 4.5 || Math.abs(y) > 4.7 || Math.abs(x) > 10.5)
-        continue;
-      if (
-        picks.every(
-          (other) =>
-            Math.hypot(other.position[0] - x, other.position[1] - y) > 4.4,
-        )
-      )
-        picks.push(item);
-      if (picks.length >= 6) break;
-    }
-    return picks;
-  }, [items]);
-  const progressive =
-    !p.focus && !p.selected && !p.searchActive && items.length > 120
-      ? landmarks
-      : items.filter((item) =>
-          p.searchActive
-            ? isMatch(item)
-            : nearby.has(item.id) ||
-              (near && item.clusters.includes(p.cluster ?? "")) ||
-              (items.length <= 6 &&
-                !focalId &&
-                (!p.cluster || item.clusters.includes(p.cluster ?? ""))),
-        );
-  const seenSources = new Set<string>();
-  const takeLabels = (
-    candidates: Array<(typeof items)[number] | undefined>,
-    limit: number,
-  ) => {
-    const result: typeof items = [];
-    for (const item of candidates) {
-      if (!item || seenSources.has(item.sourceId)) continue;
-      seenSources.add(item.sourceId);
-      result.push(item);
-      if (result.length === limit) break;
-    }
-    return result;
-  };
-  const denseReader = Boolean(selectedSource && items.length > 120);
-  const nodeLabels: ExploreLabel[] = [
-    ...takeLabels(prioritized, 8),
-    ...takeLabels(progressive, size.width < 650 ? 3 : 6),
-  ]
-    .filter(
-      (item) =>
-        item.id !== previewSource &&
-        !(p.focus && dimmed(item)) &&
-        !(denseReader && (item.id === selectedSource || size.width < 500)),
-    )
-    .map((item) => ({
-      id: item.id,
-      position: item.position,
-      leader: items.length > 120 && !p.focus,
-      sphereRadius:
-        item.radius * (nearby.has(item.id) || isHandoff(item) ? 1.6 : 1),
-      content: (
-        <button
-          className={
-            items.length <= 6
-              ? "explore-node-label sparse"
-              : "explore-node-label"
-          }
-          aria-current={selectedSource === item.id ? "true" : undefined}
-          onFocus={() => setHovered(item.id)}
-          onBlur={() => setHovered(null)}
-          onClick={() =>
-            p.selected ? p.onOpen(openId(item)) : p.onPreview(openId(item))
-          }
-        >
-          {items.length > 120 ? label(item).split(" · ")[0] : label(item)}
-        </button>
-      ),
-    }));
-  const clusterLabels: ExploreLabel[] = p.graph.clusters
-    .filter(
-      (cluster) =>
-        (!focalId && items.length <= 120) || cluster.id === p.cluster,
-    )
-    .map((cluster) => {
-      const [x, y, z] = clusterCenter(cluster.id);
-      return {
-        id: `cluster:${cluster.id}`,
-        position: [x - 1.6, y, z - 0.8],
-        centered: true,
-        content: (
-          <button
-            className={
-              "explore-cluster" + (p.cluster === cluster.id ? " active" : "")
-            }
-            aria-pressed={p.cluster === cluster.id}
-            onClick={() => p.onCluster(cluster.id)}
-          >
-            {cluster.label}
-          </button>
-        ),
-      };
-    });
-  const hoverLabel: ExploreLabel[] =
-    hoverItem &&
-    hoverItem.id !== previewSource &&
-    hoverItem.id !== selectedSource
-      ? [
-          {
-            id: `hover:${hoverItem.id}`,
-            position: hoverItem.position,
-            content: (
-              <div className="explore-hover-card" aria-hidden="true">
-                <strong>{label(hoverItem)}</strong>
-                <time>
-                  {new Date(hoverItem.date).toLocaleDateString(undefined, {
-                    dateStyle: "medium",
-                  })}
-                </time>
-                <p>{display(hoverItem).excerpt.slice(0, 144)}</p>
-              </div>
-            ),
-          },
-        ]
-      : [];
-  const secondaryNodeLabels = nodeLabels.filter(
-    (entry) => entry.id !== focalId && entry.id !== hovered,
-  );
-  const secondaryClusterLabels = clusterLabels.filter(
-    (entry) => entry.id !== `cluster:${p.cluster}`,
-  );
-  if (items.length <= 6)
-    secondaryClusterLabels.sort((a, b) => a.id.localeCompare(b.id));
-  const labels = [
-    ...((previewSource || (denseReader && size.width >= 500)) && selectedItem
-      ? [
-          {
-            id: "focal",
-            centered: true,
-            radius: selectedRadius(selectedItem.radius),
-            position: selectedItem.position,
-            content: (
-              <span className="explore-focal">
-                {display(selectedItem).subject.split(" · ")[0].split(" ")[0]}
-              </span>
-            ),
-          },
-        ]
-      : []),
-    ...nodeLabels.filter(
-      (entry) => entry.id === focalId || entry.id === hovered,
-    ),
-    ...clusterLabels.filter((entry) => entry.id === `cluster:${p.cluster}`),
-    ...hoverLabel,
-    // In the sparse overview, keep at least one cluster entry ahead of
-    // general note labels so a phone can enter a cluster without collision.
-    ...(items.length <= 6 && !focalId && !p.searchActive
-      ? [
-          ...secondaryClusterLabels.slice(0, 1),
-          ...secondaryNodeLabels,
-          ...secondaryClusterLabels.slice(1),
-        ]
-      : items.length <= 6
-        ? [...secondaryNodeLabels, ...secondaryClusterLabels]
-        : [...secondaryClusterLabels, ...secondaryNodeLabels]),
-  ];
+  const hover =
+    hoverItem && !(p.focus && dimmed(hoverItem))
+      ? {
+          id: hoverItem.id,
+          position: hoverItem.position,
+          title: label(hoverItem),
+          radius:
+            hoverItem.id === focalId
+              ? selectedRadius(hoverItem.radius)
+              : hoverItem.radius *
+                (items.length <= 6
+                  ? 4.5
+                  : nearby.has(hoverItem.id) || isHandoff(hoverItem)
+                    ? 1.6
+                    : 1),
+        }
+      : null;
   return (
     <>
       <OrbitControls
@@ -704,7 +591,11 @@ function World(p: SceneProps) {
               ? 0.08
               : 0.21;
         return (
-          <lineSegments key={batch.key} geometry={batch.geometry}>
+          <lineSegments
+            frustumCulled={false}
+            key={batch.key}
+            geometry={batch.geometry}
+          >
             {batch.suggested ? (
               <lineDashedMaterial
                 color={color}
@@ -726,6 +617,7 @@ function World(p: SceneProps) {
         );
       })}
       <instancedMesh
+        frustumCulled={false}
         ref={mesh}
         raycast={pickSphere}
         args={[undefined, undefined, items.length]}
@@ -740,7 +632,7 @@ function World(p: SceneProps) {
         onPointerMove={(event) => {
           event.stopPropagation();
           if (event.pointerType !== "mouse" || event.buttons) return;
-          gl.domElement.style.cursor = "pointer";
+          gl.domElement.style.cursor = "grab";
           setHovered(items[event.instanceId ?? -1]?.id ?? null);
         }}
         onPointerOut={() => {
@@ -753,7 +645,17 @@ function World(p: SceneProps) {
         </planeGeometry>
         <shaderMaterial ref={shader} {...material} />
       </instancedMesh>
-      <ExploreLabels labels={labels} />
+      <ExploreLabels
+        hover={hover}
+        preview={
+          previewSource && selectedItem
+            ? {
+                position: selectedItem.position,
+                radius: selectedRadius(selectedItem.radius),
+              }
+            : null
+        }
+      />
     </>
   );
 }

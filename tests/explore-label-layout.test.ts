@@ -8,7 +8,7 @@ test("places whole labels near both sides of a narrow viewport", () => {
     phone,
     [],
     [
-      { id: "left", x: 4, y: 207, width: 104, height: 44, centered: true },
+      { id: "left", x: 4, y: 207, width: 104, height: 44 },
       { id: "right", x: 317, y: 325, width: 104, height: 44 },
       { id: "offscreen", x: -72, y: 150, width: 104, height: 44 },
     ],
@@ -58,16 +58,18 @@ test("uses alternate sides to keep nearby labels independently targetable", () =
   expect(labels.get("b")?.x).toBe(53);
 });
 
-test("a landmark near the right edge keeps its leader on the correct side", () => {
+test("hover titles clear the sphere and flip near the right edge", () => {
   const target = {
     id: "edge",
     x: 296,
     y: 205,
     width: 92,
     height: 44,
-    leader: true,
+    radius: 40,
   };
   const placed = placeExploreLabels(phone, [], [target]).get("edge");
-  expect(placed).toEqual({ x: 178, y: 112, width: 92, height: 44 });
-  expect(placeExploreLabels(phone, [placed!], [target]).size).toBe(0);
+  expect(placed).toEqual({ x: 152, y: 183, width: 92, height: 44 });
+  expect(
+    placeExploreLabels(phone, [placed!], [target]).get("edge")?.y,
+  ).not.toBe(183);
 });

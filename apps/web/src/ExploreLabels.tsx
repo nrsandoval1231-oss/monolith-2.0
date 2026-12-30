@@ -1,24 +1,21 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Vector3 } from "three";
 import { placeExploreLabels, type Box } from "./explore-label-layout";
 import type { Point3 } from "./graph-layout";
 
-export type ExploreLabel = {
-  id: string;
-  position: Point3;
-  centered?: boolean;
-  leader?: boolean;
-  sphereRadius?: number;
-  radius?: number;
-  content: ReactNode;
-};
-
+type Anchor = { position: Point3; radius: number };
 const controls =
   ".explore-intro, .explore-modes, .explore-trail, .explore-tools, .explore-preview, .explore-context";
 
-export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
+export function ExploreLabels({
+  hover,
+  preview: focal,
+}: {
+  hover: (Anchor & { id: string; title: string }) | null;
+  preview: Anchor | null;
+}) {
   const { camera, gl, invalidate, size } = useThree();
   const layer = useRef<HTMLDivElement>(null);
   const portal = useMemo(
@@ -61,7 +58,7 @@ export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
 
   useFrame(() => {
     const overlay = layer.current;
-    if (!overlay) return;
+    if (!overlay || (!hover && !focal)) return;
     const page = overlay.closest(".explore-page");
     const shell = page?.closest(".shell");
     const canvas = gl.domElement.getBoundingClientRect();
@@ -101,7 +98,7 @@ export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
     }
 
     camera.updateMatrixWorld();
-    const focal = labels.find((label) => label.radius);
+
     const card = page?.querySelector<HTMLElement>(".explore-preview");
     if (focal?.radius && card && size.width >= 800 && size.height > 470) {
       point.fromArray(focal.position).applyMatrix4(camera.matrixWorldInverse);
@@ -133,66 +130,29 @@ export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
             ? "left"
             : "right";
     }
-    const elements = [
-      ...overlay.querySelectorAll<HTMLElement>("[data-explore-label]"),
-    ];
-    const byId = new Map(
-      elements.map((element) => [element.dataset.exploreLabel, element]),
-    );
-    const candidates = labels.flatMap((entry) => {
-      const element = byId.get(entry.id);
-      if (!element) return [];
-      point.fromArray(entry.position).applyMatrix4(camera.matrixWorldInverse);
-      const radius =
-        ((entry.sphereRadius ?? entry.radius ?? 0) *
-          size.height *
-          camera.projectionMatrix.elements[5]) /
-        (2 * Math.max(0.1, -point.z));
-      point.applyMatrix4(camera.projectionMatrix);
-      if (point.z < -1 || point.z > 1) return [];
-      const { width, height } = element.getBoundingClientRect();
-      if (entry.id === "focal" && radius < width * 0.45) return [];
-      if (entry.leader && radius > 55) return [];
-      return [
+    const element = overlay.querySelector<HTMLElement>("[data-explore-label]");
+    if (!hover || !element) return;
+    point.fromArray(hover.position).applyMatrix4(camera.matrixWorldInverse);
+    const radius =
+      (hover.radius * size.height * camera.projectionMatrix.elements[5]) /
+      (2 * Math.max(0.1, -point.z));
+    point.applyMatrix4(camera.projectionMatrix);
+    const { width, height } = element.getBoundingClientRect();
+    const box =
+      Math.abs(point.z) <= 1 &&
+      placeExploreLabels(visible, blocked, [
         {
-          id: entry.id,
-          centered: entry.centered,
-          leader: entry.leader,
-          radius,
+          id: hover.id,
           x: ((point.x + 1) * size.width) / 2,
           y: ((1 - point.y) * size.height) / 2,
+          radius,
           width,
           height,
         },
-      ];
-    });
-    const placed = placeExploreLabels(visible, blocked, candidates);
-    for (const element of elements) {
-      const box = placed.get(element.dataset.exploreLabel!);
-      const visibility = box ? "visible" : "hidden";
-      if (element.style.visibility !== visibility)
-        element.style.visibility = visibility;
-      if (box) {
-        const anchor = candidates.find(
-          (entry) => entry.id === element.dataset.exploreLabel,
-        );
-        if (anchor?.leader) {
-          const start = anchor.x < box.x ? 16 : box.width - 16;
-          const dx = anchor.x - box.x - start;
-          const dy = anchor.y - box.y - box.height + 4;
-          const length = Math.max(0, Math.hypot(dx, dy) - anchor.radius - 1);
-          element.style.setProperty(
-            "--leader",
-            `translateX(${start}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${length})`,
-          );
-        }
-        const transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
-        if (element.style.transform !== transform)
-          element.style.transform = transform;
-      }
-    }
+      ]).get(hover.id);
+    element.style.visibility = box ? "visible" : "hidden";
+    if (box) element.style.transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
   });
-
   return (
     <Html
       portal={portal}
@@ -202,17 +162,15 @@ export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
       onOcclude={() => {}}
       zIndexRange={[8, 8]}
     >
-      {[...labels]
-        .sort((a, b) => a.id.localeCompare(b.id))
-        .map(({ id, content, leader }) => (
-          <div
-            className={"explore-label" + (leader ? " leader" : "")}
-            key={id}
-            data-explore-label={id}
-          >
-            {content}
-          </div>
-        ))}
+      {hover && (
+        <div
+          className="explore-label"
+          data-explore-label={hover.id}
+          aria-hidden="true"
+        >
+          {hover.title}
+        </div>
+      )}
     </Html>
   );
 }

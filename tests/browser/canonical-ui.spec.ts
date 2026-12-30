@@ -246,8 +246,11 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       edges: projection.edges.length,
     };
     // HTTP completion alone does not establish that React installed the new projection.
-    const cluster = page.locator(".explore-cluster").first();
-    await expect(cluster).toBeVisible();
+    await expect(page.locator(".explore-page canvas")).toHaveAttribute(
+      "data-note-spheres",
+      /^[1-9]/,
+    );
+    await expect(page.locator(".explore-label")).toHaveCount(0);
     await expect(page.locator(".explore-page")).toHaveAttribute(
       "aria-busy",
       "false",
@@ -261,8 +264,16 @@ test("canonical pages use persisted evidence, accessible exploration and lifecyc
       path: `${evidence}/${info.project.name}-explore-universe.png`,
       fullPage: true,
     });
+    await page.getByRole("button", { name: "List view" }).click();
+    const cluster = page
+      .getByRole("navigation", { name: "Memory clusters" })
+      .getByRole("button")
+      .first();
     await cluster.click();
-    await expect(cluster).toHaveClass(/active/);
+    await expect(cluster).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /3D view/ }).click();
+    await expect(page.locator(".explore-trail")).toBeVisible();
+
     await page.screenshot({
       path: `${evidence}/${info.project.name}-explore-focused.png`,
       fullPage: true,

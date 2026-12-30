@@ -1,0 +1,38 @@
+{
+  "chromium": "158.0.8127.18",
+  "renderer": "SwiftShader",
+  "dataset": "local disposable seed-explore",
+  "desktop": {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "notes": 544,
+    "links": 756,
+    "responseMs": 2411,
+    "readyMs": 4054,
+    "frames": {
+      "samples": 38,
+      "meanFps": 6.847216966682883,
+      "medianMs": 100,
+      "p95Ms": 500
+    }
+  },
+  "mobile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "notes": 544,
+    "links": 756,
+    "responseMs": 1921,
+    "readyMs": 3099,
+    "frames": {
+      "samples": 38,
+      "meanFps": 22.136782010951876,
+      "medianMs": 33.399999999999636,
+      "p95Ms": 150
+    }
+  },
+  "errors": []
+}

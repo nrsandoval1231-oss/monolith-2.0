@@ -186,3 +186,74 @@ test("Explore retains the pending projection but removes all source data after s
     release();
   }
 });
+
+test("Arrange a sphere, retain its position after reload and restore the layout", async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/graph?*", (route) => route.fulfill({ json: graph }));
+  await page.goto("/#explore");
+  const canvas = page.locator('canvas[data-note-spheres="1"]');
+  await expect(canvas).toBeVisible({ timeout: 30000 });
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  const end = { x: x + box.width * 0.2, y: y - box.height * 0.18 };
+  const restore = page.getByLabel("Restore automatic layout");
+  const label = page.locator(".explore-label");
+  const camera = await canvas.getAttribute("data-camera-position");
+  await expect(label).toHaveCount(0);
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      touchPoints: { x: number; y: number; id: number }[],
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await touch("touchStart", [{ x, y, id: 1 }]);
+    await touch("touchStart", [
+      { x, y, id: 1 },
+      { x: x + 60, y, id: 2 },
+    ]);
+    await touch("touchMove", [
+      { x: x - 20, y, id: 1 },
+      { x: x + 80, y, id: 2 },
+    ]);
+    await touch("touchEnd", []);
+    await expect(restore).toHaveCount(0);
+    await expect(canvas).not.toHaveAttribute("data-camera-position", camera!);
+    await page.getByLabel("Recenter constellation").click();
+    await expect(canvas).toHaveAttribute("data-camera-position", camera!);
+    await touch("touchStart", [{ x, y, id: 1 }]);
+    await touch("touchMove", [{ ...end, id: 1 }]);
+    await touch("touchEnd", []);
+    await cdp.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await expect(label).toBeVisible();
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 4 });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(restore).toHaveCount(0);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 5 });
+    await page.mouse.up();
+  }
+  await expect(restore).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-camera-position", camera!);
+  await expect(page.locator(".explore-preview")).toHaveCount(0);
+  await page.reload();
+  await expect(canvas).toBeVisible({ timeout: 30000 });
+  await expect(restore).toBeVisible();
+  if (isMobile) await page.touchscreen.tap(end.x, end.y);
+  else await page.mouse.click(end.x, end.y);
+  await expect(page.locator(".explore-preview h2")).toHaveText(originalText);
+  await restore.click();
+  await expect(restore).toHaveCount(0);
+  await expect(page.locator(".explore-preview")).toHaveCount(0);
+  await page.mouse.move(x, y);
+  await expect(label).toBeVisible();
+});
