@@ -17,6 +17,16 @@ measured with `tests/recall-benchmark/search-run.mts`; no gate is recorded as
 passed here. A 24/24 result quoted for the 100-note diagnostic belongs to the
 unmerged #78; main and this branch score 19/24.
 
+## Note answers (proposed, D026)
+
+Written answers from notes exist behind `RECALL_NOTE_ANSWERS`, off by default
+and not enabled anywhere. They are measured with
+`tests/recall-benchmark/completion-run.mjs` and `score-answers.mjs`. On the two
+used synthetic sets, with the local 8B model, 249 of 280 answerable questions
+were right and 6 of 30 unanswerable ones were declined (the bar is 95% for each),
+and 520 of 520 citations opened. The accuracy gates are not met, and enabling
+note answers needs the owner's go-ahead.
+
 ## Sprint 003 verification
 
 - **PR #77** integrates #74, #73, #70, #72, #76 and #75 with follow-up corrections. Runtime `cf09bb193958c8c12154a8fd29a1bf9628500e17` reproduced 25/26 exact source sets on the corrected benchmark. Both main and this runtime produced 19/24 exact sets on the broader 100-note diagnostic. See [verification and missed questions](../tests/evidence/memory-engine-2/integration-review/README.md).

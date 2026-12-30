@@ -131,6 +131,53 @@ export interface PassageAnswerOutput {
   abstentionReason?: string;
 }
 
+/** One source sentence of an evidence record item. */
+export interface EvidenceLine {
+  text: string;
+  /** Set when the line comes from the owner's correction or a temporal review. */
+  label?: "owner correction" | "marked outdated by owner";
+  /** In an edited note, the day these words were first saved. */
+  day?: string;
+  /** Instead, for words changed in place: when first written and when changed. Their day is unknown. */
+  changed?: [first: string, changed: string];
+}
+/** What the answer is written from: one item per note, numbered, each of two parts oldest first. */
+export interface EvidenceRecord {
+  question: string;
+  context?: string;
+  items: Array<{
+    /** What the model cites. */
+    n: number;
+    /** Stays on the server: the model is never sent it. */
+    noteId?: string;
+    savedAt: string;
+    /** The calendar day in the owner's time zone. Without it relative words are not resolved. */
+    savedDay?: string;
+    /** The day the note was written, when its text was changed on a later day. */
+    writtenDay?: string;
+    /** Listed compactly under "OTHER NOTES" rather than under "MOST LIKELY". */
+    other?: boolean;
+    passage: EvidenceLine[];
+  }>;
+}
+export interface ModelCallOptions {
+  /** Aborting it must abort the provider request. */
+  signal?: AbortSignal;
+}
+export interface ImagineInput {
+  question: string;
+  context?: string;
+}
+export interface GatherInput {
+  question: string;
+  context?: string;
+  /** A clipped line of each of the closest notes. */
+  found: string[];
+  /** A clipped line of each further candidate, best match first. */
+  notes: Array<{ day: string; text: string }>;
+  /** What a note holding the answer could say: imagined notes, or the terms still missing. */
+  hint?: string[];
+}
 /** Calls require a verified owner. Implementations enforce persistent usage budgets. */
 export interface OwnerModel {
   readonly mode: "fixture" | "remote";
@@ -147,6 +194,26 @@ export interface OwnerModel {
     role?: EmbedRole,
     options?: { signal?: AbortSignal },
   ): Promise<EmbedResult>;
+  /** Present with note answers: short notes that could have held the answer. Unvalidated model JSON. */
+  imagineNotes?(
+    owner: string,
+    input: ImagineInput,
+    options?: ModelCallOptions,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
+  /** Present with note answers: names listed notes worth reading. Returns unvalidated model JSON. */
+  gatherNotes?(
+    owner: string,
+    input: GatherInput,
+    options?: ModelCallOptions,
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
+  /** How many `gatherNotes` calls may run at once. */
+  readonly gatherConcurrency?: number;
+  answerFromNotes?(
+    owner: string,
+    record: EvidenceRecord,
+    /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
+    options?: ModelCallOptions & { reasoning?: boolean },
+  ): Promise<{ output: unknown; usage: ModelUsage }>;
   adjudicateConnection?(
     owner: string,
     input: ConnectionAdjudicationInput,
@@ -245,9 +312,17 @@ export interface DirectRecallPassage {
   spanEnd: number;
   /** Set when the quote is from the owner's correction; the offsets then index that correction's text. */
   correctionId?: string;
+  /** Set when the owner marked the quoted statement outdated. */
+  markedOutdated?: boolean;
+  /** When the quoted revision or correction was saved. */
+  savedAt?: string;
   /** Set when the note is an imported GitHub document. */
   github?: boolean;
 }
+export type AnswerDisposition =
+  "answered" | "partial" | "unknown" | "clarify" | "conflict";
+/** Why the reader should not take a sentence of a written answer as it stands. */
+export type AnswerWarning = "uncited" | "corrected" | "rejected" | "outdated";
 export interface RecallResponse {
   mode: ModelMode;
   answer: string;
@@ -256,13 +331,24 @@ export interface RecallResponse {
     text: string;
     citations: number[];
     supported: boolean;
-    kind: "evidence" | "unknown";
+    kind: "evidence" | "unknown" | "claim";
+    /** For `claim` parts: one-based positions in `directPassages`. */
+    passages?: number[];
+    /** Names, numbers, dates and identifiers the sentence states that no cited note holds. */
+    unverified?: string[];
+    warnings?: AnswerWarning[];
   }>;
+  /** "notes" when the answer was written from current original notes. */
+  answerSource?: "notes";
+  /** "changed": the notes kept changing while it was being answered. */
+  disposition?: AnswerDisposition | "changed";
   evidence: MemoryEvidence[];
   directPassages?: DirectRecallPassage[];
   relationships: MemoryConnection[];
   uncertainties: string[];
   missingEvidence: boolean;
+  /** Set when matching passages replace a written answer because the model could not be reached. */
+  fallback?: "unavailable";
 }
 export interface MemoryReview {
   id: string;
@@ -302,6 +388,8 @@ export interface IntelligenceStatus {
   mode: ModelMode;
   processingEnabled: boolean;
   semanticRecall: boolean;
+  /** Present and true only when questions are answered from notes. */
+  noteAnswers?: boolean;
   queue: QueueHealth | null;
   /** Processing version this API stamps on new captures; null when processing is disabled. */
   processingVersion: string | null;

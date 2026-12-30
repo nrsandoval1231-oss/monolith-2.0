@@ -126,3 +126,31 @@ seconds, and after one failure the rest of the request uses words alone. The
 extractive answer is unchanged. When notes are indexed, the "Please clarify which
 project" reply also lists the notes matching the whole question; its answer text,
 parts and missing-evidence flag are as before. Without an index it lists none.
+
+## Note answers (D026, proposed, off by default)
+
+With `RECALL_NOTE_ANSWERS=true`, `NoteRecall` answers from the current original
+notes; with it unset, recall is as described above. Questions scoped to
+repositories always use memory recall.
+
+1. Pool: the `NoteSearch` ranking of the question, of short notes the model
+   imagines, and the notes sharing a name or identifier with the best ones,
+   merged by reciprocal rank fusion, at most 100.
+2. Evidence record: every pool note. The best eight and those a short gathering
+   call picks are set out in full; the rest are one line each. Gathering only
+   chooses the part. The record is limited to 19,000 characters, so a local
+   model needs 12,288 tokens of context per request. Whole notes go in; only past
+   the limit are the lowest-ranked long notes trimmed, then cut to their best
+   sentence, then left out, and each is reported.
+3. One model call, which returns sentences, each with the items it cites.
+4. When the reply is unknown, one more search with what was missing adds notes
+   to the record (never removes) and asks again. With no sentence from either,
+   the reply is "Your notes don't record this." and the nearest five notes.
+5. The check warns and never withholds: names, numbers, dates and identifiers not
+   found in the cited note are listed on the sentence, as are a missing citation
+   and a conflict with the owner's correction, rejection or "outdated" mark.
+6. Citations are built from offsets and re-read before the response, with the
+   notes' corrections and owner decisions; if anything changed, the question is
+   answered once more, then the reply says so.
+
+Questions, note text and time zone are not logged.

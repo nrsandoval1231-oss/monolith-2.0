@@ -50,3 +50,24 @@ the existing worker in PostgreSQL/pgvector. No answer is written from it. A
 local model may be configured with `MODEL_LOCAL=true` on a loopback address.
 Migrations 020–021 and re-running the runtime grants are required before
 deployment, which needs its own approval.
+
+## D026 — Answers from notes (proposed)
+
+Status: proposed, off by default behind `RECALL_NOTE_ANSWERS`. Every searched
+note goes into the evidence record. A reply with no sentence to show, after one
+more search, is "not in your notes" with the nearest notes. The server check marks
+what a cited note does not hold and never removes a sentence. Citations are
+server-built and re-read. Enabling it needs the answer gates to be met and the
+owner's approval; no new migration is required.
+
+The record holds up to 19,000 characters of notes, 21,000 on the second search,
+so that 100 notes averaging 150 characters go in whole. A local model therefore
+needs a context of 12,288 tokens per request. By estimate at 2.55 characters a
+token, with 1,111 tokens of instructions, the longest question and follow-up
+context and 2,400 reply tokens, the first request takes about 11,300 tokens and
+the second about 12,200.
+
+Quote first, where the reply had to copy the sentence stating the answer before
+writing, was tried and removed by the owner's rule because answerable questions
+fell: with it on, 27 of 30 unanswerable ones were declined and 222 of 280
+answerable ones were right; with it off, 6 of 30 and 249 of 280.

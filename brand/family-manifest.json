@@ -1,0 +1,31 @@
+{
+  "source": "Software-Factory-Brand-Kit.zip",
+  "revision": 3,
+  "approved": "2026-12-29",
+  "kitSha256": "6e1ae7d921cb36ca09af939ed4faa0cf93805029eeeeade931cd14098d59aed1",
+  "palette": {
+    "charcoal": "#393B2B",
+    "olive": "#535641",
+    "sage": "#A6A884",
+    "sand": "#D6C7AD",
+    "ivory": "#F7F0E7",
+    "ink": "#343629",
+    "night": "#21221D",
+    "paper": "#FFFDF9"
+  },
+  "typography": {
+    "display": "Jost",
+    "body": "Inter",
+    "wordmarkTracking": "0.14634em"
+  },
+  "assets": {
+    "apps/web/public/brand/standing-book.svg": {
+      "source": "Monolith/Symbol.svg",
+      "sha256": "77e7035041720f9349ec3dba22a85d57d0e336ef49d975fdabf49065f0af54c4"
+    },
+    "apps/web/public/brand/standing-book-dark.svg": {
+      "source": "Monolith/Symbol-Dark.svg",
+      "sha256": "7e92c742d4b99ae76f99d2d6e18c0dfc44917a96f597108b9e48912d1096d1aa"
+    }
+  }
+}

@@ -534,3 +534,29 @@
     padding-top: 16px;
   }
 }
+
+/* An answer from notes always sits above its source notes. */
+.remember-response.remember-response-notes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.remember-response-notes .remember-context-panel {
+  padding: 0;
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--oat);
+}
+
+.notes-citation-anchor {
+  white-space: nowrap;
+}
+
+.notes-unverified {
+  background: var(--oat);
+  color: inherit;
+  text-decoration: underline wavy;
+}
+
+.notes-warning {
+  margin-block: 0 0.75rem;
+  font: 400 0.9rem/1.5 var(--font-body);
+}
