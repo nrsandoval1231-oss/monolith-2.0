@@ -74,25 +74,37 @@ function World(p: SceneProps) {
   const mounted = useRef(false);
   const { camera, invalidate, size, gl, setDpr, viewport } = useThree();
   const restoreQuality = useRef(0);
-  const slowFrames = useRef(0);
+  const timing = useRef({ frames: 0, seconds: 0 });
   useEffect(() => () => window.clearTimeout(restoreQuality.current), []);
-  // Only lower the raster cost when navigation is missing frame deadlines.
-  // Restore the full buffer as soon as the camera comes to rest.
-  useFrame((_, delta) => {
+  // Sample actual motion, excluding the gap before the first demand frame.
+  // Keep the UI and type at native resolution. Only lower the scene's pixel
+  // budget while dragging or flying, and never discard notes or edges.
+  useFrame(({ viewport }, delta) => {
+    const sample = timing.current;
     if (interacting.current || frame.current) {
-      slowFrames.current = delta > 1 / 29 ? slowFrames.current + 1 : 0;
-      if (slowFrames.current === 2 && viewport.dpr > 0.7)
-        setDpr(delta > 0.07 ? 0.5 : 0.68);
-      window.clearTimeout(restoreQuality.current);
-      restoreQuality.current = 0;
+      if (restoreQuality.current) {
+        window.clearTimeout(restoreQuality.current);
+        restoreQuality.current = 0;
+      }
+      if (sample.frames++ === 0) return;
+      sample.seconds += delta;
+      if (sample.frames >= 6 || sample.seconds > 0.12) {
+        const mean = sample.seconds / (sample.frames - 1);
+        const floor = Math.min(0.72, Math.max(0.48, 560 / size.width));
+        const next = Math.max(floor, viewport.dpr * Math.sqrt(1 / (60 * mean)));
+        if (mean > 1 / 40 && next < viewport.dpr * 0.85) setDpr(next);
+        sample.frames = 0;
+        sample.seconds = 0;
+      }
       return;
     }
-    slowFrames.current = 0;
+    sample.frames = 0;
+    sample.seconds = 0;
     if (viewport.dpr < viewport.initialDpr && !restoreQuality.current) {
       restoreQuality.current = window.setTimeout(() => {
         restoreQuality.current = 0;
         setDpr(viewport.initialDpr);
-      }, 200);
+      }, 250);
     }
   });
   useEffect(() => {
@@ -372,10 +384,13 @@ function World(p: SceneProps) {
     camera,
   ]);
   useFrame(() => {
-    if (shader.current && controls.current)
+    if (shader.current && controls.current) {
       shader.current.uniforms.focusDistance.value = camera.position.distanceTo(
         controls.current.target,
       );
+      shader.current.uniforms.detail.value =
+        viewport.dpr >= viewport.initialDpr;
+    }
   });
 
   const overview = useMemo(() => {
@@ -536,15 +551,23 @@ function World(p: SceneProps) {
     }
     return result;
   };
+  const denseReader = Boolean(selectedSource && items.length > 120);
   const nodeLabels: ExploreLabel[] = [
     ...takeLabels(prioritized, 8),
     ...takeLabels(progressive, size.width < 650 ? 3 : 6),
   ]
-    .filter((item) => item.id !== previewSource && !(p.focus && dimmed(item)))
+    .filter(
+      (item) =>
+        item.id !== previewSource &&
+        !(p.focus && dimmed(item)) &&
+        !(denseReader && (item.id === selectedSource || size.width < 500)),
+    )
     .map((item) => ({
       id: item.id,
       position: item.position,
-      leader: items.length > 120 && !p.selected && !p.focus,
+      leader: items.length > 120 && !p.focus,
+      sphereRadius:
+        item.radius * (nearby.has(item.id) || isHandoff(item) ? 1.6 : 1),
       content: (
         <button
           className={
@@ -618,7 +641,7 @@ function World(p: SceneProps) {
   if (items.length <= 6)
     secondaryClusterLabels.sort((a, b) => a.id.localeCompare(b.id));
   const labels = [
-    ...(previewSource && selectedItem
+    ...((previewSource || (denseReader && size.width >= 500)) && selectedItem
       ? [
           {
             id: "focal",

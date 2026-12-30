@@ -237,6 +237,32 @@ async function verify(page: Page, mobile: boolean) {
   await expect(button("Back to previous view")).toBeVisible();
   await button("Back to previous view").click();
   await button("Close memory").click();
+  // A short note should appear once. Reasons and source pairs stay available
+  // on demand, one disclosure at a time.
+  await search.fill("Foxglove review");
+  await search.press("Enter");
+  await button("Open memory").click();
+  const panel = page.getByRole("complementary", { name: "Reading panel" });
+  await expect(panel.locator("h2")).toHaveText("Foxglove review");
+  const original = await panel.locator(".explore-original-text").innerText();
+  const rows = panel.locator(".explore-related li");
+  await expect(rows).toHaveCount(3);
+  await expect(panel.locator("details[open]")).toHaveCount(0);
+  expect((await panel.innerText()).split(original)).toHaveLength(2);
+  await page.mouse.move(1, 1);
+  await snap("reader");
+  await panel.getByText("Note details", { exact: true }).click();
+  await expect(panel.locator(".note-details")).toHaveAttribute("open", "");
+  expect((await panel.innerText()).split(original)).toHaveLength(2);
+  await rows.first().locator("summary").click();
+  await expect(panel.locator(".explore-passage:visible")).toHaveCount(2);
+  await expect(panel.locator("details[open]")).toHaveCount(1);
+  await snap("evidence");
+  await rows.nth(1).locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(rows.nth(1).locator(".explore-passage:visible")).toHaveCount(2);
+  await expect(panel.locator("details[open]")).toHaveCount(1);
+  await button("Close memory").click();
   await button("List view").click();
   await expect(page.locator(".explore-access-list button")).toHaveCount(
     notes.length,

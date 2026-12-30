@@ -3,6 +3,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -72,6 +73,49 @@ function SearchIcon() {
     </svg>
   );
 }
+// Keep the two passage buttons and rationale out of the DOM until requested.
+// A large notebook can have thousands of evidence records in a single view.
+function ConnectionDetails({
+  status,
+  title,
+  render,
+}: {
+  status: string;
+  title: string;
+  render: () => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const detail = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    // Keep the trigger and the start of its evidence together in a short sheet.
+    const row = detail.current?.closest("li");
+    const panel = row?.closest("aside");
+    if (
+      open &&
+      row &&
+      panel &&
+      row.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom
+    )
+      row.scrollIntoView({ block: "start" });
+  }, [open]);
+  return (
+    <details
+      ref={detail}
+      className="explore-evidence"
+      name="memory-inspection"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary
+        aria-label={`${status} · Why connected to ${title}?`}
+        title="Why are these connected?"
+      >
+        {status}
+      </summary>
+      {open && render()}
+    </details>
+  );
+}
+
 export default function ExplorePage({
   dark,
   revision,
@@ -312,12 +356,40 @@ export default function ExplorePage({
       ? sourceRead
       : null;
   const source = capture ?? loadedSource?.source;
-  const readerTitle = source ? noteTitle(source) : "Note";
+  const body = source?.currentText ?? source?.originalText;
+  const readerTitle = source && (source.title || node?.evidence.subject);
+  const evidence = node?.evidence;
+  const otherPassages = source
+    ? nodes.filter(
+        (entry) =>
+          entry.evidence.captureId === sourceId && entry.id !== selected,
+      )
+    : [];
   const previous = trail.at(-1);
-  const related =
-    source && sourceId && activeGraph
-      ? connectedSources(activeGraph, sourceId)
-      : [];
+  const sameNote =
+    !!source &&
+    previous?.selected &&
+    nodes.some(
+      (entry) =>
+        entry.id === previous.selected && entry.evidence.captureId === sourceId,
+    );
+  const related = useMemo(() => {
+    if (!source || !sourceId || !activeGraph) return [];
+    const entries = connectedSources(activeGraph, sourceId);
+    const counts = new Map<string, number>();
+    for (const { node } of entries) {
+      const title = node.evidence.subject;
+      counts.set(title, (counts.get(title) ?? 0) + 1);
+    }
+    return entries.map(({ node, edges }) => {
+      const { subject, quote, kind } = node.evidence;
+      const title =
+        subject === evidence?.subject || (counts.get(subject) ?? 0) > 1
+          ? passageLabel(subject, quote)
+          : subject || kind;
+      return { node, edges, title };
+    });
+  }, [source, sourceId, activeGraph, evidence?.subject]);
   const activeCluster = activeGraph?.clusters.find(
     (item) => item.id === cluster,
   );
@@ -748,7 +820,7 @@ export default function ExplorePage({
             aria-label={list ? "Universe · 3D view" : "Universe"}
             aria-pressed={!list && !focus}
             onClick={() => {
-              if (!list) recenterView();
+              if (!list && !focus) recenterView();
               setList(false);
               setFocus(false);
             }}
@@ -965,7 +1037,7 @@ export default function ExplorePage({
       </div>
       {sourceId && (
         <aside
-          key={sourceId}
+          key={selected}
           className="explore-context"
           aria-label="Reading panel"
           onKeyDown={(event) => {
@@ -976,13 +1048,16 @@ export default function ExplorePage({
           }}
         >
           <div className="explore-reader-actions">
+            <time dateTime={source?.capturedAt ?? evidence?.capturedAt}>
+              {shownDate(source?.capturedAt ?? node!.evidence.capturedAt)}
+            </time>
             <button
               type="button"
               className="explore-text-button"
               aria-label="Open source memory"
               onClick={() => onOpen(sourceId)}
             >
-              Open source memory <LinkArrow />
+              Open <LinkArrow />
             </button>
             <button
               type="button"
@@ -994,152 +1069,137 @@ export default function ExplorePage({
             </button>
           </div>
           <h2 ref={readerHeading} tabIndex={-1}>
-            {readerTitle}
+            {readerTitle && readerTitle !== body ? readerTitle : "Memory"}
           </h2>
-          <time dateTime={source?.capturedAt ?? node?.evidence.capturedAt}>
-            {shownDate(source?.capturedAt ?? node!.evidence.capturedAt)}
-          </time>
-          {capture ? (
-            <blockquote className="explore-original-text">
-              {capture.currentText ?? capture.originalText}
-            </blockquote>
+          {source ? (
+            capture || evidence?.quote === body ? (
+              <div className="explore-evidence">
+                <blockquote className="explore-original-text">
+                  {body}
+                </blockquote>
+              </div>
+            ) : (
+              <div className="explore-original-text">{body}</div>
+            )
+          ) : loadedSource?.error ? (
+            <p role="status">
+              {loadedSource.error}{" "}
+              <button
+                type="button"
+                className="explore-text-button"
+                onClick={() => setSourceRetry((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </p>
           ) : (
-            <>
-              {source && (
-                <div className="explore-original-text">
-                  {source.currentText ?? source.originalText}
-                </div>
-              )}
-              {!source && !loadedSource?.error && (
-                <p role="status">Loading note…</p>
-              )}
-              {loadedSource?.error && (
-                <p role="status">
-                  {loadedSource.error}{" "}
-                  <button
-                    type="button"
-                    className="explore-text-button"
-                    onClick={() => setSourceRetry((value) => value + 1)}
-                  >
-                    Try again
-                  </button>
-                </p>
-              )}
-              {source && node && (
-                <details className="explore-evidence" open>
-                  <summary>
-                    {node.evidence.sourceKind === "correction"
-                      ? "Owner correction"
-                      : node.evidence.noteVersion
-                        ? `Revision ${node.evidence.noteVersion} passage`
-                        : "Original passage"}
-                  </summary>
-                  <blockquote>{node.evidence.quote}</blockquote>
-                  <p>
-                    {node.evidence.kind} · {node.evidence.reviewState}
-                    {node.evidence.attribution === "uncertain"
-                      ? " · Attribution uncertain"
-                      : ""}
-                  </p>
-                  <p>{node.evidence.text}</p>
-                </details>
-              )}
-            </>
+            <p role="status">Loading note…</p>
           )}
-          {source &&
-            nodes.filter(
-              (entry) =>
-                entry.evidence.captureId === sourceId && entry.id !== selected,
-            ).length > 0 && (
-              <details className="explore-evidence">
-                <summary>Other passages in this note</summary>
-                {nodes
-                  .filter(
-                    (entry) =>
-                      entry.evidence.captureId === sourceId &&
-                      entry.id !== selected,
-                  )
-                  .map((entry) => (
-                    <blockquote key={entry.id}>
-                      {entry.evidence.quote}
-                      <button
-                        type="button"
-                        className="explore-text-button"
-                        onClick={() => openReader(entry.id)}
-                      >
-                        Read passage <LinkArrow />
-                      </button>
-                    </blockquote>
-                  ))}
-              </details>
-            )}
+          {source && evidence && (
+            <details
+              className="explore-evidence note-details"
+              name="memory-inspection"
+              open={!!sameNote}
+            >
+              <summary>Note details</summary>
+              <p>
+                {evidence.sourceKind === "correction"
+                  ? "Owner correction"
+                  : evidence.noteVersion
+                    ? `Revision ${evidence.noteVersion} passage`
+                    : "Original passage"}
+                {" · "}
+                {evidence.kind} · {evidence.reviewState}
+                {evidence.attribution === "uncertain"
+                  ? " · Attribution uncertain"
+                  : ""}
+              </p>
+              {evidence.quote !== body && (
+                <blockquote>{evidence.quote}</blockquote>
+              )}
+              {evidence.text !== evidence.quote && evidence.text !== body && (
+                <p>Interpretation · {evidence.text}</p>
+              )}
+              {otherPassages.length > 0 && <p>Other passages in this note</p>}
+              {otherPassages.map((entry) => (
+                <button
+                  type="button"
+                  key={entry.id}
+                  className="explore-passage"
+                  onClick={() => openReader(entry.id)}
+                >
+                  {entry.evidence.quote}
+                  <LinkArrow />
+                </button>
+              ))}
+            </details>
+          )}
           {related.length > 0 && (
             <section className="explore-related" aria-label="Connected notes">
-              <h3>Connected notes</h3>
+              <h3>Related memories</h3>
               <ul>
-                {related.map(({ node: linked, edges }) => (
-                  <li key={linked.evidence.captureId}>
-                    <button
-                      type="button"
-                      className="explore-connected"
-                      onClick={() => openReader(linked.id)}
-                    >
-                      <span>
-                        {linked.evidence.subject === node?.evidence.subject ||
-                        related.some(
-                          ({ node: other }) =>
-                            other.id !== linked.id &&
-                            other.evidence.subject === linked.evidence.subject,
-                        )
-                          ? passageLabel(
-                              linked.evidence.subject,
-                              linked.evidence.quote,
-                            )
-                          : linked.evidence.subject || linked.evidence.kind}
-                      </span>
-                      <time dateTime={linked.evidence.capturedAt}>
-                        {shownDate(linked.evidence.capturedAt)}
-                      </time>
-                      <LinkArrow />
-                    </button>
-                    <details className="explore-evidence">
-                      <summary>
-                        {edges.length === 1
-                          ? connectionSummary(edges[0]!)
-                          : `${edges.length} connections`}
-                      </summary>
-                      {edges.map((edge) => (
-                        <div key={edge.id}>
-                          {edges.length > 1 && <p>{connectionSummary(edge)}</p>}
-                          <p>{edge.rationale}</p>
-                          {edge.evidence.map((passage, index) => (
-                            <blockquote key={index}>
-                              {passage.quote}
-                              <button
-                                type="button"
-                                className="explore-text-button"
-                                onClick={() =>
-                                  onOpen(
-                                    passage.captureId,
-                                    passageLocation(passage),
-                                  )
-                                }
-                              >
-                                Open evidence <LinkArrow />
-                              </button>
-                            </blockquote>
-                          ))}
-                        </div>
-                      ))}
-                    </details>
-                  </li>
-                ))}
+                {related.map(({ node: linked, edges, title }) => {
+                  const peer = linked.evidence;
+                  const status =
+                    edges.length > 1
+                      ? `${edges.length} links`
+                      : edges[0]!.status === "accepted"
+                        ? "Confirmed"
+                        : "Suggested";
+                  return (
+                    <li key={peer.captureId}>
+                      <button
+                        type="button"
+                        className="explore-connected"
+                        onClick={() => openReader(linked.id)}
+                      >
+                        <span>{title}</span>
+                        <time className="explore-sr" dateTime={peer.capturedAt}>
+                          {shownDate(peer.capturedAt)}
+                        </time>
+                      </button>
+                      <ConnectionDetails
+                        status={status}
+                        title={title}
+                        render={() =>
+                          edges.map((edge) => (
+                            <div key={edge.id} className="explore-reason">
+                              <p>{connectionSummary(edge)}</p>
+                              <p>{edge.rationale}</p>
+                              {edge.evidence.map((passage, index) => (
+                                <button
+                                  key={index}
+                                  type="button"
+                                  className="explore-passage"
+                                  onClick={() =>
+                                    onOpen(
+                                      passage.captureId,
+                                      passageLocation(passage),
+                                    )
+                                  }
+                                >
+                                  <strong>
+                                    {passage.captureId === sourceId
+                                      ? "This memory"
+                                      : title}{" "}
+                                    <LinkArrow />
+                                  </strong>
+                                  {passage.quote}
+                                </button>
+                              ))}
+                            </div>
+                          ))
+                        }
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
           <button
             type="button"
-            className="explore-text-button explore-ask-action"
+            className="explore-ask-action"
             disabled={!source}
             onClick={ask}
           >

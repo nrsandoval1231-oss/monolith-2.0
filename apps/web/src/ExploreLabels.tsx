@@ -10,6 +10,7 @@ export type ExploreLabel = {
   position: Point3;
   centered?: boolean;
   leader?: boolean;
+  sphereRadius?: number;
   radius?: number;
   content: ReactNode;
 };
@@ -141,14 +142,23 @@ export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
     const candidates = labels.flatMap((entry) => {
       const element = byId.get(entry.id);
       if (!element) return [];
-      point.fromArray(entry.position).project(camera);
+      point.fromArray(entry.position).applyMatrix4(camera.matrixWorldInverse);
+      const radius =
+        ((entry.sphereRadius ?? entry.radius ?? 0) *
+          size.height *
+          camera.projectionMatrix.elements[5]) /
+        (2 * Math.max(0.1, -point.z));
+      point.applyMatrix4(camera.projectionMatrix);
       if (point.z < -1 || point.z > 1) return [];
       const { width, height } = element.getBoundingClientRect();
+      if (entry.id === "focal" && radius < width * 0.45) return [];
+      if (entry.leader && radius > 55) return [];
       return [
         {
           id: entry.id,
           centered: entry.centered,
           leader: entry.leader,
+          radius,
           x: ((point.x + 1) * size.width) / 2,
           y: ((1 - point.y) * size.height) / 2,
           width,
@@ -163,6 +173,19 @@ export function ExploreLabels({ labels }: { labels: ExploreLabel[] }) {
       if (element.style.visibility !== visibility)
         element.style.visibility = visibility;
       if (box) {
+        const anchor = candidates.find(
+          (entry) => entry.id === element.dataset.exploreLabel,
+        );
+        if (anchor?.leader) {
+          const start = anchor.x < box.x ? 16 : box.width - 16;
+          const dx = anchor.x - box.x - start;
+          const dy = anchor.y - box.y - box.height + 4;
+          const length = Math.max(0, Math.hypot(dx, dy) - anchor.radius - 1);
+          element.style.setProperty(
+            "--leader",
+            `translateX(${start}px) rotate(${Math.atan2(dy, dx)}rad) scaleX(${length})`,
+          );
+        }
         const transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
         if (element.style.transform !== transform)
           element.style.transform = transform;

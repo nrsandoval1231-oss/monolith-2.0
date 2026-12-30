@@ -57,3 +57,17 @@ test("uses alternate sides to keep nearby labels independently targetable", () =
   expect(labels.get("a")?.x).toBe(162);
   expect(labels.get("b")?.x).toBe(53);
 });
+
+test("a landmark near the right edge keeps its leader on the correct side", () => {
+  const target = {
+    id: "edge",
+    x: 296,
+    y: 205,
+    width: 92,
+    height: 44,
+    leader: true,
+  };
+  const placed = placeExploreLabels(phone, [], [target]).get("edge");
+  expect(placed).toEqual({ x: 178, y: 112, width: 92, height: 44 });
+  expect(placeExploreLabels(phone, [placed!], [target]).size).toBe(0);
+});

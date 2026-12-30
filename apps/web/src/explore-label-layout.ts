@@ -46,7 +46,10 @@ export function placeExploreLabels(
       id === "focal"
         ? [[middle, line]]
         : leader
-          ? [[x + 26, y - height - 49]]
+          ? [
+              [x + 26, y - height - 49],
+              [x - width - 26, y - height - 49],
+            ]
           : [
               ...(centered ? [[middle, line]] : []),
               [x + 12, line],
