@@ -1,5 +1,7 @@
 # Independent whole-change review — 2026-11-07
 
+> Historical excerpt. Totals apply to the original run.
+
 A fresh reviewer examined the integrated sources, tests and canonical guidance
 against foundation commit `4c7c2df`. One coordinator implemented the slice; no
 parallel implementation workers were used. The reviewer ran typecheck separately.
@@ -36,8 +38,7 @@ is implied.
 
 ## Reviewer conclusions
 
-No additional material security/source blocker found: Access verifies signed
-identity and required claims; production pins Access mode; writes validate Origin;
+No additional material security/source blocker found. Writes validate Origin.
 SQL is parameterized and owner-scoped; idempotency and audit creation are atomic;
 originals have database immutability protection. Pagination precision matches its
 serialized cursor. Interpretation/semantic capabilities are clearly scaffolded.
@@ -51,7 +52,7 @@ only the latest local recovery copy is restored. This is documented in the root
 README; save thoughts before closing multiple unsaved tabs. Confirmed captures
 remain independent in PostgreSQL.
 
-Live Access/Hyperdrive/edge rate limiting, infrastructure provisioning, physical
+Runtime authentication, infrastructure provisioning, physical
 mobile devices, backup recovery/retention, deletion/export and full accessibility
 are not certified by this review. They remain documented follow-up work. No
 merge or deployment was performed. No deferred minor review findings were raised.

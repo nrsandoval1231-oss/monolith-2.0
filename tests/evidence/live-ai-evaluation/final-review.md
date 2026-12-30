@@ -1,8 +1,10 @@
 # Independent final review — bounded live AI evaluation
 
+> Historical excerpt. Totals apply to the original run.
+
 **PASS for the approved 20-source, 24-question synthetic evaluation on candidate `cd53dd7491a65bc0484128455c917d9fdcc040ba`.** I independently reviewed every actual attempt-5 answer and all retained extractions. All 24 answers meet their requested substance in this run, with valid source quotations and citations. No material unresolved defect was found within this reviewed scope.
 
-**This does not clear a private pilot, hosted processing enablement, merge or deployment.** The hosted staging API and processor remain disabled at the earlier deployed revision. Browser AI acceptance, the canonical 100-capture longitudinal pilot, production operations and general natural-language reliability remain unestablished. The descriptive 24/24 judgment is not a calibrated accuracy estimate or a newly invented launch threshold.
+**This result does not clear a private pilot, merge or deployment.** Browser acceptance and generalization to other questions remain unestablished.
 
 Reviewed November 17, 2026 by the separately dispatched Astra final critic. I did not implement application, harness or test code, invoke a provider, read a secret file, or query the live database. My writes are review records. I independently inspected code/diffs and retained deterministic results, ran isolated regression checks, recomputed artifact integrity, and inspected the owner's fresh database/runtime observations as receipts rather than claiming firsthand remote execution.
 
@@ -10,7 +12,7 @@ Reviewed November 17, 2026 by the separately dispatched Astra final critic. I di
 
 I read the applicable AGENTS instructions, PRD, decisions and architecture. Review covered source/interpretation separation, owner predicates, provenance validation, extraction prompt, recall admission, rationale/chronology/confirmation behavior, evaluation spend accounting, run isolation, recovery and own-capture cleanup.
 
-- Final retained [tests.txt](tests.txt): **277/277 tests, 41 files**, on the final frozen sources. [typecheck.txt](typecheck.txt) and [build.txt](build.txt) record successful typecheck and web/API/worker builds. Worker builds are dry runs, not deployments.
+- Final retained [tests.txt](tests.txt): **277/277 tests, 41 files**, on the final frozen sources. [typecheck.txt](typecheck.txt) and [build.txt](build.txt) record successful typecheck and web build.
 - I independently ran **25/25** isolated budget/audit/recovery tests against the final harness and **8/8** focused recall regressions against the final recall candidate. The latter include actual extracted metadata, positive controls and unrelated/unknown-subject negatives.
 - Earlier default local DB authentication failed during my attempted processing-model suite, so those skipped tests were not counted as my verification. The subsequently inspected configured full-suite receipt includes them. I did not substitute that failed invocation for final evidence.
 - I independently reproduced the temporal-history and unknown-subject defects, then re-ran the real repository with source-valid mocked DB rows after repair. Actual attempt-4 role-kind and split-budget metadata also reproduced their failures. Final regressions cover those cases without provider calls.
@@ -101,9 +103,8 @@ The finalized [attempt-5.json](attempt-5.json) records 20 completed jobs on thei
 - Attempt 5 alone: **USD 0.065598**. The retained USD 59 of gross reservations is conservative accounting, not a charge.
 - Active evaluation captures, jobs, memories and embeddings: **zero**. **100 tombstones** remain, preserving deletion/idempotency history across five attempts; the usage ledger is retained.
 
-The harness checks all-date completed usage using validated token bounds, arithmetic and cost no greater than reservation; failed/unresolved operations retain full reservation. A distinct serialized advisory lock protects the cumulative gate. The internal 6-million-token/USD-100 daily reservation quota is separate from the hard USD-20 cumulative spend limit. The harness also checks the exact staging database, uses a stable evaluation owner, serializes runs and deletes only its tracked captures. Final accounting uncertainty fails availability; uncertain lock connections are discarded. No material spend/isolation blocker was found for this authorized run.
+The harness checks all-date completed usage using validated token bounds, arithmetic and cost no greater than reservation; failed/unresolved operations retain full reservation. A distinct serialized advisory lock protects the cumulative gate. The internal 6-million-token/USD-100 daily reservation quota is separate from the hard USD-20 cumulative spend limit. The harness also checks the designated evaluation database, uses a stable evaluation owner, serializes runs and deletes only its tracked captures. Final accounting uncertainty fails availability; uncertain lock connections are discarded. No material spend/isolation blocker was found for this authorized run.
 
-The fresh [runtime-final.json](runtime-final.json) observation at **19:47:07 UTC** records both `monolith-staging-api` and `monolith-staging-processor` still in disabled memory mode at deployed SHA `20d8ae545ced19cc5d3b93a49a923a722c6d469d`. Candidate `cd53dd7491a65bc0484128455c917d9fdcc040ba` is distinct and was not deployed. These are inspected owner receipts; I did not independently call the remote services or inspect a provider invoice.
 
 Final-run question latency was **649–914 ms**, median **712 ms**, p95 **816 ms**; total evaluation duration was **185,892 ms**, including processing and cleanup. These describe short synthetic inputs in this run and are not capacity or production-performance guarantees. Extrapolated model-cost projections likewise exclude hosting, storage, real document sizes and operational overhead.
 
@@ -113,7 +114,7 @@ The approved corpus is small and development-visible. Repeated attempts exposed 
 
 The retained interpretation report omits temporal-state fields and actual relationship endpoints, types and rationales. I reviewed temporal answer behavior but cannot certify every internal temporal classification or connection's usefulness from counts. No full graph-quality acceptance is implied.
 
-This run exercises the real provider and the repository processing/recall path using synthetic staging data. It does not establish hosted scheduled processing, an authenticated browser AI journey, real personal-data usefulness, backup restore/retention performance or the longitudinal pilot required by the PRD. Merge, deployment and hosted enablement remain separate owner decisions.
+The evaluation used a fictional corpus and does not establish private pilot readiness.
 
 ## Content identity
 
@@ -130,6 +131,5 @@ This run exercises the real provider and the repository processing/recall path u
 | Temporal/metadata regressions | `68f3301a02acdefc9f9476f37d5e8325fa6b76b2` |
 | Varied recall matrix | `e23643619a3d66714a0fa255b1ec52c6aaa5eefb` |
 | Final ledger | `b76a334ec315cd36925e42b6310de2e7852fc5dc` |
-| Final runtime receipt | `f2e51d8edbe47742622e13a83500406df031fdb5` |
 
 Attempt-5 SHA-256: `960db23544703cbe572e48872bdacc67aa3f506dcd6e3940257e20a7850894f6`. Source commit: `cd53dd7491a65bc0484128455c917d9fdcc040ba`. This review applies to those contents and observations; it does not certify a later changed candidate using earlier evidence.

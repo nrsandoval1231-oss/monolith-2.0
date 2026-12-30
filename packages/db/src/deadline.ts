@@ -40,7 +40,7 @@ export async function withReadDeadline<T>(
       client = undefined;
       throw new SourceReadTimeoutError();
     }
-    // One round trip: each extra statement costs a full Hyperdrive-to-database trip.
+    // Apply the transaction limits in one round trip.
     await client.query(
       `BEGIN ISOLATION LEVEL ${isolation} READ ONLY; SET LOCAL statement_timeout='${Math.max(1, Math.trunc(deadline.statementMs))}ms'`,
     );

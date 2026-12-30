@@ -6,7 +6,7 @@ Build a private notebook that preserves original writing and can recover the rig
 
 ## Explore presentation
 
-Build the owner-approved full-viewport Explore scene and [interaction model](docs/MONOLITH_UI_CANONICAL.md) using the pinned Software Factory kit. Preserve the [PRD](docs/PRD.md) and [engineering acceptance](docs/SPRINT.md) boundaries. Verify with local synthetic data through the real graph API. Leave deployment and merge pending interactive approval.
+Build the owner-approved full-viewport Explore scene and [interaction model](docs/MONOLITH_UI_CANONICAL.md) using the pinned Software Factory kit. Preserve the [PRD](docs/PRD.md) and [engineering acceptance](docs/SPRINT.md) boundaries. Verify with local synthetic data through the real graph API. The owner approved Explore and merged PR #88. Keep PC deployment separate.
 
 ## Recall engineering assignment
 

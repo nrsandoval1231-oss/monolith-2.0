@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 [WebServer] (node:12610) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
 [WebServer] (node:12621) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
@@ -11,15 +12,10 @@
 [WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
 [WebServer] (node:12744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
-[WebServer] ▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
 [WebServer]
 [WebServer]
-[WebServer] ▲ [WARNING] No compatibility_date was specified. Using the default compatibility date: 2026-11-04.
 [WebServer]
-[WebServer]   ❯❯ Add one to your Wrangler configuration file: compatibility_date = "2026-11-04", or
-[WebServer]   ❯❯ Pass it in your terminal: wrangler pages dev [<DIRECTORY>] --compatibility-date=2026-11-04
 [WebServer]
-[WebServer]   See https://developers.cloudflare.com/workers/platform/compatibility-dates/ for more information.
 [WebServer]
 [WebServer]
 [WebServer] (node:12828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.

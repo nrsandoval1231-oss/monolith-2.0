@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import {
+  configuredOwner,
   runOwnerBatch,
   processingDisabledLine,
   idlePollMs,
@@ -33,8 +34,7 @@ try {
   // Validate configuration before polling; never print credentials or raw driver errors.
   try {
     const model = createOwnerModel(pool, process.env);
-    if (!(process.env.PROCESSOR_OWNER_ID ?? process.env.DEV_USER_ID))
-      throw new Error();
+    configuredOwner(process.env);
     idle = idlePollMs(process.env);
     // Nothing would ever be claimed: fail fast instead of idling silently.
     if (!model) {

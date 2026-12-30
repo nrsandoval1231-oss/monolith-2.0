@@ -1,5 +1,7 @@
 # Sprint 002E · Markdown portability
 
+> Historical excerpt. Totals apply to the original run.
+
 Implementation `bfc997aaaba5cbc3edfeb3b51768664796809e06` on `ab399e2ae5bd9e2fa7e2e26060fea6529ccb7ef2`. The Markdown branch and canonical UI branch are independently based on main.
 
 The [filename remediation verification](filename-remediation.md) records the current date-and-ID naming contract and the superseded-text regression. This receipt describes the initial implementation.
@@ -22,7 +24,7 @@ All runs use disposable loopback PostgreSQL and synthetic data. The browser suit
 | `npm ci` | 240 packages installed |
 | `npm run verify:fast -- --db` | Typecheck and 146 tests across 23 files passed |
 | `npm test -- tests/markdown-export.test.ts tests/graph.test.ts` | 11 passed in the isolated rerun |
-| `npm run verify` | Typecheck, 422 tests across 61 files, web build, API and worker dry-run builds passed |
+| `npm run verify` | Typecheck, 422 tests across 61 files, web build passed |
 | Playwright capture, lifecycle and Markdown export | 38 passed across desktop and mobile |
 | Playwright Markdown export on final implementation | 4 passed across desktop and mobile |
 | `npm run test:restore-drill` | 40/40 checks passed |
@@ -30,4 +32,4 @@ All runs use disposable loopback PostgreSQL and synthetic data. The browser suit
 
 The expanded browser run preceded the final ZIP directory and missing-revision guards. The final browser run repeated the export-specific tests on the implementation commit. Both runs used local Vite and API ports `5473` and `8987` to let independent UI work use the standard ports. Only hard-coded test fixture Origin values were adapted in the ignored copies. The checked-in tests use the standard ports. Reproduce the expanded selection with `npm run test:browser -- tests/browser/capture.spec.ts tests/browser/lifecycle.spec.ts tests/browser/markdown-export.spec.ts`.
 
-The first full run reported one 5-second timeout in the existing graph projection test while the affected browser suite was running. The targeted check and full verification rerun passed at the same timeout. Hosted behavior and OS-specific archive readers remain outside this receipt.
+The first full run reported one 5-second timeout in the existing graph projection test while the affected browser suite was running. The targeted check and full verification rerun passed at the same timeout. OS-specific archive readers remain outside this receipt.

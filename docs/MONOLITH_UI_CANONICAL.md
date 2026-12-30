@@ -33,7 +33,7 @@ Retain relevant screenshots and compare new work against the [approved identity]
 
 ## Integration decisions
 
-Extend the existing authenticated capture, detail, recall, review, correction, deletion and export contracts. Keep the React/Vite, Cloudflare Worker and PostgreSQL boundaries, owner isolation, no-store responses, revision checks and deletion reconciliation. Explore stays a read-only bounded projection. Opening it must never trigger model calls or infer relationships. Provider quality, production access, deployment, backup retention and physical-device performance require separate verification.
+Extend the existing authenticated capture, detail, recall, review, correction, deletion and export contracts. Keep the React/Vite, Hono API and PostgreSQL boundaries, owner isolation, no-store responses, revision checks and deletion reconciliation. Explore stays a read-only bounded projection. Opening it must never trigger model calls or infer relationships. Provider quality, production access, deployment, backup retention and physical-device performance require separate verification.
 
 ## Visual review
 

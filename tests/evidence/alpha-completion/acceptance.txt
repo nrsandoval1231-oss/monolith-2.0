@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Scripted acceptance runs (synthetic data, local PostgreSQL 16).
 The scripts restart PostgreSQL with 'docker compose restart db'; this container has no Docker daemon,
 so a scratch shim on PATH mapped exactly those two calls to 'service postgresql restart' + pg_isready.
@@ -24,7 +25,6 @@ packages/db/src/recall.ts requires two lexical matches per source when a questio
 meaningful terms, and the interface source is dropped because it does not name Monolith. Each part
 asked alone is answered with the right sources. The direction-only question (same script) passed.
 Decision: recall is NOT retuned in this mission. Abstention is PRD-permitted (section 9), the rule came
-from live-staging grounding repairs, and changing it would invalidate the retained live evaluation.
 The script now asks the interface question separately and uses the direction question as the probe for
 deletion, reprocess-after-delete (404), stale resubmission (410), remnant counts, owner isolation,
 restart and export; before deletion that probe cites the source that is then deleted, so those checks

@@ -1,6 +1,6 @@
 # Personal disaster recovery
 
-This procedure covers the isolated Windows personal database. It uses the shipped PostgreSQL restore utility to reapply deletions before cutover. For the separate hosted procedure, see the [VPS runbook](../infra/vps/README.md#restore).
+This procedure covers the isolated Windows personal database. It uses the shipped PostgreSQL restore utility to reapply deletions before cutover.
 
 ## Backup design and custody
 
@@ -47,7 +47,7 @@ Verify both ciphertext hashes against their sidecars, confirm the newest deletio
    Always choose a project and port distinct from the original. Set `RESTORE_LIVE_URL` only when the original can safely be queried and its identity needs an additional exclusion. With the target still empty, run the existing restore tool:
 
    ```powershell
-   node --import tsx infra/vps/restore.ts restore --dump <newest-archive.dump.age> --identity <path-to-offline-age-identity> --tombstone-file <protected-temp-dir>\deletions.json
+   node --import tsx infra/backup/restore.ts restore --dump <newest-archive.dump.age> --identity <path-to-offline-age-identity> --tombstone-file <protected-temp-dir>\deletions.json
    ```
 
    Supply required values using a protected process environment, not committed files or shell history. Confirm the restore command reports `SAFE TO USE` relative to the newest deletion ledger.
@@ -61,7 +61,7 @@ Verify both ciphertext hashes against their sidecars, confirm the newest deletio
    Before cutover, verify surviving originals and revisions, absence of deleted captures and derived memories, and retention of the newest deletion evidence. Confirm runtime credentials cannot alter original note text or administer the database. Point the protected `deployment.json` at this storage directory, port and Compose project only after owner approval.
 6. Configure the personal runtime for the new database only after these checks. Keep the former database intact and offline until the owner confirms the recovered notebook works through owner-only Tailscale HTTPS. Securely dispose of plaintext temporary artifacts after validation according to the owner's media policy.
 
-For the current scripts, restore prerequisites, target URL controls, and exact role grants, consult [the shipped restore runbook](../infra/vps/README.md#restore). Do not use staging credentials or staging database resources for personal recovery.
+Use the [personal database provisioning procedure](PERSONAL_DEPLOYMENT.md) to reapply grants. Keep recovery credentials and decrypted files off the application computer.
 
 ## Recovery cadence and limits
 

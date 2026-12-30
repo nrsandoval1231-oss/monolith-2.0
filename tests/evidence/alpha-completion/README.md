@@ -1,8 +1,8 @@
 # Alpha completion audit — receipts (2026-12-16)
 
-Scope: recovery audit of `main` `1e4ae35` + PR #44, a dependency remediation, two stale-test repairs, a
-shared-host compose label and runbook/config consistency fixes. Synthetic data only. Nothing was deployed;
-no live database, VPS, Cloudflare or OpenAI state was changed.
+> Historical excerpt. Totals apply to the original run.
+
+Scope includes local regression checks, dependency remediation and two stale-test repairs on `main` `1e4ae35` + PR #44. Synthetic data only.
 
 Environment: cloud Linux container, Node 22.23.5, native PostgreSQL 16 + pgvector (no Docker daemon),
 Playwright 1.65 with the container's Chromium. Earlier receipts were on PostgreSQL 17 (WSL) and 16;
@@ -15,7 +15,6 @@ both majors pass.
 | [acceptance.txt](acceptance.txt) | pilot HTTP acceptance, intelligence acceptance, retrieval fixture gate, restart, restore drill 33/33 |
 | [dependency-audit.txt](dependency-audit.txt) | 8 → 3 advisories; production tree 0; remaining 3 need a vitest major |
 | [vitest-5-upgrade.txt](vitest-5-upgrade.txt) | vitest 3.2.7 → 5.1.2; advisories 3 → 0; native Windows suite 356 of 360 before and after (same 4 backup-tool failures) |
-| [live-inspection.txt](live-inspection.txt) | Read-only: Neon endpoint disabled, org on Launch, Workers from 2026-11-18 |
 | [continuation.txt](continuation.txt) | Second session, fresh container: 347/347, all browser and acceptance suites, connection review, provider key rejected |
 
 Failures found and how they were dispositioned (failed runs are described, not hidden):

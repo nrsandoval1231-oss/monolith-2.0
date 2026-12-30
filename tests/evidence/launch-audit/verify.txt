@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -62,7 +62,6 @@
    ✓ per-memory embedding model/dimension mismatch note > emits only the existing note, not this one, when the query embedding fails  384ms
    ✓ per-memory embedding model/dimension mismatch note > never puts memory ids or text in the note  400ms
  ✓ tests/processing.test.ts (29 tests) 2581ms
- ✓ tests/staging-gates.test.ts (4 tests) 865ms
    ✓ gate: after restoring caps processing succeeds, and deleting the capture removes derived data but keeps content-free usage and tombstones  373ms
  ✓ tests/github-evaluation.test.ts (2 tests) 1075ms
    ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  836ms
@@ -73,7 +72,6 @@
    ✓ follow-up context is a separate low-weight signal > does not admit the prior topic through the combined embedding when the question has its own terms  612ms
    ✓ follow-up context is a separate low-weight signal > documents the original bug: the old concatenated scaffold leaked the prior topic and recency  499ms
    ✓ follow-up context is a separate low-weight signal > treats stopword-only questions as having no terms, but not questions with a real term  1454ms
-   ✓ follow-up context is a separate low-weight signal > abstains on an unrelated follow-up with context on, with and without embeddings (staging gap)  956ms
    ✓ follow-up context is a separate low-weight signal > falls back to keyword-only when the second query vector is invalid  459ms
    ✓ follow-up context is a separate low-weight signal > never lets scaffold words or a context 'current' act as search terms or recency  488ms
    ✓ follow-up context is a separate low-weight signal > lets context carry a content-free follow-up such as 'why?'  440ms
@@ -213,32 +211,3 @@ dist/assets/ExploreScene-BnUuI5I1.js                      960.56 kB │ gzip: 25
 ✓ built in 9.65s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 1232.74 KiB / gzip: 226.62 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit
-
---dry-run: exiting now.
-
-Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
-
-
-
- ⛅️ wrangler 4.158.0 (update available 4.163.0)
-───────────────────────────────────────────────
-Total Upload: 246.91 KiB / gzip: 54.18 KiB
-No bindings found.
---dry-run: exiting now.

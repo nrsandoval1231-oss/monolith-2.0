@@ -1,4 +1,3 @@
-import { timingSafeEqual, createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import path from "node:path";
@@ -6,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { Pool } from "pg";
 import { Hono } from "hono";
-import type { Session } from "@monolith/contracts";
+import { ownerAuthenticator } from "./auth";
+import { personalHeaders } from "./personal-headers";
 import { CaptureRepository } from "@monolith/db";
 import { createIntelligence } from "./intelligence";
 import { createApp } from "./app";
@@ -43,8 +43,6 @@ if (
   throw new Error(
     "Personal origin must be the exact HTTPS Tailscale hostname and port",
   );
-if (ownerSecret.length < 32)
-  throw new Error("Personal owner secret must contain at least 32 characters");
 if (
   allowedIps.size < 2 ||
   allowedIps.size > 4 ||
@@ -54,26 +52,10 @@ if (
     "Configure exactly the enrolled desktop and iPhone Tailscale IPs",
   );
 
-const ownerDigest = createHash("sha256").update(ownerSecret).digest();
-const ownerId = required("PERSONAL_OWNER_ID");
-const authenticateOwner = async (request: Request): Promise<Session | null> => {
-  const authorization = request.headers.get("authorization") ?? "";
-  const match = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec(authorization);
-  if (!match) return null;
-  let decoded: string;
-  try {
-    decoded = Buffer.from(match[1], "base64").toString("utf8");
-  } catch {
-    return null;
-  }
-  const separator = decoded.indexOf(":");
-  if (separator < 0 || decoded.slice(0, separator) !== "owner") return null;
-  const submitted = createHash("sha256")
-    .update(decoded.slice(separator + 1))
-    .digest();
-  if (!timingSafeEqual(ownerDigest, submitted)) return null;
-  return { id: ownerId, mode: "access" };
-};
+const authenticateOwner = ownerAuthenticator(
+  required("PERSONAL_OWNER_ID"),
+  ownerSecret,
+);
 
 const databaseUrl = required("PERSONAL_DATABASE_URL");
 const db = new URL(databaseUrl);
@@ -138,15 +120,8 @@ const mimeTypes: Record<string, string> = {
 const gate = new Hono();
 gate.use("*", async (c, next) => {
   await next();
-  c.header("Cache-Control", "private, no-store");
-  c.header("Strict-Transport-Security", "max-age=31536000");
-  c.header("X-Content-Type-Options", "nosniff");
-  c.header("Referrer-Policy", "no-referrer");
-  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  c.header(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests",
-  );
+  for (const [name, value] of Object.entries(personalHeaders))
+    c.header(name, value);
 });
 gate.all("*", async (c) => {
   const request = c.req.raw;

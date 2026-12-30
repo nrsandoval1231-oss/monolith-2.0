@@ -38,6 +38,28 @@ test.each([[["--once"]], [[]]])(
   },
   40000,
 );
+test("production refuses to process jobs using a development identity", async () => {
+  const env = {
+    NODE_ENV: "production",
+    DEV_USER_ID: "alice",
+    MEMORY_MODE: "disabled",
+  };
+  await expect(runOwnerBatch(pool, env)).rejects.toThrow(
+    "PROCESSOR_OWNER_ID is required",
+  );
+  const run = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "apps/worker/src/cli.ts", "--once"],
+    {
+      env: { PATH: process.env.PATH, DATABASE_URL: testDatabaseUrl, ...env },
+      encoding: "utf8",
+      timeout: 30000,
+    },
+  );
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain("memory_worker_invalid_configuration");
+}, 40000);
+
 test("an idle worker reports jobs it cannot claim at most once a minute, content-free", async () => {
   const owner = "alice";
   await new CaptureRepository(pool, {
@@ -187,7 +209,7 @@ test("an API/processor effort mismatch is visible in the idle log line and no jo
     NODE_ENV: "production",
     PROCESSOR_OWNER_ID: "alice",
   };
-  // The API Worker stamps new captures with its own model's version.
+  // The API stamps new captures with its own model's version.
   const { createModel } = await import("@monolith/memory");
   const api = createModel({ ...remote, MODEL_REASONING_EFFORT: "high" })!;
   await new CaptureRepository(pool, { processingVersion: api.version }).create(

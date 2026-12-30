@@ -1,9 +1,11 @@
 # Independent current-main integration review
 
-**Reviewed integrated candidate:** `ffbe2432c1843547138228611d43512142ea5f8c`  
-**Product runtime:** `ba2571242ed6e671f3f1144f988144731cc7d820`  
-**Test-only mobile watchdog commit:** `238e3e22298a828583337f491ecf2018ec37ac0d`  
-**Imported main:** `e015e87f38e2548c3d946b62733ebe9ca9e081a3` (PR #6)  
+> Historical excerpt. Totals apply to the original run.
+
+**Reviewed integrated candidate:** `ffbe2432c1843547138228611d43512142ea5f8c`
+**Product runtime:** `ba2571242ed6e671f3f1144f988144731cc7d820`
+**Test-only mobile watchdog commit:** `238e3e22298a828583337f491ecf2018ec37ac0d`
+**Imported main:** `e015e87f38e2548c3d946b62733ebe9ca9e081a3` (PR #6)
 **Reviewer:** independent Astra; no product-code authorship. Date: 2026-11-09.
 
 ## Current disposition
@@ -32,12 +34,12 @@ The new synthetic privacy regression checks pending projection retention followe
 
 ## Final evidence and split canonical coverage
 
-- `verify-final.txt` passes **127 tests across 18 files**, strict typecheck, Vite production build and both Worker dry runs. `format-repository-final.txt` passes repository formatting. Earlier intermediate receipts remain separately named.
+- `verify-final.txt` passes **127 tests across 18 files**, strict typecheck, Vite production build. `format-repository-final.txt` passes repository formatting. Earlier intermediate receipts remain separately named.
 - **78 browser cases pass:** final standard 62, final pilot 4, intelligence 8, and four canonical cases across two runs. The canonical desktop journey and both cleanup cases pass at `ba257124`; the mobile journey passes at `238e3e2`. The latter changes only the mobile whole-journey watchdog from 180 to 300 seconds: runtime, 15-second request deadlines, all 89 sampled intervals and all behavior assertions are unchanged. This is valid split coverage, not one green four-case run. The targeted fallback privacy 2/2 result repeats coverage and is not added to 78.
 - Independently inspected the mobile timeout trace: seven screenshots consumed 68.586 seconds; the original frame probe began 88.177 seconds into the 180-second budget, leaving about 91.8 seconds. The longer 131-second evaluation span included roughly 39 seconds of teardown. The one bounded 300-second rerun completed in about 1.6 minutes, including all 89 intervals and remaining lifecycle checks. The failed run is retained; it is not counted as a pass. This change permits measurement, not performance acceptance.
 - The eight intelligence browser cases include actual persisted fixture accept/reject, real reprocessing, carried history/labels, original integrity, exclusion of rejected evidence from recall/graph, and deletion. These are fixture integration proofs, not live-model quality.
 - Actual local authenticated HTTP fixture processing/retrieval, correction/deletion/export/isolation and PostgreSQL restart receipts pass. The separate five-invented-source disabled-provider journey verifies originals, idempotency, correction history, deletion/export exclusion and restart persistence while returning processing 409 and abstaining. No remote-provider success is claimed.
-- Production-bundle smoke passes under actual committed Pages headers, with decoded supplied SVG identity, favicon 200, local fonts and lazy WebGL. Its API responses are explicit renderer stubs; no recorded CSP errors or external origins occur. It does not certify production authentication, routing or providers.
+- Production-bundle smoke passes under actual committed security headers, with decoded supplied SVG identity, favicon 200, local fonts and lazy WebGL. Its API responses are explicit renderer stubs; no recorded CSP errors or external origins occur. It does not certify production authentication, routing or providers.
 - Independently recomputed all **33 PNG SHA-256 hashes** and verified complete manifest coverage. All four accepted canonical metric `cleanupFailures` arrays are empty. Failed trial records remain distinct from accepted metrics.
 
 ## Visual and performance assessment
@@ -48,6 +50,6 @@ Performance is **not accepted**. The final 89-interval source-backed fixture res
 
 ## Real-use and merge gates
 
-Current documentation distinguishes integrated evidence from historical 105/74 receipts, closes the received-artwork gate, and retains coordinated migration requirements and real-use limitations. Approved provider endpoint/models/credentials/privacy/prices/budgets and quality, physical iPhone Safari/desktop-device interaction/performance, live Access/Hyperdrive/effective grants/secrets, and backup-retention/isolated-restore/deletion reconciliation remain unverified. Owner aesthetic/product approval and separately authorized deployment/processing remain outstanding. The documented synthetic journeys do not complete a personal-data longitudinal pilot.
+Current documentation distinguishes integrated evidence from historical 105/74 receipts, closes the received-artwork gate, and retains coordinated migration requirements and real-use limitations. Approved provider endpoint/models/credentials/privacy/prices/budgets and quality, physical iPhone Safari/desktop-device interaction/performance, live effective grants/secrets, and backup-retention/isolated-restore/deletion reconciliation remain unverified. Owner aesthetic/product approval and separately authorized deployment/processing remain outstanding. The documented synthetic journeys do not complete a personal-data longitudinal pilot.
 
 The retained integration GitHub snapshot establishes main `e015e87` and an earlier integrated PR head; it is not final-head remote-check certification. The coordinator must inspect current base/head, material findings and applicable requirements, then use normal expected-head merge without an admin bypass. A nonrequired advisory check's pending/skipped state does not itself create a new blocking requirement, but it must be disclosed accurately and any material finding already reported must be addressed. If main or runtime changes again, this recommendation must be revisited. Subject to those normal merge controls and exact report/status-only descendant confirmation, the local engineering evidence supports merge.

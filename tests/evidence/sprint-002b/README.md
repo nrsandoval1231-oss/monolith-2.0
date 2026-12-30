@@ -1,5 +1,7 @@
 # Sprint 002B verification
 
+> Historical excerpt. Totals apply to the original run.
+
 Implementation commit `f9cb9c829db86e524ac1cf67cee86ef50a8b6cfd`, based on main `4539a299313cc72ae2d6117b7749a9e995cb83b4` (PR #59).
 
 ## Riverside regressions
@@ -19,7 +21,7 @@ Node 24.22.3, npm 11.19.1, PostgreSQL/pgvector 17.12, Playwright Chromium and lo
 | --- | --- |
 | `npm ci` | 240 packages installed |
 | `npm run verify:fast` | Typecheck and 48 tests across 8 files passed |
-| `npm run verify` | Typecheck, 383 tests across 55 files, web build and API/worker dry-run builds passed |
+| `npm run verify` | Typecheck, 383 tests across 55 files, web build passed |
 | `npm run test:browser` | 88 passed |
 | `npm run test:browser:intelligence` | 12 passed |
 | `npm run test:browser:canonical` | 4 passed |

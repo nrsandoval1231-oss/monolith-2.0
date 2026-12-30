@@ -3,6 +3,7 @@ import { testPool } from "./db";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "@monolith/db";
 import { createApp } from "../apps/api/src/app";
+import { ownerAuthenticator } from "../apps/api/src/auth";
 import { parseConfig } from "../packages/config/src/env";
 const pool = testPool();
 const repo = new CaptureRepository(pool);
@@ -155,18 +156,13 @@ test("submission reconciliation reveals only owner-scoped deleted status", async
 });
 
 test("all lifecycle routes require verified authentication", async () => {
-  const secure = createApp(
-    repo,
-    parseConfig({
-      ...config,
-      NODE_ENV: "production",
-      AUTH_MODE: "access",
-      APP_ORIGIN: "https://memory.example",
-      ACCESS_ISSUER: "https://team.cloudflareaccess.com",
-      ACCESS_AUDIENCE: "test",
-      ACCESS_SUBJECT: "alice",
-    }),
-  );
+  const secure = createApp(repo, {
+    APP_ORIGIN: "https://memory.example",
+    authenticateRequest: ownerAuthenticator(
+      "alice",
+      "synthetic-owner-secret-for-tests-only",
+    ),
+  });
   for (const [method, path] of [
     ["GET", "/api/export"],
     ["DELETE", "/api/captures/" + crypto.randomUUID()],

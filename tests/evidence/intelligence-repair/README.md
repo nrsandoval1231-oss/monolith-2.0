@@ -1,5 +1,7 @@
 # PR #4 review repairs
 
+> Historical excerpt. Totals apply to the original run.
+
 Reviewed baseline: `ccccf64c27a35e9d46d35300e8b0213af5086dd1`.
 Existing branch/PR preserved. No merge, deployment, provider call or provisioning.
 All shown capture data is synthetic; no live-model validation is claimed.
@@ -56,8 +58,7 @@ Final results: **84 automated tests across 14 files; 30 prior and 6 intelligence
 desktop/mobile browser checks pass.** Fresh independent review reran 46 targeted
 tests and found no material issue after the state-guard repair.
 
-`verification.txt` contains strict typecheck, full tests, production web build and
-both Worker dry-runs. `prior-browser.txt` and `browser.txt` contain desktop/mobile
+`verification.txt` contains strict typecheck, full tests, and production web build. `prior-browser.txt` and `browser.txt` contain desktop/mobile
 results. `acceptance.txt`/`acceptance.json` exercise real authenticated local HTTP
 APIs, PostgreSQL persistence, deletion/pending reprocessing, owner isolation,
 export and database restart. `restart.txt` repeats legacy reconnect recovery.

@@ -18,7 +18,7 @@
 | 003E | Use the same persisted evidence in Home, Remember and the unified Universe. Preserve capture focus, reading context, camera and selection. |
 | 003F | Prepare an owner-scoped, resumable reprocessing and rollback plan. Dry-run before separate authorization to process the personal notebook. |
 | 004 | Scale the existing Universe. Validate five-year workloads, incremental layouts, progressive rendering and frame times. Repeat navigation, list and reduced-motion checks at scale. |
-| 005 · gated | After separate authorization, verify hosted alpha, provider terms, owner controls, physical phone, screen reader, backup and populated restore. Follow [pilot readiness](MONOLITH_PRIVATE_PILOT_READINESS.md) and obtain explicit approval before 100 private captures. |
+| 005 · gated | After separate authorization, verify Windows personal alpha, provider terms, owner controls, physical phone, screen reader, backup and populated restore. Follow [pilot readiness](MONOLITH_PRIVATE_PILOT_READINESS.md) and obtain explicit approval before 100 private captures. |
 | 006 · gated | Evaluate voice, photo and file capture individually with consent, provenance, retention, export, deletion and cost criteria. |
 
 ## Sprint 002E
@@ -54,4 +54,4 @@ Freeze fixture seeds, snapshots, available-at times, expected passages, permissi
 
 ## Operating boundary
 
-Local development uses disposable PostgreSQL with pgvector, existing worker leases and disabled or deterministic fixture processing. Local hosting alone does not keep inference local. No live calls, private imports, infrastructure changes or spend under this plan. Keep code in GitHub. Later, under [D016–D019](DECISIONS.md), Cloudflare serves web/API/Access, Neon stores data and the VPS runs only Monolith processing and backups alongside existing services after resource checks. Do not enable competing schedulers.
+Local development uses disposable PostgreSQL with pgvector, existing worker leases and disabled or deterministic fixture processing. Local hosting alone does not keep inference local. No live calls, private imports, infrastructure changes or spend under this plan. Keep code in GitHub. For personal use follow the [Windows runbook](PERSONAL_DEPLOYMENT.md) and [recovery procedure](DISASTER_RECOVERY.md).

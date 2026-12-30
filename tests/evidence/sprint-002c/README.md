@@ -1,5 +1,7 @@
 # Sprint 002C verification
 
+> Historical excerpt. Totals apply to the original run.
+
 Implementation `8cc8d85f773b070755d3791286e4f3a361b9b924` on `fc3f0f29c7e669c42745b55b88ed32bde951f503` (PR #60).
 
 ## Synthetic evidence
@@ -16,7 +18,7 @@ Implementation `8cc8d85f773b070755d3791286e4f3a361b9b924` on `fc3f0f29c7e669c427
 | --- | --- |
 | `npm ci` | 240 packages installed |
 | `npm run verify:fast -- --db` | Typecheck and 212 tests across 29 files passed |
-| `npm run verify` | 396 tests across 58 files, typecheck, web build and both worker dry-run builds passed |
+| `npm run verify` | 396 tests across 58 files, typecheck, web build passed |
 | `npm run test:browser` | 90 passed on a fresh database |
 | `npm run test:browser:intelligence` | 14 passed |
 | `npm run test:browser:canonical` | 4 passed |

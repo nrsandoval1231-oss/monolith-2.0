@@ -1,10 +1,10 @@
 # Windows personal deployment
 
-This runbook describes the isolated, single-owner Windows deployment. It is distinct from historical hosted staging described in [the staging evidence](../tests/evidence/deploy/README.md) and the VPS operational files under `infra/vps/`. Hosted staging is not the source of truth for the personal notebook, its database, authentication, or backups.
+This runbook describes the isolated, single-owner Windows deployment.
 
 ## Scope and security boundary
 
-The personal database is `monolith_alpha_personal` in a dedicated PostgreSQL 17/pgvector Compose project. The default database listener is `127.0.0.1:55433`; PostgreSQL data persists in a Compose named volume, while the admin/API/processor/backup role password files are in the owner-protected `%LOCALAPPDATA%\MonolithPersonal\storage` directory. Override the local data and storage directories with `PERSONAL_DATA_DIR` and `PERSONAL_STORAGE_DIR`. Never point personal commands at development, demo, test, VPS, or hosted staging databases. Keep Docker, PostgreSQL, the app and worker loopback-bound.
+The personal database is `monolith_alpha_personal` in a dedicated PostgreSQL 17/pgvector Compose project. The default database listener is `127.0.0.1:55433`; PostgreSQL data persists in a Compose named volume, while the admin/API/processor/backup role password files are in the owner-protected `%LOCALAPPDATA%\MonolithPersonal\storage` directory. Override the local data and storage directories with `PERSONAL_DATA_DIR` and `PERSONAL_STORAGE_DIR`. Never point personal commands at development, demo or test databases. Keep Docker, PostgreSQL, the app and worker loopback-bound.
 
 The private web origin is the desktop's Tailscale HTTPS DNS name on port `9443`. Tailscale Serve proxies this origin to the app's loopback listener (default port `13002`). Serve remains private; Funnel and public listeners are not part of this setup. The runtime validates the expected HTTPS host and origin and requires both the owner credential and the configured Tailscale owner/device identity. Configure the enrolled iPhone peer by its full MagicDNS name in `PERSONAL_IPHONE_DNS_NAME`; do not put device names, IP addresses, or tailnet identifiers in tracked configuration. Check existing Serve routes before setup and preserve routes not owned by this deployment.
 

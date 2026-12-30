@@ -1,5 +1,7 @@
 # Explore verification
 
+> Historical excerpt. Totals apply to the original run.
+
 [Draft PR 88](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/88) · [PRD §8.4](../../../docs/PRD.md#84-universe) · [Design](../../../docs/MONOLITH_UI_CANONICAL.md) · [Brand manifest](../../../brand/family-manifest.json)
 
 ## Review the experience
@@ -38,7 +40,7 @@ The implementation head is `4ef80a2b2a96d7244f2aef21a7acff6f2d92d10e` against `1
 | --- | --- |
 | Brand identity | Both SVG hashes and all eight token values match the pinned revision 3 manifest. |
 | `npm run verify:fast` | TypeScript, whitespace and 46/46 focused tests passed. |
-| `npm run build` | All three workspaces passed. Worker builds used Wrangler dry runs. Vite warns about the lazy-loaded 973 kB scene chunk (264 kB gzipped). |
+| `npm run build` | All three workspaces passed. Vite warns about the lazy-loaded 973 kB scene chunk (264 kB gzipped). |
 | `npm run verify` | Earlier integration snapshot passed typecheck and 870/872 Vitest checks. Two timing cases failed under load. The slow-reasoning case in note-recall passed a targeted retry and both review-order cases passed in isolation with their original thresholds. The aggregate command did not pass and skipped its build. |
 | `npm run test:restore-drill` | 40/40 on the unchanged backend. |
 | `npm run test:browser` | 54 desktop and 54 mobile checks passed across snapshots and retries. A narrow reader hid Recenter and the loading status. The failing mobile scenario passed after the CSS correction. Three unrelated timeouts in deletion retry, cross-tab drafts and frozen-save recovery passed on the implementation head with unchanged thresholds. |

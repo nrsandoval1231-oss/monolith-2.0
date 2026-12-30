@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Browser suites, Playwright 1.65 driving the container's pre-installed Chromium through a local,
 uncommitted wrapper config that only adds launchOptions.executablePath (and, for the iPhone run,
 replaces the projects). Committed configs are unchanged. --trace off. Local fixture/development data only.
@@ -8,7 +9,6 @@ iPhone 15 emulation, standard specs (Chromium)    39 passed
 intelligence (playwright.intelligence.config)     10 passed   (after the stale-question fix below)
 canonical / Explore WebGL (swiftshader)            4 passed
 pilot Explore                                      4 passed
-CSP (production build via wrangler pages dev)      1 passed
 
 iPhone run: devices["iPhone 15"] (390x844 viewport, DPR 3, touch, mobile UA) in Chromium, project named
 "mobile" because brand.spec.ts and pilot-home.spec.ts branch on that name. A first attempt under another

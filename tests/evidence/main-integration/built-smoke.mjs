@@ -1,4 +1,4 @@
-// Reproduce after npm run build. Static/CSP renderer smoke only; API replies are explicit stubs.
+// Archived UI harness. Use node --import tsx after npm run build. Static/CSP renderer smoke only; API replies are explicit stubs.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile, stat, writeFile } from "node:fs/promises";
@@ -6,17 +6,7 @@ import { resolve, sep, extname } from "node:path";
 import { once } from "node:events";
 import { chromium } from "@playwright/test";
 const dist = resolve("apps/web/dist");
-const headerLines = (await readFile("apps/web/public/_headers", "utf8"))
-  .split("\n")
-  .slice(1);
-const headers = Object.fromEntries(
-  headerLines
-    .filter((line) => /^\s+\S/.test(line))
-    .map((line) => {
-      const split = line.indexOf(":");
-      return [line.slice(0, split).trim(), line.slice(split + 1).trim()];
-    }),
-);
+import { personalHeaders as headers } from "../../../apps/api/src/personal-headers.ts";
 const mime = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -150,7 +140,7 @@ try {
     headless: true,
     physicalDevice: false,
     servesViteProductionBundle: true,
-    appliesActualPagesHeaders: true,
+    appliesPersonalHeaders: true,
     apiData:
       "explicit synthetic renderer stubs; not authentication/provider/memory evidence",
     pages: ["Home", "Remember", "Explore"],
@@ -171,7 +161,7 @@ try {
     JSON.stringify(result, null, 2) + "\n",
   );
   console.log(
-    "PASS: production bundle, actual Pages CSP/security headers, local fonts and lazy WebGL startup; synthetic API stubs only.",
+    "PASS: production bundle, personal CSP/security headers, local fonts and lazy WebGL startup; synthetic API stubs only.",
   );
 } finally {
   await browser.close();

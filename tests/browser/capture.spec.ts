@@ -341,7 +341,7 @@ test("session expiry preserves entered text", async ({ page }) => {
   await page.route("**/api/session", (route) =>
     route.fulfill({
       status: 302,
-      headers: { location: "https://team.cloudflareaccess.invalid/login" },
+      headers: { location: "https://auth.invalid/login" },
     }),
   );
   const entered = "Synthetic note during session expiry.";

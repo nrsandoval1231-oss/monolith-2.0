@@ -463,7 +463,7 @@ export class GithubService {
           cp.commit = head.sha;
           cp.queue = [{ sha: head.commit.tree.sha, prefix: "" }];
         }
-        // One tree or one file per request keeps edge execution and retries small and observable.
+        // One tree or one file per request bounds the work on each retry.
         if (!cp.listingComplete) {
           const next = cp.queue?.[0];
           if (next) {

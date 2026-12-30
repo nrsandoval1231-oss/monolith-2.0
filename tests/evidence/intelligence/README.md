@@ -1,12 +1,14 @@
 # PR #4 verification receipts
 
+> Historical excerpt. Totals apply to the original run.
+
 All application data shown is synthetic. Baseline main: `fa142f3a` (merged PR #3).
 No deployment, merge or production provisioning was performed.
 
 | Check | Receipt | Actual result |
 | --- | --- | --- |
 | Clean committed-lockfile install | final-install.txt | 152 packages installed |
-| Typecheck, DB/API/unit tests, production web build, both Worker dry-runs | verification.txt | 64 tests / 13 files pass; builds pass |
+| Typecheck, DB/API/unit tests, production web build | verification.txt | 64 tests / 13 files pass; builds pass |
 | Fresh database migration | fresh-migrations.txt | All five migrations applied in monolith_intelligence_final_test |
 | Formatting | format.txt | Pass |
 | Production dependency audit | security.txt | No known vulnerabilities |

@@ -1,8 +1,10 @@
 # Independent quality review — live synthetic evaluation, attempt 2
 
+> Historical excerpt. Totals apply to the original run.
+
 Reviewed November 17, 2026 by the separately dispatched Astra critic. **NO-GO for recall-quality acceptance or a private pilot.** This verdict covers the retained attempt-2 baseline, before subsequent repairs. It does not replace or relabel that baseline when code changes.
 
-The run establishes that the real provider, durable processing, embeddings and recall pipeline executed. It does not establish reliable answers: unsupported questions receive unrelated source excerpts instead of abstention, and a stored requirement disappears from the interpreted evidence. Continued bounded synthetic development is appropriate; enabling hosted processing or trusting valuable personal data is not established by this evaluation.
+The run establishes that the real provider, durable processing, embeddings and recall pipeline executed. It does not establish reliable answers: unsupported questions receive unrelated source excerpts instead of abstention, and a stored requirement disappears from the interpreted evidence. Continued bounded synthetic development is appropriate; enabling processing or trusting valuable personal data is not established by this evaluation.
 
 ## Scope and independent checks
 
@@ -76,7 +78,7 @@ Only relationship counts are retained in the per-source interpretation report; a
 
 The attempt-2 receipt reports cumulative configured-rate cost of **USD 0.133604** over 103 completed usage rows, including the first attempt and diagnostic. Its gross reservations total USD 20.60; those are preserved accounting reservations, not charges. The revised gate reconciles validated completed usage while retaining full unresolved reservations. This review did not inspect an invoice or independently query provider billing. A fresh authoritative ledger snapshot is required for the final cost handoff.
 
-The reported full suite/build results and 24 completed questions establish execution checks, not semantic quality. No hosted API/processor enablement, scheduled remote processing, real personal data, production deployment or live browser AI acceptance is certified here. The synthetic corpus also does not replace the canonical longitudinal 100-capture pilot.
+The reported full suite/build results and 24 completed questions establish execution checks, not semantic quality. No scheduled remote processing, real personal data, production deployment or live browser AI acceptance is certified here. The synthetic corpus also does not replace the canonical longitudinal 100-capture pilot.
 
 For the next candidate: preserve this report and attempt-2 bytes; repair answerability/relevance and the missing requirement; keep provenance rejection intact; run independent regression cases beyond these names and phrases; then review every actual response again. Do not convert the baseline failures to passes by dropping questions, weakening expected abstention or treating every citation as relevant.
 

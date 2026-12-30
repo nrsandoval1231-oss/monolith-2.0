@@ -142,7 +142,7 @@ export async function appModeService(
     return Response.json(repo.respond(u.pathname));
   };
   const pem = await exportPKCS8(privateKey);
-  /** A new service per call, as the Worker builds one per request (apps/api/src/index.ts). */
+  /** Create a fresh service to exercise lifecycle changes across requests. */
   const make = () =>
     new GithubService(
       db,

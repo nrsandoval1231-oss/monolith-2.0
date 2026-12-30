@@ -23,7 +23,7 @@
       "failed": 0
     },
     "independentTargetedTestsPassed": 11,
-    "builds": "Vite and both Cloudflare dry-runs passed",
+    "builds": "Vite passed (local build excerpt)",
     "productionDependencyVulnerabilitiesReported": 0
   },
   "review": {

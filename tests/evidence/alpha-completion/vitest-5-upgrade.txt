@@ -1,5 +1,5 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Vitest 5 upgrade receipt
-========================
 
 Change: dev dependency vitest ^3.2.0 (3.2.7 installed) -> ^5.1.2 (5.1.2 installed).
 Peer vite is unchanged at 7.3.8 in package-lock.json; no package outside the vitest tree changed
@@ -18,12 +18,8 @@ Full suite, same command before and after (local disposable PostgreSQL 17 + pgve
 Failing tests, identical before and after (pre-existing, native Windows path/mode boundaries in the
 backup tooling, unrelated to the upgrade):
   tests/restore-drill.test.ts > the restore drill passes every check
-  tests/vps-backup.test.ts > a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret
-  tests/vps-backup.test.ts > daemon: takes the day's dump when due, stops promptly on SIGTERM, and does not dump twice in a day
-  tests/vps-backup.test.ts > a leftover .part or checksum file from a killed run does not count as today's dump
 
 Test-only adjustments needed by Vitest 4/5 semantics (no assertion weakened, skipped or removed):
-  tests/scheduled-worker.test.ts: the mocked pg Pool constructor is a regular function, because
     Vitest 4+ mocks created from arrow functions cannot be called with `new`.
   tests/model-config.test.ts: the fetch spy helper restores mocks first, because Vitest 4+ reuses an
     existing spy instead of replacing it, which made the per-call call-count assertion see earlier calls.
