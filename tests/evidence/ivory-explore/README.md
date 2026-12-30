@@ -25,8 +25,10 @@ The app requests the real owner-scoped Universe projection. The verification dat
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Desktop 1280 × 800 | 7,527 ms | 12,239 ms | 5.17 FPS | 166.6 ms | 483.3 ms |
 | Mobile 390 × 844 | 2,490 ms | 4,076 ms | 11.88 FPS | 66.6 ms | 350.1 ms |
+| Desktop repeat | 2,775 ms | 4,373 ms | 10.86 FPS | 66.7 ms | 333.3 ms |
+| Mobile repeat | 2,949 ms | 4,798 ms | 19.32 FPS | 33.4 ms | 183.3 ms |
 
-The final isolated run passed both interaction sequences with no captured page or console errors. The [earlier run](baseline.json) on `e872871` measured 4.69 and 11.40 FPS under load. Differences in CPU contention and response time prevent attributing the change to a particular optimization. Disabling antialiasing hurt line quality without a clear benefit, so the final renderer retains it. It batches sphere and edge draws, limits detail, suspends drift when reading and reduces pixel density on slow navigation frames. The dense software-rendered run remains well below 60 FPS. Measure on reference hardware before release.
+The isolated run and its [repeat](repeat.json) passed both interaction sequences with no captured page or console errors. They used the same implementation and settings. The screenshot manifest refers to the first of these two runs. The [earlier run](baseline.json) on `e872871` measured 4.69 and 11.40 FPS under load. Differences in CPU contention and response time prevent attributing the change to a particular optimization. Disabling antialiasing hurt line quality without a clear benefit, so the final renderer retains it. It batches sphere and edge draws, limits detail, suspends drift when reading and reduces pixel density on slow navigation frames. The dense software-rendered run remains well below 60 FPS. Measure on reference hardware before release.
 
 ## Engineering checks
 
