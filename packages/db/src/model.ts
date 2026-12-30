@@ -330,6 +330,36 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             ),
         }
       : {}),
+    ...(model.expandSearch
+      ? {
+          expandSearch: (
+            owner: string,
+            input: import("@monolith/contracts").SearchExpansionInput,
+            options?: { signal?: AbortSignal },
+          ) =>
+            reserved(
+              owner,
+              "extract",
+              () => model.expandSearch!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
+    ...(model.answerPassages
+      ? {
+          answerPassages: (
+            owner: string,
+            input: import("@monolith/contracts").PassageAnswerInput,
+            options?: { signal?: AbortSignal },
+          ) =>
+            reserved(
+              owner,
+              "extract",
+              () => model.answerPassages!(owner, input, options),
+              new TextEncoder().encode(JSON.stringify(input)).length,
+            ),
+        }
+      : {}),
     embed: (owner, texts, role, options) =>
       reserved(
         owner,

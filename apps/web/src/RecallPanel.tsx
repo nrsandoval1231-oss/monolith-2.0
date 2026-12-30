@@ -76,12 +76,31 @@ export function RecallPanel({
           Keyword evidence only · semantic model disabled.
         </p>
       )}
-      <div className="recall-answer" data-testid="recall-answer">
+      <div
+        className={
+          "recall-answer" +
+          (result.missingEvidence && result.evidence.length === 0
+            ? " recall-abstained"
+            : "")
+        }
+        data-testid="recall-answer"
+      >
         {showEvidence
           ? result.answer
           : result.parts?.length
             ? result.parts.map((part, index) => (
-                <div key={index}>
+                <div
+                  key={index}
+                  className={
+                    part.kind === "unknown"
+                      ? "recall-part-unknown"
+                      : index === 0 &&
+                          result.parts!.length > 1 &&
+                          !/\[(\d+)\]$/.test(part.text)
+                        ? "recall-part-lead"
+                        : "recall-part-evidence"
+                  }
+                >
                   {citedAnswer(
                     part.text,
                     result.evidence,

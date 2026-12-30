@@ -117,9 +117,14 @@
   --editor-gutter: clamp(24px, 4vw, 44px);
   position: relative;
   isolation: isolate;
-  border: 1px solid transparent;
-  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--stone) 55%, transparent);
+  border-radius: 22px;
   background: var(--lead);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--brand-ink) 8%, transparent);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
 }
 .notebook-home .notebook-surface::before {
   content: "";

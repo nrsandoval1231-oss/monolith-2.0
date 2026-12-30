@@ -221,27 +221,66 @@
 }
 
 .remember-conversation .recall-answer {
-  margin-block: 0.8rem 1rem;
+  margin-block: 0.85rem 1.15rem;
+  padding: 1.15rem 1.3rem;
+  border-radius: 14px;
+  border: 1px solid var(--oat);
+  background: var(--surface);
   color: var(--ink);
-  font: 400 clamp(1.1rem, 2vw, 1.375rem)/1.65 var(--font-heading);
+  font: 400 clamp(1.05rem, 1.85vw, 1.3rem)/1.65 var(--font-heading);
   white-space: pre-wrap;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.remember-conversation .recall-answer.recall-abstained {
+  border-style: dashed;
+  border-color: var(--stone);
+  background: color-mix(in srgb, var(--surface) 72%, var(--chalk));
+}
+
+.remember-conversation .recall-part-lead {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.remember-conversation .recall-part-evidence {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  padding: 0.55rem 0.75rem;
+  border-inline-start: 2px solid var(--sage);
+  background: color-mix(in srgb, var(--chalk) 70%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+
+.remember-conversation .recall-part-unknown {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
 }
 
 .remember-conversation .recall-citation {
   min-width: 1.8rem;
   min-height: 1.8rem;
-  border: 0;
-  border-radius: 4px;
-  padding: 0.125rem 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
   color: var(--ink);
-  background: var(--oat);
-  font: 500 0.8rem/1.1 var(--font-body);
+  background: color-mix(in srgb, var(--oat) 72%, var(--surface));
+  font: 600 0.76rem/1.1 var(--font-body);
   cursor: pointer;
   vertical-align: baseline;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .remember-conversation .recall-citation:hover {
-  text-decoration: underline;
+  background: var(--oat);
+  border-color: var(--accent);
+  text-decoration: none;
 }
 
 .remember-conversation .uncertainty-note {
