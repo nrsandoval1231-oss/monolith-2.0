@@ -46,7 +46,8 @@ const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("models") }),
   z.strictObject({
     action: z.literal("ask"),
-    model: z.string().min(1).max(128),
+    connection: z.uuid(),
+    model: z.string().min(1).max(200),
     prompt: z.string().trim().min(1).max(32000),
   }),
 ]);
@@ -55,17 +56,31 @@ export function planRoutes(getClient?: () => Promise<Plan>) {
   const router = new Hono<{ Variables: { user: Session } }>();
   const unavailable = { available: false, sharing: false };
   let asking = false;
+  let activeProfile = "";
+  let connection = crypto.randomUUID();
+  function describe(state: Awaited<ReturnType<Plan["getSession"]>>) {
+    const profile = state.sharing
+      ? JSON.stringify([state.profileId, state.identity?.email])
+      : "";
+    if (profile !== activeProfile) {
+      activeProfile = profile;
+      connection = crypto.randomUUID();
+    }
+    return {
+      available: true,
+      connected: state.status === "connected",
+      sharing: state.sharing,
+      account: state.sharing
+        ? (state.identity?.email ?? state.profileLabel)
+        : undefined,
+      connection: state.sharing ? connection : undefined,
+    };
+  }
   router.get("/", async (c) => {
     if (!getClient || c.get("user").mode !== "personal")
       return c.json(unavailable);
     try {
-      const state = await (await getClient()).getSession();
-      return c.json({
-        available: true,
-        sharing: state.sharing,
-        connected: state.status === "connected",
-        account: state.sharing ? state.identity?.email : undefined,
-      });
+      return c.json(describe(await (await getClient()).getSession()));
     } catch {
       return c.json(unavailable);
     }
@@ -83,8 +98,22 @@ export function planRoutes(getClient?: () => Promise<Plan>) {
     try {
       const client = await getClient();
       if (input.action === "disconnect") {
-        await client.disconnect();
-        return c.json({ available: true, sharing: false, connected: false });
+        try {
+          await client.disconnect();
+        } catch (error) {
+          if (!(
+            error &&
+            typeof error === "object" &&
+            "code" in error &&
+            error.code === "revocation_failed"
+          ))
+            throw error;
+          return c.json({
+            ...describe(await client.getSession()),
+            revocationPending: true,
+          });
+        }
+        return c.json(describe(await client.getSession()));
       }
       if (input.action === "connect") {
         const state = await client.signIn({
@@ -94,14 +123,11 @@ export function planRoutes(getClient?: () => Promise<Plan>) {
             AbortSignal.timeout(180000),
           ]),
         });
-        return c.json({
-          available: true,
-          sharing: state.sharing,
-          connected: state.status === "connected",
-          account: state.sharing ? state.identity?.email : undefined,
-        });
+        connection = crypto.randomUUID();
+        return c.json(describe(state));
       }
-      if (!(await client.getSession()).sharing)
+      const current = describe(await client.getSession());
+      if (!current.sharing)
         return c.json(
           { error: { message: "Sign in and allow ChatGPT plan usage first." } },
           409,
@@ -110,6 +136,16 @@ export function planRoutes(getClient?: () => Promise<Plan>) {
         return c.json({
           models: await client.listModels({ signal: c.req.raw.signal }),
         });
+      if (input.connection !== current.connection)
+        return c.json(
+          {
+            error: {
+              message:
+                "Your ChatGPT account changed. Reopen Connections and review your message again.",
+            },
+          },
+          409,
+        );
       if (asking)
         return c.json(
           { error: { message: "Wait for your previous question to finish." } },

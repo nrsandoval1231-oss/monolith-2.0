@@ -444,7 +444,10 @@ function App() {
       if (seq === readSequence.current) setReading(false);
     }
   }
+  const importGuard = useRef<(() => boolean) | null>(null);
   function close() {
+    if (view === "connections" && importGuard.current?.() === false)
+      return false;
     if (
       lifecycleBusy ||
       (view === "detail" && detailCheckpoint.current?.() === false)
@@ -930,6 +933,7 @@ function App() {
           {view === "connections" && session && (
             <Suspense fallback={<p>Loading connections…</p>}>
               <Connections
+                guard={importGuard}
                 key={session.id}
                 revision={intelligenceRevision}
                 onSources={() => setView("sources")}

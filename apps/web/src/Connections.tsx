@@ -1,4 +1,10 @@
-import { useState, useRef, useEffect } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  type RefObject,
+} from "react";
 import type { Capture, CaptureList, CreateCapture } from "@monolith/contracts";
 import {
   readConversations,
@@ -29,18 +35,22 @@ type Plan = {
   connected?: boolean;
   sharing: boolean;
   account?: string;
+  connection?: string;
+  revocationPending?: boolean;
 };
 type Model = { slug: string; displayName: string };
 const route = "/api/connections/chatgpt";
 const command = <T,>(body: object, signal?: AbortSignal) =>
   api<T>(route, { method: "POST", body: JSON.stringify(body), signal }, 195000);
 type Props = {
+  guard: RefObject<(() => boolean) | null>;
   onSources: () => void;
   onImported: (id: string) => void;
   revision: number;
 };
 
 export default function Connections({
+  guard,
   onSources,
   onImported,
   revision,
@@ -48,7 +58,14 @@ export default function Connections({
   const [provider, choose] = useState<Provider>("ChatGPT");
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState("");
+  const [answer, setAnswer] = useState<{
+    text: string;
+    revision: number;
+  } | null>(null);
+  const safeAnswer = answer?.revision === revision ? answer.text : "";
+  useEffect(() => {
+    if (answer && answer.revision !== revision) setAnswer(null);
+  }, [answer, revision]);
   return (
     <div className="connections">
       <div className="connections-lead">
@@ -64,9 +81,9 @@ export default function Connections({
               disabled={busy}
               aria-pressed={provider === name}
               onClick={() => {
-                if (provider !== name) {
+                if (provider !== name && guard.current?.() !== false) {
                   choose(name);
-                  setAnswer("");
+                  setAnswer(null);
                 }
               }}
             >
@@ -96,19 +113,27 @@ export default function Connections({
           key={provider}
           {...{ provider, revision, setBusy }}
           onSave={(text) => {
-            setAnswer(text);
+            if (guard.current?.() === false) return;
+            setAnswer({ text, revision });
             setImporting(true);
           }}
         />
       </div>
       <div hidden={!importing}>
         <ImportChat
-          key={provider + answer}
+          guard={guard}
+          key={provider + (safeAnswer ? "response" : "import")}
           {...{ provider, onImported, setBusy }}
-          initial={answer}
+          initial={safeAnswer}
         />
       </div>
-      <button className="text-button" disabled={busy} onClick={onSources}>
+      <button
+        className="text-button"
+        disabled={busy}
+        onClick={() => {
+          if (guard.current?.() !== false) onSources();
+        }}
+      >
         Sources · GitHub
       </button>
     </div>
@@ -267,29 +292,61 @@ function Ask({
         setPlan(next);
         setModels([]);
         setModel("");
+        if (next.revocationPending)
+          status(
+            "Disconnected on this PC. Remove Monolith in ChatGPT Settings to finish disconnecting.",
+          );
         if (action === "connect" && !next.sharing)
           status(
             "ChatGPT plan sharing is off. You can still copy your question.",
           );
       },
     );
-  const prepare = () =>
-    run("Checking selected notes…", async (signal) => {
+  async function latest(signal: AbortSignal) {
+    try {
       const notes = await Promise.all(
-        selected.map((n) =>
-          api<{ capture: Capture }>(
-            "/api/captures/" + encodeURIComponent(n.id),
-            { signal },
-          ),
+        selected.map(
+          async (n) =>
+            (
+              await api<{ capture: Capture }>(
+                "/api/captures/" + encodeURIComponent(n.id),
+                { signal, retryRead: false },
+              )
+            ).capture,
         ),
       );
+      signal.throwIfAborted();
+      if (
+        !review ||
+        notes.every(
+          (c, i) =>
+            c.id === selected[i].id &&
+            c.noteVersion === selected[i].noteVersion &&
+            bodyOf(c) === bodyOf(selected[i]),
+        )
+      )
+        return notes;
+    } catch {
+      signal.throwIfAborted();
+    }
+    select([]);
+    preview("");
+    respond("");
+    throw new Error(
+      "A note changed or could not be verified. Choose your notes and review the message again.",
+    );
+  }
+  const prepare = () =>
+    run("Checking selected notes…", async (signal) => {
+      const notes = await latest(signal);
+      select(notes);
       signal.throwIfAborted();
       setManual(false);
       preview(
         [
           question.trim(),
           ...notes.map(
-            ({ capture }, i) => "Note " + (i + 1) + "\n" + bodyOf(capture),
+            (capture, i) => "Note " + (i + 1) + "\n" + bodyOf(capture),
           ),
         ]
           .filter(Boolean)
@@ -300,27 +357,32 @@ function Ask({
     });
   const ask = () =>
     run("Waiting for ChatGPT…", async (signal) => {
+      await latest(signal);
+      signal.throwIfAborted();
       const result = await command<{ text: string }>(
-        { action: "ask", model, prompt: review },
+        { action: "ask", model, prompt: review, connection: plan?.connection },
         signal,
       );
       respond(result.text);
     });
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(review);
-      setManual(true);
-      window.open(providers[provider].chat, "_blank", "noopener,noreferrer");
-      status("Copied. Paste into " + provider + " and send when ready.");
-    } catch {
-      setManual(true);
-      status(
-        "Clipboard unavailable. Select and copy the text above before opening " +
-          provider +
-          ".",
-      );
-    }
-  };
+  const copy = () =>
+    run("Checking selected notes…", async (signal) => {
+      await latest(signal);
+      signal.throwIfAborted();
+      try {
+        await navigator.clipboard.writeText(review);
+        setManual(true);
+        window.open(providers[provider].chat, "_blank", "noopener,noreferrer");
+        status("Copied. Paste into " + provider + " and send when ready.");
+      } catch {
+        setManual(true);
+        status(
+          "Clipboard unavailable. Select and copy the text above before opening " +
+            provider +
+            ".",
+        );
+      }
+    });
   return (
     <fieldset disabled={!!pending}>
       {plan?.available && (
@@ -484,12 +546,14 @@ function Ask({
 }
 
 function ImportChat({
+  guard,
   provider,
   initial,
   onImported,
   setBusy,
 }: {
   provider: Provider;
+  guard: Props["guard"];
   initial: string;
   onImported: Props["onImported"];
   setBusy: (v: boolean) => void;
@@ -500,6 +564,24 @@ function ImportChat({
   const [message, status] = useState("");
   const [pending, wait] = useState(false);
   const retry = useRef<CreateCapture | null>(null);
+  const dirty = text !== "" && text !== (chats[chosen]?.text ?? initial);
+  function canDiscard() {
+    return (
+      !pending &&
+      (!dirty || window.confirm("Discard your unsaved conversation edits?"))
+    );
+  }
+  useLayoutEffect(() => {
+    guard.current = canDiscard;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (pending || dirty) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      guard.current = null;
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [pending, dirty, guard]);
   function loading(v: boolean) {
     wait(v);
     setBusy(v);
@@ -564,7 +646,7 @@ function ImportChat({
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (file) void load(file);
+              if (file && canDiscard()) void load(file);
             }}
           />
         </label>
@@ -583,6 +665,7 @@ function ImportChat({
           aria-label="Conversation"
           value={chosen}
           onChange={(e) => {
+            if (!canDiscard()) return;
             const i = Number(e.target.value);
             choose(i);
             edit(chats[i].text);

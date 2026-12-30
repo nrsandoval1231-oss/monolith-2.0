@@ -172,3 +172,79 @@ test("clipboard denial keeps the reviewed text available without opening an empt
   ).toHaveAttribute("href", "https://chatgpt.com/");
   expect(context.pages()).toHaveLength(1);
 });
+test("changed notes cannot leave the notebook after message review", async ({
+  page,
+  context,
+}) => {
+  const id = crypto.randomUUID();
+  const capture = {
+    id,
+    title: "Recheck",
+    createdAt: "2026-12-20T12:00:00.000Z",
+    originalText: "Old plan",
+    noteVersion: 1,
+  };
+  let changed = false;
+  await page.route("**/api/captures?*", (route) =>
+    route.fulfill({ json: { captures: [capture] } }),
+  );
+  await page.route("**/api/captures/" + id, (route) =>
+    route.fulfill({
+      json: {
+        capture: changed
+          ? { ...capture, currentText: "New plan", noteVersion: 2 }
+          : capture,
+      },
+    }),
+  );
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          document.body.dataset.copied = "yes";
+        },
+      },
+    }),
+  );
+  await context.route("https://chatgpt.com/**", (route) => route.abort());
+  const dialog = await open(page);
+  await dialog.getByText("＋ Choose notes").click();
+  await dialog.getByLabel("Recheck").check();
+  await dialog.getByText("Review message").click();
+  await expect(dialog.getByLabel("Message to share")).toHaveValue(/Old plan/);
+  changed = true;
+  await dialog.getByRole("link", { name: /Copy & open/ }).click();
+  await expect(dialog.getByText(/A note changed/)).toBeVisible();
+  await expect(dialog.getByLabel("Message to share")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute("data-copied", "yes");
+  expect(context.pages()).toHaveLength(1);
+});
+test("import edits survive canceling a provider switch or closing, and save retries retain their identity", async ({
+  page,
+}) => {
+  const dialog = await open(page);
+  await dialog.getByText("Import a chat").click();
+  const text = dialog.getByLabel("Conversation to save");
+  await text.fill("Synthetic conversation");
+  for (const name of ["Claude", "Close"]) {
+    page.once("dialog", (d) => void d.dismiss());
+    await dialog.getByRole("button", { name, exact: true }).click();
+    await expect(text).toHaveValue("Synthetic conversation");
+  }
+  const attempts: unknown[] = [];
+  await page.route("**/api/captures", (route) => {
+    attempts.push(route.request().postDataJSON());
+    if (attempts.length === 1)
+      return route.fulfill({
+        status: 503,
+        json: { error: { message: "Retry save" } },
+      });
+    return route.fulfill({ json: { capture: { id: crypto.randomUUID() } } });
+  });
+  await dialog.getByText("Save as note").click();
+  await expect(dialog.getByText("Retry save")).toBeVisible();
+  await dialog.getByText("Save as note").click();
+  await expect(dialog.getByText("Saved to your notebook.")).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0]).toEqual(attempts[1]);
+});
