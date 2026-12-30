@@ -735,7 +735,7 @@ function App() {
       {sessionEnded && (
         <p className="session-banner" role="status">
           Your session has ended. Your draft is kept here.{" "}
-          <a href="/cdn-cgi/access/login" target="_blank" rel="noopener">
+          <a href="/" target="_blank" rel="noopener">
             Sign in
           </a>{" "}
           in a new tab, then try again.
@@ -757,7 +757,7 @@ function App() {
           ) : !session ? (
             <div className="session-message">
               <p role="alert">{sessionError}</p>
-              <a href="/cdn-cgi/access/login">Sign in</a>
+              <a href="/">Sign in</a>
               <button className="text-button" onClick={() => void signIn()}>
                 Try again
               </button>

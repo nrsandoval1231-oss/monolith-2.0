@@ -380,7 +380,7 @@ try {
     ).json()
   ).capture.id as string;
   await liveLife.delete("alice", lateCapture);
-  // A pending object-deletion task (future R2 uploads); synthetic captures have none of their own.
+  // A pending object-deletion task (future uploads); synthetic captures have none of their own.
   await live.query(
     "INSERT INTO object_deletion_tasks(id,owner_id,capture_id,object_key) VALUES(gen_random_uuid(),'alice',$1,'synthetic/object-key')",
     [lateCapture],

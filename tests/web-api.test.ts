@@ -89,7 +89,6 @@ test("a failed request whose session probe is redirected reports the session has
   const fetchMock = vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async (input, init) => {
-      // The cross-origin Access redirect is blocked by connect-src, so a followed fetch fails...
       if (String(input) === "/api/session") {
         expect(init?.redirect).toBe("manual");
         return expiredProbe();
