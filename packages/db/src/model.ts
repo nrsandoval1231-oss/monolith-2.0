@@ -367,6 +367,7 @@ export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
             input: import("@monolith/contracts").EvidenceRecord,
             options?: import("@monolith/contracts").ModelCallOptions & {
               reasoning?: boolean;
+              intelligentReading?: boolean;
             },
           ) =>
             reserved(

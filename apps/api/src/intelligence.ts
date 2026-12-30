@@ -31,7 +31,16 @@ export function createIntelligence(
       : null,
     recall: new RecallRepository(pool, model, undefined, { githubApproved }),
     noteRecall: model?.answerFromNotes
-      ? new NoteRecall(pool, model, { githubApproved })
+      ? new NoteRecall(pool, model, {
+          githubApproved,
+          evidenceDelivery: env.RECALL_EVIDENCE_DELIVERY === "true",
+          intelligentReading: env.RECALL_INTELLIGENT_READING === "true",
+          multiHop: env.RECALL_EVIDENCE_MULTI_HOP === "true",
+          evidenceBytes:
+            env.RECALL_EVIDENCE_BYTES === undefined
+              ? undefined
+              : Number(env.RECALL_EVIDENCE_BYTES),
+        })
       : null,
     queueHealth: (owner) => queueHealth(pool, owner),
     retryIndex: (owner, capture) => resetIndexAttempts(pool, owner, capture),

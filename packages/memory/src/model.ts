@@ -347,7 +347,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
         }
       : {}),
     /** Fetch one bounded embedding batch and require a unique response position for every input. */
-    ...(c.passageAnswers
+    ...(c.passageAnswers || c.evidenceMultiHop
       ? {
           async expandSearch(_owner, input, options) {
             const notesText = input.hop1Notes
@@ -404,6 +404,10 @@ export function createModel(env: ModelEnv): OwnerModel | null {
               usage: measured,
             };
           },
+        }
+      : {}),
+    ...(c.passageAnswers
+      ? {
           async answerPassages(_owner, input, options) {
             const notesText = input.notes
               .map(
@@ -539,13 +543,17 @@ export function createModel(env: ModelEnv): OwnerModel | null {
             input: import("@monolith/contracts").EvidenceRecord,
             options?: import("@monolith/contracts").ModelCallOptions & {
               reasoning?: boolean;
+              intelligentReading?: boolean;
             },
           ) {
             return structured(
               answering(options?.reasoning !== false),
               "note_answer",
               noteAnswerSchema({ local: c.local }),
-              noteAnswerPrompt(),
+              noteAnswerPrompt(
+                options?.intelligentReading,
+                Boolean(input.delivery),
+              ),
               noteAnswerMessage(input),
               { signal: options?.signal, timeout: c.answerTimeout },
             );

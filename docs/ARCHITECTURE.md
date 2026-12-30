@@ -155,4 +155,12 @@ repositories always use memory recall.
    notes' corrections and owner decisions; if anything changed, the question is
    answered once more, then the reply says so.
 
+### Evidence delivery and reading experiments
+
+`RECALL_EVIDENCE_DELIVERY` widens the per-channel candidate depth from 60 to 100 and the fused pool from 100 to 120. Remember's search snippets retain the existing 500-code-point cap. The writer packs source paragraphs and imported exchanges from current eligible revisions and corrections. It gives separate sources early opportunities to contribute, retains both speakers, and fills spare space with smaller complete turns or neighboring sentences. It orders selected evidence by capture time and preserves the exact whitespace between contiguous sentences. Item headings identify the source and visual gaps indicate discontinuities. The writer receives item numbers, never capture IDs.
+
+The packer budgets the serialized UTF-8 user message, including metadata and calendar annotations. It reserves 10% of the configured byte limit for a second search. Use `RECALL_EVIDENCE_BYTES` to fit the actual model context, including model framing, system prompt and completion. Bytes here are a conservative input sizing unit, and model usage is measured separately in tokens. The provider's existing token and spending limits still apply. Each omitted candidate and each source with eligible sentences left out is accounted for. The writer sees omission counts and the response reports incomplete coverage. Owner-rejected text and ineligible revisions stay outside the record.
+
+`RECALL_INTELLIGENT_READING` adds instructions to inventory facts by source, resolve updates, use distinct events when counting and preserve units and uncertainty. Calendar annotations and the existing calculation and summation checks feed the same citation-verified writer. `RECALL_EVIDENCE_MULTI_HOP` reuses the existing bounded query decomposition and bridge search to add candidates before that writer. `RECALL_PASSAGE_ANSWERS` still selects the original standalone passage-answer path. All three experiments default off. See the [evaluation protocol](../tests/longmemeval/README.md) and [verification receipt](../tests/evidence/longmemeval/README.md).
+
 Questions, note text and time zone are not logged.

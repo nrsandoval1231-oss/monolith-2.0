@@ -17,6 +17,7 @@ import {
   entitiesOf,
   itemText,
   judgeNoteAnswer,
+  noteAnswerMessage,
   sentences,
   shared,
   validateGathered,
@@ -38,6 +39,17 @@ import {
   holds,
 } from "./note-sql";
 import { NoteSearch, questionEmbedder, type NoteRanking } from "./note-search";
+import { decomposeSearchQueries, expandNoteCandidates } from "./note-answer";
+import {
+  DEFAULT_EVIDENCE_BYTES,
+  firstEvidenceBudget,
+  evidenceSource,
+  evidenceUnits,
+  packEvidence,
+  speakerStarts,
+  MIN_EVIDENCE_BYTES,
+  MAX_EVIDENCE_BYTES,
+} from "./note-evidence";
 import { RecallRepository } from "./recall";
 
 /** A broad ranking must not be slowed (or broken) by JIT compilation. */
@@ -48,6 +60,7 @@ const read = <R extends Record<string, any> = any>(
 ) => queryWithDeadline<R>(pool, sql, params, undefined, { jit: false });
 /** The most notes the pool holds. Every one of them goes into the evidence record. */
 const POOL = 100;
+const EVIDENCE_POOL = 120;
 /** The best notes of the question's ranking that linked notes are looked for from. */
 const SEEDS = 8;
 /** The best notes of the pool are always set out in full; the rest are listed to short calls, in batches. */
@@ -103,6 +116,7 @@ const SLOW_MS = 25_000;
 
 type NoteRow = {
   id: string;
+  source: string;
   captured_at: string;
   note_version: number;
   text: string;
@@ -174,7 +188,7 @@ const stems = (text: string) =>
     .map((w) => w.replace(/(?:ing|ed|es|s)$/u, ""));
 
 /** The lines one note contributes: everything when short, otherwise the best sentences and neighbours. */
-function noteLines(row: NoteRow): Line[] {
+function noteLines(row: NoteRow, strict = false): Line[] {
   const collect = (text: string, kind: Line["kind"]): Line[] =>
     sentences(text).flatMap((sentence, index) => {
       const where = {
@@ -182,7 +196,11 @@ function noteLines(row: NoteRow): Line[] {
         noteVersion: row.note_version,
         correctionId: row.correction_id,
       };
-      if (covers(sentence, where, row.rejected)) return [];
+      if (
+        covers(sentence, where, row.rejected) ||
+        (strict && holds(sentence, where, row.rejected))
+      )
+        return [];
       const label = covers(sentence, where, row.superseded)
         ? ("marked outdated by owner" as const)
         : kind === "correction"
@@ -311,8 +329,13 @@ const clipped = (lines: Line[], chars: number) =>
     .join("");
 
 /** The same with corrections leading, so that clipping cannot hide them. */
-const oneLine = (row: NoteRow, question: string, chars: number) => {
-  const lines = trimmed(row, noteLines(row), question);
+const oneLine = (
+  row: NoteRow,
+  question: string,
+  chars: number,
+  strict = false,
+) => {
+  const lines = trimmed(row, noteLines(row, strict), question);
   return clipped(
     [
       ...lines.filter((line) => line.kind === "correction"),
@@ -339,7 +362,34 @@ export type Pass = {
   /** Notes wanted in the record that are not in it, and notes cut to their best sentence. */
   left: string[];
   shortened: string[];
+  unavailable?: string[];
+  candidates: string[];
 };
+
+/** Restricted to an in-process evaluator. Never logged or attached to HTTP responses. */
+export interface NoteEvidenceTrace {
+  candidates: readonly string[];
+  items: ReadonlyArray<{
+    n: number;
+    captureId: string;
+    spans: ReadonlyArray<{ start: number; end: number; correction: boolean }>;
+  }>;
+  omitted: readonly string[];
+  shortened: readonly string[];
+  unavailable?: readonly string[];
+  message: string;
+  reasoning: boolean;
+}
+
+export interface NoteRecallOptions {
+  githubApproved?: boolean;
+  deadlineMs?: number;
+  evidenceDelivery?: boolean;
+  intelligentReading?: boolean;
+  multiHop?: boolean;
+  evidenceBytes?: number;
+  trace?: (event: NoteEvidenceTrace) => void;
+}
 type Answered = Pass & { judged: JudgedNoteAnswer };
 
 interface Asked {
@@ -397,6 +447,7 @@ export class NoteRecall {
   private readonly githubApproved: boolean;
   private readonly deadlineMs: number;
   private readonly notes: NoteSearch;
+  private readonly evidenceBytes: number;
   /** Names and identifiers only, per owner, for the notes as they were at `stamp`. */
   private readonly linking = new Map<
     string,
@@ -405,15 +456,20 @@ export class NoteRecall {
   constructor(
     readonly pool: Pool,
     readonly model: OwnerModel,
-    options: {
-      githubApproved?: boolean;
-      deadlineMs?: number;
-    } = {},
+    private readonly options: NoteRecallOptions = {},
   ) {
     this.deadlineMs = options.deadlineMs ?? DEADLINE_MS;
+    this.evidenceBytes = options.evidenceBytes ?? DEFAULT_EVIDENCE_BYTES;
+    if (
+      !Number.isInteger(this.evidenceBytes) ||
+      this.evidenceBytes < MIN_EVIDENCE_BYTES ||
+      this.evidenceBytes > MAX_EVIDENCE_BYTES
+    )
+      throw new Error("Invalid recall configuration: RECALL_EVIDENCE_BYTES");
     this.githubApproved = options.githubApproved ?? model.mode === "fixture";
     this.notes = new NoteSearch(pool, model, {
       githubApproved: this.githubApproved,
+      widerEvidence: options.evidenceDelivery,
     });
   }
 
@@ -501,7 +557,7 @@ export class NoteRecall {
           citations.valid === citations.total &&
           (!rests || (await this.unchanged(owner, rests.notes)))
         )
-          return response;
+          return this.reportOmissions(response, rests ?? pass);
       }
     } catch (error) {
       // Nobody is waiting for an abandoned request.
@@ -520,6 +576,18 @@ export class NoteRecall {
         },
       ],
       disposition: "changed",
+    };
+  }
+
+  private reportOmissions(response: RecallResponse, pass: Pass | null) {
+    const delivery = pass?.record.delivery;
+    if (!delivery || (!delivery.omitted && !delivery.partial)) return response;
+    return {
+      ...response,
+      uncertainties: [
+        ...response.uncertainties,
+        `Evidence sent: ${delivery.selected - delivery.omitted} of ${delivery.selected} candidate sources. ${delivery.partial} were partial.`,
+      ],
     };
   }
 
@@ -563,7 +631,7 @@ export class NoteRecall {
     { abort, ends, quick, reason = true }: Times,
   ): Promise<Answered | null> {
     if (!(await this.unchanged(owner, pass.notes))) return null;
-    const judged = await this.answer(owner, pass.record, abort, {
+    const judged = await this.answer(owner, pass, abort, {
       left: () => (reason ? ends - performance.now() - quick : -1),
       unchanged: () => this.unchanged(owner, pass.notes),
       rejected: this.rejected(pass.notes),
@@ -642,7 +710,7 @@ export class NoteRecall {
    */
   private async answer(
     owner: string,
-    record: EvidenceRecord,
+    pass: Pass,
     signal: AbortSignal,
     time: {
       left: () => number;
@@ -650,18 +718,42 @@ export class NoteRecall {
       rejected: Array<{ note: number; text: string }>;
     },
   ) {
+    const record = pass.record;
     const ask = async (reasoning: boolean, limit: AbortSignal) => {
       limit.throwIfAborted();
       // The model is sent item numbers, never note ids.
-      const reply = await this.model.answerFromNotes!(
-        owner,
-        {
-          ...record,
-          items: record.items.map(({ noteId: _, ...item }) => item),
-        },
-        { signal: limit, reasoning },
+      const input = {
+        ...record,
+        items: record.items.map(({ noteId: _, ...item }) => item),
+      };
+      this.options.trace?.({
+        candidates: pass.candidates,
+        items: pass.notes.map(({ row, lines }, i) => ({
+          n: i + 1,
+          captureId: row.id,
+          spans: lines.map(({ start, end, kind }) => ({
+            start,
+            end,
+            correction: kind === "correction",
+          })),
+        })),
+        omitted: pass.left,
+        shortened: pass.shortened,
+        unavailable: pass.unavailable,
+        message: noteAnswerMessage(input),
+        reasoning,
+      });
+      const reply = await this.model.answerFromNotes!(owner, input, {
+        signal: limit,
+        reasoning,
+        intelligentReading: this.options.intelligentReading,
+      });
+      return judgeNoteAnswer(
+        reply.output,
+        record,
+        time.rejected,
+        Boolean(record.delivery),
       );
-      return judgeNoteAnswer(reply.output, record, time.rejected);
     };
     const budget = time.left();
     if (budget >= Math.min(MIN_REASONING_MS, this.deadlineMs / 4)) {
@@ -741,7 +833,39 @@ export class NoteRecall {
       await without(() => this.ranked(owner, imagined, signal)),
       await without(() => this.linked(owner, ranking.ids.slice(0, SEEDS))),
     ];
-    return { pool: fused(lists).slice(0, POOL), ranking, imagined };
+    const cap = this.options.evidenceDelivery ? EVIDENCE_POOL : POOL;
+    const primary = fused(lists).slice(0, cap);
+    if (!this.options.multiHop) return { pool: primary, ranking, imagined };
+
+    const extra = await without(async () =>
+      (
+        await this.notes.rankingBatch(
+          owner,
+          decomposeSearchQueries(asked.question, asked.context).slice(1),
+        )
+      ).ids.slice(0, 6),
+    );
+    const hop2Ids = await without(
+      async () =>
+        (
+          await expandNoteCandidates(
+            this.pool,
+            this.notes,
+            this.model,
+            owner,
+            asked.question,
+            asked.context ?? "",
+            ranking,
+            new Set([...primary.slice(0, 8), ...extra.slice(0, 4)]),
+            questionEmbedder(this.model, owner),
+            signal,
+          )
+        ).hop2Ids,
+    );
+    const pool = [
+      ...new Set([...primary.slice(0, 8), ...extra, ...hop2Ids, ...primary]),
+    ].slice(0, cap);
+    return { pool, ranking, imagined };
   }
 
   /** Short notes the model imagines could have held the answer. */
@@ -860,12 +984,21 @@ export class NoteRecall {
       const lines = (of: string[], chars: number) =>
         of.flatMap((id) => {
           const row = rows.get(id);
-          const line = row ? oneLine(row, text, chars) : "";
+          const line = row
+            ? oneLine(row, text, chars, this.options.evidenceDelivery)
+            : "";
           return line ? [{ id, row: row!, text: line }] : [];
         });
       const notes = lines(listed, LINE_CHARS);
       if (!notes.length) return;
-      if (!(await current())) {
+      if (
+        !(await current()) ||
+        (this.options.evidenceDelivery &&
+          !(await this.unchanged(
+            owner,
+            [...rows.values()].map((row) => ({ row })),
+          )))
+      ) {
         failed = true;
         return;
       }
@@ -911,7 +1044,7 @@ export class NoteRecall {
   ) {
     const { rows } = await read<NoteRow>(
       this.pool,
-      `SELECT ${currentNoteFields},c.captured_at,c.original_text AS original,
+      `SELECT ${currentNoteFields},c.captured_at,c.source,c.original_text AS original,
          (SELECT x.created_at FROM corrections x WHERE x.owner_id=c.owner_id AND x.id=cr.id) AS correction_saved_at,
          (SELECT jsonb_agg(jsonb_build_object('at',v.created_at,'text',v.text) ORDER BY v.version) FROM (
             SELECT DISTINCT ON ((r.created_at AT TIME ZONE zone.name)::date) r.version,r.created_at,r.text
@@ -993,22 +1126,58 @@ export class NoteRecall {
     const item = (
       { row, lines, savedAt, other }: PassNote,
       n: number,
+      omittedLines?: number,
     ): EvidenceRecord["items"][number] => {
       const written = writtenDay(row, timeZone);
+      const source = this.options.evidenceDelivery
+        ? evidenceSource(row.text, row.source)
+        : undefined;
+      const original = source
+        ? {
+            note: Array.from(row.text),
+            correction: Array.from(row.correction ?? ""),
+          }
+        : undefined;
+      const speakers = source ? speakerStarts(row.text, source) : [];
       return {
         n,
         noteId: row.id,
         savedAt,
         ...(timeZone ? { savedDay: savedDay(row, timeZone) } : {}),
         ...(written ? { writtenDay: written } : {}),
-        ...(other ? { other } : {}),
-        passage: lines.map((line) => ({
-          text: line.text,
-          ...(line.label ? { label: line.label } : {}),
-          ...(written && line.kind === "note"
-            ? firstSaved(row, line.text, timeZone)
-            : {}),
-        })),
+        ...(source ? { source, omittedLines } : other ? { other } : {}),
+        passage: lines.map((line, i) => {
+          const before = lines[i - 1];
+          const exactGap =
+            original &&
+            before &&
+            before.kind === line.kind &&
+            before.index + 1 === line.index &&
+            before.label === line.label
+              ? original[line.kind].slice(before.end, line.start).join("")
+              : undefined;
+          const speaker =
+            source && line.kind === "note"
+              ? speakers.filter((turn) => turn.start < line.start).at(-1)
+                  ?.speaker
+              : undefined;
+          return {
+            text: line.text,
+            ...(speaker && !/^(?:You|ChatGPT|Claude|Gemini): /u.test(line.text)
+              ? { speaker }
+              : {}),
+            ...(source &&
+            before?.kind === line.kind &&
+            before.index + 1 < line.index
+              ? { separated: true }
+              : {}),
+            ...(exactGap === undefined ? {} : { gap: exactGap }),
+            ...(line.label ? { label: line.label } : {}),
+            ...(written && line.kind === "note"
+              ? firstSaved(row, line.text, timeZone)
+              : {}),
+          };
+        }),
       };
     };
     const size = (note: PassNote) => itemText(item(note, POOL)).length;
@@ -1024,7 +1193,7 @@ export class NoteRecall {
         continue;
       }
       const row = byId.get(id);
-      const lines = row ? noteLines(row) : [];
+      const lines = row ? noteLines(row, this.options.evidenceDelivery) : [];
       // Deleted meanwhile, or nothing of it may be shown.
       if (!lines.length) {
         left.push(id);
@@ -1036,6 +1205,87 @@ export class NoteRecall {
         savedAt: new Date(row!.saved_at).toISOString(),
         other: !likely.has(id),
       });
+    }
+    if (this.options.evidenceDelivery) {
+      const unavailable = [...left];
+      const ranked = [...fixed, ...added];
+      const candidates = ranked.map((note) => {
+        const { row } = note;
+        // Keep the very same sentence objects on retry so unchanged parts deduplicate by identity.
+        const previous = new Map(
+          note.lines.map((line) => [`${line.kind}:${line.index}`, line]),
+        );
+        const all = note.cut
+          ? noteLines(row, true).map(
+              (line) => previous.get(`${line.kind}:${line.index}`) ?? line,
+            )
+          : note.lines;
+        return {
+          lines: all,
+          ...evidenceUnits(row.text, all, evidenceSource(row.text, row.source)),
+          kept: kept.has(row.id) ? note.lines : undefined,
+        };
+      });
+      const message = { question, ...(context ? { context } : {}) };
+      const picks = packEvidence(
+        candidates,
+        message,
+        about,
+        keep.length
+          ? this.evidenceBytes
+          : firstEvidenceBudget(this.evidenceBytes),
+        (rank, lines, n) =>
+          item(
+            { ...ranked[rank]!, lines },
+            n,
+            candidates[rank]!.lines.length - lines.length,
+          ),
+      );
+      const notes = ranked
+        .flatMap((note, i) => {
+          const lines = picks[i]!;
+          if (lines.length)
+            return [
+              {
+                ...note,
+                lines,
+                cut: lines.length !== candidates[i]!.lines.length,
+              },
+            ];
+          left.push(note.row.id);
+          return [];
+        })
+        .sort(
+          (a, b) =>
+            new Date(a.row.captured_at).getTime() -
+              new Date(b.row.captured_at).getTime() ||
+            a.row.id.localeCompare(b.row.id),
+        );
+      const shortened = notes
+        .filter((note) => note.cut)
+        .map((note) => note.row.id);
+      return {
+        record: {
+          ...message,
+          delivery: {
+            selected: ids.length,
+            omitted: left.length,
+            partial: shortened.length,
+            unavailable: unavailable.length,
+          },
+          items: notes.map((note, i) => {
+            const total =
+              candidates[ranked.findIndex(({ row }) => row.id === note.row.id)]!
+                .lines.length;
+            return item(note, i + 1, total - note.lines.length);
+          }),
+        },
+        notes,
+        left,
+        shortened,
+        unavailable,
+        candidates: ids,
+      };
     }
     // Two characters of the limit are held back, as they were when the answers were measured.
     let total = 2 + fixed.reduce((sum, note) => sum + size(note), 0);
@@ -1082,6 +1332,7 @@ export class NoteRecall {
       notes,
       left,
       shortened: notes.filter((note) => note.cut).map((note) => note.row.id),
+      candidates: ids,
     };
   }
 
