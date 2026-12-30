@@ -54,11 +54,23 @@ describe("extended identifier extraction and quote anchoring", () => {
     expect(anchored!.quote).toContain("“Ridgeline”");
   });
 
-  it("decomposes comparative and follow-up questions into bounded sub-queries", () => {
+  it("decomposes comparative, schedule-conflict, and follow-up questions into bounded sub-queries", () => {
     const qs = decomposeSearchQueries(
       "Did Mina's spring concert fall on a tool library board night?",
     );
     expect(qs.length).toBeGreaterThanOrEqual(2);
+
+    const between = decomposeSearchQueries(
+      "Is there a conflict between the dental appointment and the site walkthrough?",
+    );
+    expect(between).toEqual(
+      expect.arrayContaining(["dental appointment", "site walkthrough"]),
+    );
+
+    const sameDay = decomposeSearchQueries(
+      "Is the quarterly review on the same day as the clinic visit?",
+    );
+    expect(sameDay.length).toBeGreaterThanOrEqual(2);
   });
 });
 

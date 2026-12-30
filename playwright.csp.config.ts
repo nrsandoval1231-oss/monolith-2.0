@@ -7,6 +7,7 @@ const apiPort = "8941";
 const env = {
   API_PORT: apiPort,
   APP_ORIGIN: "http://localhost:5173",
+  MEMORY_MODE: "disabled",
   WRANGLER_SEND_METRICS: "false",
 };
 export default defineConfig({

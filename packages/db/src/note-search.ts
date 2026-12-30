@@ -462,12 +462,25 @@ export class NoteSearch {
     ]);
     const scores = new Map<string, number>();
     const exact = new Map<string, number>();
+    const perQueryScores = new Map<number, Map<string, number>>();
+    const perQueryExact = new Map<number, Map<string, number>>();
     for (const row of rows) {
-      // Query 1 (the primary full question) carries full weight; sub-queries carry 0.75x weight
-      const queryScale = row.i === 1 ? 1.0 : 0.75;
-      if (row.channel === "identifier" && row.i === 1) {
+      let qScores = perQueryScores.get(row.i);
+      if (!qScores) {
+        qScores = new Map();
+        perQueryScores.set(row.i, qScores);
+      }
+      let qExact = perQueryExact.get(row.i);
+      if (!qExact) {
+        qExact = new Map();
+        perQueryExact.set(row.i, qExact);
+      }
+      if (row.channel === "identifier") {
         const prev = exact.get(row.id);
         if (prev === undefined || row.rank < prev) exact.set(row.id, row.rank);
+        const qPrev = qExact.get(row.id);
+        if (qPrev === undefined || row.rank < qPrev)
+          qExact.set(row.id, row.rank);
       }
       const weight =
         row.channel === "lexical"
@@ -475,18 +488,51 @@ export class NoteSearch {
           : row.channel === "identifier_core"
             ? CORE_ID_WEIGHT
             : 1.0;
-      scores.set(
-        row.id,
-        (scores.get(row.id) ?? 0) +
-          (weight * queryScale) / (RRF_CONSTANT + row.rank - 1),
-      );
+      const contrib = weight / (RRF_CONSTANT + row.rank - 1);
+      scores.set(row.id, (scores.get(row.id) ?? 0) + contrib);
+      qScores.set(row.id, (qScores.get(row.id) ?? 0) + contrib);
     }
-    return [...scores.keys()].sort(
+    const fused = [...scores.keys()].sort(
       (a, b) =>
         (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
         scores.get(b)! - scores.get(a)! ||
         a.localeCompare(b),
     );
+    if (queries.length <= 1) return fused;
+    // Round-robin interleave each peer query's top hits so no single sub-query crowds out another.
+    const perQueryLists: string[][] = [];
+    for (let i = 1; i <= queries.length; i++) {
+      const qScores = perQueryScores.get(i);
+      if (!qScores) continue;
+      const qExact = perQueryExact.get(i);
+      perQueryLists.push(
+        [...qScores.keys()].sort(
+          (a, b) =>
+            (qExact?.get(a) ?? Infinity) - (qExact?.get(b) ?? Infinity) ||
+            qScores.get(b)! - qScores.get(a)! ||
+            a.localeCompare(b),
+        ),
+      );
+    }
+    const interleaved: string[] = [];
+    const seen = new Set<string>();
+    const maxDepth = Math.max(0, ...perQueryLists.map((l) => l.length));
+    for (let depth = 0; depth < maxDepth; depth++) {
+      for (const list of perQueryLists) {
+        const id = list[depth];
+        if (id && !seen.has(id)) {
+          seen.add(id);
+          interleaved.push(id);
+        }
+      }
+    }
+    for (const id of fused) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        interleaved.push(id);
+      }
+    }
+    return interleaved;
   }
 }
 

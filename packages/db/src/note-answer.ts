@@ -64,10 +64,27 @@ export function decomposeSearchQueries(
   const queries = [full];
   if (prior && q.length >= 6) queries.push(q);
 
-  // Split comparative / dual-topic questions ("X vs Y", "did X fall on Y?", "X and Y?")
+  // Extract paired clauses from "between X and Y" (e.g., schedule conflicts, comparisons, deltas)
+  const betweenMatch = /\bbetween\s+([^?,.;]{4,80}?)\s+and\s+([^?,.;]{4,80})/iu.exec(q);
+  if (betweenMatch) {
+    for (const raw of [betweenMatch[1], betweenMatch[2]]) {
+      const cleaned = raw
+        .replace(/^[\s,?!.]+|[\s,?!.]+$/gu, "")
+        .replace(/^(?:the|my|our|a|an)\s+/iu, "")
+        .trim();
+      if (
+        cleaned.length >= 6 &&
+        !queries.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())
+      ) {
+        queries.push(cleaned);
+      }
+    }
+  }
+
+  // Split comparative / dual-topic / schedule-conflict questions
   const parts = q
     .split(
-      /\s*(?:\?+|;|\b(?:vs\.?|versus|compared to|fall on|conflict with|overlap with|before it|and what|and when|and where|and who|and how)\b)\s*/iu,
+      /\s*(?:\?+|;|\b(?:vs\.?|versus|compared to|different from|fall on|conflict with|overlap with|clash with|collide with|interfere with|line up with|(?:on the )?same (?:day|date|time|week) as|before it|as well as|along with|and what|and when|and where|and who|and how)\b)\s*/iu,
     )
     .map((p) => p.replace(/^[\s,?!.]+|[\s,?!.]+$/gu, "").trim())
     .filter((p) => p.length >= 10 && p.toLowerCase() !== q.toLowerCase());
@@ -307,7 +324,7 @@ export async function answerFromNotes(
 
   if (model.expandSearch && hop1Rows.length > 0) {
     const bridgeCue =
-      /\b(?:renamed|no longer the name|from now on|used to be|formerly|previously called|switched over|replaced|swapped|signed off|approved|picked|selected|went with|going w\/)\b/iu;
+      /\b(?:renamed|no longer the name|from now on|used to be|formerly|previously called|switched over|replaced|swapped|signed off|approved|picked|selected|went with|going w\/|rescheduled|moved to|pushed to|shifted to|postponed|reassigned|handed off|covering for|took over)\b/iu;
     let currentInputs = toPassageInputs(hop1Rows.slice(0, 12));
     for (let hop = 0; hop < 2 && currentInputs.length > 0; hop++) {
       try {

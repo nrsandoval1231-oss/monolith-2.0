@@ -693,15 +693,15 @@ export class RecallRepository {
     const embed =
       embedder ??
       (this.model ? questionEmbedder(this.model, owner) : undefined);
-    // Passage-grounded retrieval + 2-hop expansion + verified synthesis over current indexed notes
+    // Passage-grounded retrieval + 2-hop expansion + verified synthesis over current notes
+    // (works immediately after save via exact-ID/lexical channels, and adds pgvector semantic matching once indexed)
     if (
       separateRequests &&
       searchNotes &&
       !repositoryIds &&
       !projectScope &&
       this.model?.mode === "remote" &&
-      this.model.answerPassages &&
-      (await this.noteSearch.indexed(owner))
+      this.model.answerPassages
     ) {
       const grounded = await answerFromNotes(
         this.pool,
