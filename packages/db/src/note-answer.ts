@@ -11,7 +11,7 @@
  *    - Owner-scoped, active (non-deleted), current note_version / correction_version
  *    - Exact Unicode codepoint [spanStart, spanEnd] and SHA-256 hash
  *    - Zero overlap with owner-rejected memory quotes
- *    - Zero-fabrication gate: if answerable=true has 0 verified citations, force honest abstention.
+ *    - Zero-fabrication gate: abstain if any supporting citation fails verification.
  */
 import type { Pool } from "pg";
 import type {
@@ -22,11 +22,13 @@ import type {
   RecallResponse,
 } from "@monolith/contracts";
 import { sourceHash } from "@monolith/memory";
-import { covers } from "./note-sql";
+import { covers, holds } from "./note-sql";
 import {
   NOTE_LIMIT,
   NoteSearch,
   readableNote,
+  isOutdated,
+  searchStems,
   type NoteRow,
   type QuestionEmbedder,
 } from "./note-search";
@@ -65,7 +67,8 @@ export function decomposeSearchQueries(
   if (prior && q.length >= 6) queries.push(q);
 
   // Extract paired clauses from "between X and Y" (e.g., schedule conflicts, comparisons, deltas)
-  const betweenMatch = /\bbetween\s+([^?,.;]{4,80}?)\s+and\s+([^?,.;]{4,80})/iu.exec(q);
+  const betweenMatch =
+    /\bbetween\s+([^?,.;]{4,80}?)\s+and\s+([^?,.;]{4,80})/iu.exec(q);
   if (betweenMatch) {
     for (const raw of [betweenMatch[1], betweenMatch[2]]) {
       const cleaned = raw
@@ -74,7 +77,9 @@ export function decomposeSearchQueries(
         .trim();
       if (
         cleaned.length >= 6 &&
-        !queries.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())
+        !queries.some(
+          (existing) => existing.toLowerCase() === cleaned.toLowerCase(),
+        )
       ) {
         queries.push(cleaned);
       }
@@ -99,26 +104,65 @@ export function decomposeSearchQueries(
   return queries.slice(0, 5);
 }
 
-/** Strip sentences covered by an owner-rejected memory so rejected text is never shown to synthesis. */
-function allowedNoteText(row: NoteRow): {
-  text: string;
-  correction: string | null;
-  hasAny: boolean;
-} {
-  const { correctionId, all, allowed } = readableNote(row);
-  const kept = all.filter((_, i) => allowed[i]).map((s) => s.text.trimEnd());
-  const joined = kept.join(" ").trim();
-  if (correctionId) {
-    return {
-      text: row.text.slice(0, MAX_NOTE_CHARS),
-      correction: joined.slice(0, MAX_NOTE_CHARS),
-      hasAny: joined.length > 0,
-    };
+/** Keep the retrieved passage and question matches, with neighbours in their original order.
+ * Never splice rejected sentences back in when rendering a corrected note. */
+function passageWindow(row: NoteRow, question: string): string {
+  const { all, allowed, where, correctionId } = readableNote(row);
+  const near = correctionId ? null : row.span;
+  const wanted = searchStems(question);
+  const lines = all.flatMap((sentence, i) => {
+    if (!allowed[i] || holds(sentence, where, row.rejected)) return [];
+    const outdated = isOutdated(row, where, sentence);
+    const text = outdated
+      ? `[Marked outdated by owner] ${sentence.text}`
+      : sentence.text;
+    const matched = near && sentence.start < near[1] && sentence.end > near[0];
+    const terms = searchStems(sentence.text);
+    const score =
+      [...wanted].filter((term) => terms.has(term)).length + (matched ? 2 : 0);
+    return [{ text, score }];
+  });
+  const selected = new Set<number>();
+  let left = MAX_NOTE_CHARS;
+  const take = (i: number) => {
+    const line = lines[i];
+    if (!line || selected.has(i) || line.text.length > left) return;
+    selected.add(i);
+    left -= line.text.length + 1;
+  };
+  for (const { i } of lines
+    .map((line, i) => ({ i, score: line.score }))
+    .sort((a, b) => b.score - a.score)) {
+    take(i);
+    take(i - 1);
+    take(i + 1);
   }
+  return lines
+    .filter((_, i) => selected.has(i))
+    .map((line) => line.text)
+    .join("\n");
+}
+
+/** Apply the same review and clipping rules to the capture and its separately labelled correction. */
+function passageInput(
+  row: NoteRow,
+  question: string,
+  index: number,
+): PassageNoteInput | null {
+  const text = passageWindow(
+    { ...row, correction_id: null, correction: null },
+    question,
+  );
+  const correction = row.correction_id ? passageWindow(row, question) : null;
+  if (!text && !correction) return null;
+  const capturedAt = new Date(row.captured_at).toISOString();
   return {
-    text: joined.slice(0, MAX_NOTE_CHARS),
-    correction: null,
-    hasAny: joined.length > 0,
+    index,
+    capturedAt,
+    dayOfWeek: dayOfWeekUtc(capturedAt),
+    noteVersion: row.note_version,
+    text,
+    correction,
   };
 }
 
@@ -129,7 +173,6 @@ function allowedNoteText(row: NoteRow): {
 export function anchorVerbatimQuote(
   source: string,
   rawQuote: string,
-  allowSplit = true,
 ): { quote: string; spanStart: number; spanEnd: number } | null {
   const candidates = [
     rawQuote.trim(),
@@ -192,8 +235,9 @@ export function anchorVerbatimQuote(
     if (normQuery.length < 3) continue;
     const normIdx = normSource.indexOf(normQuery);
     if (normIdx >= 0) {
-      const normEndIdx = normIdx + Array.from(normQuery).length - 1;
-      const spanStart = normToOrig[normIdx]!;
+      const start = Array.from(normSource.slice(0, normIdx)).length;
+      const normEndIdx = start + Array.from(normQuery).length - 1;
+      const spanStart = normToOrig[start]!;
       const spanEnd = Math.min(points.length, normToOrig[normEndIdx]! + 1);
       if (spanEnd > spanStart) {
         return {
@@ -205,20 +249,7 @@ export function anchorVerbatimQuote(
     }
   }
 
-  // 3. Single-level fallback for ellipsis-trimmed or multi-line quotes
-  if (allowSplit) {
-    const base = candidates[candidates.length - 1]!;
-    const clauses = base
-      .split(/\s*\.\.\.\s*|\s*…\s*|\n+/u)
-      .map((c) => c.trim())
-      .filter((c) => c.length >= 12 && c.length < base.length)
-      .sort((a, b) => b.length - a.length);
-    for (const clause of clauses) {
-      const sub = anchorVerbatimQuote(source, clause, false);
-      if (sub) return sub;
-    }
-  }
-
+  // A matching clause cannot verify the rest of an ellipsis-separated quote.
   return null;
 }
 
@@ -294,39 +325,39 @@ export async function answerFromNotes(
     };
   }
 
-  const hop1Rows = await noteSearch.readRows(
-    pool,
-    owner,
-    hop1Ids,
-    primaryRanking.vector,
-  );
-  const candidateMap = new Map<string, NoteRow>();
-  for (const row of hop1Rows) candidateMap.set(row.id, row);
+  // A note can be deleted, edited or reviewed while an expansion call is
+  // outstanding. Retain only IDs and re-read eligibility before each model call.
+  const candidateIds = new Set(hop1Ids);
+  const readCandidates = () =>
+    noteSearch.readRows(pool, owner, [...candidateIds], primaryRanking.vector);
 
   // Step 2: Iterative Hop-2 (and bounded Hop-3 when Hop-2 uncovers a rename/swap/link) bridge retrieval
   const hop2Ids: string[] = [];
-  const toPassageInputs = (rows: NoteRow[]): PassageNoteInput[] =>
-    rows.flatMap((row, idx) => {
-      const clean = allowedNoteText(row);
-      if (!clean.hasAny) return [];
-      const iso = new Date(row.captured_at).toISOString();
-      return [
-        {
-          index: idx + 1,
-          capturedAt: iso,
-          dayOfWeek: dayOfWeekUtc(iso),
-          noteVersion: row.note_version,
-          text: clean.text,
-          correction: clean.correction,
-        },
-      ];
-    });
-
-  if (model.expandSearch && hop1Rows.length > 0) {
+  const searchTerms = [primaryRanking.text];
+  if (model.expandSearch) {
     const bridgeCue =
       /\b(?:renamed|no longer the name|from now on|used to be|formerly|previously called|switched over|replaced|swapped|signed off|approved|picked|selected|went with|going w\/|rescheduled|moved to|pushed to|shifted to|postponed|reassigned|handed off|covering for|took over)\b/iu;
-    let currentInputs = toPassageInputs(hop1Rows.slice(0, 12));
-    for (let hop = 0; hop < 2 && currentInputs.length > 0; hop++) {
+    for (
+      let hop = 0;
+      hop < 2 && candidateIds.size < MAX_SYNTHESIS_NOTES;
+      hop++
+    ) {
+      const rows = await readCandidates();
+      const currentInputs = rows.flatMap(
+        (row, idx) => passageInput(row, searchTerms.join(" "), idx + 1) ?? [],
+      );
+      if (!currentInputs.length) break;
+      // Only run a second bridge round if the newly found permitted text reveals a chain.
+      if (
+        hop &&
+        !currentInputs.some(
+          (input) =>
+            hop2Ids.includes(rows[input.index - 1]!.id) &&
+            (bridgeCue.test(input.text) ||
+              bridgeCue.test(input.correction ?? "")),
+        )
+      )
+        break;
       try {
         const expanded = await model.expandSearch(
           owner,
@@ -339,29 +370,21 @@ export async function answerFromNotes(
         );
         if (!expanded.result.needsMore || !expanded.result.queries.length)
           break;
+        searchTerms.push(...expanded.result.queries);
         const bridge = await noteSearch.rankingBatch(
           owner,
           expanded.result.queries,
           embed,
         );
         const freshIds = bridge.ids
-          .filter((id) => !candidateMap.has(id))
-          .slice(0, HOP2_EXTRA_LIMIT);
+          .filter((id) => !candidateIds.has(id))
+          .slice(
+            0,
+            Math.min(HOP2_EXTRA_LIMIT, MAX_SYNTHESIS_NOTES - candidateIds.size),
+          );
         if (!freshIds.length) break;
         hop2Ids.push(...freshIds);
-        const freshRows = await noteSearch.readRows(
-          pool,
-          owner,
-          freshIds,
-          primaryRanking.vector,
-        );
-        for (const row of freshRows) candidateMap.set(row.id, row);
-        // Only run a second bridge round if the newly found notes reveal a rename/swap/selection chain
-        const hasChainCue = freshRows.some((r) => bridgeCue.test(r.text));
-        if (!hasChainCue) break;
-        currentInputs = toPassageInputs(
-          [...candidateMap.values()].slice(0, MAX_SYNTHESIS_NOTES),
-        );
+        for (const id of freshIds) candidateIds.add(id);
       } catch {
         // Bridge expansion is best-effort; already-retrieved notes still answer.
         break;
@@ -370,30 +393,23 @@ export async function answerFromNotes(
   }
 
   // Sort candidate notes chronologically (oldest -> newest) for accurate temporal & supersession reasoning
-  const orderedRows = [...candidateMap.values()]
-    .slice(0, MAX_SYNTHESIS_NOTES)
-    .sort(
-      (a, b) =>
-        new Date(a.captured_at).getTime() - new Date(b.captured_at).getTime() ||
-        a.id.localeCompare(b.id),
-    );
+  const orderedRows = (await readCandidates()).sort(
+    (a, b) =>
+      new Date(a.captured_at).getTime() - new Date(b.captured_at).getTime() ||
+      a.id.localeCompare(b.id),
+  );
 
   const noteByIndex = new Map<number, NoteRow>();
   const synthInputs: PassageNoteInput[] = [];
   for (const row of orderedRows) {
-    const clean = allowedNoteText(row);
-    if (!clean.hasAny) continue;
-    const index = synthInputs.length + 1;
-    const iso = new Date(row.captured_at).toISOString();
-    noteByIndex.set(index, row);
-    synthInputs.push({
-      index,
-      capturedAt: iso,
-      dayOfWeek: dayOfWeekUtc(iso),
-      noteVersion: row.note_version,
-      text: clean.text,
-      correction: clean.correction,
-    });
+    const input = passageInput(
+      row,
+      searchTerms.join(" "),
+      synthInputs.length + 1,
+    );
+    if (!input) continue;
+    noteByIndex.set(input.index, row);
+    synthInputs.push(input);
   }
 
   if (!synthInputs.length) {
@@ -430,13 +446,8 @@ export async function answerFromNotes(
         { signal: AbortSignal.timeout(SYNTHESIS_TIMEOUT_MS) },
       )
     ).result;
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        event: "memory_note_answer_failed",
-        code: err instanceof Error ? err.message.slice(0, 64) : "unknown",
-      }),
-    );
+  } catch {
+    console.error(JSON.stringify({ event: "memory_note_answer_failed" }));
     // Provider failure falls back cleanly to returning matched passages without fabricating an answer
     const fallbackPassages = await noteSearch.passages(
       pool,
@@ -493,50 +504,46 @@ export async function answerFromNotes(
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
 
-    const verifiedRows = citedCaptureIds.length
-      ? await noteSearch.readRows(
-          client,
-          owner,
-          citedCaptureIds,
-          primaryRanking.vector,
-        )
-      : [];
+    // Even an uncited input can influence the answer, abstention or uncertainty text.
+    const supplied = [...noteByIndex.values()];
+    const verifiedRows = await noteSearch.readRows(
+      client,
+      owner,
+      supplied.map((row) => row.id),
+    );
     const verifiedById = new Map(verifiedRows.map((r) => [r.id, r]));
-
+    const unchanged = supplied.every((row) => {
+      const fresh = verifiedById.get(row.id);
+      return (
+        fresh &&
+        fresh.note_version === row.note_version &&
+        fresh.correction_id === row.correction_id &&
+        JSON.stringify(fresh.rejected) === JSON.stringify(row.rejected) &&
+        JSON.stringify(fresh.superseded) === JSON.stringify(row.superseded)
+      );
+    });
+    let verifiedCount = 0;
     const verifiedEvidence: MemoryEvidence[] = [];
     const seenSpan = new Set<string>();
     const citedDirectById = new Map<string, DirectRecallPassage>();
 
-    if (synth.answerable) {
+    if (unchanged && synth.answerable) {
       for (const cit of synth.citations) {
         const origRow = noteByIndex.get(cit.noteIndex);
-        if (!origRow) continue;
-        const fresh = verifiedById.get(origRow.id);
-        // Must still exist, belong to owner, and match the exact revision read during synthesis
-        if (
-          !fresh ||
-          fresh.note_version !== origRow.note_version ||
-          (fresh.correction_id ?? null) !== (origRow.correction_id ?? null)
-        ) {
-          continue;
-        }
-
-        const preferCorrection = Boolean(
-          fresh.correction_id && fresh.correction,
-        );
-        let sourceKind: "capture" | "correction" = preferCorrection
+        if (!origRow) break;
+        const fresh = verifiedById.get(origRow.id)!;
+        // Anchor against the actual model input AND that same source's full
+        // current text. A quote omitted from a long note cannot be its evidence.
+        const input = synthInputs[cit.noteIndex - 1]!;
+        const corrected =
+          input.correction && anchorVerbatimQuote(input.correction, cit.quote);
+        const sourceKind: "capture" | "correction" = corrected
           ? "correction"
           : "capture";
-        let sourceBody = preferCorrection ? fresh.correction! : fresh.text;
-        let anchored = anchorVerbatimQuote(sourceBody, cit.quote);
-
-        // If correction exists but quote came from the capture body, check capture body too
-        if (!anchored && preferCorrection) {
-          sourceKind = "capture";
-          sourceBody = fresh.text;
-          anchored = anchorVerbatimQuote(sourceBody, cit.quote);
-        }
-        if (!anchored) continue;
+        if (!corrected && !anchorVerbatimQuote(input.text, cit.quote)) break;
+        const sourceBody = corrected ? fresh.correction! : fresh.text;
+        const anchored = anchorVerbatimQuote(sourceBody, cit.quote);
+        if (!anchored) break;
 
         // Verify no owner-rejected memory covers this quoted span
         const where = {
@@ -545,20 +552,19 @@ export async function answerFromNotes(
           correctionId:
             sourceKind === "correction" ? fresh.correction_id : null,
         };
+        const span = {
+          text: anchored.quote,
+          start: anchored.spanStart,
+          end: anchored.spanEnd,
+        };
         if (
-          covers(
-            {
-              text: anchored.quote,
-              start: anchored.spanStart,
-              end: anchored.spanEnd,
-            },
-            where,
-            fresh.rejected,
-          )
-        ) {
-          continue;
-        }
-
+          covers(span, where, fresh.rejected) ||
+          holds(span, where, fresh.rejected)
+        )
+          break;
+        const outdated = isOutdated(fresh, where, span);
+        // Count valid duplicate citations, but display their evidence only once.
+        verifiedCount++;
         const spanKey = `${fresh.id}:${sourceKind}:${anchored.spanStart}:${anchored.spanEnd}`;
         if (seenSpan.has(spanKey)) continue;
         seenSpan.add(spanKey);
@@ -566,7 +572,7 @@ export async function answerFromNotes(
         const sha = await sourceHash(sourceBody);
         const capturedAt = new Date(fresh.captured_at).toISOString();
         const ev: MemoryEvidence = {
-          id: `note-ev:${fresh.id}:${fresh.note_version}:${anchored.spanStart}:${anchored.spanEnd}`,
+          id: `note-ev:${fresh.id}:${fresh.note_version}:${where.correctionId ?? "capture"}:${anchored.spanStart}:${anchored.spanEnd}`,
           captureId: fresh.id,
           sourceKind,
           noteVersion: fresh.note_version,
@@ -584,7 +590,7 @@ export async function answerFromNotes(
           reviewVersion: 0,
           reviewOrigin: null,
           reviewState: "unreviewed",
-          temporalState: "current",
+          temporalState: outdated ? "superseded" : "current",
           model: model.model,
           processingVersion: model.version,
           extractedAt: new Date().toISOString(),
@@ -609,6 +615,7 @@ export async function answerFromNotes(
             ...(sourceKind === "correction" && fresh.correction_id
               ? { correctionId: fresh.correction_id }
               : {}),
+            ...(outdated ? { markedOutdated: true } : {}),
             ...(fresh.source === "github" ? { github: true } : {}),
           });
         }
@@ -645,15 +652,16 @@ export async function answerFromNotes(
 
     await client.query("COMMIT");
 
-    const allUncertainties = [...uncertainties, ...(synth.uncertainties ?? [])];
-
-    // ZERO-FABRICATION GATE:
-    // If the model abstained OR failed to produce at least one verbatim verified citation, abstain!
-    if (!synth.answerable || verifiedEvidence.length === 0) {
+    // A surviving citation cannot establish claims based on a different, failed citation.
+    // Even on an explicit abstention the provider may include unsupported claims in its prose.
+    if (
+      !synth.answerable ||
+      !unchanged ||
+      !verifiedEvidence.length ||
+      verifiedCount !== synth.citations.length
+    ) {
       const abstentionText =
-        !synth.answerable && (synth.abstentionReason || synth.answer)
-          ? synth.answer || synth.abstentionReason!
-          : "The available notes do not contain verifiable evidence to answer that question.";
+        "The available notes do not contain verifiable evidence to answer that question.";
       return {
         mode: model.mode,
         answer: abstentionText,
@@ -668,21 +676,23 @@ export async function answerFromNotes(
         evidence: [],
         directPassages,
         relationships: [],
-        uncertainties: allUncertainties,
+        uncertainties,
         missingEvidence: true,
       };
     }
 
     // Grounded answer with direct synthesis + exact verbatim supporting quotes and clickable citations
     const quoteParts = verifiedEvidence.map((ev, index) => ({
-      text: `Source (${ev.capturedAt.slice(0, 10)}): “${ev.quote}” [${index + 1}]`,
+      text: `${ev.temporalState === "superseded" ? "Source marked outdated by owner" : "Source"} (${ev.capturedAt.slice(0, 10)}): “${ev.quote}” [${index + 1}]`,
       citations: [index + 1],
       supported: true,
       kind: "evidence" as const,
     }));
 
     const summaryPart = {
-      text: synth.answer,
+      text: verifiedEvidence.every((ev) => ev.temporalState === "superseded")
+        ? `You marked this information outdated. ${synth.answer}`
+        : synth.answer,
       citations: verifiedEvidence.map((_, i) => i + 1),
       supported: true,
       kind: "evidence" as const,
@@ -698,7 +708,7 @@ export async function answerFromNotes(
       evidence: verifiedEvidence,
       directPassages,
       relationships: [],
-      uncertainties: allUncertainties,
+      uncertainties: [...uncertainties, ...(synth.uncertainties ?? [])],
       missingEvidence: false,
     };
   } catch (err) {

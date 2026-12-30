@@ -1,5 +1,5 @@
 ﻿import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { OwnerModel } from "@monolith/contracts";
 import { CaptureRepository } from "../packages/db/src/captures";
 import { LifecycleRepository } from "../packages/db/src/lifecycle";
@@ -12,6 +12,16 @@ import {
 } from "../packages/db/src/note-answer";
 import { recallExtendedIdentifiers } from "../packages/db/src/recall-identifiers";
 import { testPool } from "./db";
+import { createModel } from "../packages/memory/src/model";
+import { fixtureModel, fixtureSources } from "../packages/memory/src/fixtures";
+import { ProcessingRepository } from "../packages/db/src/processing";
+
+const usage = {
+  inputTokens: 1,
+  outputTokens: 1,
+  embeddingTokens: 0,
+  costMicrousd: 0,
+};
 
 function hashVec(text: string): number[] {
   const vec = new Array(8).fill(0);
@@ -54,6 +64,20 @@ describe("extended identifier extraction and quote anchoring", () => {
     expect(anchored!.quote).toContain("“Ridgeline”");
   });
 
+  it("uses code-point offsets for normalized matches following astral symbols", () => {
+    const quote = "Marlow chose “Ridgeline”";
+    expect(
+      anchorVerbatimQuote(
+        "😀 Marlow chose “Ridgeline” today.",
+        'Marlow chose "Ridgeline"',
+      ),
+    ).toEqual({
+      quote,
+      spanStart: 2,
+      spanEnd: 2 + Array.from(quote).length,
+    });
+  });
+
   it("decomposes comparative, schedule-conflict, and follow-up questions into bounded sub-queries", () => {
     const qs = decomposeSearchQueries(
       "Did Mina's spring concert fall on a tool library board night?",
@@ -74,10 +98,71 @@ describe("extended identifier extraction and quote anchoring", () => {
   });
 });
 
+it("rejects malformed provider answers instead of silently dropping citations", async () => {
+  const model = createModel({
+    MEMORY_MODE: "remote",
+    RECALL_PASSAGE_ANSWERS: "true",
+    MODEL_API_KEY: "test-not-a-secret",
+    MODEL_BASE_URL: "https://model.invalid/v1",
+    EXTRACTION_MODEL: "test",
+    EMBEDDING_MODEL: "test",
+    EMBEDDING_DIMENSIONS: "32",
+    MODEL_TIMEOUT_MS: "1000",
+    MODEL_DAILY_TOKENS: "20000",
+    MODEL_DAILY_COST_MICROUSD: "100000",
+    MODEL_INPUT_MICROUSD_PER_MILLION: "1000000",
+    MODEL_CACHED_INPUT_MICROUSD_PER_MILLION: "500000",
+    MODEL_CACHE_WRITE_MICROUSD_PER_MILLION: "1000000",
+    MODEL_OUTPUT_MICROUSD_PER_MILLION: "1000000",
+    MODEL_EMBEDDING_MICROUSD_PER_MILLION: "1000000",
+  })!;
+  const quote = "Magnolia opens on Friday.";
+  const valid = { noteIndex: 1, quote };
+  const request = () =>
+    model.answerPassages!("test", {
+      question: "When does Magnolia open?",
+      notes: [
+        {
+          index: 1,
+          capturedAt: "2025-05-20T12:00:00Z",
+          dayOfWeek: "Tuesday",
+          noteVersion: 1,
+          text: quote,
+        },
+      ],
+    });
+  let answer: object;
+  const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(answer) } }],
+      usage: { prompt_tokens: 100, completion_tokens: 100 },
+    }),
+  );
+  try {
+    for (const bad of [
+      { answerable: "false", citations: [valid] },
+      { answerable: true, citations: [valid, { noteIndex: 1, quote: "" }] },
+      { answerable: true, citations: [valid, { noteIndex: 2, quote }] },
+      { answerable: true, citations: Array(9).fill(valid) },
+      { answerable: false, citations: [valid] },
+    ]) {
+      answer = { answer: "Friday.", ...bad };
+      await expect(request()).rejects.toThrow("invalid_passage_answer");
+    }
+    answer = { answerable: true, answer: "Friday.", citations: [valid] };
+    expect((await request()).result).toMatchObject(answer);
+  } finally {
+    mock.mockRestore();
+  }
+});
+
 describe("passage-grounded recall verification and zero-fabrication gate", () => {
   const pool = testPool();
   const owner = `note-answer-${randomUUID()}`;
   const otherOwner = `note-answer-other-${randomUUID()}`;
+
+  const reviewOwner = `note-answer-review-${randomUUID()}`;
+  const longOwner = `note-answer-long-${randomUUID()}`;
 
   beforeAll(async () => {
     await migrate(pool);
@@ -85,9 +170,187 @@ describe("passage-grounded recall verification and zero-fabrication gate", () =>
 
   afterAll(async () => {
     await pool.query("DELETE FROM users WHERE id = ANY($1)", [
-      [owner, otherOwner],
+      [owner, otherOwner, reviewOwner, longOwner],
     ]);
     await pool.end();
+  });
+
+  it("preserves owner supersession, detects changes during synthesis and honors undo", async () => {
+    const model = fixtureModel();
+    const quote = fixtureSources[0];
+    const {
+      capture: { id },
+    } = await new CaptureRepository(pool, {
+      processingVersion: model.version,
+    }).create(reviewOwner, {
+      originalText: quote,
+      capturedAt: "2025-05-20T12:00:00.000Z",
+      idempotencyKey: randomUUID(),
+    });
+    await new ProcessingRepository(pool, model).runBatch(reviewOwner, 1);
+    const reviews = new RecallRepository(pool, model);
+    const memory = (await reviews.detail(reviewOwner, id))!.current[0]!;
+    let version = 0;
+    const mark = (decision: "superseded" | "active" | "rejected") =>
+      reviews.review(reviewOwner, memory.id, {
+        decision,
+        expectedVersion: version++,
+        idempotencyKey: randomUUID(),
+      });
+    await mark("superseded");
+    let midAnswer: (() => Promise<unknown>) | undefined;
+    const inputs: string[] = [];
+    const recall = new RecallRepository(pool, {
+      ...model,
+      mode: "remote",
+      async expandSearch(_o, input) {
+        inputs.push(JSON.stringify(input.hop1Notes));
+        return { result: { needsMore: false, queries: [] }, usage };
+      },
+      async answerPassages(_o, input) {
+        inputs.push(JSON.stringify(input.notes));
+        const hit = input.notes.find((n) => n.text.includes(quote));
+        await midAnswer?.();
+        return {
+          result: {
+            answerable: true,
+            answer: "The original plan was a dashboard.",
+            citations: [{ noteIndex: hit?.index ?? 0, quote }],
+          },
+          usage,
+        };
+      },
+    });
+    const ask = () =>
+      recall.recall(
+        reviewOwner,
+        "What was the original Monolith dashboard plan?",
+      );
+    const historical = await ask();
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs)
+      expect(input).toMatch(/marked outdated by owner/i);
+    expect(historical.evidence[0]?.temporalState).toBe("superseded");
+    expect(
+      historical.directPassages?.find((p) => p.captureId === id)
+        ?.markedOutdated,
+    ).toBe(true);
+    expect(historical.answer).toMatch(/superseded|outdated/i);
+
+    midAnswer = () => mark("active");
+    expect((await ask()).missingEvidence).toBe(true);
+    midAnswer = undefined;
+    inputs.length = 0;
+    const active = await ask();
+    expect(active.evidence[0]?.temporalState).toBe("current");
+    expect(inputs.join("")).not.toMatch(/marked outdated by owner/i);
+    midAnswer = () => mark("rejected");
+    const rejected = await ask();
+    expect(rejected.missingEvidence).toBe(true);
+    expect(JSON.stringify(rejected)).not.toContain(quote);
+  });
+
+  it("keeps late matching sentences and owner corrections for expansion and synthesis", async () => {
+    const quote = "Magnolia gate opens on Friday.";
+    const correction = "Magnolia gate actually opens on Monday.";
+    const omitted = "Old estimate for freight was twenty euros.";
+    const note = (
+      await new CaptureRepository(pool).create(longOwner, {
+        originalText:
+          ("Project update " + "unrelated ".repeat(18) + ". ").repeat(15) +
+          omitted +
+          " " +
+          ("Project update " + "unrelated ".repeat(18) + ". ").repeat(5) +
+          quote,
+        capturedAt: "2025-05-20T12:00:00.000Z",
+        idempotencyKey: randomUUID(),
+      })
+    ).capture;
+    await new LifecycleRepository(pool).correct(longOwner, note.id, {
+      text: correction,
+      expectedVersion: 0,
+      idempotencyKey: randomUUID(),
+    });
+    const inputs: { text: string; correction?: string | null }[] = [];
+    let cite = correction;
+    const model: OwnerModel = {
+      ...fixtureModel(),
+      mode: "remote",
+      dimensions: 8,
+      async embed(_o, texts, role) {
+        return {
+          vectors: texts.map((t) =>
+            hashVec(role === "query" || t.includes(quote) ? "alpha" : "beta"),
+          ),
+          usage,
+        };
+      },
+      async expandSearch(_o, input) {
+        inputs.push(...input.hop1Notes);
+        return { result: { needsMore: false, queries: [] }, usage };
+      },
+      async answerPassages(_o, input) {
+        inputs.push(...input.notes);
+        return {
+          result: {
+            answerable: true,
+            answer: "Monday.",
+            citations: [{ noteIndex: 1, quote: cite }],
+          },
+          usage,
+        };
+      },
+    };
+    const recall = new RecallRepository(pool, model);
+    const ask = () =>
+      recall.recall(longOwner, "When does the Magnolia gate open?");
+    const result = await ask();
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) {
+      expect(input.text).toContain(quote);
+      expect(input.text.length).toBeLessThanOrEqual(2400);
+      expect(input.correction).toBe(correction);
+    }
+    expect(result.evidence[0]).toMatchObject({
+      sourceKind: "correction",
+      quote: correction,
+    });
+    // There are no shared query words. Only the closest indexed window identifies the late sentence.
+    inputs.length = 0;
+    expect(await new NoteIndex(pool, model).indexPending(longOwner)).toBe(1);
+    await recall.recall(longOwner, "When is access permitted?");
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) expect(input.text).toContain(quote);
+
+    cite = omitted;
+    expect((await ask()).missingEvidence).toBe(true);
+    expect(inputs.at(-1)!.text).not.toContain(omitted);
+    cite = correction + " ... The gate is purple.";
+    expect((await ask()).missingEvidence).toBe(true);
+    model.answerPassages = async () => ({
+      result: {
+        answerable: false,
+        answer: "Unverified Friday claim",
+        abstentionReason: "Unverified reason",
+        uncertainties: ["Unverified estimate"],
+        citations: [],
+      },
+      usage,
+    });
+    const abstention = await ask();
+    expect(abstention.missingEvidence).toBe(true);
+    expect(abstention.directPassages?.[0]?.quote).toBe(correction);
+    expect(JSON.stringify(abstention)).not.toContain("Unverified");
+
+    model.expandSearch = async () => {
+      await new LifecycleRepository(pool).delete(longOwner, note.id);
+      return { result: { needsMore: false, queries: [] }, usage };
+    };
+    const synthesis = vi.spyOn(model, "answerPassages");
+    const deleted = await ask();
+    expect(deleted.missingEvidence).toBe(true);
+    expect(deleted.directPassages).toEqual([]);
+    expect(synthesis).not.toHaveBeenCalled();
   });
 
   it("verifies verbatim citations, executes Hop-2 alias expansion, enforces zero-fabrication gate, and blocks deleted/cross-owner leakage", async () => {
@@ -296,5 +559,26 @@ describe("passage-grounded recall verification and zero-fabrication gate", () =>
     expect(fabRes.missingEvidence).toBe(true);
     expect(fabRes.evidence).toHaveLength(0);
     expect(fabRes.answer).not.toContain("Fabricated claim");
+
+    // One remaining valid citation cannot support a two-note claim after deletion.
+    fabricateMode = false;
+    const answer = fakeModel.answerPassages!;
+    let citationCount = 0;
+    fakeModel.answerPassages = async (...args) => {
+      const generated = await answer(...args);
+      citationCount = generated.result.citations.length;
+      await lifecycle.delete(owner, n2.id);
+      generated.result.uncertainties = ["The reported 2.1 MW is approximate."];
+      return generated;
+    };
+    const stale = await recall.recall(
+      owner,
+      "What is the confirmed load on the job that used to be called Kestrel?",
+    );
+    expect(citationCount).toBe(2);
+    expect(stale.missingEvidence).toBe(true);
+    expect(stale.evidence).toHaveLength(0);
+    expect(JSON.stringify(stale)).not.toContain("2.1 MW");
+    expect(stale.directPassages?.some((p) => p.captureId === n1.id)).toBe(true);
   });
 });

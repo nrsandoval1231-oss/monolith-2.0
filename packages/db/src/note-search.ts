@@ -9,6 +9,7 @@ import { sentences, validateVectors } from "@monolith/memory";
 import { queryWithDeadline } from "./deadline";
 import {
   covers,
+  holds,
   currentNoteFields,
   currentTextJoin,
   decidedQuotes,
@@ -169,6 +170,7 @@ export type NoteRow = {
   correction_id: string | null;
   correction: string | null;
   rejected: DecidedQuote[] | null;
+  superseded: DecidedQuote[] | null;
   span: [number, number] | null;
   source: string;
 };
@@ -187,12 +189,29 @@ export function readableNote(row: NoteRow) {
   return { correctionId, text, where, points: Array.from(text), all, allowed };
 }
 
+/** A span can be contained by a reviewed quote or include one among other sentences. */
+export function isOutdated(
+  row: NoteRow,
+  where: Parameters<typeof covers>[1],
+  span: Parameters<typeof covers>[0],
+) {
+  return (
+    covers(span, where, row.superseded) || holds(span, where, row.superseded)
+  );
+}
+
 /** Is a snippet read earlier still from the current text, with nothing in it since rejected? */
 function allows(row: NoteRow, passage: DirectRecallPassage) {
-  const { correctionId, all, allowed } = readableNote(row);
+  const { correctionId, all, allowed, where } = readableNote(row);
   return (
     passage.noteVersion === row.note_version &&
     passage.correctionId === correctionId &&
+    Boolean(passage.markedOutdated) ===
+      isOutdated(row, where, {
+        text: passage.quote,
+        start: passage.spanStart,
+        end: passage.spanEnd,
+      }) &&
     all.every(
       (s, i) =>
         allowed[i] || s.end <= passage.spanStart || s.start >= passage.spanEnd,
@@ -200,7 +219,7 @@ function allows(row: NoteRow, passage: DirectRecallPassage) {
   );
 }
 
-const stems = (text: string) =>
+export const searchStems = (text: string) =>
   new Set(
     lexicalText(text)
       .split(/[\s.-]+/u)
@@ -214,8 +233,8 @@ const stems = (text: string) =>
  * Sentences the owner rejected are never part of it; null when nothing else is left.
  */
 function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
-  const { correctionId, points, all, allowed } = readableNote(row);
-  const words = stems(question);
+  const { correctionId, points, all, allowed, where } = readableNote(row);
+  const words = searchStems(question);
   const identifiers = recallExtendedIdentifiers(question).primary;
   // The indexed passages are windows of the note, not of its correction.
   const near = correctionId ? null : row.span;
@@ -229,7 +248,7 @@ function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
         : Math.min(sentence.end, sentence.start + SNIPPET_CHARS);
     const quote = points.slice(sentence.start, end).join("").trimEnd();
     const named = recallExtendedIdentifiers(quote).primary;
-    const own = stems(quote);
+    const own = searchStems(quote);
     const score = [
       identifiers.filter((id) => named.includes(id)).length,
       near
@@ -253,6 +272,13 @@ function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
         spanStart: best.start,
         spanEnd: best.start + Array.from(best.quote).length,
         ...(correctionId ? { correctionId } : {}),
+        ...(isOutdated(row, where, {
+          text: best.quote,
+          start: best.start,
+          end: best.start + Array.from(best.quote).length,
+        })
+          ? { markedOutdated: true }
+          : {}),
         ...(row.source === "github" ? { github: true } : {}),
       }
     : null;
@@ -387,6 +413,7 @@ export class NoteSearch {
     const { rows } = await db.query<NoteRow>(
       `SELECT ${currentNoteFields},c.captured_at,c.source,
          ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
+         ${decidedQuotes("'active','superseded'", "superseded")} AS superseded,
          (SELECT jsonb_build_array(p.span_start,p.span_end) FROM note_passages p
             WHERE $3::text IS NOT NULL AND p.owner_id=c.owner_id AND p.capture_id=c.id AND p.model=$4 AND p.dimensions=$5
               AND p.note_version=c.note_version AND p.correction_version=COALESCE(cr.version,0) AND p.ordinal>0
