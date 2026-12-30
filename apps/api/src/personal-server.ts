@@ -1,3 +1,4 @@
+import { windowsPlan } from "./chatgpt-plan";
 import { readFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import path from "node:path";
@@ -99,6 +100,8 @@ const api = createApp(
   { APP_ORIGIN: origin, authenticateRequest: authenticateOwner },
   undefined,
   intelligence,
+  undefined,
+  windowsPlan(),
 );
 
 const webRoot = path.resolve(

@@ -65,7 +65,7 @@ test("Remember uses local dates and the entire result opens the note", async ({
   }
 });
 
-test("Explore labels sparse notes and provides an explicit no-match state", async ({
+test("Explore shows sparse note titles only on hover and provides an explicit no-match state", async ({
   page,
 }) => {
   const originalText = "Synthetic sparse title";
@@ -92,10 +92,15 @@ test("Explore labels sparse notes and provides an explicit no-match state", asyn
     await page.goto("/");
     await goTo(page, "Explore");
     await expect(page.locator(".explore-projection")).toContainText("1 note");
-    const note = page
-      .locator(".explore-node-label")
-      .filter({ hasText: originalText });
-    await expect(note).toBeVisible({ timeout: 15000 });
+    const canvas = page.locator(".explore-page canvas[data-note-spheres='1']");
+    await expect(canvas).toBeVisible({ timeout: 20000 });
+    const note = page.locator(".explore-label");
+    await expect(note).toHaveCount(0);
+    await canvas.hover();
+    await expect(note).toContainText(originalText);
+    await expect(note).toBeVisible();
+    await page.mouse.move(1, 1);
+    await expect(note).toHaveCount(0);
     await page
       .getByLabel("Search this projection")
       .fill("unmatched " + crypto.randomUUID());

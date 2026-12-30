@@ -24,6 +24,7 @@ const SourcesPanel = lazy(() =>
 import { ExportDownloads, useExportStatus } from "./ExportDownloads";
 import { GithubCitation } from "./GithubCitation";
 import { RememberPage } from "./RememberPage";
+const Connections = lazy(() => import("./Connections"));
 const ExplorePage = lazy(() => import("./ExplorePage"));
 import { Brand } from "./Brand";
 import { LinkArrow } from "./LinkArrow";
@@ -200,7 +201,9 @@ function App() {
   }, []);
   const [loadingSession, setLoadingSession] = useState(true);
   const initialSignInStarted = useRef(false);
-  const [view, setView] = useState<"list" | "detail" | "sources" | null>(
+  const [view, setView] = useState<
+    "list" | "detail" | "sources" | "connections" | null
+  >(
     new URLSearchParams(window.location.search).has("github")
       ? "sources"
       : null,
@@ -686,7 +689,9 @@ function App() {
                 aria-current={page === item ? "page" : undefined}
                 disabled={item !== "home" && !session}
                 onClick={() =>
-                  item === "connections" ? setView("sources") : navigate(item)
+                  item === "connections"
+                    ? setView("connections")
+                    : navigate(item)
                 }
               >
                 {item[0].toUpperCase() + item.slice(1)}
@@ -871,6 +876,8 @@ function App() {
         {session && page === "explore" && (
           <Suspense fallback={<p role="status">Opening your connections…</p>}>
             <ExplorePage
+              key={session.id}
+              owner={session.id}
               dark={dark}
               revision={intelligenceRevision}
               focusIds={focusIds}
@@ -898,7 +905,7 @@ function App() {
               aria-current={page === item ? "page" : undefined}
               disabled={item !== "home" && !session}
               onClick={() =>
-                item === "connections" ? setView("sources") : navigate(item)
+                item === "connections" ? setView("connections") : navigate(item)
               }
             >
               <Icon name={item} />
@@ -910,14 +917,26 @@ function App() {
       {view && (
         <Modal
           title={
-            view === "sources"
-              ? "Sources"
-              : view === "list"
-                ? "All notes"
-                : "Note"
+            view === "connections"
+              ? "Connections"
+              : view === "sources"
+                ? "Sources"
+                : view === "list"
+                  ? "All notes"
+                  : "Note"
           }
           close={close}
         >
+          {view === "connections" && session && (
+            <Suspense fallback={<p>Loading connections…</p>}>
+              <Connections
+                key={session.id}
+                revision={intelligenceRevision}
+                onSources={() => setView("sources")}
+                onImported={(id) => sourceChanged(id, true)}
+              />
+            </Suspense>
+          )}
           {view === "sources" && (
             <Suspense fallback={<p>Loading sources…</p>}>
               <SourcesPanel onOpen={openCapture} />

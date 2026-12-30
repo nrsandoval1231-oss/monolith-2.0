@@ -278,11 +278,16 @@ test("records canonical Riverside writing, evidence and 3D traversal", async ({
     expect(await settledCamera(canvas)).not.toBe(beforeRotation);
     await shot("08-universe-rotated");
 
-    const cluster = explore
-      .locator(".explore-cluster")
-      .filter({ hasText: /Projects/ });
+    await page.getByRole("button", { name: "List view" }).click();
+    const cluster = page
+      .getByRole("navigation", { name: "Memory clusters" })
+      .getByRole("button", { name: /Projects/ })
+      .first();
     await cluster.click();
-    await expect(cluster).toHaveClass(/active/);
+    await expect(cluster).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /3D view/ }).click();
+    await expect(page.locator(".explore-trail")).toBeVisible();
+
     await settledCamera(canvas);
     await shot("09-universe-riverside-cluster");
     await explore.getByRole("button", { name: /List view/ }).click();

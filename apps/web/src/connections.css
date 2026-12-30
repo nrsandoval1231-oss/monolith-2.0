@@ -1,0 +1,176 @@
+.connections {
+  margin-top: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.connections-lead {
+  background:
+    repeating-radial-gradient(
+      circle at 112% 138%,
+      transparent 0 13px,
+      color-mix(in srgb, var(--ink) 8%, transparent) 14px,
+      transparent 15px
+    ),
+    var(--lead);
+  border-radius: var(--radius);
+  padding: clamp(16px, 4vw, 25px);
+}
+.connections h3 {
+  margin: 0 0 20px;
+  font: 400 clamp(30px, 6vw, 42px)/1.05 var(--font-heading);
+  letter-spacing: -0.03em;
+}
+.connections-lead div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.connections button:not(.primary-button),
+.connections .import-file {
+  padding: 0 4px;
+  min-height: 44px;
+  background: transparent;
+  font-size: inherit;
+}
+.connections-lead button:not(.primary-button) {
+  background: var(--surface);
+  border-radius: 30px;
+}
+.connections-lead button[aria-pressed="true"]:not(.primary-button),
+.connections .primary-button {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.connections .primary-button {
+  font-size: 14px;
+  border-radius: 28px;
+  text-decoration: none;
+}
+.connections button:hover,
+.connections a:hover,
+.import-file:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.connection-tabs {
+  display: flex;
+  gap: 24px;
+  margin: 14px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.connection-tabs button[aria-pressed="true"] {
+  box-shadow: 0 2px var(--accent);
+}
+.connections fieldset {
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0 0 6px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+}
+.connections textarea,
+.connections select,
+.connections input[type="search"],
+.chat-answer {
+  min-height: 44px;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 12px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.connections textarea,
+.chat-answer {
+  min-height: 96px;
+  line-height: 1.55;
+  font-size: 16px;
+  white-space: pre-wrap;
+}
+.connections textarea[readonly] {
+  min-height: 160px;
+}
+.connection-actions,
+.plan-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.plan-controls {
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.plan-controls span {
+  flex: 1 1 200px;
+  line-height: 1.5;
+}
+.plan-controls button:not(.primary-button) {
+  text-decoration: underline;
+}
+.connection-actions select {
+  width: auto;
+  max-width: 100%;
+}
+.connections .note-selector {
+  max-height: 200px;
+  overflow: auto;
+  padding: 8px;
+}
+.note-selector label,
+.chosen-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  max-width: 100%;
+}
+.note-selector input {
+  accent-color: var(--accent);
+}
+.note-selector span,
+.chosen-note span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.import-file {
+  display: flex;
+  align-items: center;
+  position: relative;
+  text-decoration: underline;
+}
+.import-file input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.import-file:focus-within {
+  outline: 2px solid var(--accent);
+}
+.connections [role="status"] {
+  line-height: 1.55;
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  .connections,
+  .connections .primary-button {
+    font-size: 13px;
+  }
+  .connections .primary-button {
+    padding-inline: 13px;
+  }
+  .connections-lead {
+    padding-inline: 12px;
+  }
+  .connections input[type="search"],
+  .connections select {
+    font-size: 16px;
+  }
+}

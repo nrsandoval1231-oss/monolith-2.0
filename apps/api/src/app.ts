@@ -1,3 +1,4 @@
+import { planRoutes } from "./chatgpt-plan";
 import { githubRoutes } from "./github-routes";
 import { GithubRepository } from "../../../packages/db/src/github";
 import type { GithubService } from "./github-service";
@@ -66,6 +67,7 @@ export function createApp(
   allowWrite: (owner: string) => Promise<boolean> = async () => true,
   intelligence?: IntelligenceServices,
   github?: GithubService,
+  getPlan?: Parameters<typeof planRoutes>[0],
 ) {
   const lifecycle = new LifecycleRepository(repository.pool, {
     processingVersion: repository.options.processingVersion,
@@ -528,6 +530,7 @@ export function createApp(
       repository.options.processingVersion,
     ),
   );
+  app.route("/api/connections/chatgpt", planRoutes(getPlan));
   app.onError((err, c) => {
     const domain = err as Error & { code?: string };
     if (domain.message === "request_key_conflict")

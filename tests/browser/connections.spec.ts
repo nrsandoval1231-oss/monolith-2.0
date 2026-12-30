@@ -1,0 +1,174 @@
+import { test, expect, type Page } from "@playwright/test";
+const origin = "http://localhost:5173";
+async function open(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Gemini" })).toBeVisible();
+  return dialog;
+}
+test("review only selected text and hand off without putting notes in URLs", async ({
+  page,
+  context,
+}) => {
+  const id = crypto.randomUUID();
+  const capture = {
+    id,
+    title: "Studio",
+    createdAt: "2026-12-20T12:00:00.000Z",
+    originalText: "Private old text",
+    currentText: "Review the proof",
+  };
+  await page.route("**/api/captures?*", (route) =>
+    route.fulfill({
+      json: {
+        captures: [
+          capture,
+          {
+            ...capture,
+            id: "unselected",
+            title: "Private note",
+            currentText: "Private note",
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/captures/" + id, (route) =>
+    route.fulfill({ json: { capture } }),
+  );
+  await context.route("https://claude.ai/**", (route) =>
+    route.fulfill({ body: "Synthetic chat" }),
+  );
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          document.body.dataset.copied = text;
+        },
+      },
+    }),
+  );
+  const dialog = await open(page);
+  await dialog.getByRole("button", { name: "Claude", exact: true }).click();
+  await dialog.getByLabel("Question").fill("Which task?");
+  await dialog.getByText("＋ Choose notes").click();
+  await dialog.getByLabel("Studio").check();
+  await dialog.getByText("Review message").click();
+  const expected = "Which task?\n\nNote 1\nReview the proof";
+  await expect(dialog.getByLabel("Message to share")).toHaveValue(expected);
+  const popup = context.waitForEvent("page");
+  await dialog.getByRole("link", { name: /Copy & open Claude/ }).click();
+  const chat = await popup;
+  await expect(chat).toHaveURL("https://claude.ai/new");
+  await chat.close();
+  await expect(page.locator("body")).toHaveAttribute("data-copied", expected);
+  await dialog.getByText("Gemini", { exact: true }).click();
+  await expect(dialog.getByLabel("Question")).toHaveValue("");
+  await dialog.getByLabel("Question").fill("A new question");
+  await dialog.getByText("Review message").click();
+  await expect(
+    dialog.getByRole("link", { name: /Copy & open Gemini/ }),
+  ).toHaveAttribute("href", "https://gemini.google.com/app");
+  await dialog.getByText("Sources · GitHub").click();
+  await expect(
+    page.getByRole("heading", { name: "Sources", exact: true }),
+  ).toBeVisible();
+});
+test("import one selected chat through the real capture API after editing", async ({
+  page,
+}) => {
+  const dialog = await open(page);
+  await dialog.getByText("Claude", { exact: true }).click();
+  await dialog.getByText("Import a chat").click();
+  const data = ["First chat", "Second chat"].map((name) => ({
+    name,
+    chat_messages: [{ sender: "human", text: "Hello" }],
+  }));
+  await dialog.getByLabel("Choose export").setInputFiles({
+    name: "conversations.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await dialog
+    .getByLabel("Conversation", { exact: true })
+    .selectOption({ label: "Second chat" });
+  const edit = dialog.getByLabel("Conversation to save");
+  await expect(edit).toHaveValue("Claude · Second chat\n\nYou: Hello");
+  await edit.fill("A".repeat(10001));
+  await expect(dialog.getByText("Save as note")).toBeDisabled();
+  const text = "Synthetic Claude transcript " + crypto.randomUUID();
+  await edit.fill(text);
+  const response = page.waitForResponse(
+    (r) =>
+      r.request().method() === "POST" && r.url() === origin + "/api/captures",
+  );
+  await dialog.getByText("Save as note").click();
+  const { capture } = await (await response).json();
+  try {
+    expect(capture.originalText).toBe(text);
+    await expect(dialog.getByText("Saved to your notebook.")).toBeVisible();
+    await expect(edit).toHaveValue("");
+  } finally {
+    await page.request.delete("/api/captures/" + capture.id, {
+      headers: { Origin: origin },
+    });
+  }
+});
+test("personal ChatGPT plan sign-in, model choice, explicit send and disconnect use a fake provider", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  await page.route("**/api/connections/chatgpt", (route) => {
+    const body = route.request().postDataJSON() ?? {};
+    if (body.action) calls.push(body.action);
+    const sharing = body.action === "connect";
+    return route.fulfill({
+      json:
+        body.action === "models"
+          ? { models: [{ slug: "demo", displayName: "Demo" }] }
+          : body.action === "ask"
+            ? { text: "Synthetic response" }
+            : { available: true, sharing, connected: sharing },
+    });
+  });
+  const dialog = await open(page);
+  await dialog.getByText("Sign in with ChatGPT").click();
+  await expect(dialog.getByText("Manage usage")).toBeVisible();
+  await dialog.getByLabel("Question").fill("What time?");
+  await dialog.getByText("Review message").click();
+  await dialog.getByText("Choose a model to ask here").click();
+  await expect(dialog.getByLabel("ChatGPT model")).toHaveValue("demo");
+  expect(calls).toEqual(["connect", "models"]);
+  await dialog.getByText("Send to ChatGPT").click();
+  await expect(dialog.getByText("Synthetic response")).toBeVisible();
+  await dialog.getByText("Review as a note").click();
+  await expect(dialog.getByLabel("Conversation to save")).toHaveValue(
+    /Synthetic response/,
+  );
+  await dialog.getByText("Ask with notes").click();
+  await dialog.getByText("Disconnect").click();
+  await expect(dialog.getByText("Sign in with ChatGPT")).toBeVisible();
+  expect(calls).toEqual(["connect", "models", "ask", "disconnect"]);
+});
+test("clipboard denial keeps the reviewed text available without opening an empty chat", async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  await context.route("https://chatgpt.com/**", (route) => route.abort());
+  const dialog = await open(page);
+  await dialog.getByLabel("Question").fill("Test message");
+  await dialog.getByText("Review message").click();
+  await dialog.getByRole("link", { name: /Copy & open ChatGPT/ }).click();
+  await expect(dialog.getByText(/Clipboard unavailable/)).toBeVisible();
+  await expect(dialog.getByLabel("Message to share")).toHaveValue(
+    "Test message",
+  );
+  await expect(
+    dialog.getByRole("link", { name: /^Open ChatGPT/ }),
+  ).toHaveAttribute("href", "https://chatgpt.com/");
+  expect(context.pages()).toHaveLength(1);
+});

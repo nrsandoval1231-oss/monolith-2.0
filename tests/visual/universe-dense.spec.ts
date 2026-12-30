@@ -72,9 +72,7 @@ async function labelGeometry(stage: Locator) {
       );
     };
     const labels = Array.from(
-      element.querySelectorAll(
-        ".explore-universe .explore-cluster, .explore-universe .explore-node-label, .explore-universe .explore-hover-card",
-      ),
+      element.querySelectorAll(".explore-universe .explore-label"),
     ).filter(visible);
     const chrome = Array.from(
       document.querySelectorAll(
@@ -204,7 +202,7 @@ test("renders a connected 108-note Universe with exact persisted evidence", asyn
           return labels[name].problems;
         })
         .toEqual([]);
-      expect(labels[name].visibleLabels).toBeGreaterThan(0);
+      expect(labels[name].visibleLabels).toBeLessThanOrEqual(1);
     }
     await page.screenshot({
       path: info.outputPath(`${name}.png`),

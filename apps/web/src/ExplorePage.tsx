@@ -12,6 +12,11 @@ import {
 import type { Capture, GraphResponse } from "@monolith/contracts";
 import { api, ApiError } from "./api";
 import type { CameraPose } from "./ExploreScene";
+import {
+  readPlacement,
+  savePlacement,
+  type Placement,
+} from "./explore-placement";
 import "./explore.css";
 import { connectionSummary, passageLocation } from "./connection-evidence";
 import { LinkArrow } from "./LinkArrow";
@@ -117,12 +122,14 @@ function ConnectionDetails({
 }
 
 export default function ExplorePage({
+  owner,
   dark,
   revision,
   focusIds,
   onOpen,
   onAsk,
 }: {
+  owner: string;
   dark: boolean;
   revision: number;
   focusIds: string[];
@@ -132,6 +139,12 @@ export default function ExplorePage({
   ) => void;
   onAsk: (question: string) => void;
 }) {
+  const [layout, setLayout] = useState(() => readPlacement(owner));
+  function applyLayout(next: Placement) {
+    setLayout(next);
+    if (!savePlacement(owner, next))
+      setFocusNotice("This browser could not save the arrangement.");
+  }
   const [graph, setGraph] = useState<GraphResponse | null>(null),
     [overview, setOverview] = useState<GraphResponse | null>(null),
     [expanding, setExpanding] = useState(false),
@@ -931,7 +944,16 @@ export default function ExplorePage({
                   onContextLoss={() => setList(true)}
                   onPreview={visit}
                   onOpen={openReader}
-                  onCluster={selectCluster}
+                  layout={layout}
+                  onDrop={(id, position) =>
+                    applyLayout({
+                      pins: new Map(layout.pins).set(id, position),
+                      pose:
+                        selected || preview || cluster
+                          ? layout.pose
+                          : cameraPose.current,
+                    })
+                  }
                   reducedMotion={reduced}
                 />
               </Suspense>
@@ -995,13 +1017,28 @@ export default function ExplorePage({
         )}
         {!list && (
           <span className="explore-help">
-            Drag to rotate · Scroll to zoom
+            Drag a note to move · Drag space to rotate
             <span className="explore-sr"> · Shift + drag to pan</span>
           </span>
         )}
         <div className="explore-tools" aria-label="Universe controls">
           {!list && (
             <>
+              {layout.pins.size > 0 && (
+                <button
+                  type="button"
+                  aria-label="Restore automatic layout"
+                  title="Restore automatic layout"
+                  onClick={() => {
+                    applyLayout({ pins: new Map(), pose: null });
+                    recenterView();
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 11a8 8 0 1 1 2 7M4 5v6h6" />
+                  </svg>
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Zoom out"
