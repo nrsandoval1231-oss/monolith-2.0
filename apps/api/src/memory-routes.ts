@@ -82,7 +82,9 @@ export function memoryRoutes(services: IntelligenceServices) {
       processingEnabled: Boolean(services.processing),
       semanticRecall: Boolean(services.model),
       // Only when on: a written answer takes longer, and the browser then says which day it is.
-      ...(services.noteRecall ? { noteAnswers: true } : {}),
+      ...(services.noteRecall || services.model?.answerPassages
+        ? { noteAnswers: true }
+        : {}),
       // The processor must accept the version stamped on new captures.
       // Compare with the version in its memory_worker_started log line.
       processingVersion: services.model?.version ?? null,

@@ -124,7 +124,6 @@ export interface PassageAnswerCitation {
 
 export interface PassageAnswerOutput {
   answerable: boolean;
-  reasoning?: string;
   answer: string;
   citations: PassageAnswerCitation[];
   uncertainties?: string[];

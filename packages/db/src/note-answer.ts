@@ -585,7 +585,8 @@ export async function answerFromNotes(
           text: anchored.quote,
           kind: "fact",
           confidence: 0.95,
-          attribution: "owner",
+          // A verbatim match establishes text, not who originally said it.
+          attribution: "uncertain",
           hasRationale: false,
           reviewVersion: 0,
           reviewOrigin: null,

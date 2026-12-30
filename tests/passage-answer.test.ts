@@ -151,6 +151,10 @@ it("rejects malformed provider answers instead of silently dropping citations", 
     }
     answer = { answerable: true, answer: "Friday.", citations: [valid] };
     expect((await request()).result).toMatchObject(answer);
+    const submitted = JSON.parse(String(mock.mock.calls.at(-1)?.[1]?.body));
+    expect(submitted.messages[0].content).toContain(
+      "Leave missing years unresolved",
+    );
   } finally {
     mock.mockRestore();
   }
@@ -542,6 +546,10 @@ describe("passage-grounded recall verification and zero-fabrication gate", () =>
     expect(res.answer).toContain("2.1 MW");
     expect(res.answer).not.toContain("9.9 MW");
     expect(res.evidence).toHaveLength(2);
+    expect(res.evidence.map((e) => e.attribution)).toEqual([
+      "uncertain",
+      "uncertain",
+    ]);
     expect(res.evidence.map((e) => e.captureId).sort()).toEqual(
       [n1.id, n2.id].sort(),
     );
