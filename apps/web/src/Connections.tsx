@@ -59,12 +59,14 @@ export default function Connections({
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<{
+    id: number;
     text: string;
     revision: number;
   } | null>(null);
   const safeAnswer = answer?.revision === revision ? answer.text : "";
   useEffect(() => {
-    if (answer && answer.revision !== revision) setAnswer(null);
+    if (answer?.text && answer.revision !== revision)
+      setAnswer({ ...answer, text: "" });
   }, [answer, revision]);
   return (
     <div className="connections">
@@ -114,7 +116,11 @@ export default function Connections({
           {...{ provider, revision, setBusy }}
           onSave={(text) => {
             if (guard.current?.() === false) return;
-            setAnswer({ text, revision });
+            setAnswer((previous) => ({
+              id: (previous?.id ?? 0) + 1,
+              text,
+              revision,
+            }));
             setImporting(true);
           }}
         />
@@ -122,7 +128,7 @@ export default function Connections({
       <div hidden={!importing}>
         <ImportChat
           guard={guard}
-          key={provider + (safeAnswer ? "response" : "import")}
+          key={provider + (answer?.id ?? 0)}
           {...{ provider, onImported, setBusy }}
           initial={safeAnswer}
         />
@@ -564,6 +570,20 @@ function ImportChat({
   const [message, status] = useState("");
   const [pending, wait] = useState(false);
   const retry = useRef<CreateCapture | null>(null);
+  const previousAnswer = useRef(initial);
+  useLayoutEffect(() => {
+    // A source revision invalidates a generated response. Keep any manual
+    // edits as an unsaved, local draft until explicitly discarded or saved.
+    if (previousAnswer.current && !initial && chosen === -1 && text) {
+      if (text === previousAnswer.current) {
+        edit("");
+        status("Your notebook changed. Review the sources again.");
+      } else {
+        status("Your notebook changed. Check this draft before saving.");
+      }
+    }
+    previousAnswer.current = initial;
+  }, [initial, chosen, text]);
   const dirty = text !== "" && text !== (chats[chosen]?.text ?? initial);
   function canDiscard() {
     return (

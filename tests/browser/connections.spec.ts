@@ -128,7 +128,12 @@ test("personal ChatGPT plan sign-in, model choice, explicit send and disconnect 
         body.action === "models"
           ? { models: [{ slug: "demo", displayName: "Demo" }] }
           : body.action === "ask"
-            ? { text: "Synthetic response" }
+            ? {
+                text:
+                  body.prompt === "What time?"
+                    ? "Synthetic response"
+                    : "Second response",
+              }
             : { available: true, sharing, connected: sharing },
     });
   });
@@ -147,9 +152,18 @@ test("personal ChatGPT plan sign-in, model choice, explicit send and disconnect 
     /Synthetic response/,
   );
   await dialog.getByText("Ask with notes").click();
+  await dialog.getByText("Edit", { exact: true }).click();
+  await dialog.getByLabel("Question").fill("Where?");
+  await dialog.getByText("Review message").click();
+  await dialog.getByText("Send to ChatGPT").click();
+  await dialog.getByText("Review as a note").click();
+  await expect(dialog.getByLabel("Conversation to save")).toHaveValue(
+    /Second response/,
+  );
+  await dialog.getByText("Ask with notes").click();
   await dialog.getByText("Disconnect").click();
   await expect(dialog.getByText("Sign in with ChatGPT")).toBeVisible();
-  expect(calls).toEqual(["connect", "models", "ask", "disconnect"]);
+  expect(calls).toEqual(["connect", "models", "ask", "ask", "disconnect"]);
 });
 test("clipboard denial keeps the reviewed text available without opening an empty chat", async ({
   page,
@@ -231,6 +245,12 @@ test("import edits survive canceling a provider switch or closing, and save retr
     await dialog.getByRole("button", { name, exact: true }).click();
     await expect(text).toHaveValue("Synthetic conversation");
   }
+  page.once("dialog", (d) => void d.dismiss());
+  await page.evaluate(() => {
+    location.hash = "capture/" + crypto.randomUUID();
+  });
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await expect(text).toHaveValue("Synthetic conversation");
   const attempts: unknown[] = [];
   await page.route("**/api/captures", (route) => {
     attempts.push(route.request().postDataJSON());

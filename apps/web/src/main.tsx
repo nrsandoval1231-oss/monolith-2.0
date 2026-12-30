@@ -201,6 +201,7 @@ function App() {
   }, []);
   const [loadingSession, setLoadingSession] = useState(true);
   const initialSignInStarted = useRef(false);
+  const importGuard = useRef<(() => boolean) | null>(null);
   const [view, setView] = useState<
     "list" | "detail" | "sources" | "connections" | null
   >(
@@ -367,7 +368,11 @@ function App() {
   }
   useEffect(() => {
     if (!session) return;
-    const route = () => {
+    const route = (event?: HashChangeEvent) => {
+      if (event && importGuard.current?.() === false) {
+        history.replaceState(null, "", event.oldURL);
+        return;
+      }
       const match = location.hash.match(/^#capture\/(.+)$/);
       const active = navigation.current;
       if (
@@ -444,7 +449,6 @@ function App() {
       if (seq === readSequence.current) setReading(false);
     }
   }
-  const importGuard = useRef<(() => boolean) | null>(null);
   function close() {
     if (view === "connections" && importGuard.current?.() === false)
       return false;
