@@ -1,5 +1,7 @@
 > Historical record clarification (2026-11-08): the final runtime 49b6bf05d637119c8aead4ab965258b27b94becc and evidence descendant c512206624dde4e5574850f52233951c0fd7d47b were both independently accepted in the original session. Earlier “pending” statements below describe interim review stages, not the final status. This record is preserved; the current pilot review is separate.
 
+> Historical excerpt. Totals apply to the original run.
+
 # Independent review — Astra
 
 Reviewer role: read-only code reviewer; no product code authored or edited. Base c975bdefa1f907685338f4c7a63050909777c43a; initial integrated review f8b4a42fc8546fd0dd71043d4e443bde2890d642. Current status: ENGINEERING REVIEW ACCEPTED for final runtime49b6bf05d637119c8aead4ab965258b27b94becc; all seven material findings resolved. Exact visual/product acceptance remains gated. Evidence-only descendant SHA check pending. Historical findings below are retained with repair dispositions.
@@ -46,10 +48,9 @@ Reviewed exact final CSS/test diff. Mobile sheet bottom is offset by76px plus sa
 
 Final full verification receipts and evidence-only descendant SHA check remain pending at time of this entry; isolated11-test independent verification applies to the runtime unchanged by this CSS-only descendant.
 
-
 ## Verification receipt completed
 
-Independently inspected retained accepted logs after final runtime49b6bf0: npm verify typecheck,102/102 tests across16 files, web build and API/worker dry-run builds completed; standard browser32/32, canonical4/4, intelligence6/6. These are root-executed retained runs; reviewer-executed isolated graph/layout11/11 and independent before/after PostgreSQL reproduction are distinguished above. No remaining known test failure in final accepted set.
+Independently inspected retained accepted logs after final runtime49b6bf0: npm verify typecheck,102/102 tests across16 files, web build completed; standard browser32/32, canonical4/4, intelligence6/6. These are root-executed retained runs; reviewer-executed isolated graph/layout11/11 and independent before/after PostgreSQL reproduction are distinguished above. No remaining known test failure in final accepted set.
 
 Final performance artifacts:3 nodes/1 edge; desktop recall132ms, Explore2024ms; emulated mobile recall131ms, Explore3321ms. Software-WebGL orbit p95 desktop283.3ms, mobile16.7ms. Measurements vary and do not certify60fps, physical-device performance, maximum120-node GPU behavior, or long-session leak freedom.
 

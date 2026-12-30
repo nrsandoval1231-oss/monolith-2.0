@@ -826,7 +826,7 @@ textarea::placeholder {
 
 /* Shared identity with capture-first navigation. */
 .shell {
-  --header-height: 72px;
+  --header-height: 63px;
   --bottom-nav-height: 0px;
   min-height: 100svh;
   display: flex;
@@ -851,17 +851,19 @@ textarea::placeholder {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font: 400 1.32rem/1 var(--font-heading);
+  font: 400 1.12rem/1 var(--font-heading);
   letter-spacing: 0.14634em;
   white-space: nowrap;
 }
 .notebook-brand img {
+  width: 19px;
+  height: 26px;
   flex: none;
 }
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: clamp(12px, 2.2vw, 38px);
+  gap: clamp(12px, 2.2vw, 30px);
 }
 .desktop-nav button,
 .mobile-nav button {
@@ -871,7 +873,7 @@ textarea::placeholder {
 }
 .desktop-nav button {
   padding: 8px 10px;
-  font: 400 0.96rem var(--font-body);
+  font: 400 0.875rem var(--font-body);
   border-bottom: 2px solid transparent;
 }
 .desktop-nav button[aria-current="page"] {
@@ -898,9 +900,12 @@ textarea::placeholder {
 .saved-button:hover {
   background: var(--oat);
 }
+.saved-button:first-child {
+  background: radial-gradient(circle, var(--oat) 61%, transparent 63%);
+}
 .saved-button svg {
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
 }
 .app-main {
   flex: 1;
@@ -1023,7 +1028,7 @@ h2 {
       env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
   }
   .mobile-nav button {
-    min-width: 72px;
+    min-width: 64px;
     display: grid;
     justify-items: center;
     align-content: center;
@@ -1098,7 +1103,8 @@ h2 {
     gap: 8px;
   }
   .desktop-nav button {
-    padding-inline: 6px;
+    font-size: 0.8rem;
+    padding-inline: 5px;
   }
 }
 @media (max-width: 650px) {
@@ -1111,6 +1117,13 @@ h2 {
   }
 }
 @media (max-width: 350px) {
+  .mobile-nav {
+    padding-inline: 2px;
+  }
+  .mobile-nav button {
+    font-size: 0.68rem;
+    padding-inline: 3px;
+  }
   .notebook-brand {
     font-size: 0.94rem;
     gap: 9px;

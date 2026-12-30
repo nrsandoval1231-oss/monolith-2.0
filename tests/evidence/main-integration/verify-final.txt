@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -150,30 +150,3 @@ dist/assets/ExploreScene-C9l9kPVO.js                      960.56 kB │ gzip: 25
 ✓ built in 7.56s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 1154.45 KiB / gzip: 207.68 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource        
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit      
-
---dry-run: exiting now.
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0 (update available 4.159.0)
-───────────────────────────────────────────────
-Total Upload: 236.79 KiB / gzip: 51.50 KiB
-No bindings found.
---dry-run: exiting now.

@@ -8,11 +8,9 @@
     "EMBEDDING_MODEL": false,
     "EMBEDDING_DIMENSIONS": false,
     "MODEL_DAILY_TOKENS": false,
-    "MODEL_DAILY_COST_MICROUSD": false,
-    "ACCESS_ISSUER": false,
-    "ACCESS_AUDIENCE": false,
-    "ACCESS_SUBJECT": false
+    "MODEL_DAILY_COST_MICROUSD": false
   },
   "providerCalled": false,
-  "deployed": false
+  "deployed": false,
+  "scopeNote": "Historical excerpt retaining local and provider checks only."
 }

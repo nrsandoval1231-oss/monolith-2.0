@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-// Serves the production build through Cloudflare Pages' own header handling
-// (wrangler pages dev), so the shipped apps/web/public/_headers is applied.
+// Use the production web bundle with the personal server’s security headers.
 // Never reuses an existing server: a running Vite dev server must not be able
 // to make this test pass without any CSP.
 const apiPort = "8941";
@@ -8,7 +7,6 @@ const env = {
   API_PORT: apiPort,
   APP_ORIGIN: "http://localhost:5173",
   MEMORY_MODE: "disabled",
-  WRANGLER_SEND_METRICS: "false",
 };
 export default defineConfig({
   outputDir: "test-results/csp",
@@ -45,18 +43,11 @@ export default defineConfig({
     },
     {
       command:
-        "npm run build -w @monolith/web && npx wrangler pages dev apps/web/dist --port 5175 --ip 127.0.0.1",
-      url: "http://127.0.0.1:5175/",
-      env,
-      reuseExistingServer: false,
-      timeout: 120000,
-    },
-    {
-      command: "node --import tsx tests/csp-preview.ts",
+        "npm run build -w @monolith/web && node --import tsx tests/csp-preview.ts",
       url: "http://localhost:5173/",
       env,
       reuseExistingServer: false,
-      timeout: 30000,
+      timeout: 120000,
     },
   ],
 });

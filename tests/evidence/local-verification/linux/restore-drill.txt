@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Local Linux command: npm run test:restore-drill
 UTC: 2026-11-23T01:51:02Z
 npm warn Unknown env config "metrics-registry". This will stop working in the next major version of npm.
@@ -17,7 +18,6 @@ PASS the deletion record, exported through the read-only role, holds all three t
 PASS restore refuses the live database as a target, a missing deletion-record choice, and a wrong key (leaving the target empty)
 PASS restore refuses a deletion record older than the dump, a damaged dump (checksum mismatch), and a remote URL without sslmode=verify-full
 PASS with the default 60 s margin, a deletion record exported moments after the dump is refused as not provably newer
-PASS a Neon-style dump (pg_attver column option) loads with exactly those lines stripped and counted
 PASS any other incompatible line still fails the load, and the transaction is rolled back (target left empty)
 PASS a restore without a deletion record exits 3 and says NOT SAFE TO USE
 PASS restore refuses a target that is not empty

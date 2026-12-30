@@ -29,13 +29,13 @@ uncommitted work.
 - Vitest integration tests use a real PostgreSQL/pgvector disposable `_test`
   database. They exercise reconnect persistence, concurrent duplicate writes,
   conflicting retries, immutable originals, transactional rollback, derivative
-  ownership, signed JWTs, request validation, authorization, rate-limit handling,
+  ownership, personal authentication, request validation, authorization, rate-limit handling,
   search, pagination and safe database-outage responses.
 - Playwright uses the running development API and database on desktop Chromium
   and mobile emulation. It verifies draft recovery after reload, a response lost
   after a real database commit, duplicate-safe retry, original retrieval in a
   fresh browser context, basic search, keyboard entry and narrow layout.
-- Typecheck, formatting and production web/Worker dry-run builds are repeatable
+- Typecheck, formatting and production web builds are repeatable
   npm commands. No tests contact an AI provider or a production identity service.
 
 See [evidence](evidence/README.md) for retained commands, screenshots and review.
@@ -64,11 +64,10 @@ Development fixture quality is not live-provider quality; mobile emulation is no
 physical-device performance. See [canonical evidence](evidence/canonical-ui/README.md).
 
 `npm run test:browser:csp` (needs local Postgres and `.env`, like the other
-browser suites) builds the production web app and serves it with `wrangler pages dev`, so Pages'
-own header handling applies the shipped `apps/web/public/_headers`. It then runs capture, list,
-detail, export, Remember, the WebGL Explore scene and reload in Chromium and fails on any CSP violation, console message or page error,
-so a policy change that breaks the production build is caught by those violations. It does not cover
-the live Cloudflare origin, Cloudflare-injected scripts, or other browsers.
+browser suites) serves the web build on loopback with the personal server’s headers.
+Chromium exercises capture, list, detail, export, Remember, WebGL Explore and reload.
+The test fails on policy violations, console errors or page errors. It does not
+exercise Windows authentication, device enrollment or other browsers.
 
 ## Sprint 002B organization
 

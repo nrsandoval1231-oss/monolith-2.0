@@ -1,9 +1,10 @@
 # API
 
-Hono runs locally on Node and bundles as a Cloudflare Worker. All `/api/*` routes
-require identity; no client-supplied owner field is accepted. Production pins
-Access authentication and verifies RS256 signature, issuer, audience, expiry
-and the configured allowed subject. No plaintext identity header is trusted.
+Hono runs on Node. All `/api/*` routes require an authenticated owner. The
+local development API accepts its configured identity only on loopback. The
+[Windows personal server](../../infra/personal/OPERATION.md) requires the
+configured HTTPS Tailscale host, login, enrolled device and owner password.
+Both servers take the owner ID from server configuration.
 
 - `GET /api/session`: authenticated subject and auth mode.
 - `POST /api/captures`: `{originalText, capturedAt, idempotencyKey}`. Timestamp
@@ -14,12 +15,8 @@ and the configured allowed subject. No plaintext identity header is trusted.
   30 results per page, opaque `nextCursor`. No synthesis or semantic ranking.
 - `GET /api/captures/:id`: original or 404 (including a different owner's ID).
 
-Mutations require the configured exact Origin and JSON. Responses are `no-store`;
-errors expose stable codes and safe messages. The production native Cloudflare
-limiter allows 30 submission attempts per minute per subject per edge location;
-it is abuse protection, not a global quota. Local development omits that edge
-limiter. Infrastructure/JWT providers are not contacted during deterministic
-signed-JWT tests. Live Access authentication remains an operator verification.
+Mutations require the exact configured origin. Responses are private and
+uncached. Errors expose stable codes and safe messages.
 
 ## Ownership and lifecycle
 
@@ -40,7 +37,6 @@ signed-JWT tests. Live Access authentication remains an operator verification.
 
 Deleted capture submission keys return 410, even when retried with changed text.
 Mutations require exact Origin; JSON is required only for bodies, not DELETE.
-The native edge limiter now covers lifecycle mutations and export preparation.
 All responses remain `no-store`; errors never include SQL, tokens or raw text.
 
 ## Memory intelligence
@@ -57,4 +53,4 @@ All responses remain `no-store`; errors never include SQL, tokens or raw text.
 
 All new mutations/recall use existing identity, Origin, limits and privacy-safe
 errors. Jobs are transactionally enqueued only when processing is opted in.
-Model mode defaults disabled; the Worker forbids fixture mode in production.
+Model processing defaults to disabled. The personal server rejects fixture mode.

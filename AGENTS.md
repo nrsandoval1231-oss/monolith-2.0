@@ -1,5 +1,7 @@
 # Monolith engineering
 
+When stuck, uncertain, or recovering from context loss, reread the canonical PRD (or the governing mission or specification if no PRD exists), confirm the intended outcome and acceptance criteria, then continue within the approved scope.
+
 ## Start here
 
 1. Read this file, [STATE](STATE.md), [MISSION](MISSION.md) and [MEMORY](MEMORY.md). Check the worktree, branch and verified base. Resume existing work from the next executable task and preserve unrelated edits.

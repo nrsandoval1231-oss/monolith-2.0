@@ -1,15 +1,7 @@
 /**
- * Local restore drill. Runs the SHIPPED backup and restore tools (infra/vps/backup.sh, backup-role.sql,
+ * Local restore drill. Runs the SHIPPED backup and restore tools (infra/backup/backup.sh, backup-role.sql,
  * restore.ts, reconcile.ts) against a throwaway PostgreSQL and proves what a restored dump does and does not
- * remember about deletions, and that reconciliation closes the three KNOWN GAPs. It is not the live drill: no Neon,
- * Cloudflare or provider is touched.
- *
- * Usage:  TEST_DATABASE_URL=postgresql://u:p@127.0.0.1:5432/monolith_test npm run test:restore-drill
- *
- * Needs on PATH, with pg_dump/pg_restore/psql the SAME MAJOR VERSION as the server (backup.sh enforces it):
- * bash, psql, pg_dump, pg_restore, age, age-keygen. The database user must be a superuser (creates roles).
- * The source database and every scratch database name must end in `_test`; scratch databases are dropped and
- * recreated on every run and dropped again at the end. Nothing is ever restored into the source.
+ * remember about deletions, and that reconciliation closes the three KNOWN GAPs.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -36,7 +28,10 @@ import {
 import { parseConfig } from "../packages/config/src/env";
 import { createApp } from "../apps/api/src/app";
 import { testDatabaseUrl } from "./db";
-import { parseTombstoneList, verifyReconciled } from "../infra/vps/reconcile";
+import {
+  parseTombstoneList,
+  verifyReconciled,
+} from "../infra/backup/reconcile";
 
 const source = new URL(testDatabaseUrl);
 const sourceName = decodeURIComponent(source.pathname.slice(1));
@@ -89,10 +84,14 @@ const adminPg = {
 // The drill exports its deletion record seconds after the dump, inside the 60 s safety margin the tool applies by
 // default; happy-path calls disable the margin, and a dedicated check proves the default refuses.
 const restoreTool = (args: string[], env: Record<string, string>) =>
-  run(process.execPath, ["--import", "tsx", "infra/vps/restore.ts", ...args], {
-    RESTORE_RECORD_MARGIN_SECONDS: "0",
-    ...env,
-  });
+  run(
+    process.execPath,
+    ["--import", "tsx", "infra/backup/restore.ts", ...args],
+    {
+      RESTORE_RECORD_MARGIN_SECONDS: "0",
+      ...env,
+    },
+  );
 
 const results: Array<{ check: string; pass: boolean }> = [];
 const check = (name: string, pass: boolean) => {
@@ -283,7 +282,7 @@ try {
       "-v",
       `backup_role=${roleName}`,
       "-f",
-      "infra/vps/backup-role.sql",
+      "infra/backup/backup-role.sql",
     ],
     adminPg,
   );
@@ -327,7 +326,7 @@ try {
 
   await liveLife.delete("alice", deletedBefore.id);
 
-  // Snapshot: the real backup job, encrypted to a public key whose private half stays outside "the VPS".
+  // Snapshot: the real backup job, encrypted to a public key whose private half stays outside the dump directory.
   const keyFile = join(tmp, "age-key.txt");
   run("age-keygen", ["-o", keyFile]);
   const recipient = run("age-keygen", ["-y", keyFile]).out.trim();
@@ -344,7 +343,7 @@ try {
     BACKUP_AGE_RECIPIENT: recipient,
   };
   spawnSync("mkdir", ["-m", "700", dumps]);
-  const backup = run("bash", ["infra/vps/backup.sh", "--once"], backupEnv);
+  const backup = run("bash", ["infra/backup/backup.sh", "--once"], backupEnv);
   const dumpFile = readdirSync(dumps).find((f) => f.endsWith(".dump.age"));
   const dumpPath = dumpFile ? join(dumps, dumpFile) : "";
   check(
@@ -535,10 +534,9 @@ try {
     tooFresh.status === 2 && tooFresh.err.includes("not at least 60s newer"),
   );
 
-  // Neon dumps carry `SET (pg_attver=N)` column options that ordinary PostgreSQL rejects. A shim pg_restore
-  // appends such a line: the load must strip exactly that and succeed; any other bad line must fail and ROLL BACK.
+  // Incompatible SQL must fail and roll back the entire transaction.
   const realPgRestore = run("sh", ["-c", "command -v pg_restore"]).out.trim();
-  const shimDir = join(tmp, "neon-shim");
+  const shimDir = join(tmp, "restore-shim");
   const shim = (name: string, line: string) => {
     spawnSync("mkdir", ["-p", join(shimDir, name)]);
     writeFileSync(
@@ -548,26 +546,9 @@ try {
     );
     return `${join(shimDir, name)}:${process.env.PATH}`;
   };
-  const neonPath = shim(
-    "neon",
-    "ALTER TABLE ONLY public.users ALTER COLUMN id SET (pg_attver=7);",
-  );
   const badPath = shim(
     "bad",
-    "ALTER TABLE ONLY public.users ALTER COLUMN id SET (not_a_neon_option=1);",
-  );
-  await makeScratch(scratchC);
-  const neonRun = restoreTool(
-    [
-      "restore",
-      "--dump",
-      dumpPath,
-      "--identity",
-      keyFile,
-      "--tombstone-file",
-      listFile,
-    ],
-    { ...targetEnv(scratchC), PATH: neonPath },
+    "ALTER TABLE ONLY public.users ALTER COLUMN id SET (invalid_column_option=1);",
   );
   await makeScratch(scratchC);
   const badRun = restoreTool(
@@ -590,13 +571,7 @@ try {
   ).rows[0].n;
   await cAfter.end();
   check(
-    "a Neon-style dump (pg_attver column option) loads with exactly those lines stripped and counted",
-    neonRun.status === 0 &&
-      neonRun.out.includes("pg_attver column options removed: 1 line(s)") &&
-      neonRun.out.includes("SAFE TO USE"),
-  );
-  check(
-    "any other incompatible line still fails the load, and the transaction is rolled back (target left empty)",
+    "any incompatible line fails the load, and the transaction is rolled back (target left empty)",
     badRun.status === 2 && leftBehind === 0,
   );
   await makeScratch(scratchC);
@@ -854,11 +829,9 @@ try {
       (await live.query("SELECT count(*)::int n FROM captures")).rows[0].n ===
         liveCountBefore,
   );
-  // The name guard itself ignores case, a trailing dot and the Neon pooler suffix.
+  // The name guard itself ignores case and a trailing dot.
   const spelled = new URL(testDatabaseUrl);
   spelled.hostname = "LOCALHOST.";
-  const sameLive = new URL(testDatabaseUrl);
-  sameLive.hostname = "localhost-pooler";
   const guardA = restoreTool(["reconcile", "--tombstone-file", listFile], {
     RESTORE_TARGET_URL: spelled.toString(),
     RESTORE_LIVE_URL: new URL(testDatabaseUrl)

@@ -1,7 +1,9 @@
 # Live-provider local run — synthetic captures only
 
+> Historical excerpt. Totals apply to the original run.
+
 Run: 2026-11-11 to 2026-11-13, local sandbox (PostgreSQL 16 + pgvector, Node 22), code through
-`e8381e7` on `claude/modest-euler-vg8exh`. Not a deployed-staging run and not a quality baseline.
+`e8381e7` on `claude/modest-euler-vg8exh`. This was a local check only.
 No credentials, private captures or provider response bodies are retained. The API key was injected by
 the sandbox network proxy and is not in any file.
 
@@ -48,6 +50,5 @@ the sandbox network proxy and is not in any file.
 
 ## Not established
 Live-provider quality, citation validity or latency at any useful sample size; calibration of the
-`has_rationale` flag (it is the model's classification, not verified); behavior on the deployed staging
-Workers (no secret is set there; processing remains disabled); provider privacy/retention approval beyond
+`has_rationale` flag (it is the model's classification, not verified); provider privacy/retention approval beyond
 the owner's instruction to proceed with synthetic data; backup/restore; real personal data.

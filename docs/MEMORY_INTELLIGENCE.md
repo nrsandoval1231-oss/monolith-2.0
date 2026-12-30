@@ -74,14 +74,13 @@ boundary (`date_trunc('day', now())` in the database session time zone) without
 consuming an attempt; a single request that can never fit the daily budget fails
 with `model_request_over_budget`. Expired leases are recovered on subsequent ticks.
 The worker CLI polls every second after work and every `PROCESSOR_IDLE_POLL_SECONDS`
-(whole seconds, 1–3600, default 1) when idle; the VPS example uses 1,200 so a Neon Free
-database can suspend between checks. A failed pass retries within 30 seconds. At start it logs
+(whole seconds, 1–3600, default 1) when idle. A failed pass retries within 30 seconds. At start it logs
 `memory_worker_started` (version, compatible versions, interval), and an idle worker that
 finds jobs it cannot claim logs `memory_worker_unclaimable_jobs` with `workerVersion` and up to
 three `waitingVersions`, which is how an API/processor version mismatch is detected. It stops
 at once on SIGTERM, even mid-wait.
 The worker CLI exits 1 after logging `memory_worker_processing_disabled` when
-processing is disabled or unconfigured (a Cloudflare scheduled run only logs it),
+processing is disabled or unconfigured,
 so `dev:intelligence` needs `MEMORY_MODE=fixture` or a real provider. Providers have an explicitly configured
 HTTP timeout at most 30 seconds; processing also bounds adapter waits at 35 seconds.
 Those bounds were set for low-effort extraction and have **not been measured at
@@ -209,7 +208,7 @@ stays in the export. Reprocessing gives interpretations new ids: the decision is
 carried to the re-suggested link only when it joins the same two captures with
 the same type and unchanged interpretation text; otherwise the link returns as a
 new suggestion. The runtime role needs `UPDATE (status)` on
-`memory_relationships` (`infra/cloudflare/processing-grants.sql`).
+`memory_relationships` (`infra/personal/processing-grants.sql`).
 
 ## Recall and limits
 
@@ -270,8 +269,8 @@ Deleting a source cascades processing jobs, current/history candidates, vectors,
 reviews and both relationship endpoints. A leased worker rechecks existence and
 cannot resurrect it. Content-free usage/reservation rows remain for account-level
 quota integrity; they retain no source, prompt, response, source hash or capture ID.
-They are exported and account-owner scoped. Backup expiration is still unresolved
-and is not claimed by active-data deletion. Read `docs/DATA_LIFECYCLE.md`.
+They are exported and account-owner scoped. Active-data deletion leaves earlier encrypted
+archives subject to their retention schedule. Read `docs/DATA_LIFECYCLE.md`.
 
 JSON export v1 includes relationships and embedding metadata (stable ID, memory
 reference, model, dimensions and creation time), never full numeric vectors, plus
@@ -281,12 +280,9 @@ capability flags describe supported format/features, not verified live-model
 quality. The 8 MiB/100,000-record limits are unchanged, including all derived rows.
 Large accounts still need an operator-assisted secure export path.
 
-Cloudflare API and scheduled worker dry-run builds are provided. Bind Hyperdrive
-with query caching disabled, configure an explicit owner and scheduler frequency,
-provider secrets/prices, worker limits, least-privilege runtime grants and monitoring
-before deployment. No cron, binding, resource, secret, merge or deployment is
-provisioned here. Backup retention/recovery reconciliation and live infrastructure
-verification remain blockers. Before wider rollout, evaluate a consenting live-model
+The [Windows runbook](PERSONAL_DEPLOYMENT.md) covers the owner credential,
+device checks, restricted grants and processing settings. Verify backup freshness
+and [recovery](DISASTER_RECOVERY.md) before personal use. Before wider rollout, evaluate a consenting live-model
 pilot for provenance, retrieval relevance, false memories, latency and actual cost;
 fixture metrics cannot substitute for that work.
 
@@ -360,7 +356,7 @@ processing failures and use its existing reprocessing control to retry.
    repositories. Private repositories are supported within that installation.
 2. Configure the App's user authorization callback as
    `https://<private-origin>/api/github/callback`. Keep this path behind the existing
-   owner-only Cloudflare Access policy. Set the installation setup URL to
+   owner and device checks. Set the installation setup URL to
    `https://<private-origin>/?github=installed`; installation alone does not connect
    an account. Return to Sources and Connect GitHub to prove installation access
    through GitHub's authenticated user installation listing.
@@ -369,10 +365,10 @@ processing failures and use its existing reprocessing control to retry.
    The key must be unencrypted PKCS#8 PEM (`BEGIN PRIVATE KEY`). Convert a downloaded
    GitHub PKCS#1 key locally with `openssl pkcs8 -topk8 -nocrypt -in <key.pem>` and
    pass output directly to the secret manager; never commit it or paste it in chat.
-   Existing APP_ORIGIN, Access and limiter configuration remain required.
+   Preserve the private origin, owner authentication and rate limits.
 4. With workers stopped, apply migrations 009/010 and the existing processing grants,
    then `psql "$ADMIN_DATABASE_URL" -v app_role=<runtime-role> -f
-   infra/cloudflare/github-grants.sql`. Read-only paths now need SELECT on source
+   infra/personal/github-grants.sql`. Read-only paths now need SELECT on source
    tables even while the connector is disabled. The capture-deletion trigger needs
    UPDATE(current_observation_id,blocked) on github_documents. The new grant file
    also grants the connector's bounded metadata mutations; it never grants UPDATE

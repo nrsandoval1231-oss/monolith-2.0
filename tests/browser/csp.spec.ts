@@ -1,19 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
-
-// Proves the SHIPPED apps/web/public/_headers is applied to the production
-// build (served by `wrangler pages dev`, see playwright.csp.config.ts) and
-// that the real capture/export flow runs under it without a single violation.
-// Assumes _headers holds a single `/*` block; every indented line is parsed.
-async function shippedHeaders() {
-  const text = await readFile("apps/web/public/_headers", "utf8");
-  const headers = new Map<string, string>();
-  for (const line of text.split(/\r?\n/)) {
-    const m = /^\s+([A-Za-z-]+):\s*(.+?)\s*$/.exec(line);
-    if (m) headers.set(m[1].toLowerCase(), m[2]);
-  }
-  return headers;
-}
+import { personalHeaders } from "../../apps/api/src/personal-headers";
 
 async function destination(page: Page, name: string) {
   const desktop = page.getByRole("navigation", {
@@ -29,9 +15,14 @@ async function destination(page: Page, name: string) {
 test("shipped CSP is applied and the production build runs under it", async ({
   page,
 }, info) => {
-  const expected = await shippedHeaders();
+  const expected = new Map<string, string>(
+    Object.entries(personalHeaders).map(([name, value]) => [
+      name.toLowerCase(),
+      value,
+    ]),
+  );
   const policy = expected.get("content-security-policy");
-  expect(policy, "_headers must define a CSP").toBeTruthy();
+  expect(policy, "Personal runtime must define a CSP").toBeTruthy();
   const consoleCsp: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (m) => {

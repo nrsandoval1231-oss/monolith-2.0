@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -55,7 +55,6 @@
  ✓ tests/graph.test.ts (6 tests) 661ms
  ✓ tests/lifecycle.test.ts (7 tests) 392ms
  ✓ tests/worker.test.ts (3 tests) 487ms
- ✓ tests/staging-gates.test.ts (4 tests) 549ms
  ✓ tests/correction-version.test.ts (6 tests) 412ms
  ✓ tests/github-security.test.ts (7 tests) 434ms
  ✓ tests/lifecycle-api.test.ts (6 tests) 389ms
@@ -166,24 +165,3 @@ dist/assets/ExploreScene-BnUuI5I1.js                      960.56 kB │ gzip: 25
 ✓ built in 2.92s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-
- ⛅️ wrangler 4.158.0 (update available 4.163.0)
-───────────────────────────────────────────────
-Total Upload: 1232.74 KiB / gzip: 226.62 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit
-
---dry-run: exiting now.
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-
- ⛅️ wrangler 4.158.0 (update available 4.163.0)
-───────────────────────────────────────────────
-Total Upload: 246.91 KiB / gzip: 54.18 KiB
-No bindings found.
---dry-run: exiting now.

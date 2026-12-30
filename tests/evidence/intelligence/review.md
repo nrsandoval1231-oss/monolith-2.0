@@ -1,5 +1,7 @@
 # Independent memory-intelligence review
 
+> Historical excerpt. Totals apply to the original run.
+
 Base: merged PR #3 `fa142f3a`. Two bounded builders owned processing and retrieval;
 the coordinator owned integration. A fresh reviewer who authored none of the
 implementation inspected migrations, adapters, budgets, jobs, retrieval,
@@ -61,8 +63,8 @@ project association. Retrieval scans/ranks at most 200 evidence candidates and
 reconciliation considers at most 1,000 matching interpretations.
 
 Live provider extraction/embeddings/latency/cost and provider privacy terms,
-production Access/Hyperdrive/scheduler/grants/limits, physical-device/accessibility
+runtime permissions and limits, physical-device/accessibility
 and real longitudinal quality remain unverified. Backup retention is still unset;
 restore/deletion reconciliation and the unchanged 8 MiB/100,000-record export path
-remain production gates. No R2/voice/image/ingestion, unconstrained synthesis,
+remain production gates. No voice/image/ingestion, unconstrained synthesis,
 analytics, graph visualization, deployment, publishing or merge was introduced.

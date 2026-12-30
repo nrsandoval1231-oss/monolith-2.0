@@ -1,5 +1,7 @@
 # PR #3 verification receipts
 
+> Historical excerpt. Totals apply to the original run.
+
 Base: PR #2 confirmed merged at `f5cebd0ad280089059757f3b888bef6e00259538`.
 Date: 2026-11-07. Node 24.22.1/npm 11.9.0; real PostgreSQL 17/pgvector in Docker.
 All fixtures and screenshots contain synthetic text. No private capture, API
@@ -7,7 +9,7 @@ credential or exported personal dataset is committed.
 
 - `migrations.txt`: `npm run db:migrate` twice, proving upgrade and safe rerun.
 - `verification.txt`: `npm run verify` — typecheck, **33 passing real-DB/API tests**,
-  Vite build and Cloudflare Worker **dry-run** bundle. Includes every Phase 1 test.
+  Vite build. Includes every Phase 1 test.
 - `browser.txt`: `npm run test:browser` — **28 passing checks** on desktop Chromium
   and Pixel 7 emulation, including the full acceptance journey and Phase 1 suite.
 - `acceptance.txt`: final desktop/mobile acceptance rerun after clarifying that
@@ -36,7 +38,7 @@ created and removed by the least-privilege test in the disposable `_test` DB.
 Browser tests simulate a lost response **after** actual commits, as well as
 holding stale successful reads until another tab has completed deletion.
 
-Production sign-in, Hyperdrive, real edge limiter, backups/retention and future
-R2 cleanup are not provisioned or validated. The policy lists those blockers.
+Production sign-in, backups/retention and future
+object cleanup are not provisioned or validated. The policy lists those blockers.
 No merge, deploy, analytics or capture-content telemetry was introduced.
 Text receipts remove only ANSI coloring/trailing whitespace for readable diffs.

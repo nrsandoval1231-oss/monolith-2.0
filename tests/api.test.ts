@@ -1,11 +1,10 @@
 import { testPool } from "./db";
 import { beforeAll, afterAll, beforeEach, expect, test } from "vitest";
 import { Pool } from "pg";
-import { generateKeyPair, SignJWT, exportJWK, createLocalJWKSet } from "jose";
 import { migrate } from "../packages/db/src/migrate";
 import { CaptureRepository } from "../packages/db/src/captures";
 import { createApp } from "../apps/api/src/app";
-import { authenticate } from "../apps/api/src/auth";
+import { ownerAuthenticator } from "../apps/api/src/auth";
 import { parseConfig } from "../packages/config/src/env";
 const pool = testPool();
 const config = {
@@ -104,64 +103,23 @@ test("reports persistence outage without exposing SQL, content or credentials", 
     await badPool.end();
   }
 });
-test("fails closed for invalid production configuration", () => {
-  expect(() => parseConfig({ ...config, NODE_ENV: "production" })).toThrow();
-  expect(() => parseConfig({ ...config, AUTH_MODE: "access" })).toThrow();
-});
-test("validates signed Access identity, expiry, issuer, audience and allowed subject", async () => {
-  const { publicKey, privateKey } = await generateKeyPair("RS256");
-  const jwks = createLocalJWKSet({
-    keys: [{ ...(await exportJWK(publicKey)), kid: "test", alg: "RS256" }],
-  });
-  const prod = parseConfig({
-    ...config,
-    NODE_ENV: "production",
-    AUTH_MODE: "access",
+test("personal API sessions require the configured owner credentials", async () => {
+  const secret = "synthetic-owner-secret-for-tests-only";
+  const secure = createApp(new CaptureRepository(pool), {
     APP_ORIGIN: "https://memory.example",
-    ACCESS_ISSUER: "https://team.cloudflareaccess.com",
-    ACCESS_AUDIENCE: "monolith",
-    ACCESS_SUBJECT: "alice",
+    authenticateRequest: ownerAuthenticator("alice", secret),
   });
-  const token = (
-    sub: string,
-    aud = "monolith",
-    exp = "5m",
-    iss = prod.ACCESS_ISSUER!,
-  ) =>
-    new SignJWT({ email: "synthetic@example.test" })
-      .setProtectedHeader({ alg: "RS256", kid: "test" })
-      .setSubject(sub)
-      .setAudience(aud)
-      .setIssuer(iss)
-      .setIssuedAt()
-      .setExpirationTime(exp)
-      .sign(privateKey);
-  const check = async (jwt?: string) =>
-    authenticate(
-      new Request("https://memory.example/api/session", {
-        headers: jwt ? { "Cf-Access-Jwt-Assertion": jwt } : {},
-      }),
-      prod,
-      jwks,
-    );
-  expect((await check(await token("alice")))?.id).toBe("alice");
-  expect(await check()).toBeNull();
-  expect(await check("forged")).toBeNull();
-  expect(await check(await token("bob"))).toBeNull();
-  expect(await check(await token("alice", "other"))).toBeNull();
-  expect(await check(await token("alice", "monolith", "-1s"))).toBeNull();
-  expect(
-    await check(await token("alice", "monolith", "5m", "https://evil.example")),
-  ).toBeNull();
-  const secure = createApp(new CaptureRepository(pool), prod);
   expect((await secure.request("/api/captures")).status).toBe(401);
-  expect(
-    (
-      await secure.request("/api/session", {
-        headers: { "X-User-Id": "alice" },
-      })
-    ).status,
-  ).toBe(401);
+  const headers = { "X-User-Id": "bob" };
+  expect((await secure.request("/api/session", { headers })).status).toBe(401);
+  const session = await secure.request("/api/session", {
+    headers: {
+      ...headers,
+      Authorization:
+        "Basic " + Buffer.from("owner:" + secret).toString("base64"),
+    },
+  });
+  expect(await session.json()).toEqual({ id: "alice", mode: "personal" });
 });
 test("paginates without losing captures created within the same millisecond", async () => {
   const repo = new CaptureRepository(pool);

@@ -1,5 +1,7 @@
 # Approved-reference intake and visual repair pass
 
+> Historical excerpt. Totals apply to the original run.
+
 The owner added three original approved reference JPEGs at `fd29595a28697351837254a08365945712302ed4`. Each was independently viewed and mapped to Home A, Remember B and Explore C; original bytes, names, dimensions and SHA-256 are retained in [the reference register](../../../docs/design-reference/README.md). Standalone transparent metallic M/wordmark and brand-sheet binary were not included. No production artwork was generated, traced or cropped from the screenshots.
 
 This pass changes only presentation CSS: mobile Home becomes question-led; the existing central Speak receives a silver rim; the desktop active navigation uses a silver pill; desktop capture rim and the existing procedural silver ribbons are more visible. Capture state, API contracts, source evidence, correction/deletion semantics and graph topology are unchanged. Mobile text capture remains directly available above the action row: this differs from A's depicted mobile hierarchy, and is explicitly not full visual sign-off.
@@ -8,9 +10,9 @@ The retained private-pilot receipts remain historical evidence. This directory r
 
 ## Acceptance gates
 
-- **Verified:** original reference intake/identity/hashes; 102 automated tests across 16 files, strict typecheck, production web build and both Worker dry runs; 58 browser checks (46 standard + 2 pilot + 4 canonical + 6 intelligence); no substitute artwork.
+- **Verified:** original reference intake/identity/hashes; 102 automated tests across 16 files, strict typecheck, production web build; 58 browser checks (46 standard + 2 pilot + 4 canonical + 6 intelligence); no substitute artwork.
 - **Partially verified:** bounded visual repair; fresh desktop/mobile screenshots inspected against actual approved JPEGs. The independent exact-commit review is retained separately. Exact brand/surface fidelity remains open.
-- **Blocked:** standalone approved M/wordmark integration; real-provider quality/privacy/cost configuration; physical iPhone Safari/desktop-device acceptance; live Cloudflare/Hyperdrive/secrets/grants and backup/restore evidence. See [operator checklist](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md).
+- **Blocked:** standalone approved M/wordmark integration; real-provider quality/privacy/cost configuration; physical iPhone Safari/desktop-device acceptance; live secrets/grants and backup/restore evidence. See [operator checklist](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md).
 - **Deferred:** full product approval and separately authorized private deployment; no merge, deployment or production enablement was performed.
 
 Next owner input: add the original transparent mark and horizontal lockup as `docs/design-reference/monolith-mark.svg` (or transparent PNG) and `monolith-wordmark.svg` (or transparent PNG) on the existing PR branch. Page reference screenshots are already received; do not upload them again or place credentials in the repository.

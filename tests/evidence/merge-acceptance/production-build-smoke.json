@@ -44,7 +44,7 @@
   "headless": true,
   "physicalDevice": false,
   "servesViteProductionBundle": true,
-  "appliesActualPagesHeaders": true,
+  "appliesHistoricalSecurityHeaders": true,
   "apiData": "explicit synthetic renderer stubs; not authentication/provider/memory evidence",
   "pages": [
     "Home",

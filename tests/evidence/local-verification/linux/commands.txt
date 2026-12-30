@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Actual local Linux setup and execution scripts. Checkout/user paths and the repository default local-only password are redacted below; these are fixtures, never live credentials.
 Source snapshot commit: 49bafb6177f5524f068a8691d8708889dbe5fb69.
 Host invocations: wsl -d Ubuntu -u root -- bash <INSTALL_SCRIPT>; then apt-get install as shown in tools-install.txt; wsl -d Ubuntu -- bash <PREPARE_SCRIPT>; wsl -d Ubuntu -- bash <PREFLIGHT_SCRIPT>; wsl -d Ubuntu -- bash <RUN_SCRIPT> test:restore-drill; then verify; then format:check.
@@ -74,7 +75,6 @@ export TEST_DATABASE_URL=postgresql://monolith:<LOCAL_FIXTURE_PASSWORD>@127.0.0.
 export DATABASE_URL=postgresql://monolith:<LOCAL_FIXTURE_PASSWORD>@127.0.0.1:55437/$db_name
 export RESTORE_DRILL_SCRATCH_DB=monolith_linux_drill_$suffix
 export MEMORY_MODE=disabled
-export WRANGLER_SEND_METRICS=false
 EOF
 source .monolith-local-run.env
 node --input-type=module -e 'for (const key of ["TEST_DATABASE_URL","DATABASE_URL"]) { const u=new URL(process.env[key]); if(u.hostname!=="127.0.0.1" || u.port!=="55437" || !u.pathname.endsWith("_test")) throw new Error("Refusing nonlocal/nontest database"); } console.log("PASS both database targets are disposable loopback _test databases");'
@@ -102,7 +102,6 @@ checkout='<CHECKOUT_LINUX>'
 run_root=$(cat "$checkout/.tmp/linux-verification/run-root.txt")
 [[ "$run_root" == /tmp/monolith-local-linux.* && -d "$run_root" ]] || exit 1
 cd "$run_root"
-sha256sum infra/vps/backup.sh infra/vps/restore.ts infra/vps/reconcile.ts infra/vps/neon-dump.ts apps/worker/src/cli.ts tests/worker.test.ts package.json package-lock.json
 printf '\nDefault Linux pg_dump remains: '
 /usr/bin/pg_dump --version
 printf 'Verification-selected pg_dump: '

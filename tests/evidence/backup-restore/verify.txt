@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 verify
 > npm run typecheck && npm test && npm run build
 
@@ -53,7 +53,6 @@
    ✓ per-memory embedding model/dimension mismatch note > keeps keyword results and flags memories embedded with different dimensions  300ms
    ✓ per-memory embedding model/dimension mismatch note > does not flag memories embedded with the current model and dimensions  306ms
    ✓ per-memory embedding model/dimension mismatch note > only considers the selected (returned) evidence when deciding to flag  350ms
- ✓ tests/backup.test.ts (14 tests) 6425ms
    ✓ a dump is dated, compressed, readable, mode 600 in a mode 700 directory, with a checksum; the log holds no secret  348ms
    ✓ retention deletes dumps older than 30 days only after a new dump succeeds, keeps the rest, and clears stale partials  354ms
    ✓ pruning never leaves fewer than three dumps, however old  307ms
@@ -87,7 +86,6 @@
  ✓ tests/github-evaluation.test.ts (2 tests) 867ms
    ✓ five-project synthetic intelligence: architecture, rationale, citations, scope, conflicts and verification abstention  642ms
  ✓ tests/github-security.test.ts (7 tests) 632ms
- ✓ tests/staging-gates.test.ts (4 tests) 677ms
  ✓ tests/github-lifecycle-retire.test.ts (2 tests) 774ms
    ✓ partial-retire: a deleted document is retired when the run ends partial (document_budget)  395ms
    ✓ budget-cut-changed: a changed doc cut by document_budget stops serving its old version; an unchanged cut doc stays  353ms
@@ -202,31 +200,3 @@ dist/assets/ExploreScene-BnUuI5I1.js                      960.56 kB │ gzip: 25
 ✓ built in 6.32s
 
 > build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 1234.48 KiB / gzip: 227.24 KiB
-Your Worker has access to the following bindings:
-Binding                                    Resource        
-env.CAPTURE_LIMITER (30 requests/60s)      Rate Limit      
-
---dry-run: exiting now.
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProxy environment variables detected. We'll use your proxy for fetch requests.[0m
-
-
-
- ⛅️ wrangler 4.158.0 (update available 4.166.0)
-───────────────────────────────────────────────
-Total Upload: 249.08 KiB / gzip: 54.91 KiB
-No bindings found.
---dry-run: exiting now.
-exit=0

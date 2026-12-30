@@ -1,5 +1,7 @@
 # PR #5 — final acceptance / private-pilot pass
 
+> Historical excerpt. Totals apply to the original run.
+
 Assessment: 2026-11-08. Expected remote head `c512206624dde4e5574850f52233951c0fd7d47b` matched at baseline. Reviewed runtime repair commit: `1fd18cd4c15b2272718c527629defcd21f578885`. The exact final integrated/evidence head and final independent confirmation are recorded in PR #5; no merge or deployment is authorized.
 
 ## Subsequent standalone-brand intake
@@ -8,11 +10,11 @@ Owner upload `69535599214d17b9cad9d9f083e272eec2ab4df0` supplies 12 real standal
 
 ## Verified
 
-- Original 102 automated tests and all web/API/processor production dry-run builds pass: `verify-final.txt` (earlier pass also in `verify.txt`); strict final typecheck: `typecheck-final.txt`; fresh builds: `build.txt`.
+- Original 102 automated tests and all web/API/processor production pass: `verify-final.txt` (earlier pass also in `verify.txt`); strict final typecheck: `typecheck-final.txt`; fresh builds: `build.txt`.
 - 58 passing desktop/mobile browser checks: `browser-standard.txt` (46: original 32 + 14 new Home/detail regressions), `browser-pilot.txt` (2 new Explore regressions), `browser-canonical.txt` (4 original), `browser-intelligence.txt` (6 original). This preserves all original 42 checks and adds 16.
 - RED/GREEN reproductions cover original multiline integrity during Home editing/frozen retry, one guarded discard prompt, review notice/focus retention, related-source cross-tab invalidation, truthful recent loading and invalidated Explore handoff/retry/remount recovery. See `home-red.txt`, `home-related-red.txt`, `home-green.txt`, `explore-red.txt`, `explore-red-context.md`, `explore-green.txt`, `explore-fixture-isolation.txt`.
 - `npm run test:pilot:acceptance`: actual authenticated local HTTP/PostgreSQL five-memory corpus (invented Atlas/Harbor projects, decisions, commitment and correction), immutable originals, idempotent retry, keyword retrieval, correction history, export/deletion exclusion and PostgreSQL restart. `controlled-memory-journey.txt/.json` records every step. Remote processing deliberately remains disabled and returns409 rather than simulating success; recall/follow-up properly abstain without processed evidence.
-- `node tests/evidence/private-pilot/built-smoke.mjs`, after `npm run build`: actual Vite production bundle served locally with actual Pages CSP/security headers, fonts and lazy WebGL startup, no CSP errors or external origins. The smoke uses explicit renderer API stubs and proves neither live authentication nor memory/provider quality. Receipt: `production-build-smoke.txt/.json/.png`.
+- `node --import tsx tests/evidence/private-pilot/built-smoke.mjs`, after `npm run build`: actual Vite production bundle served locally with actual CSP/security headers, fonts and lazy WebGL startup, no CSP errors or external origins. The smoke uses explicit renderer API stubs and proves neither live authentication nor memory/provider quality. Receipt: `production-build-smoke.txt/.json/.png`.
 - Dependency audit: `audit.json`; formatting: `format.txt`; raw screenshots hashed in `screenshot-sha256.json`. No new dependencies, API contracts, runtime services, orchestration registry or CI workflow.
 
 ## Partially verified
@@ -20,14 +22,14 @@ Owner upload `69535599214d17b9cad9d9f083e272eec2ab4df0` supplies 12 real standal
 - **Visual composition:** fresh `desktop-*` / `mobile-*` screenshots cover Home, Remember ready/active, full/focused Explore, memory detail, source sheet and WebGL fallback. Source diagrams remain sparse because actual fixture data is sparse. See [visual comparison](../../../docs/MONOLITH_UI_VISUAL_ACCEPTANCE.md). No photography, permanent sidebar or Home/Remember neural decoration was introduced.
 - **Memory intelligence:** the successful source-backed browser journeys use the existing deterministic development fixtures; they establish integration/lifecycle behavior, not live-model relevance, extraction, reasoning, citation quality, chronology quality or privacy terms. The realistic five-memory corpus is tested only through independently available disabled-mode operations; its real extraction/semantic follow-up/relationship handoff remains blocked.
 - **Performance:** new headless Chromium/software WebGL JSON records startup, rAF cadence, orbit intervals, three post-unmount heap samples, zero remaining canvases, reduced-motion and actual WEBGL_lose_context recovery. These are not physical iPhone Safari/desktop Chrome, actual rendered-FPS, maximum-density or prolonged GPU-leak certification. Heap samples include lazy-module/teardown effects. Inspect `*-performance.json` and `*-cleanup-performance.json`; all four cleanupFailures arrays were empty in the passing run.
-- **Production architecture:** source/configuration and disposable restricted-role tests support fail-closed Access boundaries, private owner scoping, no-store responses, exact provenance and narrow grants. Local build/header smoke does not prove deployed routing, identity, effective production grants, provider controls or backup/restore behavior.
+- **Production architecture:** source/configuration and disposable restricted-role tests support owner checks, private owner scoping, no-store responses, exact provenance and narrow grants. Local build/header smoke does not prove deployed routing, identity, effective production grants, provider controls or backup/restore behavior.
 
 ## Blocked
 
 1. **Exact brand fidelity:** the three approved Home/Remember/Explore reference JPEGs have now been received in owner commit `fd29595a28697351837254a08365945712302ed4`, visually identified and hashed in [the reference register](../../../docs/design-reference/README.md). This supersedes the earlier missing-reference-binary status. Standalone transparent metallic M/wordmark and brand-sheet binary were not included. No generated/reconstructed logo substitutes were created. Current reference-intake checks and remaining differences are recorded in [the new evidence pass](../reference-intake/README.md).
 2. **Real provider:** `environment-inventory.json` records absent approved endpoint, models/dimensions, MODEL_API_KEY, prices/token/cost budgets, provider privacy approval and account spending controls. Managed environment had no configured secrets/runtime variables; local MEMORY_MODE=disabled. No provider call or production processing enablement occurred. Never commit secrets to GitHub.
 3. **Physical devices:** Linux/Chromium is available; no attached authorized iPhone Safari or physical desktop Chrome session/device bridge is available. `xcrun`, `idevice_id` and `adb` are absent. This says nothing about devices the owner has outside this environment. Device acceptance stays open.
-4. **Private deployment:** real Cloudflare account/origin/Access identity, Hyperdrive IDs/cache-off proof, production effective grants/secrets, provider terms/caps, scheduler/runner limits and backup retention/restore/deletion reconciliation are unset or unverified. See the concrete [operator checklist](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md). No policies, prices or retention periods were invented.
+4. **Private deployment:** private identity and origin, production effective grants/secrets, provider terms/caps, scheduler/runner limits and backup retention/restore/deletion reconciliation are unset or unverified. See the concrete [operator checklist](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md). No policies, prices or retention periods were invented.
 
 ## Deferred
 

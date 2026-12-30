@@ -1,5 +1,7 @@
 # Independent review — supplied vector brand integration
 
+> Historical excerpt. Totals apply to the original run.
+
 **LOCAL ENGINEERING AND ASSET-INTEGRATION REVIEW ACCEPTED** for exact candidate `5722a9cbfb05c909d23674b5e5e9b2130e26d9bf`. Full product visual/private-pilot readiness is not approved. Reviewer authored no product code and performed no shared database mutation, provider call, merge or deployment. This report is the only reviewer repository edit in this pass.
 
 ## Exact runtime and asset integrity
@@ -16,9 +18,9 @@ Initial static review identified possible header overlap at intermediate desktop
 
 ## Verification and evidence
 
-Read accepted `verify.txt`: **102/102 automated tests across 16 files**, typecheck, web production build and both Worker dry-runs. Read all accepted browser receipts: **48 standard + 2 pilot + 4 canonical + 6 intelligence = 60 passed**, preserving prior 58 and adding the two brand cases. These are coordinator-executed retained runs; reviewer did not duplicate the full suites. The stopped-database prerequisite trial is honestly retained separately and is not counted as passing.
+Read accepted `verify.txt`: **102/102 automated tests across 16 files**, typecheck, web production build. Read all accepted browser receipts: **48 standard + 2 pilot + 4 canonical + 6 intelligence = 60 passed**, preserving prior 58 and adding the two brand cases. These are coordinator-executed retained runs; reviewer did not duplicate the full suites. The stopped-database prerequisite trial is honestly retained separately and is not counted as passing.
 
-Independently recomputed **29/29 screenshot hashes** and checked **four empty cleanupFailures arrays**. Read final typecheck/format receipts, production smoke source/result and measurement limitations. The smoke loads the actual production bundle under committed Pages header values with explicit renderer API stubs, verifies both branding images decode and favicon returns 200, visits Home/Remember/Explore and starts lazy WebGL without recorded CSP/external-origin errors. It proves local renderer compatibility only, not deployed Access, Pages routing or real-provider behavior.
+Independently recomputed **29/29 screenshot hashes** and checked **four empty cleanupFailures arrays**. Read final typecheck/format receipts, production smoke source/result and measurement limitations. The smoke loads the actual production bundle under committed security header values with explicit renderer API stubs, verifies both branding images decode and favicon returns 200, visits Home/Remember/Explore and starts lazy WebGL without recorded CSP/external-origin errors. It proves local renderer compatibility only, not production routing or real-provider behavior.
 
 Viewed fresh desktop/mobile Home, desktop Remember ready, desktop Explore universe and desktop original detail against the previously inspected original A/B/C references. The approved supplied mark/lockup now appear and source-first detail remains readable with clear fixture/interpretation labels. No new material visual regression observed in these representative states. Historical screenshots remain separate.
 
@@ -28,6 +30,6 @@ Brand-file availability must no longer be reported as blocked. Full surface/comp
 
 Fresh headless software-WebGL timings are **136 ms desktop / 202 ms emulated-mobile recall**, and **1840 ms / 5368 ms Explore startup**. These are sparse fixture integration measurements. Short unmount/context-loss checks do not establish prolonged GPU leak freedom, rendered FPS, physical iPhone Safari behavior or smooth midrange-device use. Those gates remain open.
 
-Real-provider quality/privacy/cost approval, actual physical-device acceptance, live Access/Hyperdrive/effective grants/secrets/routing and backup retention/restore deletion reconciliation remain unverified. Prior disabled-provider HTTP/restart evidence remains historical and was not promoted to live-provider proof. No merge, deployment or production enablement follows from this review.
+Real-provider quality/privacy/cost approval, actual physical-device acceptance, live effective grants/secrets/routing and backup retention/restore deletion reconciliation remain unverified. Prior disabled-provider HTTP/restart evidence remains historical and was not promoted to live-provider proof. No merge, deployment or production enablement follows from this review.
 
 **Disposition:** accept bounded local engineering and supplied-artwork integration at `5722a9cbfb05c909d23674b5e5e9b2130e26d9bf`, with the responsive finding repaired and no new material code blocker. Full visual/product/private-pilot readiness remains open. Confirm any final receipt-only descendant preserves this runtime and evidence unchanged.

@@ -4,7 +4,11 @@
 
 Build a private notebook that preserves original writing and can recover the right passage from a remembered fragment or question. The [product requirements](docs/PRD.md) own capture, privacy and retrieval behavior. [D022](docs/DECISIONS.md#d022--local-memory-engine-development-december-18-2026) authorizes local synthetic memory-engine development with independent review.
 
-## Current engineering assignment
+## Explore presentation
+
+Build the owner-approved full-viewport Explore scene and [interaction model](docs/MONOLITH_UI_CANONICAL.md) using the pinned Software Factory kit. Preserve the [PRD](docs/PRD.md) and [engineering acceptance](docs/SPRINT.md) boundaries. Verify with local synthetic data through the real graph API. The owner approved Explore and merged PR #88. Keep PC deployment separate.
+
+## Recall engineering assignment
 
 Sprint 003G improves recall and generalization after merged Sprint 003. [Draft PR #78](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/78) retains the active experiments, failure dossiers, benchmark and exact reviewed tree. Keep the draft and failed holdouts visible. This handoff carries no replacement assignment or promotion approval. Coordinate any additional iteration with the existing recall-recovery work and use a fresh sealed holdout for a changed candidate.
 

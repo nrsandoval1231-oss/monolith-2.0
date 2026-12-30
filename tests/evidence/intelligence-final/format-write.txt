@@ -1,4 +1,4 @@
-
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 > monolith@0.1.0 format
 > prettier --write '**/*.{ts,tsx,css,json,jsonc,yml,html}'
 
@@ -9,7 +9,6 @@ apps/api/src/dev.ts 5ms (unchanged)
 apps/api/src/index.ts 10ms (unchanged)
 apps/api/src/intelligence.ts 4ms (unchanged)
 apps/api/src/memory-routes.ts 17ms (unchanged)
-apps/api/wrangler.jsonc 3ms (unchanged)
 apps/web/index.html 22ms (unchanged)
 apps/web/package.json 1ms (unchanged)
 apps/web/src/api.ts 8ms (unchanged)
@@ -24,7 +23,6 @@ apps/worker/package.json 1ms (unchanged)
 apps/worker/src/cli.ts 6ms (unchanged)
 apps/worker/src/index.ts 5ms (unchanged)
 apps/worker/src/runner.ts 2ms (unchanged)
-apps/worker/wrangler.jsonc 2ms (unchanged)
 docker-compose.yml 18ms (unchanged)
 package.json 2ms (unchanged)
 packages/config/package.json 1ms (unchanged)

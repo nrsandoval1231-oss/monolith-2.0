@@ -324,7 +324,7 @@ describe("follow-up context is a separate low-weight signal", () => {
     );
     expect(mentionsCedar(change)).toBe(false);
   });
-  it("abstains on an unrelated follow-up with context on, with and without embeddings (staging gap)", async () => {
+  it("abstains on an unrelated follow-up with context on, with and without embeddings", async () => {
     const { owner, model } = await seedRetrieval(pool);
     for (const repo of [
       new RecallRepository(pool, null),

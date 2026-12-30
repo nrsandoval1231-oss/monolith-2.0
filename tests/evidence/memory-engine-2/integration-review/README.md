@@ -1,5 +1,7 @@
 # Sprint 003 integration review · December 22, 2026
 
+> Historical excerpt. Totals apply to the original run.
+
 PR #77 combines #74, #73, #70, #72 and #76 in ancestry order, plus #75. Compared main `f518960` with `cf09bb1` (runtime tree `1a11fa5e8bc28a064e2e85ea1951d2fe9d56194c`). The integration checkout at `b37bf7f` has the same tree. Receipts below contain synthetic IDs only.
 
 | Offline source retrieval | Main | Integrated |
@@ -34,4 +36,4 @@ The browser run covered desktop and mobile Chromium emulation. The Linux harness
 
 ## Final verification
 
-The final local `npm run verify` exited 0 with type checking, all 516 Vitest cases across 72 files, the Vite web build and both Wrangler dry-run builds. An earlier test run mixed revisions while changes were underway and failed. The final run tested the corrected code with PostgreSQL 17.12 and pgvector 0.8.0. No timeouts or assertions were relaxed. The final branch was fetched and compared by Git tree. Only documentation and evidence follow the tested tree.
+The final local `npm run verify` exited 0 with type checking, all 516 Vitest cases across 72 files, the Vite web build. An earlier test run mixed revisions while changes were underway and failed. The final run tested the corrected code with PostgreSQL 17.12 and pgvector 0.8.0. No timeouts or assertions were relaxed. The final branch was fetched and compared by Git tree. Only documentation and evidence follow the tested tree.

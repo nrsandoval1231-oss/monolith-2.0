@@ -25,7 +25,7 @@ export interface Capture {
 }
 export interface Session {
   id: string;
-  mode: "development" | "access";
+  mode: "development" | "personal";
 }
 export interface CaptureList {
   captures: Capture[];

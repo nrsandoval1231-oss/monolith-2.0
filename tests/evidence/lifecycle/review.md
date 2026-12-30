@@ -1,5 +1,7 @@
 # Independent lifecycle review — 2026-11-07
 
+> Historical excerpt. Totals apply to the original run.
+
 One fresh reviewer examined the integrated changes against merged `f5cebd0`,
 canonical docs, SQL/storage contracts, API, UI, policy and retained receipts.
 Implementation used one coordinator; no parallel implementation agents/services.
@@ -44,9 +46,9 @@ and bounded repeatable-read export were sound within the supported scope. The
 review found no expansion into AI or new infrastructure. No deferred minor
 findings were raised.
 
-Production blockers remain explicit: live Access/Hyperdrive/edge behavior,
+Production blockers remain explicit: owner access checks,
 operator-chosen backup retention and deletion reconciliation after restore,
 physical-device/accessibility checks, operator export path above 8 MiB/100,000
-records, and a verified future R2 cleanup consumer before uploads. Active-data
+records, and a verified future object cleanup consumer before uploads. Active-data
 removal is not backup expiration, physical-media erasure or remote revocation of
 browser/exported copies. No merge or deployment occurred.

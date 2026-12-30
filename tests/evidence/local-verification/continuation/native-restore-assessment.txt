@@ -1,8 +1,8 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Read-only Luna diagnostic assessment — 2026-11-22
 No tests or live services run for this assessment; this is source inspection.
 
-tests/restore-drill.ts passes Windows tmpdir/join paths through BACKUP_DIR to
-infra/vps/backup.sh, whose Bash builtins/GNU tools require shell-compatible paths.
+tests/restore-drill.ts passes Windows tmpdir/join paths through BACKUP_DIR to [omitted].
 It also spawns external mkdir -m 700, creates POSIX shell executable shims, and
 concatenates shim PATH with colon instead of the host path.delimiter.
 
@@ -13,7 +13,6 @@ explicit path-boundary adapters and Windows ACL protection/verification for dump
 keys and tombstone files. Merely changing mode expectations or skipping checks is
 not acceptable evidence.
 
-infra/vps/restore.ts defaults to the Linux CA-bundle path for remote TLS. Native
 Windows clients also need a valid configured Windows CA bundle for remote use.
 This assessment authorizes no remote connection and establishes no live result.
 

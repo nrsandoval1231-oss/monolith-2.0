@@ -1,14 +1,16 @@
 # Supplied vector logo integration
 
-Owner upload `69535599214d17b9cad9d9f083e272eec2ab4df0` contains 12 standalone SVGs. [Asset register, transparent PNG exports, complete package and hashes](../../../docs/design-reference/README.md). All original SVGs match ZIP bytes; runtime mark, Monolith 2.0 horizontal lockup and primary favicon copies match their source originals. No redraw, tracing, generated mark or screenshot crop was used. PNGs are 2x transparent browser renders of original SVG bytes, not new source artwork. Reproduce with `node tests/evidence/brand-integration/export-logos.mjs`.
+> Historical excerpt. Totals apply to the original run.
+
+Owner upload `69535599214d17b9cad9d9f083e272eec2ab4df0` contains 12 standalone SVGs. [Asset register, transparent PNG exports, complete package and hashes](../../../docs/design-reference/README.md). All original SVGs match ZIP bytes; runtime mark, Monolith 2.0 horizontal lockup and primary favicon copies match their source originals. No redraw, tracing, generated mark or screenshot crop was used. PNGs are 2x transparent browser renders of original SVG bytes, not new source artwork. Reproduce with `node --import tsx tests/evidence/brand-integration/export-logos.mjs`.
 
 Runtime change is limited to `Brand.tsx`, bounded brand CSS and the SVG favicon link in `index.html`. Original images reserve aspect-ratio dimensions, have accessible image names, use same-origin resources and introduce no dependencies or external font/network references. Existing Home capture and all memory/controller/API/graph/lifecycle code are unchanged. The header uses the supplied 2.0 lockup; Home uses the supplied M, with a compact mobile name. Tablet widths get bounded logo/nav spacing to preserve separate controls.
 
 ## Verification status
 
-- **Verified:** safe flat archive extraction; 12 original-vector XML structures, 3 exact runtime copies, 12 transparent RGBA PNG exports and package/manifest integrity. `verify.txt` records 102/102 automated tests, strict typecheck and all production builds/dry-runs; `typecheck-final.txt` covers the new browser test. Accepted browser receipts record 48 standard + 2 pilot + 4 canonical + 6 intelligence = 60 passes, preserving prior 58 and adding 2 brand checks.
+- **Verified:** safe flat archive extraction; 12 original-vector XML structures, 3 exact runtime copies, 12 transparent RGBA PNG exports and package/manifest integrity. `verify.txt` records 102/102 automated tests, strict typecheck and all production builds; `typecheck-final.txt` covers the new browser test. Accepted browser receipts record 48 standard + 2 pilot + 4 canonical + 6 intelligence = 60 passes, preserving prior 58 and adding 2 brand checks.
 - **Partially verified:** final composition/surface fidelity and responsive comparison remain independent of successful file integration. Rich actual-data graph, physical-device performance and live-model quality are not proved by fixture screenshots.
-- **Blocked:** real provider/privacy/cost configuration, authorized physical iPhone Safari/desktop Chrome testing and live Access/Hyperdrive/grants/secrets/backup-restore receipts. See [operator checklist](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md).
+- **Blocked:** real provider/privacy/cost configuration, authorized physical iPhone Safari/desktop Chrome testing and live grants/secrets/backup-restore receipts. See [operator checklist](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md).
 - **Deferred:** full product visual approval and separately authorized private deployment. No merge, deployment or processing enablement occurred.
 
 ## Trial integrity
@@ -23,7 +25,7 @@ Runtime/assets commit: `df40a809bfefe8267963777244a47a6ba4614b52`, based on owne
 
 The new `tests/browser/brand.spec.ts` checks real decoded logo images, separate logo/navigation/Saved controls, and no horizontal overflow at 320/375/414/651/700/850/851/1024/1280px. The tablet overlap risk identified in static review was repaired before the passing run. Existing standard lifecycle/capture and all pilot/canonical/intelligence assertions remain intact.
 
-`asset-integrity.json` independently reproducibly binds all 12 extracted SVGs to the owner ZIP, 3 public copies to source bytes, 24 package assets to manifest hashes and the package's manifest bytes. PNGs are RGBA exports. `png-exports.json` records dimensions. `production-build-smoke.json/.txt/.png` proves only a local Vite production-bundle renderer served with actual Pages headers and explicit synthetic API stubs; both brand images decode, favicon returns 200, no CSP errors or external requests, and all three pages/lazy WebGL load. It is not production Access or live-provider proof.
+`asset-integrity.json` independently reproducibly binds all 12 extracted SVGs to the owner ZIP, 3 public copies to source bytes, 24 package assets to manifest hashes and the package's manifest bytes. PNGs are RGBA exports. `png-exports.json` records dimensions. `production-build-smoke.json/.txt/.png` proves only a local Vite production-bundle renderer served with actual security headers and explicit synthetic API stubs; both brand images decode, favicon returns 200, no CSP errors or external requests, and all three pages/lazy WebGL load. It is not production authentication or live-provider proof.
 
 ### Fresh desktop/mobile comparison
 

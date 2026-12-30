@@ -1,5 +1,7 @@
 # GitHub sync: database-clock time checks
 
+> Historical excerpt. Totals apply to the original run.
+
 ## Symptom
 `tests/github-sync.test.ts` failed intermittently (2 failures in one of several full runs): the first
 `sync()` after a run was created returned `pending` instead of progressing.
@@ -9,7 +11,7 @@
 `lease_expires_at` (written by Postgres `now()`) against Node `Date.now()`. Measured on the local Docker
 database, the database clock ran 1–15 ms ahead of Node and drifted between runs, so a just-created run
 looked not yet available and `sync()` silently returned its pending status. The same class of drift exists
-between a hosted database and Cloudflare Workers.
+between the database and application clocks.
 
 ## Fix
 `GithubRepository.activeRun` returns `not_yet_available` and `lease_live`, computed with the database's
@@ -24,4 +26,4 @@ in the sync path.
 - `full-suite.txt`: full suite after the fix (60 s test/hook timeouts for the local Docker database).
 
 ## Not verified
-Production clock drift between Neon and Workers was not measured; the fix removes the dependency on it.
+Production clock drift between the database and application was not measured; the fix removes the dependency on it.

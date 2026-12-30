@@ -1,3 +1,4 @@
+[Historical excerpt. Obsolete packaging commands omitted.]
 ===== api-red.txt =====
 
  RUN  v3.2.7 /workspace/monolith-2.0
@@ -503,26 +504,6 @@ AssertionError: expected [ 'fixture-v1' ] to deeply equal [ 'fixture-v2' ]
    Start at  22:56:35
    Duration  699ms (transform 106ms, setup 0ms, collect 150ms, tests 377ms, environment 0ms, prepare 59ms)
 
-
-===== processing-worker-dry-run.txt =====
-
-> @monolith/worker@0.1.0 build
-> wrangler deploy --dry-run --outdir dist
-
-▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
-
-
-
- ⛅️ wrangler 4.158.0
-────────────────────
-Total Upload: 227.08 KiB / gzip: 49.08 KiB
-No bindings found.
---dry-run: exiting now.
-
-===== processing-worker-format.txt =====
-apps/worker/package.json 24ms (unchanged)
-apps/worker/wrangler.jsonc 8ms
-packages/db/src/processing.ts 110ms
 
 ===== recency-red.txt =====
 

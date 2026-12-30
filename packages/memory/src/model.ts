@@ -63,9 +63,7 @@ export function createModel(env: ModelEnv): OwnerModel | null {
       signal: signal
         ? AbortSignal.any([signal, AbortSignal.timeout(timeout)])
         : AbortSignal.timeout(timeout),
-      // Never follow a redirect with the credential. Cloudflare Workers does not
-      // implement "error" (it throws before sending), so return the 3xx and reject
-      // it below as a non-OK response.
+      // Reject redirects as non-OK responses without forwarding credentials.
       redirect: "manual",
     });
     // The status and operation are content-free; provider bodies stay unread.

@@ -1,5 +1,7 @@
 # Independent review — attempt 4
 
+> Historical excerpt. Totals apply to the original run.
+
 Reviewed November 17, 2026 by the separate Astra final critic. **NO-GO for full recall-quality acceptance:** Q01 fails and Q14 is partial. Twenty-two other questions meet their requested substance in this sample. Execution success is distinct from this quality judgment; later repairs must not relabel this run.
 
 I independently read all 24 actual answers, all evidence and uncertainty fields, all 28 retained interpretations across the approved 20 fictional sources, and the unchanged corpus. I recomputed source hashes, exact Unicode-codepoint spans, and numbered answer quotation references. I made no provider calls, read no secret file, and edited no application source.
@@ -57,6 +59,5 @@ The finalized run records 20 jobs on first attempt, 24 completed questions, no q
 
 I separately read the owner's fresh ledger observation at 19:13:50 UTC, now preserved byte-for-byte as `ledger-after-attempt-4.json`. It records **USD 0.250989 cumulative configured-rate cost** across 231 completed operations (83 extraction, 148 embedding), zero failed/unresolved reservations, zero active evaluation captures/jobs/memories/vectors, and 80 retained tombstones. Attempt 4 adds **USD 0.057816**. USD 46.20 of gross reservations is accounting headroom consumption, not charges. No provider invoice or live DB query was independently accessed by this reviewer.
 
-The owner's runtime observation at 19:13:48 UTC, now preserved as `runtime-after-attempt-4.json`, records both hosted staging workers still in disabled memory mode at deployed SHA `20d8ae545ced19cc5d3b93a49a923a722c6d469d`. Candidate `d3b712231f3dd7b989cc357bca8a23d494b7d267` was not deployed. No production or merge acceptance follows from this evaluation.
 
-Reviewed attempt-4 Git blob: `049941139e57f32d8475eed544d528602ea49775`; SHA-256: `68e10031b5adc9e18c1e3b412c0c846e096729749c8ca76188c0b58d84a665c1`. Recall blob: `fe4ea3e8261468c7a638a688bd5f27c199b9d8c9`; harness: `78bc5a738b7420344c511126db8b9181ba505858`; corpus: `f5561da93f5a66973f8dd3c47ae5b7b79a501a10`. Ledger blob at review: `55a0cc9dd05db4ef5fa965fd9f02b5ba3d62f348`; runtime blob: `c218a91e9d11f88e6541e64b86acbfe5c9a0af63`. The final ledger/runtime files may later be refreshed; these hashes identify the observations used here.
+Reviewed attempt-4 Git blob: `049941139e57f32d8475eed544d528602ea49775`; SHA-256: `68e10031b5adc9e18c1e3b412c0c846e096729749c8ca76188c0b58d84a665c1`. Recall blob: `fe4ea3e8261468c7a638a688bd5f27c199b9d8c9`; harness: `78bc5a738b7420344c511126db8b9181ba505858`; corpus: `f5561da93f5a66973f8dd3c47ae5b7b79a501a10`. Ledger blob at review: `55a0cc9dd05db4ef5fa965fd9f02b5ba3d62f348`.

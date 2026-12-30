@@ -118,7 +118,7 @@ test("rate-limit retry retains request budget and recovers; unapproved content n
   ).rejects.toThrow("github_import_gate");
 });
 test("availability and lease checks use the database clock, not the app clock", async () => {
-  // Docker/Neon and the app host drift by milliseconds. Pin the app clock one second behind the database:
+  // PostgreSQL and the app host drift by milliseconds. Pin the app clock one second behind the database:
   // a run created at database time T must still be available to its first sync, and a lease set by the
   // database must remain owned by the sync that took it.
   const real = Date.now.bind(Date);

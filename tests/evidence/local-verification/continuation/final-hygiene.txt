@@ -1,4 +1,4 @@
+[Historical excerpt. Obsolete environment details omitted. Totals refer to the original run.]
 Recorded UTC: 2026-11-23T01:40:33.1409518Z
 Original worker CLI unchanged after mutation check:
 CLI_DIFF_EXIT_CODE=0
-No new screenshots retained; no secrets, capture data or VPS address intentionally added.

@@ -1,18 +1,20 @@
 # PR #5 engineering merge acceptance
 
+> Historical excerpt. Totals apply to the original run.
+
 **Historical pre-PR #6 receipt:** before this candidate could merge, main advanced to `e015e87f38e2548c3d946b62733ebe9ca9e081a3`. The following 105/74 results remain bound to their original runtime. Current conflict resolution, review-carry ordering repair, fresh verification and final merge disposition are recorded in [main-integration](../main-integration/README.md). This file does not certify the subsequent main integration.
 
 The owner authorized continuation through engineering merge after required checks/review. That authorization does not permit deployment, production processing or real-use pilot admission. Final exact head, independent receipt-only confirmation and merge outcome are recorded in PR #5. Product/test source is frozen at `5e5e0eeec3dc3e64f6529a2adfbd53f46618c02b`; later commits retain documentation/evidence/review only.
 
 ## Verified
 
-- `verify-merge-candidate.txt`: **105/105 automated tests across 17 files**, strict typecheck, Vite production build and both Cloudflare Worker dry runs. Prior 102 tests remain; 3 new fault-injection tests cover original/cleanup/publication failure handling. The independent reviewer also ran those 3 pure tests (`independent-helper-tests.txt`).
+- `verify-merge-candidate.txt`: **105/105 automated tests across 17 files**, strict typecheck, Vite production build. Prior 102 tests remain; 3 new fault-injection tests cover original/cleanup/publication failure handling. The independent reviewer also ran those 3 pure tests (`independent-helper-tests.txt`).
 - **74 browser checks passed:** `browser-standard-final.txt` 60, `browser-pilot.txt` 4, `browser-canonical.txt` 4, `browser-intelligence.txt` 6. All prior 60 checks remain; 14 new cases cover multiline review, native Save geometry in focused/compact recovery states, strict idempotent retry, matching DOM/visual/keyboard order and resize identity, sign-in recovery and bounded renderer operation.
 - `home-brand-green.txt` 26 targeted passes; `auth-recovery-green.txt` 2. Failed original sign-in recovery is retained separately as deliberate RED reproduction. No original lifecycle/capture assertion was weakened.
 - `retrieval.txt`/`retrieval-quality.json`: deterministic retrieval evaluation passed; source attribution 1. Fixture quality metrics are not real-model quality. `intelligence-acceptance.txt/.json`: actual local authenticated HTTP→fixture processing→cited recall, correction/deletion/export/owner isolation and PostgreSQL restart passed.
 - `restart.txt`: durable synthetic original survives a real PostgreSQL restart while the API process recovers. `restart-cleanup.txt` records deletion of only the exact known synthetic restart text under verified development identity; local API stopped afterward.
 - `controlled-memory-journey.txt/.json`: five invented Atlas/Harbor sources through actual HTTP/PostgreSQL; original integrity/idempotency, keyword source retrieval, correction history, deletion/export exclusion, restart persistence and truthful disabled-provider 409/abstention passed. Cleanup completed before atomic receipt publication/PASS. No real provider was called.
-- `production-build-smoke.txt/.json/.png`: actual built bundle and committed Pages headers, two decoded SVG brand images, favicon 200, all three pages and lazy WebGL; no CSP errors or external origins. Explicit API renderer stubs do not prove live identity/provider/deployment.
+- `production-build-smoke.txt/.json/.png`: actual built bundle and committed security headers, two decoded SVG brand images, favicon 200, all three pages and lazy WebGL; no CSP errors or external origins. Explicit API renderer stubs do not prove live identity/provider/deployment.
 - `screenshot-sha256.json`: **33 retained screenshot hashes**: 31 current state/renderer/build captures plus 2 clearly named before-batching comparison images. Original baseline/brand/private-pilot images were restored, not overwritten. All four current canonical cleanupFailures arrays are empty.
 - Original supplied vector/PNG package remains unchanged from the accepted brand integration. No dependencies, memory engine, API contracts, authentication middleware, database schema or CI services were added in this pass.
 
@@ -58,7 +60,7 @@ No failed/interrupted/partial trial is counted as passing. Header/camera/media/r
 
 ## Partially verified / blocked / deferred
 
-**Partially verified:** visual/material fidelity and responsive derived states; software-only timing/short cleanup; actual disabled/fixture memory journeys. **Blocked for real-use pilot:** approved live-provider models/endpoint/credentials/privacy/prices/caps, authorized physical iPhone Safari/desktop targets, live Access/Hyperdrive/effective grants/secrets, numerical backup retention and isolated restore/deletion reconciliation. **Deferred:** owner aesthetic product sign-off and separately authorized private deployment/processing, media ingestion and durable conversation persistence. See [operator requirements](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md). Engineering merge does not close these gates.
+**Partially verified:** visual/material fidelity and responsive derived states; software-only timing/short cleanup; actual disabled/fixture memory journeys. **Blocked for real-use pilot:** approved live-provider models/endpoint/credentials/privacy/prices/caps, authorized physical iPhone Safari/desktop targets, live effective grants/secrets, numerical backup retention and isolated restore/deletion reconciliation. **Deferred:** owner aesthetic product sign-off and separately authorized private deployment/processing, media ingestion and durable conversation persistence. See [operator requirements](../../../docs/MONOLITH_PRIVATE_PILOT_READINESS.md). Engineering merge does not close these gates.
 
 ## Harness and governance
 
@@ -68,4 +70,4 @@ GitHub's admin protection endpoint initially returned 403; subsequent effective-
 
 ## Reproduce
 
-Use the existing Node/npm/Docker setup and disposable `_test` database. Run sequentially: `npm run verify`; `npm run test:browser`; `npm run test:browser:pilot`; `npm run test:browser:canonical`; `npm run test:browser:intelligence`; `npm run test:retrieval`; `npm run test:intelligence:acceptance`; `npm run test:restart` with the local API already running; `npm run test:pilot:acceptance`; then `node tests/evidence/merge-acceptance/built-smoke.mjs` against a fresh build. Never restart the database during browser sessions or point destructive tests at personal data. Browser screenshot harness defaults to the historical canonical folder; retain fresh copies here, then restore only overwritten image/metric artifacts while keeping intentional README corrections.
+Use the existing Node/npm/Docker setup and disposable `_test` database. Run sequentially: `npm run verify`; `npm run test:browser`; `npm run test:browser:pilot`; `npm run test:browser:canonical`; `npm run test:browser:intelligence`; `npm run test:retrieval`; `npm run test:intelligence:acceptance`; `npm run test:restart` with the local API already running; `npm run test:pilot:acceptance`; then `node --import tsx tests/evidence/merge-acceptance/built-smoke.mjs` against a fresh build. Never restart the database during browser sessions or point destructive tests at personal data. Browser screenshot harness defaults to the historical canonical folder; retain fresh copies here, then restore only overwritten image/metric artifacts while keeping intentional README corrections.

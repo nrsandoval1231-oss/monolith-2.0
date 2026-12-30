@@ -1,2 +1,0 @@
-test:browser : 0
-test:browser:csp : 0

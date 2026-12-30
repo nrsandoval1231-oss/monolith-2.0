@@ -1,4 +1,4 @@
-/** Provisional vector reconstructed from the approved option 04 reference. */
+/** Software Factory kit, revision 3. See brand/family-manifest.json. */
 export function Brand({ dark }: { dark: boolean }) {
   return (
     <span className="notebook-brand">
