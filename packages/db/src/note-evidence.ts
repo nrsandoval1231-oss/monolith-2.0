@@ -10,7 +10,7 @@ export const MIN_EVIDENCE_BYTES = 8_000;
 export const firstEvidenceBudget = (bytes: number) => Math.floor(bytes * 0.9);
 
 const transcript =
-  /^(ChatGPT|Claude|Gemini)(?: · [^\r\n]+)?\r?\n\r?\n(?=You: |(?:ChatGPT|Claude|Gemini): )/u;
+  /^(ChatGPT|Claude|Gemini)(?: · [\s\S]*?)?\r?\n\r?\n(?=(You|\1): )/u;
 
 type Source = NonNullable<EvidenceRecord["items"][number]["source"]>;
 type Span = {
@@ -69,13 +69,13 @@ export function evidenceUnits<T extends Span>(
       prior &&
       (changedSource ||
         (chatSource(source)
-          ? newTurn && (previousTurn < 0 || turns[turn]!.speaker === "You")
+          ? newTurn && previousTurn >= 0 && turns[turn]!.speaker === "You"
           : paragraph))
     ) {
       units.push(current);
       current = [];
     }
-    if ((changedSource || newTurn) && message.length) {
+    if ((changedSource || (newTurn && previousTurn >= 0)) && message.length) {
       smaller.push(message);
       message = [];
     }
@@ -85,11 +85,18 @@ export function evidenceUnits<T extends Span>(
   }
   if (current.length) units.push(current);
   if (message.length) smaller.push(message);
+  const hasEvidence = (unit: T[]) =>
+    unit.some(
+      (line) =>
+        line.kind === "correction" ||
+        !turns.length ||
+        line.end > turns[0]!.start,
+    );
   return {
-    units,
+    units: units.filter(hasEvidence),
     // A fallback can fit an individual turn or a short neighborhood when a whole unit cannot fit.
     smaller: chatSource(source)
-      ? smaller
+      ? smaller.filter(hasEvidence)
       : units.flatMap((unit) =>
           unit.length > 3
             ? unit
@@ -104,6 +111,8 @@ interface Candidate<T> {
   lines: T[];
   units: T[][];
   smaller: T[][];
+  /** A corrected original is eligible only together with its latest eligible correction. */
+  correction: T[];
   kept?: T[];
 }
 
@@ -183,7 +192,9 @@ export function packEvidence<T extends Span>(
     sizes.reduce((sum, value) => sum + value, 0);
   for (const { rank, lines } of [...groups("units"), ...groups("smaller")]) {
     const own = selected[rank]!;
-    const merged = [...new Set([...own, ...lines])].sort(
+    const merged = [
+      ...new Set([...own, ...lines, ...candidates[rank]!.correction]),
+    ].sort(
       (a, b) =>
         Number(a.kind === "correction") - Number(b.kind === "correction") ||
         a.index - b.index,

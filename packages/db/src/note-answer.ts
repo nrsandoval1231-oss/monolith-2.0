@@ -88,12 +88,13 @@ export function decomposeSearchQueries(
   }
 
   // Split comparative / dual-topic / schedule-conflict questions
+  const whole = q.replace(/^[\s,?!.]+|[\s,?!.]+$/gu, "").toLowerCase();
   const parts = q
     .split(
       /\s*(?:\?+|;|\b(?:vs\.?|versus|compared to|different from|fall on|conflict with|overlap with|clash with|collide with|interfere with|line up with|(?:on the )?same (?:day|date|time|week) as|before it|as well as|along with|and what|and when|and where|and who|and how)\b)\s*/iu,
     )
     .map((p) => p.replace(/^[\s,?!.]+|[\s,?!.]+$/gu, "").trim())
-    .filter((p) => p.length >= 10 && p.toLowerCase() !== q.toLowerCase());
+    .filter((p) => p.length >= 10 && p.toLowerCase() !== whole);
 
   for (const p of parts.slice(0, 3)) {
     if (
@@ -315,6 +316,29 @@ export async function expandNoteCandidates(
         );
         if (!expanded.result.needsMore || !expanded.result.queries.length)
           break;
+        // A query can repeat private text from an input that changed while the planner ran.
+        const used = currentInputs.map(({ index }) => rows[index - 1]!);
+        const current = await noteSearch.readRows(
+          pool,
+          owner,
+          used.map(({ id }) => id),
+        );
+        const reviewState = (row: NoteRow) =>
+          JSON.stringify([
+            row.id,
+            row.note_version,
+            row.correction_id,
+            row.rejected,
+            row.superseded,
+          ]);
+        if (
+          used.length !== current.length ||
+          used.some(
+            (row, index) => reviewState(row) !== reviewState(current[index]!),
+          )
+        )
+          break;
+        signal?.throwIfAborted();
         searchTerms.push(...expanded.result.queries);
         const bridge = await noteSearch.rankingBatch(
           owner,

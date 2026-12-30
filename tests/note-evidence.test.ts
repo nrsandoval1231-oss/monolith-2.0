@@ -69,7 +69,7 @@ function search(
 test("the serialized writer sees complete attributed exchanges while search keeps compact snippets", async () => {
   const assistant = `ChatGPT: The astrolabe has a brass ring.\r\n\r\n${"Measure each ring before fitting it. ".repeat(25)}\r\nThe astrolabe calibration code is VX62.`;
   const exchange = `You: 🧭 What should I check on the astrolabe?\r\n\r\n${assistant}`;
-  const text = `ChatGPT · Workshop\r\n\r\n${exchange}`;
+  const text = `ChatGPT · Workshop\r\ncontinued title\r\n\r\n${exchange}`;
   const id = await save(text);
   await save("The astrolabe belonged to the archive.", "2026-01-02");
   await save(
@@ -152,6 +152,12 @@ test("every ranked source is delivered, reported partial or reported omitted wit
     );
     expect(sent.every((id) => !event.omitted.includes(id))).toBe(true);
     expect(event.shortened.every((id) => sent.includes(id))).toBe(true);
+    for (const item of event.items) {
+      // A transcript title alone is not evidence of a conversation.
+      expect(
+        item.spans.some(({ end }) => end > "Claude · Repair 15".length),
+      ).toBe(true);
+    }
     expect(event.omitted.length + event.shortened.length).toBeGreaterThan(0);
     expect(event.message).toContain(`Omitted sources: ${event.omitted.length}`);
     expect(event.message).toContain(
@@ -269,6 +275,11 @@ test("strict reading removes claims with invented citation numbers and reuses th
         },
         { text: "The office had 12 chairs.", cites: [1, 999], calc: "" },
         { text: "The library had 5 chairs.", cites: [], calc: "" },
+        {
+          text: "Item 999 says the library had 5 chairs.",
+          cites: [1],
+          calc: "",
+        },
       ],
     },
     record,
@@ -282,4 +293,71 @@ test("strict reading removes claims with invented citation numbers and reuses th
   expect(noteAnswerPrompt(true, true)).toMatch(
     /enumerate distinct matching events/,
   );
+});
+
+test("a budget cannot deliver obsolete text without its complete eligible correction", async () => {
+  const id = await save(
+    `The astrolabe calibration code is VX62. ${"A".repeat(6_850)}`,
+  );
+  const correction = `The current calibration code is AB53. ${"B".repeat(650)}`;
+  const lifecycle = new LifecycleRepository(pool);
+  await lifecycle.correct(owner, id, {
+    text: correction,
+    expectedVersion: 0,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  const thin = search({}, { evidenceBytes: 8_000 });
+  await thin.recall.recall(owner, "What is the astrolabe calibration code?");
+  expect(thin.events[0]!.message).toContain(correction);
+  expect(thin.events[0]!.shortened).toContain(id);
+  for (const event of thin.events)
+    expect(
+      event.omitted.includes(id) || event.message.includes(correction),
+    ).toBe(true);
+
+  const large = `The current calibration code is LM12. ${"Z".repeat(8_100)}`;
+  await lifecycle.correct(owner, id, {
+    text: large,
+    expectedVersion: 1,
+    idempotencyKey: crypto.randomUUID(),
+  });
+  await save("The astrolabe needs calibration.");
+  const omitted = search({}, { evidenceBytes: 8_000 });
+  await omitted.recall.recall(owner, "What is the astrolabe calibration code?");
+  expect(omitted.events.length).toBeGreaterThan(0);
+  for (const event of omitted.events) {
+    expect(event.omitted).toContain(id);
+    expect(event.message).not.toMatch(/VX62|LM12|AB53/u);
+  }
+});
+
+test("a bridge query does not repeat evidence deleted during expansion", async () => {
+  const id = await save("The astrolabe calibration code is VX62.");
+  const lifecycle = new LifecycleRepository(pool);
+  const embed = vi.fn<OwnerModel["embed"]>(async () => {
+    throw new Error("offline");
+  });
+  const expandSearch = vi.fn<NonNullable<OwnerModel["expandSearch"]>>(
+    async () => {
+      await lifecycle.delete(owner, id);
+      return {
+        result: { needsMore: true, queries: ["calibration code VX62"] },
+        usage,
+      };
+    },
+  );
+  const { events, recall } = search(
+    { expandSearch, embed },
+    { multiHop: true },
+  );
+  const result = await recall.recall(
+    owner,
+    "What is the astrolabe calibration code?",
+  );
+  expect(expandSearch).toHaveBeenCalledOnce();
+  expect(embed.mock.calls.flatMap(([, texts]) => texts)).toEqual([
+    "What is the astrolabe calibration code?",
+  ]);
+  expect(events).toEqual([]);
+  expect(result.disposition).toBe("unknown");
 });

@@ -780,7 +780,16 @@ export class NoteRecall {
     signal: AbortSignal,
     context?: string,
   ) {
-    const embed = questionEmbedder(
+    const embed = this.queryEmbedder(owner, signal);
+    const text = searchText({ question, context });
+    return this.notes.ranking(owner, question, {
+      context,
+      embed: async () => (await embed([text])).vectors[0],
+    });
+  }
+
+  private queryEmbedder(owner: string, signal: AbortSignal) {
+    return questionEmbedder(
       {
         ...this.model,
         embed: (who, texts, role, options) =>
@@ -790,11 +799,6 @@ export class NoteRecall {
       },
       owner,
     );
-    const text = searchText({ question, context });
-    return this.notes.ranking(owner, question, {
-      context,
-      embed: async () => (await embed([text])).vectors[0],
-    });
   }
 
   private async embed(owner: string, texts: string[], signal: AbortSignal) {
@@ -837,11 +841,13 @@ export class NoteRecall {
     const primary = fused(lists).slice(0, cap);
     if (!this.options.multiHop) return { pool: primary, ranking, imagined };
 
+    const embed = this.queryEmbedder(owner, signal);
     const extra = await without(async () =>
       (
         await this.notes.rankingBatch(
           owner,
           decomposeSearchQueries(asked.question, asked.context).slice(1),
+          embed,
         )
       ).ids.slice(0, 6),
     );
@@ -857,7 +863,7 @@ export class NoteRecall {
             asked.context ?? "",
             ranking,
             new Set([...primary.slice(0, 8), ...extra.slice(0, 4)]),
-            questionEmbedder(this.model, owner),
+            embed,
             signal,
           )
         ).hop2Ids,
@@ -1195,7 +1201,12 @@ export class NoteRecall {
       const row = byId.get(id);
       const lines = row ? noteLines(row, this.options.evidenceDelivery) : [];
       // Deleted meanwhile, or nothing of it may be shown.
-      if (!lines.length) {
+      if (
+        !lines.length ||
+        (this.options.evidenceDelivery &&
+          row?.correction &&
+          !lines.some((line) => line.kind === "correction"))
+      ) {
         left.push(id);
         continue;
       }
@@ -1222,6 +1233,7 @@ export class NoteRecall {
           : note.lines;
         return {
           lines: all,
+          correction: all.filter((line) => line.kind === "correction"),
           ...evidenceUnits(row.text, all, evidenceSource(row.text, row.source)),
           kept: kept.has(row.id) ? note.lines : undefined,
         };
