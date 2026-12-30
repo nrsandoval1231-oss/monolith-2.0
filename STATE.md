@@ -1,6 +1,8 @@
 # Monolith state
 
-**Personal runtime, December 30, 2026.** Branch `maintenance/personal-only` builds on merged [Explore #88](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/88) at `c499155`. Personal operation uses the [Windows installation](docs/PERSONAL_DEPLOYMENT.md) and [encrypted recovery procedure](docs/DISASTER_RECOVERY.md). Use a disposable local database for development. The current changes passed 96 focused tests, 19 database grant and backup checks, 39 restore checks, and two consecutive provisioning runs on an isolated PostgreSQL 17 instance. The PR records the final review and integration results. Next, identify the existing PC layout before scheduling any upgrade. No private data or PC changes.
+**Current work, December 30, 2026.** [Draft PR 90](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/90) on `ui/explore-placement` adds hover titles, draggable Explore notes and [Connections](docs/CONNECTIONS.md). Independent D006 engineering review accepted `ea323cc53650357b3af613180e91cf70196b3eb4` against `3a8433c`. See the [verification receipt](tests/evidence/arrange-connections/README.md) for commands, results and outstanding checks. Await owner preview approval before merge or deployment.
+
+**Personal runtime.** The owner reported the [Windows installation](docs/PERSONAL_DEPLOYMENT.md) running `3a8433c` after the upgrade. Preserve both installations and the [encrypted recovery procedure](docs/DISASTER_RECOVERY.md). PR 90 has not been installed. Use disposable local databases and synthetic fixtures. No live provider, paid processing or personal data use is authorized for this review.
 
 **Explore.** The owner approved the [reader and 544-note preview](tests/evidence/ivory-explore/reader/README.md). The [initial receipt](tests/evidence/ivory-explore/README.md) retains the earlier full run and retries. Reference GPU and physical-device verification remain open.
 
