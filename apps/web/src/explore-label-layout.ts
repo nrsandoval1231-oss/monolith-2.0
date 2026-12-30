@@ -1,6 +1,6 @@
 export type Box = { x: number; y: number; width: number; height: number };
 
-type Label = Box & { id: string; centered?: boolean };
+type Label = Box & { id: string; centered?: boolean; leader?: boolean };
 
 const edgeGap = 8;
 const spacing = 8;
@@ -27,7 +27,7 @@ export function placeExploreLabels(
   const bottom = visible.y + visible.height - edgeGap;
   const used = [...obstacles];
   const placed = new Map<string, Box>();
-  for (const { id, x, y, width, height, centered } of labels) {
+  for (const { id, x, y, width, height, centered, leader } of labels) {
     if (
       !Number.isFinite(x) ||
       !Number.isFinite(y) ||
@@ -42,13 +42,18 @@ export function placeExploreLabels(
 
     const middle = x - width / 2;
     const line = y - height / 2;
-    const anchors = [
-      ...(centered ? [[middle, line]] : []),
-      [x + 12, line],
-      [x - width - 12, line],
-      [middle, y - height - spacing],
-      [middle, y + spacing],
-    ];
+    const anchors =
+      id === "focal"
+        ? [[middle, line]]
+        : leader
+          ? [[x + 26, y - height - 49]]
+          : [
+              ...(centered ? [[middle, line]] : []),
+              [x + 12, line],
+              [x - width - 12, line],
+              [middle, y - height - spacing],
+              [middle, y + spacing],
+            ];
     for (const [preferredX, preferredY] of anchors) {
       const candidate = {
         x: Math.min(right - width, Math.max(left, Math.round(preferredX))),
@@ -58,8 +63,10 @@ export function placeExploreLabels(
       };
       // A clamped label still needs to point to the part of the scene it describes.
       if (
-        Math.abs(candidate.x - preferredX) > edgeTolerance ||
-        Math.abs(candidate.y - preferredY) > edgeTolerance ||
+        Math.abs(candidate.x - preferredX) >
+          (leader || id === "focal" ? 2 : edgeTolerance) ||
+        Math.abs(candidate.y - preferredY) >
+          (leader || id === "focal" ? 2 : edgeTolerance) ||
         used.some((other) => intersects(candidate, other))
       )
         continue;

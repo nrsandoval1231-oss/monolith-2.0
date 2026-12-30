@@ -106,20 +106,43 @@ export default function ExplorePage({
     } | null>(null),
     [sourceRetry, setSourceRetry] = useState(0),
     [query, setQuery] = useState(""),
+    [focus, setFocus] = useState(false),
+    [suggest, setSuggest] = useState(false),
+    [showLinks, setShowLinks] = useState(false),
+    [cursor, setCursor] = useState(0),
     [list, setList] = useState(false),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [focusNotice, setFocusNotice] = useState(""),
     [retry, setRetry] = useState(0),
     [recenter, setRecenter] = useState(0),
-    [reduced, setReduced] = useState(false),
+    [reduced, setReduced] = useState(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
     [zoom, setZoom] = useState(0),
     [localFocusIds, setLocalFocusIds] = useState<string[]>(() =>
       boundedFocusIds(focusIds),
     );
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+      }
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
   const overviewRevision = useRef<number | null>(null);
   const renderedRevision = useRef<number | null>(null);
   const cameraPose = useRef<CameraPose | null>(null);
+  const beforePreview = useRef<CameraPose | null>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
   const readerHeading = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const focusKey = localFocusIds.join(",");
@@ -140,6 +163,8 @@ export default function ExplorePage({
     setQuery("");
     setPreview(null);
     setTrail([]);
+    setFocus(false);
+    setShowLinks(false);
     setRestoredCamera(null);
     setSourceRead(null);
     cameraPose.current = null;
@@ -160,6 +185,8 @@ export default function ExplorePage({
     setSelected(null);
     setPreview(null);
     setTrail([]);
+    setFocus(false);
+    setShowLinks(false);
     setRestoredCamera(null);
     setError("");
     const params = new URLSearchParams({ scope: "universe" });
@@ -298,14 +325,16 @@ export default function ExplorePage({
   const previewCapture = captures.find((item) => item.id === preview);
   const previewTitle = previewCapture
     ? noteTitle(previewCapture)
-    : previewNode?.evidence.subject;
-  const previewDate =
-    previewCapture?.capturedAt ?? previewNode?.evidence.capturedAt;
+    : previewNode?.evidence.subject || previewNode?.evidence.kind;
+
   const previewExcerpt =
     previewNode?.evidence.quote ??
     previewCapture?.currentText ??
     previewCapture?.originalText;
 
+  useEffect(() => {
+    if (preview) previewHeading.current?.focus({ preventScroll: true });
+  }, [preview]);
   useEffect(() => {
     if (selected) readerHeading.current?.focus({ preventScroll: true });
   }, [selected]);
@@ -358,7 +387,11 @@ export default function ExplorePage({
   }, [selected, sourceId, capture, revision, selectedVersion, sourceRetry]);
 
   function rememberLocation() {
-    const location = { cluster, selected, camera: cameraPose.current };
+    const location = {
+      cluster,
+      selected,
+      camera: preview ? beforePreview.current : cameraPose.current,
+    };
     setTrail((items) => [...items.slice(-19), location]);
     setRestoredCamera(null);
     setPreview(null);
@@ -367,6 +400,7 @@ export default function ExplorePage({
     if (!previous) return;
     setSourceRead(null);
     setTrail((items) => items.slice(0, -1));
+    if (!previous.selected) setFocus(false);
     setCluster(previous.cluster);
     setSelected(previous.selected);
     setRestoredCamera(previous.camera);
@@ -376,6 +410,7 @@ export default function ExplorePage({
   function openReader(id: string) {
     if (id === selected) return;
     setSourceRead(null);
+
     rememberLocation();
     if (list) cameraPose.current = null;
     setSelected(id);
@@ -385,6 +420,7 @@ export default function ExplorePage({
     const initial = trail[firstReader];
     setTrail((items) => (initial ? items.slice(0, firstReader) : []));
     setSelected(null);
+    setFocus(false);
     if (initial) setCluster(initial.cluster);
     setRestoredCamera(initial?.camera ?? null);
     setPreview(null);
@@ -401,6 +437,9 @@ export default function ExplorePage({
     setCluster(id);
   }
   function recenterView() {
+    setQuery("");
+    setFocus(false);
+    setSuggest(false);
     setTrail([]);
     setSelected(null);
     setPreview(null);
@@ -428,15 +467,80 @@ export default function ExplorePage({
     [activeGraph],
   );
   const projectedNotes = visualNotes.length;
-  const matchingNotes = visualNotes.filter(
-    (note) =>
-      matches.has(note.id) || note.memoryIds.some((id) => matches.has(id)),
-  ).length;
+  const matching = !query.trim()
+    ? visualNotes
+    : visualNotes.filter(
+        (note) =>
+          matches.has(note.id) || note.memoryIds.some((id) => matches.has(id)),
+      );
+  const matchingNotes = matching.length;
   const projectedLinks = useMemo(
     () => (activeGraph ? noteGraphEdges(activeGraph).length : 0),
     [activeGraph],
   );
-  const memoryById = new Map(nodes.map((node) => [node.id, node]));
+  const memoryById = useMemo(
+    () => new Map(nodes.map((node) => [node.id, node])),
+    [nodes],
+  );
+  const handoff = useMemo(() => new Set(localFocusIds), [localFocusIds]);
+  const previewSource = previewNode?.evidence.captureId ?? previewCapture?.id;
+  const links = useMemo(
+    () =>
+      activeGraph && previewSource
+        ? connectedSources(activeGraph, previewSource)
+        : [],
+    [activeGraph, previewSource],
+  );
+  function visit(id: string | null) {
+    setSuggest(false);
+    setShowLinks(false);
+    setQuery("");
+    if (id && list) cameraPose.current = null;
+    if (id && !preview) beforePreview.current = cameraPose.current;
+    setRestoredCamera(id ? null : beforePreview.current);
+    if (selected && id) openReader(id);
+    else setPreview(id);
+    if (!id) {
+      setFocus(false);
+      if (!window.matchMedia("(pointer:coarse)").matches)
+        search.current?.focus({ preventScroll: true });
+    }
+  }
+  function resultId(note: (typeof visualNotes)[number]) {
+    return representativeMemory(note, memoryById, {
+      selected,
+      preview,
+      matches,
+      searchActive: !!query.trim(),
+      cluster,
+      handoff,
+    });
+  }
+  const needle = query.trim().toLocaleLowerCase();
+  const results = !needle
+    ? []
+    : matching
+        .sort((a, b) => {
+          const rank = (title: string) =>
+            title === needle
+              ? 0
+              : title.startsWith(needle)
+                ? 1
+                : title.includes(needle)
+                  ? 2
+                  : 3;
+          return (
+            rank(a.subject.toLocaleLowerCase()) -
+            rank(b.subject.toLocaleLowerCase())
+          );
+        })
+        .slice(0, 6);
+  function choose(index: number) {
+    if (!results[index]) return;
+    const id = resultId(results[index]);
+    setList(false);
+    visit(id);
+  }
   const listView = (
     <div className="explore-list">
       <nav aria-label="Memory clusters">
@@ -459,22 +563,10 @@ export default function ExplorePage({
         {query.trim() && matches.size === 0 && (
           <p className="explore-no-results">No matching notes in this view.</p>
         )}
-        {visualNotes
-          .filter(
-            (note) =>
-              !query.trim() ||
-              matches.has(note.id) ||
-              note.memoryIds.some((id) => matches.has(id)),
-          )
+        {matching
+          .filter((note) => !cluster || note.clusters.includes(cluster))
           .map((note) => {
-            const id = representativeMemory(note, memoryById, {
-              selected,
-              preview,
-              matches,
-              searchActive: !!query.trim(),
-              cluster,
-              handoff: new Set(localFocusIds),
-            });
+            const id = resultId(note);
             const entry = memoryById.get(id);
             return (
               <button
@@ -502,12 +594,15 @@ export default function ExplorePage({
     <section
       className={"explore-page" + (sourceId ? " explore-reading" : "")}
       aria-label="Explore your memories"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && preview) visit(null);
+      }}
       aria-busy={loading}
     >
       <div className="explore-stage">
         <header className="explore-intro">
           {!previous && !activeCluster && (
-            <h1 className="explore-title">Universe</h1>
+            <h1 className="explore-sr">Universe</h1>
           )}
           {(previous || activeCluster) && (
             <div className="explore-trail">
@@ -525,7 +620,12 @@ export default function ExplorePage({
               </span>
             </div>
           )}
-          <div className="explore-search">
+          <div
+            className="explore-search"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setSuggest(false);
+            }}
+          >
             <label className="explore-sr" htmlFor="explore-search">
               Search this projection
             </label>
@@ -536,10 +636,55 @@ export default function ExplorePage({
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setSuggest(true);
+                setCursor(0);
+                setFocus(false);
                 setPreview(null);
               }}
-              placeholder="Find a note…"
+              onFocus={() => setSuggest(true)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Escape") {
+                  setSuggest(false);
+                  setQuery("");
+                  return;
+                }
+                if (!query.trim() || !results.length) return;
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  choose(cursor);
+                }
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSuggest(true);
+                  setCursor(
+                    (cursor +
+                      (e.key === "ArrowDown" ? 1 : -1) +
+                      results.length) %
+                      results.length,
+                  );
+                }
+              }}
+              aria-keyshortcuts="Meta+K Control+K"
+              placeholder="Find a memory…"
             />
+            {!query && <kbd aria-hidden="true">⌘ K</kbd>}
+            {query.trim() && suggest && !list && results.length > 0 && (
+              <div className="explore-results">
+                {results.map((item, i) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-current={i === cursor}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(i)}
+                  >
+                    {memoryById.get(resultId(item))?.evidence.subject ||
+                      item.subject}
+                  </button>
+                ))}
+              </div>
+            )}
             {query && (
               <button
                 type="button"
@@ -562,7 +707,15 @@ export default function ExplorePage({
           {expansionError && <small role="status">{expansionError}</small>}
           {activeGraph && (
             <small
-              className="explore-projection"
+              className={
+                "explore-projection" +
+                (!query &&
+                !activeGraph.bounds.truncated &&
+                projectedNotes > 6 &&
+                !list
+                  ? " explore-sr"
+                  : "")
+              }
               aria-live="polite"
               aria-atomic="true"
             >
@@ -578,14 +731,62 @@ export default function ExplorePage({
             </small>
           )}
         </header>
-        <button
-          type="button"
-          className="explore-list-toggle"
-          aria-pressed={list}
-          onClick={() => setList((value) => !value)}
-        >
-          {list ? "3D view" : "List view"}
-        </button>
+        <div className="explore-modes" role="group" aria-label="Explore modes">
+          <button
+            aria-label={list ? "Universe · 3D view" : "Universe"}
+            aria-pressed={!list && !focus}
+            onClick={() => {
+              if (!list) recenterView();
+              setList(false);
+              setFocus(false);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="14" cy="5" r="2.5" />
+              <circle cx="5" cy="17" r="2.5" />
+              <circle cx="20" cy="19" r="2.5" />
+              <path d="M12 7 7 15m1 2 9 2M15 8l4 8" />
+            </svg>
+            Universe
+          </button>
+          <button
+            aria-pressed={focus && !list}
+            disabled={!projectedNotes || !matchingNotes}
+            onClick={() => {
+              setList(false);
+              if (!selected && !preview) {
+                const item =
+                  matching.reduce<(typeof matching)[number] | undefined>(
+                    (best, n) =>
+                      !best || n.characters > best.characters ? n : best,
+                    undefined,
+                  ) ?? visualNotes[0];
+                if (item) visit(resultId(item));
+              }
+              setFocus(true);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+            Focus
+          </button>
+          <button
+            aria-label="List view"
+            aria-pressed={list}
+            onClick={() => {
+              setList(true);
+              setFocus(false);
+              setPreview(null);
+            }}
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M8 5h13M8 12h13M8 19h13M2 5h2M2 12h2M2 19h2" />
+            </svg>
+            List
+          </button>
+        </div>
         <div className="explore-universe">
           {error ? (
             <div className="explore-state" role="alert">
@@ -631,6 +832,7 @@ export default function ExplorePage({
               >
                 <Scene
                   dark={dark}
+                  focus={focus && !!(selected || preview)}
                   graph={activeGraph}
                   cluster={cluster}
                   selected={selected}
@@ -643,7 +845,7 @@ export default function ExplorePage({
                   cameraPose={cameraPose}
                   restore={restoredCamera}
                   onContextLoss={() => setList(true)}
-                  onPreview={setPreview}
+                  onPreview={visit}
                   onOpen={openReader}
                   onCluster={selectCluster}
                   reducedMotion={reduced}
@@ -657,41 +859,78 @@ export default function ExplorePage({
             <button
               type="button"
               className="explore-icon-button explore-preview-close"
-              onClick={() => setPreview(null)}
+              onClick={() => visit(null)}
               aria-label="Close preview"
             >
               ×
             </button>
-            <h2>{previewTitle}</h2>
-            {previewDate && (
-              <time dateTime={previewDate}>{shownDate(previewDate)}</time>
-            )}
+            <h2 tabIndex={-1} ref={previewHeading}>
+              {previewTitle}
+            </h2>
             <p>{previewExcerpt?.slice(0, 170)}</p>
-            <button
-              type="button"
-              className="explore-text-button"
-              onClick={() => openReader(preview)}
-            >
-              Open note <LinkArrow />
-            </button>
+            <footer>
+              <button
+                type="button"
+                disabled={!links.length}
+                aria-expanded={showLinks}
+                onClick={() => setShowLinks(!showLinks)}
+              >
+                <svg viewBox="0 0 24 24">
+                  <circle cx="14" cy="5" r="2.5" />
+                  <circle cx="5" cy="17" r="2.5" />
+                  <circle cx="20" cy="19" r="2.5" />
+                  <path d="M12 7 7 15m1 2 9 2M15 8l4 8" />
+                </svg>
+                {links.length}{" "}
+                {links.length === 1 ? "connection" : "connections"}
+              </button>
+              <button
+                type="button"
+                className="explore-open"
+                onClick={() => openReader(preview)}
+              >
+                Open memory <LinkArrow />
+              </button>
+            </footer>
+            {showLinks && (
+              <div className="preview-links">
+                {links.map(({ node: peer, edges }) => (
+                  <button key={peer.id} onClick={() => visit(peer.id)}>
+                    <span>{peer.evidence.subject || peer.evidence.kind}</span>
+                    <small>
+                      {edges.every((edge) => edge.status === "suggested")
+                        ? "Suggested"
+                        : "Accepted"}
+                    </small>
+                    <LinkArrow />
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
+        )}
+        {!list && (
+          <span className="explore-help">
+            Drag to rotate · Scroll to zoom
+            <span className="explore-sr"> · Shift + drag to pan</span>
+          </span>
         )}
         <div className="explore-tools" aria-label="Universe controls">
           {!list && (
             <>
               <button
                 type="button"
-                aria-label="Zoom in"
-                onClick={() => setZoom((value) => value + 1)}
-              >
-                +
-              </button>
-              <button
-                type="button"
                 aria-label="Zoom out"
                 onClick={() => setZoom((value) => value - 1)}
               >
                 −
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoom((value) => value + 1)}
+              >
+                +
               </button>
             </>
           )}
@@ -707,14 +946,14 @@ export default function ExplorePage({
               strokeWidth="1.5"
               aria-hidden="true"
             >
-              <circle cx="12" cy="12" r="6" />
-              <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+              <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
             </svg>
           </button>
         </div>
       </div>
       {sourceId && (
         <aside
+          key={sourceId}
           className="explore-context"
           aria-label="Reading panel"
           onKeyDown={(event) => {

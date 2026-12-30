@@ -1,12 +1,12 @@
-# Monolith in the Obelisk family
+# Monolith · Software Factory brand kit
 
-Use the Obelisk Identity 1.0 palette, typography and spacing. Monolith opens directly into writing. Keep controls quiet and give notes the most space.
+Use [Software Factory brand kit revision 3](../brand/family-manifest.json) as the sole authority for colors, typography and artwork. Monolith opens directly into writing. Keep controls quiet and give notes the most space.
 
 ## Standing book
 
 Preserve the original option 04 standing-book silhouette and open seam. Use the Obelisk charcoal face and sand spine on light backgrounds; use an ivory face and sand spine on dark backgrounds. Keep one quarter of the symbol height clear around the logo. Use the symbol by itself at icon sizes. The app tile uses Obelisk ivory. No circle or sun is added to the Monolith mark.
 
-Use the runtime artwork in apps/web/public/brand and the [approved brand guide and outlined lockups](design-reference/obelisk-family/README.md). The 04 board and its provenance remain in the [reference archive](design-reference/04/README.md).
+Use the verified runtime artwork in apps/web/public/brand. The [family previews](design-reference/obelisk-family/README.md) and [04 board](design-reference/04/README.md) are historical references.
 
 ## Type and color
 

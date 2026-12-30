@@ -44,7 +44,14 @@ import "@monolith/ui/tokens.css";
 import "./style.css";
 
 type IconName =
-  "arrow" | "close" | "archive" | "note" | "home" | "remember" | "explore";
+  | "arrow"
+  | "close"
+  | "archive"
+  | "note"
+  | "home"
+  | "remember"
+  | "explore"
+  | "connections";
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
     arrow: <path d="M7 16h18m-7-7 7 7-7 7" />,
@@ -57,6 +64,14 @@ function Icon({ name }: { name: IconName }) {
     ),
     home: <path d="m4 14 12-10 12 10v14h-9v-9h-6v9H4Z" />,
     remember: <path d="M22 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 8 8" />,
+    connections: (
+      <>
+        <circle cx="16" cy="7" r="4" />
+        <circle cx="6" cy="24" r="4" />
+        <circle cx="26" cy="24" r="4" />
+        <path d="M14 11 8 20m10-9 6 9M10 24h12" />
+      </>
+    ),
     explore: (
       <>
         <circle cx="16" cy="16" r="9" />
@@ -163,7 +178,9 @@ function App() {
   const [focusIds, setFocusIds] = useState<string[]>([]);
   const lifecycleSender = useRef(crypto.randomUUID());
   const [initialQuestion, setInitialQuestion] = useState("");
-  const [page, setPage] = useState<"home" | "remember" | "explore">("home");
+  const [page, setPage] = useState<"home" | "remember" | "explore">(() =>
+    location.hash === "#explore" ? "explore" : "home",
+  );
   const [recent, setRecent] = useState<Capture[]>([]);
   const [recentError, setRecentError] = useState("");
   const [recentLoading, setRecentLoading] = useState(true);
@@ -662,16 +679,20 @@ function App() {
           <Brand dark={dark} />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
-          {(["home", "remember", "explore"] as const).map((item) => (
-            <button
-              key={item}
-              aria-current={page === item ? "page" : undefined}
-              disabled={item !== "home" && !session}
-              onClick={() => navigate(item)}
-            >
-              {item[0].toUpperCase() + item.slice(1)}
-            </button>
-          ))}
+          {(["home", "remember", "explore", "connections"] as const).map(
+            (item) => (
+              <button
+                key={item}
+                aria-current={page === item ? "page" : undefined}
+                disabled={item !== "home" && !session}
+                onClick={() =>
+                  item === "connections" ? setView("sources") : navigate(item)
+                }
+              >
+                {item[0].toUpperCase() + item.slice(1)}
+              </button>
+            ),
+          )}
         </nav>
         <div className="header-actions">
           <button
@@ -721,123 +742,116 @@ function App() {
         </p>
       )}
       <main className={"app-main page-" + page} aria-hidden={!!view}>
-        {(session || page === "home") && (
-          <section
-            hidden={page !== "home"}
-            className="home notebook-home"
-            aria-labelledby="home-title"
-          >
-            <h1 id="home-title" className="sr-only">
-              Home
-            </h1>
-            {loadingSession ? (
-              <p className="session-message" role="status">
-                Opening your memory…
-              </p>
-            ) : !session ? (
-              <div className="session-message">
-                <p role="alert">{sessionError}</p>
-                <a href="/cdn-cgi/access/login">Sign in</a>
-                <button className="text-button" onClick={() => void signIn()}>
-                  Try again
-                </button>
-              </div>
-            ) : (
-              <>
-                <Notebook
-                  key={session.id}
-                  session={session}
-                  checkpoint={page !== "home" || !!view}
-                  onCheckpoint={(checkpoint) => {
-                    homeCheckpoint.current = checkpoint;
-                  }}
-                  onSaved={(id) =>
-                    lifecycleHandlers.current?.sourceChanged(
-                      id,
-                      true,
-                      true,
-                      true,
-                    )
-                  }
-                  contextualRecallEnabled={modelMode !== "disabled"}
-                  organizationRevision={intelligenceRevision}
-                  onOrganizationChanged={organizationChanged}
-                  onOpenRelatedPassage={openRelationshipPassage}
-                  onRelationshipsChanged={relationshipsChanged}
-                  onDeletedDraft={() => {
-                    setRecentRevision((n) => n + 1);
-                    setIntelligenceRevision((n) => n + 1);
-                  }}
-                />
-                {modelMode === "fixture" && (
-                  <p className="retrieval-hint">Deterministic fixture mode</p>
-                )}
-                {queueNotice(queue) && (
-                  <p className="retrieval-hint" aria-live="polite">
-                    {queueNotice(queue)}
+        <section
+          hidden={!!session && page !== "home"}
+          className="home notebook-home"
+          aria-labelledby="home-title"
+        >
+          <h1 id="home-title" className="sr-only">
+            Home
+          </h1>
+          {loadingSession ? (
+            <p className="session-message" role="status">
+              Opening your memory…
+            </p>
+          ) : !session ? (
+            <div className="session-message">
+              <p role="alert">{sessionError}</p>
+              <a href="/cdn-cgi/access/login">Sign in</a>
+              <button className="text-button" onClick={() => void signIn()}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <>
+              <Notebook
+                key={session.id}
+                session={session}
+                checkpoint={page !== "home" || !!view}
+                onCheckpoint={(checkpoint) => {
+                  homeCheckpoint.current = checkpoint;
+                }}
+                onSaved={(id) =>
+                  lifecycleHandlers.current?.sourceChanged(id, true, true, true)
+                }
+                contextualRecallEnabled={modelMode !== "disabled"}
+                organizationRevision={intelligenceRevision}
+                onOrganizationChanged={organizationChanged}
+                onOpenRelatedPassage={openRelationshipPassage}
+                onRelationshipsChanged={relationshipsChanged}
+                onDeletedDraft={() => {
+                  setRecentRevision((n) => n + 1);
+                  setIntelligenceRevision((n) => n + 1);
+                }}
+              />
+              {modelMode === "fixture" && (
+                <p className="retrieval-hint">Deterministic fixture mode</p>
+              )}
+              {queueNotice(queue) && (
+                <p className="retrieval-hint" aria-live="polite">
+                  {queueNotice(queue)}
+                </p>
+              )}
+              <section
+                className="recent-section"
+                aria-labelledby="recent-title"
+              >
+                <div className="section-heading">
+                  <h2 id="recent-title" aria-label="Recent notes">
+                    Recents
+                  </h2>
+                  <button
+                    className="text-button"
+                    aria-label="View all notes"
+                    onClick={() => void loadList("")}
+                  >
+                    All notes <LinkArrow />
+                  </button>
+                </div>
+                {recentLoading && recent.length === 0 ? (
+                  <p className="small-note" aria-live="polite">
+                    Loading recent notes…
                   </p>
-                )}
-                <section
-                  className="recent-section"
-                  aria-labelledby="recent-title"
-                >
-                  <div className="section-heading">
-                    <h2 id="recent-title" aria-label="Recent notes">
-                      Recents
-                    </h2>
+                ) : recentError ? (
+                  <p className="small-note">
+                    {recentError}
                     <button
                       className="text-button"
-                      aria-label="View all notes"
-                      onClick={() => void loadList("")}
+                      onClick={() => setRecentRevision((n) => n + 1)}
                     >
-                      All notes <LinkArrow />
+                      Try again
                     </button>
-                  </div>
-                  {recentLoading && recent.length === 0 ? (
-                    <p className="small-note" aria-live="polite">
-                      Loading recent notes…
-                    </p>
-                  ) : recentError ? (
-                    <p className="small-note">
-                      {recentError}
+                  </p>
+                ) : recent.length ? (
+                  <div className="recent-list">
+                    {recent.map((item) => (
                       <button
-                        className="text-button"
-                        onClick={() => setRecentRevision((n) => n + 1)}
+                        className="recent-card"
+                        key={item.id}
+                        onClick={() => openCapture(item.id)}
                       >
-                        Try again
+                        <Icon name="note" />
+                        <span className="recent-title">
+                          {item.title ??
+                            (item.currentText ?? item.originalText)
+                              .trim()
+                              .split("\n")[0]}
+                        </span>
+                        <time dateTime={item.updatedAt ?? item.createdAt}>
+                          {recentDate.format(
+                            new Date(item.updatedAt ?? item.createdAt),
+                          )}
+                        </time>
                       </button>
-                    </p>
-                  ) : recent.length ? (
-                    <div className="recent-list">
-                      {recent.map((item) => (
-                        <button
-                          className="recent-card"
-                          key={item.id}
-                          onClick={() => openCapture(item.id)}
-                        >
-                          <Icon name="note" />
-                          <span className="recent-title">
-                            {item.title ??
-                              (item.currentText ?? item.originalText)
-                                .trim()
-                                .split("\n")[0]}
-                          </span>
-                          <time dateTime={item.updatedAt ?? item.createdAt}>
-                            {recentDate.format(
-                              new Date(item.updatedAt ?? item.createdAt),
-                            )}
-                          </time>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="small-note">No recent notes yet.</p>
-                  )}
-                </section>
-              </>
-            )}
-          </section>
-        )}
+                    ))}
+                  </div>
+                ) : (
+                  <p className="small-note">No recent notes yet.</p>
+                )}
+              </section>
+            </>
+          )}
+        </section>
         {session && (
           <div hidden={page !== "remember"}>
             <RememberPage
@@ -877,17 +891,21 @@ function App() {
         aria-label="Mobile navigation"
         aria-hidden={!!view}
       >
-        {(["home", "remember", "explore"] as const).map((item) => (
-          <button
-            key={item}
-            aria-current={page === item ? "page" : undefined}
-            disabled={item !== "home" && !session}
-            onClick={() => navigate(item)}
-          >
-            <Icon name={item} />
-            {item[0].toUpperCase() + item.slice(1)}
-          </button>
-        ))}
+        {(["home", "remember", "explore", "connections"] as const).map(
+          (item) => (
+            <button
+              key={item}
+              aria-current={page === item ? "page" : undefined}
+              disabled={item !== "home" && !session}
+              onClick={() =>
+                item === "connections" ? setView("sources") : navigate(item)
+              }
+            >
+              <Icon name={item} />
+              {item[0].toUpperCase() + item.slice(1)}
+            </button>
+          ),
+        )}
       </nav>
       {view && (
         <Modal
