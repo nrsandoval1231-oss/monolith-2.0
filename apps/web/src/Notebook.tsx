@@ -493,8 +493,17 @@ export function Notebook({
         setStatus("This note was deleted.");
       } else scan();
     };
+    const releaseOnExit = (event: PageTransitionEvent) => {
+      // A cached page may resume editing this exact draft without remounting.
+      if (event.persisted) return;
+      for (const [slot, release] of releases.current) {
+        release();
+        releases.current.delete(slot);
+      }
+    };
     window.addEventListener("monolith:note-deleted", onDelete);
     window.addEventListener("beforeunload", warn);
+    window.addEventListener("pagehide", releaseOnExit);
     window.addEventListener("online", online);
     window.addEventListener("storage", refresh);
     return () => {
@@ -510,6 +519,7 @@ export function Notebook({
       }
       window.removeEventListener("monolith:note-deleted", onDelete);
       window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("pagehide", releaseOnExit);
       window.removeEventListener("online", online);
       window.removeEventListener("storage", refresh);
     };

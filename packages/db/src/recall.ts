@@ -1,4 +1,5 @@
 import { readDirectPassages } from "./direct-passages";
+import { answerFromNotes } from "./note-answer";
 import {
   NOTE_LIMIT,
   NoteSearch,
@@ -688,11 +689,32 @@ export class RecallRepository {
     // question is only a weak ranking signal, an embedding aid, and a fallback for content-free follow-ups.
     const q = question.trim();
     const priorQuestion = context?.trim() || "";
-    const requests = separateRequests ? splitGroundedRequests(q) : [q];
     // Shared by the parts of this request.
     const embed =
       embedder ??
       (this.model ? questionEmbedder(this.model, owner) : undefined);
+    // Passage-grounded retrieval + 2-hop expansion + verified synthesis over current notes
+    // (works immediately after save via exact-ID/lexical channels, and adds pgvector semantic matching once indexed)
+    if (
+      separateRequests &&
+      searchNotes &&
+      !repositoryIds &&
+      !projectScope &&
+      this.model?.mode === "remote" &&
+      this.model.answerPassages
+    ) {
+      const grounded = await answerFromNotes(
+        this.pool,
+        this.noteSearch,
+        this.model,
+        owner,
+        q,
+        priorQuestion,
+        embed,
+      );
+      if (grounded) return grounded;
+    }
+    const requests = separateRequests ? splitGroundedRequests(q) : [q];
     if (separateRequests && requests.length === 1 && needsAntecedent(q)) {
       const scope = await this.resolveAntecedent(
         owner,

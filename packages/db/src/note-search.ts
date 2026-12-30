@@ -9,13 +9,18 @@ import { sentences, validateVectors } from "@monolith/memory";
 import { queryWithDeadline } from "./deadline";
 import {
   covers,
+  holds,
   currentNoteFields,
   currentTextJoin,
   decidedQuotes,
   eligibleNoteSql,
   type DecidedQuote,
 } from "./note-sql";
-import { identifierTokensSql, recallIdentifiers } from "./recall-identifiers";
+import {
+  identifierTokensSql,
+  recallExtendedIdentifiers,
+  recallIdentifiers,
+} from "./recall-identifiers";
 
 /** A broad ranking must not be slowed (or broken) by JIT compilation. */
 const read = <R extends Record<string, any> = any>(
@@ -25,7 +30,8 @@ const read = <R extends Record<string, any> = any>(
 ) => queryWithDeadline<R>(pool, sql, params, undefined, { jit: false });
 const CHANNEL_LIMIT = 60;
 const RRF_CONSTANT = 20;
-const LEXICAL_WEIGHT = 0.4;
+const LEXICAL_WEIGHT = 0.45;
+const CORE_ID_WEIGHT = 1.6;
 export const NOTE_LIMIT = 10;
 const QUESTION_EMBED_MS = 3000;
 /** Code points in a snippet. */
@@ -73,8 +79,9 @@ export function questionEmbedder(model: OwnerModel, owner: string) {
 export type QuestionEmbedder = ReturnType<typeof questionEmbedder>;
 
 /**
- * Lexical (BM25), dense and exact identifier channels over current text for several searches in one
- * statement, so what they share (eligible notes, corrections, lengths) is worked out once.
+ * Lexical (BM25), dense, exact identifier, and abbreviated numeric-core channels over current text
+ * for several searches in one statement, so what they share (eligible notes, corrections, lengths)
+ * is worked out once.
  */
 const candidateSql = `WITH queries AS (
   SELECT o.i::int AS i,o.value AS text FROM jsonb_array_elements_text($2::jsonb) WITH ORDINALITY o(value,i)
@@ -138,12 +145,24 @@ const candidateSql = `WITH queries AS (
   CROSS JOIN LATERAL (SELECT COALESCE(n.text,c.original_text) || COALESCE(E'\\n' || cr.text,'') AS text) body
   WHERE strpos(lower(body.text),i.id)>0 AND i.id=ANY(${identifierTokensSql("body.text")})
   GROUP BY i.i,e.id,e.captured_at
+), core_identifiers AS (
+  SELECT q.i::int AS i,v.value AS id FROM jsonb_array_elements($9::jsonb) WITH ORDINALITY q(ids,i)
+  CROSS JOIN LATERAL jsonb_array_elements_text(q.ids) v(value)
+), core_exact AS (
+  SELECT 'identifier_core' AS channel,i.i,e.id,row_number() OVER (PARTITION BY i.i ORDER BY count(*) DESC,e.captured_at DESC,e.id) AS rank
+  FROM core_identifiers i CROSS JOIN eligible e
+  JOIN captures c ON c.owner_id=$1 AND c.id=e.id
+  LEFT JOIN note_revisions n ON n.owner_id=$1 AND n.capture_id=e.id AND n.version=e.note_version
+  LEFT JOIN corrected cr ON cr.capture_id=e.id
+  CROSS JOIN LATERAL (SELECT COALESCE(n.text,c.original_text) || COALESCE(E'\\n' || cr.text,'') AS text) body
+  WHERE strpos(lower(body.text),i.id)>0 AND i.id=ANY(${identifierTokensSql("body.text")})
+  GROUP BY i.i,e.id,e.captured_at
 )
 SELECT channel,i,id,rank::int FROM (
-  SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact
+  SELECT * FROM lexical UNION ALL SELECT * FROM dense UNION ALL SELECT * FROM exact UNION ALL SELECT * FROM core_exact
 ) ranked WHERE rank<=$8`;
 
-type NoteRow = {
+export type NoteRow = {
   id: string;
   captured_at: Date;
   note_version: number;
@@ -151,12 +170,13 @@ type NoteRow = {
   correction_id: string | null;
   correction: string | null;
   rejected: DecidedQuote[] | null;
+  superseded: DecidedQuote[] | null;
   span: [number, number] | null;
   source: string;
 };
 
 /** The text a snippet is read from, and which of its sentences the owner has not rejected. */
-function readable(row: NoteRow) {
+export function readableNote(row: NoteRow) {
   const correctionId = row.correction_id ?? undefined;
   const text = correctionId ? row.correction! : row.text;
   const where = {
@@ -166,15 +186,32 @@ function readable(row: NoteRow) {
   };
   const all = sentences(text);
   const allowed = all.map((s) => !covers(s, where, row.rejected));
-  return { correctionId, points: Array.from(text), all, allowed };
+  return { correctionId, text, where, points: Array.from(text), all, allowed };
+}
+
+/** A span can be contained by a reviewed quote or include one among other sentences. */
+export function isOutdated(
+  row: NoteRow,
+  where: Parameters<typeof covers>[1],
+  span: Parameters<typeof covers>[0],
+) {
+  return (
+    covers(span, where, row.superseded) || holds(span, where, row.superseded)
+  );
 }
 
 /** Is a snippet read earlier still from the current text, with nothing in it since rejected? */
 function allows(row: NoteRow, passage: DirectRecallPassage) {
-  const { correctionId, all, allowed } = readable(row);
+  const { correctionId, all, allowed, where } = readableNote(row);
   return (
     passage.noteVersion === row.note_version &&
     passage.correctionId === correctionId &&
+    Boolean(passage.markedOutdated) ===
+      isOutdated(row, where, {
+        text: passage.quote,
+        start: passage.spanStart,
+        end: passage.spanEnd,
+      }) &&
     all.every(
       (s, i) =>
         allowed[i] || s.end <= passage.spanStart || s.start >= passage.spanEnd,
@@ -182,7 +219,7 @@ function allows(row: NoteRow, passage: DirectRecallPassage) {
   );
 }
 
-const stems = (text: string) =>
+export const searchStems = (text: string) =>
   new Set(
     lexicalText(text)
       .split(/[\s.-]+/u)
@@ -196,9 +233,9 @@ const stems = (text: string) =>
  * Sentences the owner rejected are never part of it; null when nothing else is left.
  */
 function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
-  const { correctionId, points, all, allowed } = readable(row);
-  const words = stems(question);
-  const identifiers = recallIdentifiers(question);
+  const { correctionId, points, all, allowed, where } = readableNote(row);
+  const words = searchStems(question);
+  const identifiers = recallExtendedIdentifiers(question).primary;
   // The indexed passages are windows of the note, not of its correction.
   const near = correctionId ? null : row.span;
   let best: { start: number; quote: string; score: number[] } | undefined;
@@ -210,8 +247,8 @@ function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
         ? next.end
         : Math.min(sentence.end, sentence.start + SNIPPET_CHARS);
     const quote = points.slice(sentence.start, end).join("").trimEnd();
-    const named = recallIdentifiers(quote);
-    const own = stems(quote);
+    const named = recallExtendedIdentifiers(quote).primary;
+    const own = searchStems(quote);
     const score = [
       identifiers.filter((id) => named.includes(id)).length,
       near
@@ -235,6 +272,13 @@ function snippet(row: NoteRow, question: string): DirectRecallPassage | null {
         spanStart: best.start,
         spanEnd: best.start + Array.from(best.quote).length,
         ...(correctionId ? { correctionId } : {}),
+        ...(isOutdated(row, where, {
+          text: best.quote,
+          start: best.start,
+          end: best.start + Array.from(best.quote).length,
+        })
+          ? { markedOutdated: true }
+          : {}),
         ...(row.source === "github" ? { github: true } : {}),
       }
     : null;
@@ -314,13 +358,82 @@ export class NoteSearch {
       } catch {
         // Words and identifiers still rank; the reply says meaning was unavailable.
       }
-    const ids = await this.rank(owner, text, vector);
+    const ids = await this.rankBatch(
+      owner,
+      [text],
+      vector !== null ? [vector] : [],
+    );
     return {
       text,
       ids,
       vector,
       meaningUnavailable: Boolean(this.model) && vector === null,
     };
+  }
+
+  /** Multi-query batched ranking (for decomposed sub-questions or Hop-2 bridge queries) in one SQL round-trip. */
+  async rankingBatch(
+    owner: string,
+    queries: readonly string[],
+    embedder?: QuestionEmbedder,
+  ): Promise<{ ids: string[]; meaningUnavailable: boolean }> {
+    const clean = [
+      ...new Set(queries.map((q) => q.trim()).filter((q) => q.length >= 2)),
+    ].slice(0, 6);
+    if (!clean.length) return { ids: [], meaningUnavailable: false };
+    let vectors: string[] = [];
+    let meaningUnavailable = false;
+    if (this.model) {
+      try {
+        const call = embedder ?? questionEmbedder(this.model, owner);
+        const embedded = await call(clean);
+        const valid = validateVectors(
+          embedded.vectors,
+          clean.length,
+          this.model.dimensions,
+        );
+        vectors = valid.map((v) => JSON.stringify(v));
+      } catch {
+        meaningUnavailable = true;
+      }
+    }
+    const ids = await this.rankBatch(owner, clean, vectors);
+    return { ids, meaningUnavailable };
+  }
+
+  /** Read full current eligible note rows (with latest correction and owner rejections) in one snapshot query. */
+  async readRows(
+    db: Pool | PoolClient,
+    owner: string,
+    ids: readonly string[],
+    vector: string | null = null,
+  ): Promise<NoteRow[]> {
+    const wanted = [...new Set(ids)].slice(0, 32);
+    if (!wanted.length) return [];
+    const { rows } = await db.query<NoteRow>(
+      `SELECT ${currentNoteFields},c.captured_at,c.source,
+         ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
+         ${decidedQuotes("'active','superseded'", "superseded")} AS superseded,
+         (SELECT jsonb_build_array(p.span_start,p.span_end) FROM note_passages p
+            WHERE $3::text IS NOT NULL AND p.owner_id=c.owner_id AND p.capture_id=c.id AND p.model=$4 AND p.dimensions=$5
+              AND p.note_version=c.note_version AND p.correction_version=COALESCE(cr.version,0) AND p.ordinal>0
+            ORDER BY p.embedding <=> $3::vector,p.ordinal LIMIT 1) AS span
+       FROM captures c ${currentTextJoin}
+       WHERE c.owner_id=$1 AND c.id IN (SELECT value::uuid FROM jsonb_array_elements_text($2::jsonb)) AND ${eligibleNoteSql("$6")}`,
+      [
+        owner,
+        JSON.stringify(wanted),
+        vector,
+        this.model?.embeddingModel ?? "",
+        this.model?.dimensions ?? 0,
+        String(this.githubApproved),
+      ],
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return wanted.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [row] : [];
+    });
   }
 
   /**
@@ -338,67 +451,116 @@ export class NoteSearch {
     // Read a few beyond the limit: a note with nothing left to show is omitted.
     const wanted = ids.slice(0, limit * 3);
     if (!wanted.length) return [];
-    const { rows } = await db.query<NoteRow>(
-      `SELECT ${currentNoteFields},c.captured_at,c.source,
-         ${decidedQuotes("'accepted','rejected'", "rejected")} AS rejected,
-         (SELECT jsonb_build_array(p.span_start,p.span_end) FROM note_passages p
-            WHERE $3::text IS NOT NULL AND p.owner_id=c.owner_id AND p.capture_id=c.id AND p.model=$4 AND p.dimensions=$5
-              AND p.note_version=c.note_version AND p.correction_version=COALESCE(cr.version,0) AND p.ordinal>0
-            ORDER BY p.embedding <=> $3::vector,p.ordinal LIMIT 1) AS span
-       FROM captures c ${currentTextJoin}
-       WHERE c.owner_id=$1 AND c.id IN (SELECT value::uuid FROM jsonb_array_elements_text($2::jsonb)) AND ${eligibleNoteSql("$6")}`,
-      [
-        owner,
-        JSON.stringify(wanted),
-        vector,
-        this.model?.embeddingModel ?? "",
-        this.model?.dimensions ?? 0,
-        String(this.githubApproved),
-      ],
-    );
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    return wanted
-      .flatMap((id) => {
-        const row = byId.get(id);
-        if (!row) return [];
+    const rows = await this.readRows(db, owner, wanted, vector);
+    return rows
+      .flatMap((row) => {
         if (!kept) return snippet(row, text) || [];
-        const passage = kept.get(id);
+        const passage = kept.get(row.id);
         return passage && allows(row, passage) ? passage : [];
       })
       .slice(0, limit);
   }
 
-  /** Exact identifiers first, then word and meaning ranks fused. */
-  private async rank(owner: string, query: string, vector: string | null) {
+  /** Exact identifiers first, then numeric cores, word and meaning ranks fused. */
+  private async rankBatch(
+    owner: string,
+    queries: readonly string[],
+    vectors: readonly string[],
+  ) {
+    const lexicalQueries = queries.map(lexicalText);
+    const ext = queries.map(recallExtendedIdentifiers);
+    const primaryIds = ext.map((e) => e.primary);
+    const secondaryIds = ext.map((e) => e.secondary);
     const { rows } = await read<{
       channel: string;
+      i: number;
       id: string;
       rank: number;
     }>(this.pool, candidateSql, [
       owner,
-      JSON.stringify([lexicalText(query)]),
-      `[${vector === null ? "" : JSON.stringify(vector)}]`,
+      JSON.stringify(lexicalQueries),
+      JSON.stringify(vectors),
       this.model?.embeddingModel ?? "",
       this.model?.dimensions ?? 0,
       String(this.githubApproved),
-      JSON.stringify([recallIdentifiers(query)]),
+      JSON.stringify(primaryIds),
       CHANNEL_LIMIT,
+      JSON.stringify(secondaryIds),
     ]);
     const scores = new Map<string, number>();
     const exact = new Map<string, number>();
+    const perQueryScores = new Map<number, Map<string, number>>();
+    const perQueryExact = new Map<number, Map<string, number>>();
     for (const row of rows) {
-      if (row.channel === "identifier") exact.set(row.id, row.rank);
-      const weight = row.channel === "lexical" ? LEXICAL_WEIGHT : 1;
-      scores.set(
-        row.id,
-        (scores.get(row.id) ?? 0) + weight / (RRF_CONSTANT + row.rank - 1),
-      );
+      let qScores = perQueryScores.get(row.i);
+      if (!qScores) {
+        qScores = new Map();
+        perQueryScores.set(row.i, qScores);
+      }
+      let qExact = perQueryExact.get(row.i);
+      if (!qExact) {
+        qExact = new Map();
+        perQueryExact.set(row.i, qExact);
+      }
+      if (row.channel === "identifier") {
+        const prev = exact.get(row.id);
+        if (prev === undefined || row.rank < prev) exact.set(row.id, row.rank);
+        const qPrev = qExact.get(row.id);
+        if (qPrev === undefined || row.rank < qPrev)
+          qExact.set(row.id, row.rank);
+      }
+      const weight =
+        row.channel === "lexical"
+          ? LEXICAL_WEIGHT
+          : row.channel === "identifier_core"
+            ? CORE_ID_WEIGHT
+            : 1.0;
+      const contrib = weight / (RRF_CONSTANT + row.rank - 1);
+      scores.set(row.id, (scores.get(row.id) ?? 0) + contrib);
+      qScores.set(row.id, (qScores.get(row.id) ?? 0) + contrib);
     }
-    return [...scores.keys()].sort(
+    const fused = [...scores.keys()].sort(
       (a, b) =>
         (exact.get(a) ?? Infinity) - (exact.get(b) ?? Infinity) ||
         scores.get(b)! - scores.get(a)! ||
         a.localeCompare(b),
     );
+    if (queries.length <= 1) return fused;
+    // Round-robin interleave each peer query's top hits so no single sub-query crowds out another.
+    const perQueryLists: string[][] = [];
+    for (let i = 1; i <= queries.length; i++) {
+      const qScores = perQueryScores.get(i);
+      if (!qScores) continue;
+      const qExact = perQueryExact.get(i);
+      perQueryLists.push(
+        [...qScores.keys()].sort(
+          (a, b) =>
+            (qExact?.get(a) ?? Infinity) - (qExact?.get(b) ?? Infinity) ||
+            qScores.get(b)! - qScores.get(a)! ||
+            a.localeCompare(b),
+        ),
+      );
+    }
+    const interleaved: string[] = [];
+    const seen = new Set<string>();
+    const maxDepth = Math.max(0, ...perQueryLists.map((l) => l.length));
+    for (let depth = 0; depth < maxDepth; depth++) {
+      for (const list of perQueryLists) {
+        const id = list[depth];
+        if (id && !seen.has(id)) {
+          seen.add(id);
+          interleaved.push(id);
+        }
+      }
+    }
+    for (const id of fused) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        interleaved.push(id);
+      }
+    }
+    return interleaved;
   }
 }
+
+export { recallIdentifiers };

@@ -412,9 +412,30 @@ test("the personal launcher clears every local provider setting", () => {
     "EMBEDDING_API_KEY",
     "EMBEDDING_QUERY_PREFIX",
     "EMBEDDING_DOCUMENT_PREFIX",
+    "RECALL_PASSAGE_ANSWERS",
   ])
     expect(cleared).toContain(`'${name}'`);
   expect(
     readFileSync("packages/db/migrations/021_note_index_attempts.sql", "utf8"),
   ).not.toContain("IF NOT EXISTS");
+});
+
+test("multi-hop synthesis requires a separate explicit opt-in", () => {
+  const standard = createModel(env)!;
+  expect(standard.expandSearch).toBeUndefined();
+  expect(standard.answerPassages).toBeUndefined();
+  const notes = createModel({ ...env, RECALL_NOTE_ANSWERS: "true" })!;
+  expect(notes.answerFromNotes).toBeTypeOf("function");
+  expect(notes.answerPassages).toBeUndefined();
+  const enabled = { ...env, RECALL_PASSAGE_ANSWERS: "true" };
+  const passages = createModel(enabled)!;
+  expect(passages.answerPassages).toBeTypeOf("function");
+  expect(passages.expandSearch).toBeTypeOf("function");
+  expect(passages.answerFromNotes).toBeUndefined();
+  expect(() =>
+    createModel({ ...enabled, RECALL_NOTE_ANSWERS: "true" }),
+  ).toThrow(/Choose either/);
+  expect(() =>
+    createModel({ ...env, RECALL_PASSAGE_ANSWERS: "invalid" }),
+  ).toThrow(/RECALL_PASSAGE_ANSWERS/);
 });

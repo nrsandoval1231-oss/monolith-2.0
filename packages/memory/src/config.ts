@@ -100,6 +100,12 @@ export function configuration(env: ModelEnv) {
   const local = flag(env, "MODEL_LOCAL");
   // Note answers are opt-in and off by default.
   const noteAnswers = flag(env, "RECALL_NOTE_ANSWERS");
+  // Multi-hop synthesis may send several batches of note passages to the configured provider.
+  const passageAnswers = flag(env, "RECALL_PASSAGE_ANSWERS");
+  if (noteAnswers && passageAnswers)
+    throw new Error(
+      "Choose either RECALL_NOTE_ANSWERS or RECALL_PASSAGE_ANSWERS",
+    );
   // Node can send fetch through an environment proxy, which would carry notes off this machine.
   if (
     local &&
@@ -197,6 +203,7 @@ export function configuration(env: ModelEnv) {
     embeddingBase,
     model: env.EXTRACTION_MODEL!,
     noteAnswers,
+    passageAnswers,
     answerModel: env.ANSWER_MODEL || env.EXTRACTION_MODEL!,
     answerEffort: reasoningEffort(env, "ANSWER_REASONING_EFFORT", effort),
     // Reasoning and reply together. Note answers need a local context of 12288 tokens per request, input included.

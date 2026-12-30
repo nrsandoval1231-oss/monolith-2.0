@@ -90,6 +90,46 @@ export interface ConnectionAdjudication {
 }
 /** Whether an embedded text is a question or stored writing; some models need to be told. */
 export type EmbedRole = "query" | "document";
+
+export interface PassageNoteInput {
+  index: number;
+  capturedAt: string;
+  dayOfWeek: string;
+  noteVersion: number;
+  text: string;
+  correction?: string | null;
+}
+
+export interface SearchExpansionInput {
+  question: string;
+  context?: string;
+  hop1Notes: PassageNoteInput[];
+}
+
+export interface SearchExpansionOutput {
+  needsMore: boolean;
+  queries: string[];
+}
+
+export interface PassageAnswerInput {
+  question: string;
+  context?: string;
+  notes: PassageNoteInput[];
+}
+
+export interface PassageAnswerCitation {
+  noteIndex: number;
+  quote: string;
+}
+
+export interface PassageAnswerOutput {
+  answerable: boolean;
+  answer: string;
+  citations: PassageAnswerCitation[];
+  uncertainties?: string[];
+  abstentionReason?: string;
+}
+
 /** One source sentence of an evidence record item. */
 export interface EvidenceLine {
   text: string;
@@ -178,6 +218,22 @@ export interface OwnerModel {
     input: ConnectionAdjudicationInput,
   ): Promise<{
     assessment: unknown;
+    usage: ModelUsage;
+  }>;
+  expandSearch?(
+    owner: string,
+    input: SearchExpansionInput,
+    options?: { signal?: AbortSignal },
+  ): Promise<{
+    result: SearchExpansionOutput;
+    usage: ModelUsage;
+  }>;
+  answerPassages?(
+    owner: string,
+    input: PassageAnswerInput,
+    options?: { signal?: AbortSignal },
+  ): Promise<{
+    result: PassageAnswerOutput;
     usage: ModelUsage;
   }>;
 }
