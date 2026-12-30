@@ -203,7 +203,6 @@ test("keeps quoted requirements about another system while filtering assistant d
   expect(validateQuote(injection, injection)).toBeUndefined();
 });
 test("provider redirects are returned, not followed, and rejected", async () => {
-  // "manual" is the only non-following mode the Workers runtime implements.
   const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
     new Response(null, {
       status: 302,
