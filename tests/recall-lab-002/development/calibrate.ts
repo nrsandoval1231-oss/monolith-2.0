@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { judge } from "../../longmemeval/models";
+import { judge, gradingProtocol } from "../../longmemeval/models";
 import { privatePath } from "../../longmemeval/corpus";
 
 // These controls have no dependency on benchmark or reader outputs.
@@ -134,6 +134,10 @@ const digest = (data: string | Buffer) =>
 async function main() {
   const root = await privatePath(process.cwd(), process.argv[2]!);
   const freeze = JSON.parse(readFileSync(resolve(root, "freeze.json"), "utf8"));
+  if (
+    JSON.stringify(freeze.gradingProtocol) !== JSON.stringify(gradingProtocol)
+  )
+    throw Error("Grading protocol differs from freeze");
   const identity = freeze.identities.find(
     (item: { role: string }) => item.role === "JUDGE",
   );
@@ -260,6 +264,12 @@ async function main() {
     costMicrousd: 0,
     latencyMs: rows.reduce((sum, r) => sum + r.latencyMs, 0),
   };
+  const receipt = JSON.stringify(summary) + "\n";
+  const summaryPath = resolve(dir, "summary.json");
+  if (existsSync(summaryPath)) {
+    if (readFileSync(summaryPath, "utf8") !== receipt)
+      throw Error("Calibration receipt mismatch");
+  } else writeFileSync(summaryPath, receipt, { flag: "wx" });
   console.log(JSON.stringify(summary));
   if (
     summary.invalid ||

@@ -78,3 +78,22 @@ node --import tsx tests/recall-lab-002/development/calibrate.ts .tmp/lab002/desk
 ```
 
 The calibrator resumes completed controls by identity, grading protocol, control set and source digest. Keep the entire private history. Only a passing preflight and calibration authorize the full public run. The existing evaluation checker remains authoritative.
+### Judge calibration
+
+Both Qwen3 candidates passed the application preflight. The following 40 controls used the same reference rules and claim-support checks as the public runner. False positives and false negatives each have a denominator of 20. The 8B and 4B candidates both failed the support screen. No public evaluation was launched.
+
+| Judge | Accuracy FP / FN | Support FP / FN | Invalid | Grading time |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen3 8B Q4_K_M | 0 / 0 | 3 / 2 | 0 | 130.15 s |
+| Qwen3 4B Instruct 2507 Q5_K_M | 0 / 0 | 2 / 2 | 0 | 82.34 s |
+
+The [4B artifact](https://huggingface.co/bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF) uses Apache 2.0, revision `ae44f08e1392f39c0e474af10c3ff8355c8b6688`, SHA-256 `66713ce35a58a82fe87642d4ec13425bf9b9a46800fff5c49a665ef5701439dc`. It ran on CPU with 16K context. The 8B and 4B control keys are `4870ce5b127597ee19ebc4150347e6a68540cd4651b49b73672f7bbdc4a4e187` and `d86aaf18d14de33002c86b4edc4170df567cf47cf3b11c299bd03f9346963ef4`.
+
+The next configuration enables the judge's native reasoning mode only for claim support. The original accuracy and support prompts, output validation, token ceilings and timeouts remain in force. The protocol records the opt-in and the offline checker requires the same setting. The 8B server uses a 384-token reasoning budget inside the existing 512-token response limit. Use a fresh directory and preserve rejected runs.
+
+```powershell
+& ../llama/llama-server.exe --host 127.0.0.1 --port 8082 --alias lab-judge -m ../Qwen_Qwen3-8B-Q4_K_M.gguf -c 8192 -np 1 -ngl 0 -t 5 -b 128 -ub 128 -fa on -ctk q8_0 -ctv q8_0 --no-context-shift --fit off --reasoning on --reasoning-budget 384 --reasoning-format deepseek --no-webui --device none
+$env:LME_JUDGE_SUPPORT_REASONING='true'
+node --import tsx tests/recall-lab-002/desktop.ts probe .tmp/lab002/desktop-support
+node --import tsx tests/recall-lab-002/development/calibrate.ts .tmp/lab002/desktop-support
+```
