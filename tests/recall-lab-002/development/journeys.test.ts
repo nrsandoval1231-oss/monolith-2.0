@@ -3,7 +3,7 @@ import { journeys } from "./journeys";
 
 describe("independent development journeys", () => {
   it("has unique identifiers and questions with both answerability classes", () => {
-    expect(journeys.length).toBeGreaterThanOrEqual(20);
+    expect(journeys.length).toBe(100);
     expect(new Set(journeys.map((j) => j.id)).size).toBe(journeys.length);
     expect(new Set(journeys.map((j) => j.question)).size).toBe(journeys.length);
     expect(journeys.some((j) => j.abstention)).toBe(true);

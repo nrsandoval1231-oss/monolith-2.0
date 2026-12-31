@@ -34,7 +34,7 @@ const record = (
 });
 
 // Independently authored development fixtures. Only question and history go to the reader.
-export const journeys: readonly Journey[] = [
+const authored: readonly Journey[] = [
   record(
     "j01",
     "chronology",
@@ -423,5 +423,49 @@ export const journeys: readonly Journey[] = [
     ],
     "8:30 a.m.",
     [[1, 0]],
+  ),
+];
+
+// Paired robustness controls share the original answer key. They are not independent cases.
+const stress = [
+  [
+    "My plans for the weekend are still up in the air.",
+    "Would you like to make a checklist?",
+  ],
+  [
+    "I need to renew the library card before the end of the month.",
+    "You could put a reminder on your calendar.",
+  ],
+  [
+    "I thought about moving the rehearsal, but we never agreed on a change.",
+    "It sounds like the date is still open.",
+  ],
+] as const;
+
+export const journeys: readonly Journey[] = [
+  ...authored,
+  ...stress.flatMap(([statement, reply], index) =>
+    authored.map((j) => {
+      const offset = index === 0 ? 0 : j.history.length;
+      const extra = session(index === 0 ? "2023-01-01" : "2025-11-01", [
+        ["user", statement],
+        ["assistant", reply],
+      ]);
+      return {
+        ...j,
+        id: j.id + "-stress-" + index,
+        question:
+          [
+            "Can you remind me? ",
+            "Looking back at my notes, ",
+            "Please be precise. ",
+          ][index] + j.question,
+        history: offset === 0 ? [extra, ...j.history] : [...j.history, extra],
+        required: j.required.map(({ session, turn }) => ({
+          session: session + (offset === 0 ? 1 : 0),
+          turn,
+        })),
+      };
+    }),
   ),
 ];

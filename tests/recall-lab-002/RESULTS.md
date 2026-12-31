@@ -109,3 +109,9 @@ $env:LME_JUDGE_SUPPORT_REASONING='true'
 node --import tsx tests/recall-lab-002/desktop.ts probe .tmp/lab002/desktop-qthink
 node --import tsx tests/recall-lab-002/development/calibrate.ts .tmp/lab002/desktop-qthink
 ```
+
+## RunPod transition
+
+Desktop testing stopped at 55 complete rows in the original freeze. The private prefix SHA-256 is ff2901639826f98e12695ceb85581767251d62f934bcf00abe5295b049a62831. It contains 21 fallbacks and three missing judgments. The run is incomplete. Do not append cloud rows to that Windows freeze.
+
+Use a fresh GPU pod with Node 24, a CUDA llama.cpp build, a dedicated loopback PostgreSQL database with pgvector and a clean checkout of the research branch. Set LLAMA_SERVER and LME_DEVELOPMENT_DATABASE_URL. Run bash tests/recall-lab-002/runpod.sh inside the pod. The script downloads the two pinned model files, verifies their hashes, starts private servers, runs both preflights and evaluates the synthetic pairs. It does not provision a pod or terminate billing. Retain the private results before terminating the pod. Before a new public run, independently calibrate the judge on the actual cloud runtime, verify the corpus on the pod and freeze a fresh experiment directory. Keep private desktop traces and independent evaluation material out of the pod.
