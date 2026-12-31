@@ -1,4 +1,5 @@
 /** Diagnostic only. No generation, judgment or changes to the official harness score. */
+import type { Reading } from "./development/reader";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -121,7 +122,7 @@ async function main() {
         assistant: speaker === "ChatGPT" || /^ChatGPT: /u.test(text),
       }))
       .filter((n) => !/^ChatGPT · Imported chat$/u.test(n.text));
-    const prediction = variant
+    const prediction: Reading = variant
       ? respond(record.question, lines, mode, bank.weights)
       : read(record.question, notes, operators);
     times.push(performance.now() - start);

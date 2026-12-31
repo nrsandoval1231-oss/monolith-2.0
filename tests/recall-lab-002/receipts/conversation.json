@@ -1,0 +1,74 @@
+{
+  "status": "DIAGNOSTIC",
+  "officialAccuracy": "PENDING",
+  "dataset": {
+    "repository": "xiaowu0162/longmemeval-cleaned",
+    "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+    "file": "longmemeval_s_cleaned.json",
+    "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "bytes": 277383467
+  },
+  "run": "da816e60a06553c63f7915dfe8007ff5743c594563165fccaab9a8bde7f0898a",
+  "writers": "fd65b85aab5c14aa289a8689e5dc6b1c87d73d3ee83a6f1b54b6d8c106ed89ed",
+  "experiment": "59daf17c4ecd21a250558fd390546a556c10d270799b759d554bfc1b0a1dffa1",
+  "script": "7fab9c6377e4f19e220eaadec9b04a977d0548322db4623043bc48b2c46cf76d",
+  "operators": [
+    "typed"
+  ],
+  "byKind": {
+    "single-session-user": {
+      "total": 64,
+      "answered": 45,
+      "literalMatches": 7,
+      "abstentions": 19
+    },
+    "abstention": {
+      "total": 30,
+      "answered": 14,
+      "literalMatches": 0,
+      "abstentions": 16
+    },
+    "multi-session": {
+      "total": 121,
+      "answered": 57,
+      "literalMatches": 0,
+      "abstentions": 64
+    },
+    "single-session-preference": {
+      "total": 30,
+      "answered": 3,
+      "literalMatches": 0,
+      "abstentions": 27
+    },
+    "temporal-reasoning": {
+      "total": 127,
+      "answered": 50,
+      "literalMatches": 0,
+      "abstentions": 77
+    },
+    "knowledge-update": {
+      "total": 72,
+      "answered": 56,
+      "literalMatches": 10,
+      "abstentions": 16
+    },
+    "single-session-assistant": {
+      "total": 56,
+      "answered": 4,
+      "literalMatches": 0,
+      "abstentions": 52
+    }
+  },
+  "quotes": 229,
+  "predictions": "190c6d7e2b018cd1139d24dbf5175ab2c7d875c29a910e078cb54fa2f5231641",
+  "literal": "c32bcf5e92d5939993c65221e1a32ae85c2339a6ed8dffcdc50747fc5ad9f0b2",
+  "readerMs": {
+    "median": 5.187083999997412,
+    "p95": 13.6038129999979,
+    "max": 81.14458499998727
+  },
+  "replayAndReadCpuUs": 122504714,
+  "processMaxRssKiB": 1701020,
+  "inferenceCalls": 0,
+  "costMicrousd": 0
+}
