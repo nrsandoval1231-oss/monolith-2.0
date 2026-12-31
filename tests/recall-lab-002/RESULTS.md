@@ -97,3 +97,15 @@ $env:LME_JUDGE_SUPPORT_REASONING='true'
 node --import tsx tests/recall-lab-002/desktop.ts probe .tmp/lab002/desktop-support
 node --import tsx tests/recall-lab-002/development/calibrate.ts .tmp/lab002/desktop-support
 ```
+### Reasoning-mode compatibility
+
+The 8B support-reasoning candidate passed preflight. The first seven calibration records include a false positive on a sum and a missing judgment. The server recorded cancellation after the 90-second deadline. I stopped this candidate after the rejection condition became irreversible and retained the partial calibration. Its freeze is `a27361fde50d69236c79d180dc8b99a65a29ff9da941badaaa68a49c9ae75fa7`.
+
+The next candidate uses [Qwen3 4B Q5_K_M](https://huggingface.co/bartowski/Qwen_Qwen3-4B-GGUF), Apache 2.0, revision `cb76885dc66d50759b207c5a48c4e78dfa00c638`, SHA-256 `3e6002bee4457c8061c04bfb742c3b23aca976606dfe0e0963cbfd434a370eac`. This is the reasoning-capable base release. It passed preflight on the desktop at `e62f7c9`. The freeze is `3f54daa1abeb99a463017202ef4883f9d34fd5fc761a705a1b026cc65927313d`. The 40-control calibration passed the predeclared screen with one accuracy false positive on an incorrect date, zero accuracy false negatives, zero support errors and no invalid responses. The judge took 651.88 seconds in total. Its calibration key is `893490c6d590e30eb4f4c9707cfa23a21c423fe062593de563ae749df59eed61`. The 5% observed accuracy false-positive rate warrants explicit review of the date cases in any later qualification. The controller is running from a separate worktree against the frozen e62f7c9 checkout. Local runtime identity includes both command lines, executable hashes and model revisions. The inherited delivery and public accuracy status remain separate.
+
+```powershell
+& ../llama/llama-server.exe --host 127.0.0.1 --port 8082 --alias lab-judge -m ../Qwen_Qwen3-4B-Q5_K_M.gguf -c 16384 -np 1 -ngl 0 -t 5 -b 128 -ub 128 -fa on -ctk q8_0 -ctv q8_0 --no-context-shift --fit off --reasoning on --reasoning-budget 192 --reasoning-format deepseek --no-webui --device none
+$env:LME_JUDGE_SUPPORT_REASONING='true'
+node --import tsx tests/recall-lab-002/desktop.ts probe .tmp/lab002/desktop-qthink
+node --import tsx tests/recall-lab-002/development/calibrate.ts .tmp/lab002/desktop-qthink
+```
