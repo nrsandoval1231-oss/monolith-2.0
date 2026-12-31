@@ -1,3 +1,4 @@
+import { dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 import assert from "node:assert/strict";
@@ -58,7 +59,15 @@ const save = (p: string, data: unknown) => {
 };
 mkdirSync(output, { recursive: true, mode: 0o700 });
 const lab = Object.fromEntries(
-  ["run", "replay", "select", "research", "worker"].map((name) => [
+  [
+    "run",
+    "replay",
+    "select",
+    "research",
+    "worker",
+    "learn",
+    "training/evaluate",
+  ].map((name) => [
     name,
     sha256(readFileSync("tests/recall-lab/" + name + ".ts")),
   ]),
@@ -66,6 +75,12 @@ const lab = Object.fromEntries(
 const code = await codeManifest(process.cwd());
 const protocol = {
   stage,
+  networks: process.env.LAB_MODELS
+    ? await fileSha256(join(dirname(process.env.LAB_MODELS), "networks.json"))
+    : null,
+  models: process.env.LAB_MODELS
+    ? await fileSha256(process.env.LAB_MODELS)
+    : null,
   lab,
   code,
   strategies,
@@ -86,6 +101,12 @@ if (stage === "final") {
   assert.deepEqual(summary.protocol.code, code);
   const frozen = read("tests/recall-lab/freeze.json");
   assert.deepEqual(frozen.lab, lab);
+  assert.equal(frozen.networks, protocol.networks);
+  assert.equal(frozen.models, protocol.models);
+  assert.equal(frozen.split, protocol.split);
+  assert.deepEqual(frozen.code, code);
+  assert.equal(frozen.budget, budget);
+  assert.equal(frozen.primary, strategies[0]);
   assert.deepEqual(frozen.strategies, strategies);
 }
 const corpus = await loadCorpus(process.env.DATASET!, false);
@@ -254,3 +275,20 @@ while (done.size < expected) {
 }
 report();
 await Promise.all(workers.map((w) => w.terminate()));
+if (stage === "final") {
+  const final = read(output + "/leaderboard.json");
+  assert.equal(final.n, 500);
+  assert.equal(final.answerable, 470);
+  assert.equal(final.validation.n, 100);
+  assert.equal(final.categories.abstention.n, 30);
+  const candidates = strategies.map((name) => {
+    const result = final.board[name];
+    const passed = result.intact.total >= 400 && result.coverage.total >= 433;
+    return { name, passed };
+  });
+  save(output + "/verdict.json", {
+    primary: candidates[0],
+    candidates,
+    requiresIndependentRerun: true,
+  });
+}

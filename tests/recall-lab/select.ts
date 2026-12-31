@@ -1,3 +1,4 @@
+import { learnedOrder } from "./learn";
 import { prioritize } from "./research";
 import type { EvidenceRecord } from "@monolith/contracts";
 import { searchStems } from "@monolith/db/note-search";
@@ -130,7 +131,17 @@ export function prepare(question: string, items: Item[]) {
             return { ...r, score };
           })
           .sort((a, b) => b.score - a.score)
-      : prioritize(question, features, strategy);
+      : [
+            "gb",
+            "mlp",
+            "pointwise",
+            "pairwise",
+            "attention",
+            "blend",
+            "knapsack",
+          ].includes(strategy)
+        ? learnedOrder(question, features, strategy, budget)
+        : prioritize(question, features, strategy);
     if (
       (strategy === "diverse" || strategy === "combined") &&
       "score" in (order[0] ?? {})

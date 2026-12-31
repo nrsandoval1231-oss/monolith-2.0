@@ -19,6 +19,15 @@ export function prioritize(question: string, rows: Turn[], strategy: string) {
     /\b(?:days?|weeks?|months?|before|after|between|first|last|since|earlier|recent|when|ago)\b/iu.test(
       question,
     );
+  // Identify the speaker being asked about, ignoring polite requests.
+  const content = question.replace(/\b(?:could|can|would|will) you\b/giu, "");
+  const asksAdvice =
+    /\b(?:your|you|suggested|recommended|recommendations|advice|response|assistant)\b/iu.test(
+      content,
+    );
+  const personal = /\b(?:I|my|mine|we|our)\b/iu.test(content);
+  const both =
+    asksAdvice && personal && /\b(?:and|versus|compare)\b/iu.test(content);
   const topics = question
     .split(/\b(?:and|or|versus|before|after|between)\b/iu)
     .map((part) => part.toLowerCase());
@@ -39,6 +48,27 @@ export function prioritize(question: string, rows: Turn[], strategy: string) {
       const role = reply ? (owner ? 1 : 2) : ownerFirst;
       let score: number;
       switch (strategy) {
+        case "dialogue": {
+          const speaker = both
+            ? 1
+            : asksAdvice
+              ? owner
+                ? 0.85
+                : 1.7
+              : personal || temporal
+                ? owner
+                  ? 4
+                  : 1
+                : owner
+                  ? 1.35
+                  : 1;
+          // A short follow-up can inherit relevance from a long response and vice versa.
+          const joint =
+            Math.max(weight, 0.7 * related) + 0.25 * Math.min(weight, related);
+          score =
+            (joint + prior) * speaker * Math.pow(500 / (400 + chars), 0.25);
+          break;
+        }
         case "owner":
           score = base * ownerFirst;
           break;
