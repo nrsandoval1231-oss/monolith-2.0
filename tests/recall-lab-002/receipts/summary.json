@@ -1,0 +1,245 @@
+{
+  "protocol": {
+    "dataset": {
+      "repository": "xiaowu0162/longmemeval-cleaned",
+      "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+      "file": "longmemeval_s_cleaned.json",
+      "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+      "bytes": 277383467
+    },
+    "mode": "deterministic",
+    "configs": [
+      "E"
+    ],
+    "limit": 500,
+    "commit": "a224bd64cd5ad6a494bc5cc0941cba1f83700d81",
+    "shard": {
+      "index": 1,
+      "count": 1
+    },
+    "code": {
+      "files": 106,
+      "sha256": "d4f003100a69de06ba16539942807ade214fb5a6b5523b3cda1b621b1f643a88",
+      "applicationSha256": "d64e6700e9108e89e48f2ab488c9e9f28a0eac4d88d8bae8ee4c59d42f186087",
+      "harnessSha256": "c2a144ed9359cbf7e36f9f07b7b44e5457941b6d92dd86ac5fc7c5cf2362abc2"
+    },
+    "node": "v24.22.3",
+    "variants": {
+      "A": {
+        "evidenceDelivery": false,
+        "intelligentReading": false,
+        "multiHop": false
+      },
+      "B": {
+        "evidenceDelivery": true,
+        "intelligentReading": false,
+        "multiHop": false
+      },
+      "C": {
+        "evidenceDelivery": true,
+        "intelligentReading": true,
+        "multiHop": false
+      },
+      "D": {
+        "evidenceDelivery": true,
+        "intelligentReading": true,
+        "multiHop": true
+      },
+      "E": {
+        "evidenceDelivery": true,
+        "intelligentReading": true,
+        "multiHop": false,
+        "experimentalIntent": true
+      }
+    },
+    "embeddings": "disabled for all conditions",
+    "writerDeadlineMs": 80000,
+    "readerOutputTokens": 2400,
+    "gradingProtocol": {
+      "source": "https://github.com/xiaowu0162/LongMemEval/blob/9e0b455f4ef0e2ab8f2e582289761153549043fc/src/evaluation/evaluate_qa.py",
+      "accuracyPromptHashes": {
+        "single-session-user": "74b38ff50e68d071a67ddc45b222b0099b383c9d44697f0ffad4d105ab9b2118",
+        "single-session-assistant": "74b38ff50e68d071a67ddc45b222b0099b383c9d44697f0ffad4d105ab9b2118",
+        "multi-session": "74b38ff50e68d071a67ddc45b222b0099b383c9d44697f0ffad4d105ab9b2118",
+        "temporal-reasoning": "d1c749528d28af552518c39a9882744d7c2a6dc4263e847c85029deaf7394b83",
+        "knowledge-update": "f8cae0f615009b838a1ccec6dfbaf771fd49f63333d9e0507d36933d23374ec6",
+        "single-session-preference": "6d7507a2eff5cd5306da2e591e84bdfdef081a1367a1270bc644efdb0f866e81",
+        "abstention": "1a86c76266e5c9259ae2424797310265f07f000249c601489e8299d661035dc2"
+      },
+      "supportPromptHash": "d0926ee1ff480984d0946f7175332a13b299bf3688e5d863de1bb5b9c1445da7",
+      "seed": 42,
+      "temperature": 0,
+      "outputTokens": 512,
+      "timeoutMs": 90000
+    },
+    "prompts": {
+      "readerA": "e4ab5608355f7f21eb2c870da0b5e0ba63ca745d8b0de717bd70b301e538cd47",
+      "readerB": "26bcb19c381df77b3d0c044c909193e69e7d4fc5da6d460612c4d9bbe00cd37c",
+      "readerCD": "b38ad62554193a67504d81ac89d91f908e14014ea0eb3537b3912c00f163361d",
+      "imagine": "8c5edfcb44c90320390e20f101a19a36889a9961d4a0fb1fbf3a6b491f138830",
+      "gather": "807454a1e2bf2448bfb054b74d22abd9a3834081700adb82da6019e903cce13f"
+    },
+    "inference": "PENDING"
+  },
+  "rawResultsSha256": "da816e60a06553c63f7915dfe8007ff5743c594563165fccaab9a8bde7f0898a",
+  "database": {
+    "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+    "pgvector": "0.8.0"
+  },
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 4,
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "totalMemoryBytes": 18882637824
+  },
+  "databaseBytes": 33085107,
+  "executionMs": 1561665.886028,
+  "resourceUsage": {
+    "userCPUTime": 970181442,
+    "systemCPUTime": 47393140,
+    "maxRSS": 1761156,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 787898,
+    "majorPageFault": 0,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 26608,
+    "ipcSent": 0,
+    "ipcReceived": 0,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 60448,
+    "involuntaryContextSwitches": 44050
+  },
+  "results": {
+    "E": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 466,
+        "allMessagesRepresented": 461,
+        "allMessagesIntact": 461,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 466,
+        "allMessagesRepresented": 461,
+        "allMessagesIntact": 461,
+        "answerable": 470
+      },
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 1,
+        "retrievedButIncomplete": 8,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 461
+      },
+      "integrity": {
+        "directPassages": 512,
+        "exactDirectPassages": 512,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 1,
+        "writerAttempts": 500,
+        "writerResultsValidated": 500,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 11775,
+        "declaredShortening": 16359,
+        "unreportedOmissions": 0,
+        "unreportedClips": 0,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 43125,
+        "p95": 43167,
+        "max": 43180
+      },
+      "latencyMs": {
+        "p50": 1841.8200169999618,
+        "p95": 5033.193085000152,
+        "max": 8032.272742000059
+      },
+      "processCpuUs": 915296158,
+      "sampledPeakRssBytes": 1802375168,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 64,
+          "allMessagesIntact": 64,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 121,
+          "allMessagesRanked": 121,
+          "allConversationsRepresented": 119,
+          "allMessagesRepresented": 115,
+          "allMessagesIntact": 115,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 30,
+          "allMessagesRepresented": 29,
+          "allMessagesIntact": 29,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 126,
+          "allMessagesRanked": 126,
+          "allConversationsRepresented": 125,
+          "allMessagesRepresented": 125,
+          "allMessagesIntact": 125,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 72,
+          "allMessagesRepresented": 72,
+          "allMessagesIntact": 72,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 56,
+          "allMessagesRepresented": 56,
+          "allMessagesIntact": 56,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    }
+  }
+}

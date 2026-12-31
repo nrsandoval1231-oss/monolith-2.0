@@ -16,6 +16,8 @@ import { verifyCases } from "../longmemeval/proof";
 import { read, type Feature } from "./development/ledger";
 import { replay } from "./evaluation/check";
 import { result, verifyRow } from "./evaluation/audit";
+import { respond } from "./development/span";
+import bank from "./development/conversation.json";
 import lab from "../recall-lab/receipts/clean/audit.json";
 import experiment from "./development/competition.json";
 
@@ -32,7 +34,21 @@ const normalize = (s: string) =>
   s.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
 
 async function main() {
-  const [root, output] = process.argv.slice(2);
+  const [root, output, variant, ...extra] = process.argv.slice(2);
+  assert(!extra.length && (!variant || variant === "--conversation"));
+  const mode = bank.champion;
+  assert(
+    mode === "lexical" ||
+      mode === "guarded" ||
+      mode === "learned" ||
+      mode === "typed",
+  );
+  if (variant)
+    for (const [file, digest] of Object.entries(bank.source))
+      assert.equal(
+        sha256(readFileSync(resolve(here, "development", file))),
+        digest,
+      );
   assert(root && output && process.env.DATASET);
   assert.deepEqual(experiment.champion, operators);
   for (const [file, digest] of Object.entries(experiment.manifest.code))
@@ -97,7 +113,17 @@ async function main() {
       )
       .map(({ text, day, id }) => ({ text, day, id }));
     const start = performance.now();
-    const prediction = read(record.question, notes, operators);
+    const lines = spans
+      .map(({ text, day, speaker }, id) => ({
+        text,
+        day,
+        id,
+        assistant: speaker === "ChatGPT" || /^ChatGPT: /u.test(text),
+      }))
+      .filter((n) => !/^ChatGPT · Imported chat$/u.test(n.text));
+    const prediction = variant
+      ? respond(record.question, lines, mode, bank.weights)
+      : read(record.question, notes, operators);
     times.push(performance.now() - start);
     const citations = prediction.citations.map((c) => {
       const s = spans[c.id]!;
@@ -123,7 +149,7 @@ async function main() {
       index,
       writer: trace.sha256,
       delivered: spans.length,
-      eligible: notes.length,
+      eligible: variant ? lines.length : notes.length,
       answer: prediction.answer,
       citations,
     });
@@ -172,9 +198,9 @@ async function main() {
     dataset,
     run: summary.rawResultsSha256,
     writers,
-    experiment: hash(experiment),
+    experiment: hash(variant ? bank : experiment),
     script: sha256(readFileSync(fileURLToPath(import.meta.url))),
-    operators,
+    operators: variant ? [mode] : operators,
     byKind,
     quotes,
     predictions: sha256(data),
