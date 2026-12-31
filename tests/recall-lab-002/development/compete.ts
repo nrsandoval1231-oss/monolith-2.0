@@ -1,9 +1,16 @@
 // No evaluation input, checkpoint or operator feedback is accepted by this loop.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  existsSync,
+  renameSync,
+  appendFileSync,
+} from "node:fs";
 import { generate } from "./cases";
-import { accounts } from "./longitudinal";
+import { accounts, perturbations } from "./longitudinal";
 import { read, type Feature } from "./ledger";
 import { answer, type Mode, type Reading } from "./reader";
 
@@ -22,7 +29,7 @@ const code = Object.fromEntries(
 );
 const receipt = JSON.parse(readFileSync(new URL("receipt.json", base), "utf8"));
 assert.equal(code["reader.ts"], receipt.sources["reader.ts"]);
-const examples = [...generate("dev", 400), ...accounts()];
+const examples = [...generate("dev", 400), ...accounts(), ...perturbations()];
 const train = generate("train", 800);
 assert.equal(digest(train), receipt.trainHash);
 const questions = new Set(train.map((ex) => ex.question));
@@ -39,7 +46,11 @@ function keep(name: string, data: unknown) {
   const file = archive + "/" + name + ".json",
     value = JSON.stringify(data, null, 2) + "\n";
   if (existsSync(file)) assert.equal(readFileSync(file, "utf8"), value);
-  else writeFileSync(file, value, { flag: "wx", mode: 0o600 });
+  else {
+    const tmp = file + "." + process.pid + ".tmp";
+    writeFileSync(tmp, value, { mode: 0o600 });
+    renameSync(tmp, file);
+  }
 }
 keep("manifest", manifest);
 type Candidate = Mode | Feature[];
@@ -56,13 +67,20 @@ let champion: Candidate = "extract";
 let incumbent: boolean[] = [];
 function evaluate(method: Candidate) {
   const key = Array.isArray(method) ? method.join("-") : method;
+  const path = archive + "/" + key + ".json";
+  const cache: Reading[] | undefined = existsSync(path)
+    ? JSON.parse(readFileSync(path, "utf8"))
+    : undefined;
+  if (cache) assert.equal(cache.length, examples.length);
   const results: Reading[] = [];
   const errors: Record<string, number> = {};
   const start = performance.now();
-  const successes = examples.map((ex) => {
-    const r = Array.isArray(method)
-      ? read(ex.question, ex.notes, method)
-      : answer(ex.question, ex.notes, method, receipt.weights);
+  const successes = examples.map((ex, i) => {
+    const r = cache
+      ? cache[i]!
+      : Array.isArray(method)
+        ? read(ex.question, ex.notes, method)
+        : answer(ex.question, ex.notes, method, receipt.weights);
     results.push(r);
     for (const c of r.citations) {
       assert(
@@ -82,6 +100,17 @@ function evaluate(method: Candidate) {
   });
   const elapsedMs = performance.now() - start;
   keep(key, results);
+  appendFileSync(
+    archive + "/runtime.jsonl",
+    JSON.stringify({
+      key,
+      cached: !!cache,
+      elapsedMs,
+      rssBytes: process.memoryUsage.rss(),
+      predictions: digest(results),
+    }) + "\n",
+    { mode: 0o600 },
+  );
   const gains = successes.filter((v, i) => v && !incumbent[i]).length;
   const losses = successes.filter((v, i) => !v && incumbent[i]).length;
   const trial = {
@@ -115,6 +144,7 @@ assert.equal(
   "Re-evaluate the base reader before extending it",
 );
 const operators: Record<Feature, string[]> = {
+  composition: ["variation"],
   changes: ["update", "earliest"],
   values: ["oldest", "newest"],
   calendar: ["interval"],
@@ -134,7 +164,10 @@ while (incumbent.includes(false)) {
   if (!best || best.trial.losses || !retain(best)) break;
   chosen = best.trial.method as Feature[];
 }
+// Quantify sensitivity of the previous champion on equivalent histories.
+const prior = evaluate(["values", "totals", "calendar", "changes"]);
 const report = {
+  priorOnVariations: 240 - (prior.trial.errors.variation ?? 0),
   manifest,
   trials,
   champion,

@@ -33,3 +33,23 @@ The retained structured reader achieved 290/300 on answerable cases and 100/100 
 Use `answer(question, notes)` from [reader.ts](reader.ts) for the retained structured reader. Each note must represent one already authorized, revision-eligible, contiguous passage with a unique numeric ID and an ISO calendar day. Citation offsets are half-open UTF-16 indices relative to the supplied text. The caller must retain original provenance and verify eligibility again before display.
 
 This research reader expects simple English sentences, single-token capitalized names and a closed world with distinct identities. Its join assumes unique names in the synthetic history. It cannot resolve real-world namesakes, arbitrary time expressions, cancellations or nuanced source attribution. It must stay outside production. No blind data or official benchmark answers enter this experiment.
+
+## Follow-up competition
+
+Run `node --import tsx tests/recall-lab-002/development/compete.ts` after the training command. The [second receipt](competition.json) binds sources, fitted weights, histories, prediction digests and every paired comparison. Private per-candidate predictions, winners and runtime observations survive interruption under `.tmp/lab002/experiments/<manifest SHA-256>`. Repeat the command to continue. For independent regeneration use an empty worktree cache. Keep this directory local and trusted. The test harness reads neither public nor blind scores into this loop.
+
+The [first expansion](https://github.com/nrsandoval1231-oss/monolith-2.0/blob/7795f82/tests/recall-lab-002/development/competition.json) added 240 daily expense histories with duplicate logs, assistant distractors, superseded or conflicting information, and event dates distinct from capture dates. The reader uses integer cents and explicit calendar dates and quotes each selected operand. The scheduling and expense readers together answered 640/640 with the required sources on these templates. The expense reader assumes one reported amount per topic and day. It abstains on conflicting daily amounts. It cannot infer that a missing day had no expenditure or that two equal entries represent separate purchases.
+
+To test sensitivity to wording, change the payment sentence order and paraphrase each question while retaining the key. The earlier reader scored 40/240 on these variations, entirely from abstentions. A new challenger extracts the operation and topic separately and normalizes date placement before computing a result. The original evidence remains unchanged. The initial comparison retains a net improvement, with 40 lexical successes lost when switching to structured reading. Each subsequent round nominates extensions by the remaining development errors, evaluates every applicable one-step combination and retains a strict grounded gain with no paired loss. The loop stops on exhaustion or a plateau. Runtime comparison should use a cold cache.
+
+| Method retained in order | Grounded out of 880 | Paired gains | Losses |
+| --- | ---: | ---: | ---: |
+| Lexical | 187 | — | — |
+| Structured | 470 | 323 | 40 |
+| Add first and last recorded values | 550 | 80 | 0 |
+| Compose payment requests and normalize dates | 630 | 80 | 0 |
+| Add sums and distinct dates | 790 | 160 | 0 |
+| Add calendar intervals | 870 | 80 | 0 |
+| Recognize relocation predicates | 880 | 10 | 0 |
+
+Check the receipt for per-comparison results. The expense variations reuse 240 source histories and keys, so this development score covers only 640 underlying scenarios. All phrasings were available for development. The grammar, repeated names, small number of topics and narrow counterexamples make overfitting likely. Neither the development sets nor their variations qualify as fresh validation. Additional designs require new development scenarios, comparisons against the retained implementation and a new freeze.

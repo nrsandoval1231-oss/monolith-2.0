@@ -73,3 +73,27 @@ export function accounts(): Example[] {
   }
   return suite;
 }
+
+// Paired development perturbations. Same histories, not additional independent examples.
+export function perturbations() {
+  const paraphrases = [
+    "What was my earliest payment for ",
+    "What was my most recent expense for ",
+    "How many days elapsed from the earliest to the latest purchase of ",
+    "What was my overall spending on ",
+    "How many distinct days did I buy ",
+    "How much did I spend altogether on ",
+  ];
+  return accounts().map((row, i) => ({
+    ...row,
+    kind: "variation",
+    question: paraphrases[i % 6] + row.question.split(/ (?:on|for) /u).at(-1)!,
+    notes: row.notes.map((n) => ({
+      ...n,
+      text: n.text.replace(
+        /On ([\d-]+), I spent (\$[.\d]+) on (.+)\.$/u,
+        "I spent $2 on $3 on $1.",
+      ),
+    })),
+  }));
+}

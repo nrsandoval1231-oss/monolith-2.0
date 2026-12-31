@@ -3,10 +3,41 @@ import { answer, type Note, type Reading, type Citation } from "./reader";
 // Date of capture isn't an event date. Admit only explicit, unambiguous logs.
 // Keep all operand spans. The caller can independently check the arithmetic.
 type Entry = { stamp: number; cents: number; citation: Citation };
-export type Feature = "changes" | "values" | "calendar" | "totals";
+export type Feature =
+  "changes" | "values" | "calendar" | "totals" | "composition";
 const unknown: Reading = { answer: null, citations: [] };
 const money = (n: number) => "$" + (n / 100).toFixed(2);
-function entries(notes: Note[], topic: string) {
+// Interpret operation and topic separately. Reject conflicting intents and
+// relative windows. There is no trusted question timestamp in this protocol.
+function decompose(q: string) {
+  if (
+    !/\b(?:pay(?:ment)?|paid|purchases?|expense|spent|spending|buy|cost)\b/u.test(
+      q,
+    ) ||
+    /\b(?:not|except|before|after|this|yesterday|week|month|year|today|budget|will|would|could|if|plan)\b/u.test(
+      q,
+    )
+  )
+    return;
+  const topic = /(?: for | of | on | buy )([a-z ]+)\?$/u.exec(q)?.[1]?.trim();
+  if (!topic) return;
+  const earliest = /\b(?:earliest|first|initial)\b/u.test(q);
+  const latest = /\b(?:latest|last|most recent)\b/u.test(q);
+  const total = /\b(?:total|overall|altogether)\b/u.test(q);
+  const interval = /\bdays\b/u.test(q) && earliest && latest;
+  const count = /\b(?:distinct|different|separate) (?:days|dates)\b/u.test(q);
+  const direction = earliest !== latest ? (earliest ? "first" : "last") : "";
+  if (+interval + +total + +count + Number(!!direction) !== 1) return;
+  return [
+    q,
+    direction,
+    total ? "sum" : "",
+    interval ? "interval" : "",
+    count ? "count" : "",
+    topic,
+  ];
+}
+function entries(notes: Note[], topic: string, compose: boolean) {
   const byDate = new Map<number, Entry>();
   for (const note of notes) {
     let assistant = false;
@@ -15,9 +46,15 @@ function entries(notes: Note[], topic: string) {
       if (/^(ChatGPT|Assistant|You|User):/iu.test(text))
         assistant = !/^(You|User):/iu.test(text);
       if (assistant) continue;
+      const normalized = compose
+        ? text.replace(
+            /^((?:(?:You|User):\s*)?)I (spent|paid) (\$[\d.]+) (on|for) ([a-z ]+) on (\d{4}-\d\d-\d\d)\.$/iu,
+            "$1On $6, I $2 $3 $4 $5.",
+          )
+        : text;
       const match =
         /^(?:(?:You|User):\s*)?(?:On )?(\d{4}-\d\d-\d\d)[:,]? I (?:spent|paid) \$(\d{1,7})(?:\.(\d\d))? (?:on|for) ([a-z ]+)[.!]?$/iu.exec(
-          text,
+          normalized,
         );
       if (!match || match[4]!.trim().toLowerCase() !== topic) continue;
       const stamp = Date.parse(match[1]! + "T00:00:00Z");
@@ -49,12 +86,13 @@ export function read(
   enabled: Feature[],
 ): Reading {
   const q = question.toLowerCase().trim();
+  const compose = enabled.includes("composition");
   const request =
     /^(?:how much did i (first|last) (?:spend on|pay for)|how much did i (spend in total on|pay in total for)|how many (days) between my first and last payments for|on how many (dates) did i pay for) ([a-z ]+)\?$/u.exec(
       q,
-    );
+    ) ?? (compose ? decompose(q) : undefined);
   if (request) {
-    const rows = entries(notes, request[5]!.trim());
+    const rows = entries(notes, request[5]!.trim(), compose);
     if (!rows.length) return unknown;
     const first = rows[0]!,
       last = rows.at(-1)!;
