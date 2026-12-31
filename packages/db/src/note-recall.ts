@@ -385,6 +385,7 @@ export interface NoteRecallOptions {
   githubApproved?: boolean;
   deadlineMs?: number;
   evidenceDelivery?: boolean;
+  experimentalIntent?: boolean;
   intelligentReading?: boolean;
   multiHop?: boolean;
   evidenceBytes?: number;
@@ -880,6 +881,8 @@ export class NoteRecall {
     { question, context }: Asked,
     signal: AbortSignal,
   ) {
+    if (this.options.experimentalIntent && this.options.evidenceDelivery)
+      return [];
     if (!this.model.imagineNotes) return [];
     const reply = await this.model.imagineNotes(
       owner,
@@ -974,6 +977,8 @@ export class NoteRecall {
     current: () => Promise<boolean> = async () => true,
   ) {
     const picks: string[][] = [];
+    if (this.options.experimentalIntent && this.options.evidenceDelivery)
+      return [];
     if (!this.model.gatherNotes || !rest.length) return [];
     const { question, context, timeZone } = asked;
     const text = searchText(asked);
@@ -1267,6 +1272,7 @@ export class NoteRecall {
             n,
             candidates[rank]!.lines.length - lines.length,
           ),
+        !keep.length && this.options.experimentalIntent,
       );
       const notes = ranked
         .flatMap((note, i) => {

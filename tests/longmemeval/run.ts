@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { mkdir, open, readFile } from "node:fs/promises";
 import { availableParallelism, cpus, totalmem } from "node:os";
@@ -32,6 +33,7 @@ import {
   writeJson,
   type Capture,
 } from "./corpus";
+import { preflight } from "./preflight";
 import { Measurement } from "./metrics";
 import {
   belongs,
@@ -52,11 +54,24 @@ import {
   readerOutputTokens,
 } from "./models";
 
-const variants = {
+export const prompts = {
+  readerA: sha256(noteAnswerPrompt(false, false)),
+  readerB: sha256(noteAnswerPrompt(false, true)),
+  readerCD: sha256(noteAnswerPrompt(true, true)),
+  imagine: sha256(IMAGINE_PROMPT),
+  gather: sha256(GATHER_PROMPT),
+};
+export const variants = {
   A: { evidenceDelivery: false, intelligentReading: false, multiHop: false },
   B: { evidenceDelivery: true, intelligentReading: false, multiHop: false },
   C: { evidenceDelivery: true, intelligentReading: true, multiHop: false },
   D: { evidenceDelivery: true, intelligentReading: true, multiHop: true },
+  E: {
+    evidenceDelivery: true,
+    intelligentReading: true,
+    multiHop: false,
+    experimentalIntent: true,
+  },
 } as const;
 type Variant = keyof typeof variants;
 type Config = "historical" | Variant;
@@ -66,9 +81,14 @@ const origin = "http://127.0.0.1:5173";
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).trim();
 
+const isMain =
+  !!process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 const { values } = parseArgs({
+  args: isMain ? process.argv.slice(2) : [],
   options: {
     mode: { type: "string", default: "deterministic" },
+    "preflight-only": { type: "boolean" },
     dataset: { type: "string", default: `.tmp/longmemeval/${dataset.file}` },
     output: { type: "string", default: ".tmp/longmemeval/run" },
     configs: { type: "string" },
@@ -244,7 +264,7 @@ type AppCase = {
   judgmentError: boolean;
   usage: Awaited<ReturnType<typeof usage>> | null;
 };
-type Result = (Historical | AppCase) & {
+export type Result = (Historical | AppCase) & {
   questionId: string;
   questionIndex: number;
   kind: string;
@@ -264,7 +284,7 @@ function latency(values: number[]) {
   };
 }
 
-function summarize(results: Result[], configs: Config[], full: boolean) {
+export function summarize(results: Result[], configs: Config[], full: boolean) {
   return Object.fromEntries(
     configs.map((config) => {
       const cases = results.filter((row) => row.config === config);
@@ -597,7 +617,7 @@ function sourceBoundaryCases(corpus: Awaited<ReturnType<typeof loadCorpus>>) {
 async function main() {
   if (values.help) {
     console.log(
-      "npm run test:longmemeval -- [--download] [--mode deterministic|inference] [--dataset PATH] [--output DIRECTORY] [--configs historical,A,B,C,D] [--limit 500] [--shard INDEX/COUNT] [--resume]",
+      "npm run test:longmemeval -- [--download] [--mode deterministic|inference] [--dataset PATH] [--output DIRECTORY] [--configs historical,A,B,C,D,E] [--limit 500] [--shard INDEX/COUNT] [--resume]",
     );
     console.log(
       "npm run test:longmemeval -- --merge DIRECTORY --merge DIRECTORY ... --output DIRECTORY",
@@ -617,8 +637,22 @@ async function main() {
       ),
     ),
   ] as Config[];
-  if (!configs.length || configs.some((config) => !suite.includes(config)))
-    throw new Error("--configs must contain historical, A, B, C or D");
+  if (
+    !configs.length ||
+    configs.some((config) => !suite.includes(config) && config !== "E")
+  )
+    throw new Error("--configs must contain historical, A, B, C, D or E");
+  const probeOnly = values["preflight-only"] === true;
+  const checkLocal = values.mode === "inference" && configs.includes("E");
+  if (probeOnly && (!checkLocal || values.merge || values.resume))
+    throw new Error(
+      "--preflight-only requires --mode inference --configs E without merge or resume",
+    );
+  if (
+    checkLocal &&
+    (configs.length !== 1 || values.shard !== "1/1" || values.merge)
+  )
+    throw new Error("Use an isolated serial run for E inference");
   const limit = Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 500)
     throw new Error("--limit must be an integer from 1 to 500");
@@ -649,10 +683,12 @@ async function main() {
   if (!questionCount(limit, shard))
     throw new Error("The shard contains no questions");
   const { connectionString, name: databaseName } = databaseUrl();
-  const corpus = await loadCorpus(
-    await privatePath(root, values.dataset),
-    values.download === true,
-  );
+  const corpus = probeOnly
+    ? []
+    : await loadCorpus(
+        await privatePath(root, values.dataset),
+        values.download === true,
+      );
   const selector = boundaryCheck ? sourceBoundaryCases(corpus) : undefined;
   const selected =
     selector && new Set([...selector.affected, ...selector.controls]);
@@ -663,6 +699,7 @@ async function main() {
     connectionTimeoutMillis: 5_000,
   });
   const local = values.mode === "inference" ? localModels(pool) : null;
+
   const model = local?.model ?? deterministicReader();
   const receipt = {
     dataset,
@@ -679,13 +716,7 @@ async function main() {
     writerDeadlineMs: deadlineMs,
     readerOutputTokens,
     gradingProtocol,
-    prompts: {
-      readerA: sha256(noteAnswerPrompt(false, false)),
-      readerB: sha256(noteAnswerPrompt(false, true)),
-      readerCD: sha256(noteAnswerPrompt(true, true)),
-      imagine: sha256(IMAGINE_PROMPT),
-      gather: sha256(GATHER_PROMPT),
-    },
+    prompts,
     inference: local
       ? {
           readerModel: local.readerSettings.model,
@@ -759,6 +790,20 @@ async function main() {
       cpu: cpus()[0]?.model,
       totalMemoryBytes: totalmem(),
     };
+    const compatibility =
+      checkLocal && local ? await preflight(pool, local, owner) : undefined;
+    if (probeOnly) {
+      await writeJson(out("preflight.json"), {
+        protocol: receipt,
+        database,
+        machine,
+        preflight: compatibility,
+      });
+      console.log(
+        "Synthetic reader and independent judge compatibility checks passed",
+      );
+      return;
+    }
     const file = await open(
       out("results.jsonl"),
       values.resume ? "a" : "ax",
@@ -782,6 +827,7 @@ async function main() {
     try {
       await writeJson(out("receipt.json"), {
         protocol: receipt,
+        ...(compatibility ? { preflight: compatibility } : {}),
         database,
         machine,
       });
@@ -933,7 +979,10 @@ async function main() {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : "LongMemEval failed");
-  process.exitCode = 1;
-});
+if (isMain)
+  main().catch((error: unknown) => {
+    console.error(
+      error instanceof Error ? error.message : "LongMemEval failed",
+    );
+    process.exitCode = 1;
+  });

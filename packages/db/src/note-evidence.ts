@@ -1,5 +1,6 @@
 import type { EvidenceRecord } from "@monolith/contracts";
 import { evidenceItemMeasurement, noteAnswerMessage } from "@monolith/memory";
+import { intentOrder } from "./note-intent";
 import { searchStems } from "./note-search";
 
 export const DEFAULT_EVIDENCE_BYTES = 48_000;
@@ -125,6 +126,7 @@ export function packEvidence<T extends Span>(
   question: string,
   bytes: number,
   item: (source: number, lines: T[], number: number) => Item,
+  experimentalIntent = false,
 ): T[][] {
   const words = searchStems(question);
   const groups = (key: "units" | "smaller") =>
@@ -162,9 +164,11 @@ export function packEvidence<T extends Span>(
     },
   };
   const prepared = candidates.map(({ lines }, rank) => {
-    const measured = evidenceItemMeasurement(item(rank, lines, count));
+    const { noteId: _, ...anonymous } = item(rank, lines, count);
+    const measured = evidenceItemMeasurement(anonymous);
     return {
       ...measured,
+      anonymous,
       byLine: new Map(lines.map((line, i) => [line, measured.lines[i]!])),
     };
   });
@@ -190,7 +194,35 @@ export function packEvidence<T extends Span>(
   let used =
     Buffer.byteLength(noteAnswerMessage(header)) +
     sizes.reduce((sum, value) => sum + value, 0);
-  for (const { rank, lines } of [...groups("units"), ...groups("smaller")]) {
+  // The frozen selector was validated for complete imported transcripts.
+  // Keep existing packing for mixed sources, gaps in eligible text, corrections
+  // and retries, including the guarantee that a retry retains prior evidence.
+  const useIntent =
+    experimentalIntent &&
+    !record.context &&
+    candidates.every(({ lines, kept, correction }, i) => {
+      const { source, passage } = prepared[i]!.anonymous;
+      return (
+        !kept &&
+        !correction.length &&
+        source &&
+        chatSource(source) &&
+        lines.every(
+          (line, j) =>
+            line.kind === "note" && line.index === j && !passage[j]!.label,
+        )
+      );
+    });
+  const ordered = useIntent
+    ? intentOrder(
+        record.question,
+        prepared.map((p) => p.anonymous),
+      ).map(({ rank, indices }) => ({
+        rank,
+        lines: indices.map((j) => candidates[rank]!.lines[j]!),
+      }))
+    : [...groups("units"), ...groups("smaller")];
+  for (const { rank, lines } of ordered) {
     const own = selected[rank]!;
     const merged = [
       ...new Set([...own, ...lines, ...candidates[rank]!.correction]),

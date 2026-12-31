@@ -34,6 +34,7 @@ export function createIntelligence(
       ? new NoteRecall(pool, model, {
           githubApproved,
           evidenceDelivery: env.RECALL_EVIDENCE_DELIVERY === "true",
+          experimentalIntent: env.RECALL_EXPERIMENTAL_INTENT === "true",
           intelligentReading: env.RECALL_INTELLIGENT_READING === "true",
           multiHop: env.RECALL_EVIDENCE_MULTI_HOP === "true",
           evidenceBytes:
