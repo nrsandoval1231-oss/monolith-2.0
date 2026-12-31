@@ -46,3 +46,35 @@ node --import tsx tests/recall-lab-002/predict.ts .tmp/lab002/delivery .tmp/lab0
 ```
 
 The private workspace archive `.tmp/recall-lab-002.tar.gz` has SHA-256 `ad16ad64d5d0791dfe97c259514e94e6f86d0721672e035e561fbc51c1ad501a`. Extract under an empty `.tmp/lab002` for the application traces, deterministic predictions and literal checks, development checkpoints, verification logs and warning replay. Obtain the separately pinned dataset through the harness. The archive contains no model judgments or blind inputs. No raw questions, quoted predictions or model weights from external servers are committed.
+## Desktop recovery
+
+The isolated Windows checkout recovered draft #93 at 2d4a134, with parent 4b5d105. Node 24.21.0 and PostgreSQL 17.12 with pgvector 1.0.0 in WSL handled the pinned dataset. Its 277,383,467 bytes matched the manifest. The 500-case E replay took 225.85 seconds. Both input stages reproduced 461/470 intact messages and 466/470 complete conversations. The ordered writer hash matched Lab 001. All 512 direct spans were exact. The checker recorded zero invalid citations, unreported omissions or silent clips. Its diagnostic experiment digest is `4ba096946ed7b5cb82c7b15b26130d5e996d076a26247756d0f37d8c2ced572e`.
+
+The RTX 5060 ran llama.cpp b13866, build 7d9b57b78, with driver 610.88 and CUDA compute capability 12.0. The server executable SHA-256 is `8fc64bc99b5ece9bdb05a28fffffe30050c02b2196434eee2e47929bcab43fbd`. Two repetitions of 512-token prefill and 64-token generation on six CPU threads produced these rates.
+
+| Qwen2.5 7B offload | Prefill tokens/s | Generation tokens/s |
+| --- | ---: | ---: |
+| CPU | 103.93 | 9.86 |
+| 14 layers | 1590.11 | 20.14 |
+| Full | 3560.37 | 84.34 |
+
+The first real preflight passed with the Qwen2.5 reader and Phi-4 Mini judge. The 47,278-byte control consumed 12,111 input tokens and 38 output tokens in 4.60 seconds. Device-wide utilization reached 99% and memory use reached 6,728 MiB. The two judge controls took 2.11 and 1.07 seconds. The subsequent calibration rejected Phi-4 Mini after two false negatives on supported arithmetic and a Markdown-wrapped JSON response on a unit conversion. Six completed controls and the failed attempt remain in the private desktop history. The initial freeze digest is `c834699c25620676408853ece3104dc5cd63a15af4584a6790ddf16e8948235c`.
+
+The next judge is Qwen3 8B. It shares the reader's model family but has distinct weights and identity. The 32K CPU configuration left only 1.4 GiB available, so the next probe uses 8K for the judge and retains 32K for the reader. Both servers disable context shifting and automatic fitting. A context overflow must fail visibly. The calibration uses 20 independently keyed positive and 20 negative synthetic examples. Any malformed response or more than one error in either class on either grading task rejects the judge. This is a compatibility screen with limited statistical power. No public answer score or blind result is available.
+
+| Artifact | Source revision | SHA-256 |
+| --- | --- | --- |
+| [Qwen2.5 7B Instruct Q4_K_M](https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF), Apache 2.0 | 8911e8a47f92bac19d6f5c64a2e2095bd2f7d031 | 65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423 |
+| [Phi-4 Mini Instruct Q5_K_M](https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF), MIT | 7ff82c2aaa4dde30121698a973765f39be5288c0 | 840ad85cff01e41701e2b2a3826016916f8e51242c8f25d62e59fa7eb93acbc5 |
+| [Qwen3 8B Q4_K_M](https://huggingface.co/bartowski/Qwen_Qwen3-8B-GGUF), Apache 2.0 | 0b69f75b7472688e6808490aa2b85efdb81b5ce7 | 54fffa050078e984116639c83dfb64b5aa6d4cd474e018b076777c632bbccccd |
+
+Run the launcher with the verified local artifact paths and revisions. Use separate directories for each freeze. The first pair used `desktop` and the second uses `desktop-q3` under `.tmp/lab002`. The local server commands below use the model filenames from the source repositories.
+
+```powershell
+& ../llama/llama-server.exe --host 127.0.0.1 --port 8081 --alias lab-reader -m ../Qwen2.5-7B-Instruct-Q4_K_M.gguf -c 32768 -np 1 -ngl 99 -t 5 -b 512 -ub 512 -fa on -ctk q8_0 -ctv q8_0 --no-context-shift --fit off --reasoning off --no-webui
+& ../llama/llama-server.exe --host 127.0.0.1 --port 8082 --alias lab-judge -m ../Qwen_Qwen3-8B-Q4_K_M.gguf -c 8192 -np 1 -ngl 0 -t 5 -b 128 -ub 128 -fa on -ctk q8_0 -ctv q8_0 --no-context-shift --fit off --reasoning off --no-webui --device none
+node --import tsx tests/recall-lab-002/desktop.ts probe .tmp/lab002/desktop-q3
+node --import tsx tests/recall-lab-002/development/calibrate.ts .tmp/lab002/desktop-q3
+```
+
+The calibrator resumes completed controls by identity, grading protocol, control set and source digest. Keep the entire private history. Only a passing preflight and calibration authorize the full public run. The existing evaluation checker remains authoritative.
