@@ -76,7 +76,7 @@ export const variants = {
 type Variant = keyof typeof variants;
 type Config = "historical" | Variant;
 const suite: Config[] = ["historical", "A", "B", "C", "D"];
-const owner = "longmemeval-s-benchmark-v1";
+export const owner = "longmemeval-s-benchmark-v1";
 const origin = "http://127.0.0.1:5173";
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -118,7 +118,7 @@ function databaseUrl() {
   return { connectionString: url.href, name: url.pathname.slice(1) };
 }
 
-async function seed(pool: Pool, source: Capture[]) {
+export async function seed(pool: Pool, source: Capture[]) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -145,7 +145,7 @@ async function seed(pool: Pool, source: Capture[]) {
   }
 }
 
-async function usage(pool: Pool) {
+export async function usage(pool: Pool) {
   const {
     rows: [result],
   } = await pool.query<{
@@ -163,11 +163,12 @@ async function usage(pool: Pool) {
   return result!;
 }
 
-function application(
+export function application(
   pool: Pool,
   model: OwnerModel,
   config: Variant,
   inference: boolean,
+  deadline = deadlineMs,
 ) {
   let trace: NoteEvidenceTrace | undefined;
   let calls: Array<{
@@ -212,7 +213,7 @@ function application(
   const noteRecall = new NoteRecall(pool, observed, {
     ...variants[config],
     githubApproved: false,
-    deadlineMs,
+    deadlineMs: deadline,
     trace(next) {
       if (trace) traceMismatch = true;
       trace = next;

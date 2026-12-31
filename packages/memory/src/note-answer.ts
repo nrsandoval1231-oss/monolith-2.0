@@ -88,25 +88,44 @@ const object = (properties: Record<string, unknown>) => ({
  * "unknown" has no claims and every other disposition at least one; hosted strict schemas take no choice
  * at the root.
  */
-export function noteAnswerSchema({ local }: { local: boolean }) {
+export function noteAnswerSchema({
+  local,
+  bounded = false,
+}: {
+  local: boolean;
+  bounded?: boolean;
+}) {
+  if (bounded && !local) throw new Error("bounded_schema_requires_local");
   const reply = (dispositions: readonly AnswerDisposition[], claims: object) =>
     object({
       disposition: { type: "string", enum: dispositions },
       claims: { type: "array", ...claims },
-      missing: { type: "array", items: { type: "string" } },
+      missing: {
+        type: "array",
+        items: { type: "string", ...(bounded ? { maxLength: 200 } : {}) },
+        ...(bounded ? { maxItems: 4 } : {}),
+      },
     });
   const claim = (text: object) =>
     object({
-      text: { type: "string", ...text },
-      cites: { type: "array", items: { type: "integer" } },
-      calc: { type: "string" },
+      text: { type: "string", ...text, ...(bounded ? { maxLength: 1000 } : {}) },
+      cites: {
+        type: "array",
+        items: { type: "integer", ...(bounded ? { minimum: 1 } : {}) },
+        ...(bounded ? { minItems: 1, maxItems: 32 } : {}),
+      },
+      calc: { type: "string", ...(bounded ? { maxLength: 512 } : {}) },
     });
   if (!local) return reply(DISPOSITIONS, { items: claim({}) });
   return {
     anyOf: [
       reply(
         DISPOSITIONS.filter((d) => d !== "unknown"),
-        { minItems: 1, items: claim({ minLength: 1 }) },
+        {
+          minItems: 1,
+          items: claim({ minLength: 1 }),
+          ...(bounded ? { maxItems: 16 } : {}),
+        },
       ),
       reply(["unknown"], { maxItems: 0, items: { type: "string" } }),
     ],

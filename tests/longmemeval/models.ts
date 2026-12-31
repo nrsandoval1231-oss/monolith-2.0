@@ -106,7 +106,10 @@ function modelSettings(role: "READER" | "JUDGE") {
   return { base: base.href.replace(/\/$/u, ""), model, revision };
 }
 
-export function localModels(pool: Pool) {
+export function localModels(
+  pool: Pool,
+  options?: { boundedNoteAnswer?: boolean; extendedLocalResearch?: boolean },
+) {
   if (
     process.env.NODE_USE_ENV_PROXY ||
     /(?:^|\s)--use-env-proxy(?:\s|$)/u.test(process.env.NODE_OPTIONS ?? "") ||
@@ -135,7 +138,11 @@ export function localModels(pool: Pool) {
     ANSWER_REASONING_EFFORT: "none",
     ANSWER_MAX_OUTPUT_TOKENS: String(readerOutputTokens),
   };
-  const base = createOwnerModel(pool, { ...env, RECALL_NOTE_ANSWERS: "true" })!;
+  const base = createOwnerModel(
+    pool,
+    { ...env, RECALL_NOTE_ANSWERS: "true" },
+    options,
+  )!;
   const bridge = createOwnerModel(pool, {
     ...env,
     RECALL_PASSAGE_ANSWERS: "true",

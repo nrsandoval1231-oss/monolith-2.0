@@ -37,8 +37,12 @@ export async function getMonthlyModelUsage(pool: Pool, now = new Date()) {
   };
 }
 /** Wrap the configured adapter with owner-scoped durable usage reservations and explicit version compatibility. */
-export function createOwnerModel(pool: Pool, env: ModelEnv): OwnerModel | null {
-  const model = createModel(env);
+export function createOwnerModel(
+  pool: Pool,
+  env: ModelEnv,
+  options?: { boundedNoteAnswer?: boolean; extendedLocalResearch?: boolean },
+): OwnerModel | null {
+  const model = createModel(env, options);
   const config = configuration(env);
   if (!model || !config) return model;
   // Versions are opaque identifiers. Compatibility is an explicit operator decision,
