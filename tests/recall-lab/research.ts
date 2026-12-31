@@ -48,6 +48,25 @@ export function prioritize(question: string, rows: Turn[], strategy: string) {
       const role = reply ? (owner ? 1 : 2) : ownerFirst;
       let score: number;
       switch (strategy) {
+        case "intent": {
+          // In owner histories the two sides can have very different lengths.
+          // Favor owner statements unless reconstructing a response or both sides.
+          const speaker = both
+            ? 1
+            : asksAdvice
+              ? owner
+                ? 1
+                : 1.5
+              : owner
+                ? 4
+                : 1;
+          const support = owner ? 0.3 * related : 0.6 * related;
+          score =
+            (weight + support + prior) *
+            speaker *
+            Math.pow(400 / (250 + chars), 0.33);
+          break;
+        }
         case "dialogue": {
           const speaker = both
             ? 1

@@ -1,0 +1,204 @@
+{
+  "part": "dev",
+  "phase": "dev",
+  "sources": {
+    "learn": "e683b7499cacbe9fbbae7d55727b01b1aec2215d1d91f459609a3cb9641396f1",
+    "select": "859e09940988a405768b267120416495d4e770e94ae450427ab01835dcfde9ce",
+    "research": "5f7f92b989901d61a5a1d8e60a93d87acbc914c775e4dcdb92bea6d8d194346f",
+    "training/evaluate": "70bcfd2f4487e337720c8c7270f913549820dad20cd7029a66fca95e23929366"
+  },
+  "sha256": "e8787a6a5a8c881427fc981cd5050fc0d98edba23ad7113183bfd0113584027a",
+  "questions": 250,
+  "answerable": 219,
+  "total": 343,
+  "networks": "b9a7b661396125d0a7c5af0325cde5b4a259b79e849e6a5bcd6c436610fe4c38",
+  "models": "893e918446c13f5e0f8d5fe994bec266a2bcf2224fb04257b4efadce723ec5ef",
+  "results": [
+    {
+      "name": "hybrid",
+      "complete": 168,
+      "conversations": 219,
+      "hits": 292,
+      "bytes": 704211,
+      "p95Ms": 69.28149099999791
+    },
+    {
+      "name": "rarity",
+      "complete": 213,
+      "conversations": 217,
+      "hits": 337,
+      "bytes": 699768,
+      "p95Ms": 70.52580100000341
+    },
+    {
+      "name": "density",
+      "complete": 204,
+      "conversations": 218,
+      "hits": 327,
+      "bytes": 699072,
+      "p95Ms": 69.24885200000062
+    },
+    {
+      "name": "diverse",
+      "complete": 192,
+      "conversations": 219,
+      "hits": 307,
+      "bytes": 702636,
+      "p95Ms": 69.29596700000184
+    },
+    {
+      "name": "combined",
+      "complete": 174,
+      "conversations": 219,
+      "hits": 289,
+      "bytes": 703227,
+      "p95Ms": 69.2852619999976
+    },
+    {
+      "name": "intent",
+      "complete": 208,
+      "conversations": 217,
+      "hits": 332,
+      "bytes": 702605,
+      "p95Ms": 70.55359200000385
+    },
+    {
+      "name": "dialogue",
+      "complete": 205,
+      "conversations": 218,
+      "hits": 329,
+      "bytes": 702140,
+      "p95Ms": 70.65758700000879
+    },
+    {
+      "name": "owner",
+      "complete": 158,
+      "conversations": 217,
+      "hits": 282,
+      "bytes": 705084,
+      "p95Ms": 76.4918600000019
+    },
+    {
+      "name": "exchange",
+      "complete": 206,
+      "conversations": 217,
+      "hits": 330,
+      "bytes": 704666,
+      "p95Ms": 69.29034700000193
+    },
+    {
+      "name": "timeline",
+      "complete": 165,
+      "conversations": 219,
+      "hits": 289,
+      "bytes": 705650,
+      "p95Ms": 75.45608099999663
+    },
+    {
+      "name": "reserve",
+      "complete": 191,
+      "conversations": 219,
+      "hits": 315,
+      "bytes": 704560,
+      "p95Ms": 69.27283399999942
+    },
+    {
+      "name": "cover",
+      "complete": 201,
+      "conversations": 219,
+      "hits": 325,
+      "bytes": 704274,
+      "p95Ms": 79.48072499999398
+    },
+    {
+      "name": "mmr",
+      "complete": 204,
+      "conversations": 217,
+      "hits": 328,
+      "bytes": 703491,
+      "p95Ms": 91.13771599999927
+    },
+    {
+      "name": "gb",
+      "complete": 219,
+      "conversations": 219,
+      "hits": 343,
+      "bytes": 694741,
+      "p95Ms": 99.33086799999728
+    },
+    {
+      "name": "mlp",
+      "complete": 219,
+      "conversations": 219,
+      "hits": 343,
+      "bytes": 703246,
+      "p95Ms": 94.48450499999308
+    },
+    {
+      "name": "pointwise",
+      "complete": 219,
+      "conversations": 219,
+      "hits": 343,
+      "bytes": 702808,
+      "p95Ms": 96.51541899999575
+    },
+    {
+      "name": "pairwise",
+      "complete": 219,
+      "conversations": 219,
+      "hits": 343,
+      "bytes": 704161,
+      "p95Ms": 95.55835300000035
+    },
+    {
+      "name": "attention",
+      "complete": 219,
+      "conversations": 219,
+      "hits": 343,
+      "bytes": 702689,
+      "p95Ms": 93.79293999999936
+    },
+    {
+      "name": "fusion",
+      "complete": 219,
+      "conversations": 219,
+      "hits": 343,
+      "bytes": 702817,
+      "p95Ms": 94.03309799999988
+    },
+    {
+      "name": "blend",
+      "complete": 209,
+      "conversations": 219,
+      "hits": 333,
+      "bytes": 704975,
+      "p95Ms": 92.71323399999528
+    },
+    {
+      "name": "knapsack",
+      "complete": 208,
+      "conversations": 218,
+      "hits": 332,
+      "bytes": 704425,
+      "p95Ms": 96.3319499999925
+    }
+  ],
+  "resources": {
+    "userCPUTime": 45379057,
+    "systemCPUTime": 2839846,
+    "maxRSS": 119364,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 32412,
+    "majorPageFault": 0,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 24,
+    "ipcSent": 0,
+    "ipcReceived": 0,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 1806,
+    "involuntaryContextSwitches": 5175
+  }
+}

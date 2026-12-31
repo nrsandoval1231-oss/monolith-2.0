@@ -138,6 +138,7 @@ export function prepare(question: string, items: Item[]) {
             "pairwise",
             "attention",
             "blend",
+            "fusion",
             "knapsack",
           ].includes(strategy)
         ? learnedOrder(question, features, strategy, budget)

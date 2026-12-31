@@ -16,7 +16,10 @@ import { fileSha256, codeManifest } from "../longmemeval/proof";
 import type { WriterMetrics } from "../longmemeval/metrics";
 import { budget } from "./replay";
 
-const [stage, root, output, ...strategies] = process.argv.slice(2);
+const [command, root, output, ...strategies] = process.argv.slice(2);
+const precompute = command === "precompute";
+const confirm = command === "confirm";
+const stage = precompute || confirm ? "final" : command;
 assert(
   (stage === "dev" || stage === "final") &&
     root &&
@@ -93,12 +96,14 @@ if (existsSync(output + "/protocol.json"))
   assert.deepEqual(read(output + "/protocol.json"), protocol);
 else save(output + "/protocol.json", protocol);
 if (stage === "final") {
-  const summary = read(root + "/all/summary.json");
-  assert.equal(
-    summary.rawResultsSha256,
-    await fileSha256(root + "/all/results.jsonl"),
-  );
-  assert.deepEqual(summary.protocol.code, code);
+  if (!precompute) {
+    const summary = read(root + "/all/summary.json");
+    assert.equal(
+      summary.rawResultsSha256,
+      await fileSha256(root + "/all/results.jsonl"),
+    );
+    assert.deepEqual(summary.protocol.code, code);
+  }
   const frozen = read("tests/recall-lab/freeze.json");
   assert.deepEqual(frozen.lab, lab);
   assert.equal(frozen.networks, protocol.networks);
@@ -106,8 +111,12 @@ if (stage === "final") {
   assert.equal(frozen.split, protocol.split);
   assert.deepEqual(frozen.code, code);
   assert.equal(frozen.budget, budget);
-  assert.equal(frozen.primary, strategies[0]);
-  assert.deepEqual(frozen.strategies, strategies);
+  if (confirm)
+    assert(strategies.every((name) => frozen.strategies.includes(name)));
+  else {
+    assert.equal(frozen.primary, strategies[0]);
+    assert.deepEqual(frozen.strategies, strategies);
+  }
 }
 const corpus = await loadCorpus(process.env.DATASET!, false);
 const started = performance.now();
@@ -193,7 +202,7 @@ assert(workers.length);
 const active = new Set<Promise<void>>();
 const spare = [...workers];
 const directories: string[] =
-  stage === "final" ? ["all"] : ["1", "2", "3", "4"];
+  stage === "final" && !precompute ? ["all"] : ["1", "2", "3", "4"];
 while (done.size < expected) {
   const before = done.size;
   for (const dir of directories) {
@@ -215,7 +224,11 @@ while (done.size < expected) {
         continue;
       const a = rows.find((r) => r.questionIndex === i && r.config === "A");
       if (!a) continue;
-      if (stage === "dev" && (!a.writes.length || !b.writes.length)) continue;
+      if (
+        (precompute || stage === "dev") &&
+        (!a.writes.length || !b.writes.length)
+      )
+        continue;
       const row = corpus[i]!;
       const input = sha256(JSON.stringify([a.writes, b.writes]));
       const file = output + "/" + i + ".json";
@@ -258,7 +271,7 @@ while (done.size < expected) {
         assert.equal(entry.i, i);
         entries.push(entry);
         done.add(i);
-        if (done.size % 10 === 0 || done.size === 1) report();
+        if (!precompute && (done.size % 10 === 0 || done.size === 1)) report();
       };
       const task = work().then(() => {
         active.delete(task);
@@ -268,14 +281,15 @@ while (done.size < expected) {
     }
   }
   await Promise.all(active);
+  if (precompute) break;
   if (done.size === before) {
     assert(!existsSync(root + "/all/summary.json"), "Incomplete controls");
     await delay(10000);
   }
 }
-report();
+if (!precompute) report();
 await Promise.all(workers.map((w) => w.terminate()));
-if (stage === "final") {
+if (!precompute && stage === "final") {
   const final = read(output + "/leaderboard.json");
   assert.equal(final.n, 500);
   assert.equal(final.answerable, 470);

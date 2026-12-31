@@ -144,6 +144,9 @@ export function learnedOrder<
       .map((row, i) => ({ ...row, score: scores[i]! }))
       .sort((a, b) => b.score - a.score);
   }
+  const reply = /\b(?:you|your|recommended|suggested|advice|response)\b/iu.test(
+    question.replace(/\b(?:could|can|will|would) you\b/giu, ""),
+  );
   const scored = rows
     .map((r, i) => {
       const p = predict(
@@ -151,6 +154,20 @@ export function learnedOrder<
         strategy === "gb" || strategy === "mlp" ? strategy : models.champion,
         x[i]!,
       );
+      if (strategy === "fusion") {
+        // The trained probabilities have uncertain calibration outside short
+        // conversations. Limit their influence on retrieval and speaker priors.
+        const confidence = predict(models, "gb", x[i]!);
+        const adjacent = rows[i + (r.owner ? 1 : -1)];
+        const support = adjacent?.rank === r.rank ? adjacent.rarity : 0;
+        const prior = 10 / Math.sqrt(1 + r.rank);
+        const score =
+          ((prior + r.rarity + r.words.length + 0.25 * support) *
+            (reply ? (r.owner ? 1 : 1.5) : r.owner ? 3 : 1) *
+            (1 + 2 * Math.sqrt(confidence * p))) /
+          Math.pow(250 + r.chars, 0.3);
+        return { ...r, score };
+      }
       const base =
         ((r.rarity +
           r.words.length +
