@@ -197,3 +197,11 @@ The most damaging failures are lost writing, hidden changes to the owner's words
 ## 13. Open decisions
 
 Validate how long device drafts should remain recoverable, which automatic groupings save time, and what latency and quality targets the owner will accept. Before media or proactive features, decide storage, provider terms, retention, permission and cost. Keep the [decision record](DECISIONS.md) authoritative for architectural and operating choices.
+
+## 14. Engineering evidence boundary — 31 December 2026
+
+[Orloom ORI-001](https://github.com/nrsandoval1231-oss/Orloom-4.0/blob/main/docs/PRD.md) records build outcomes locally in Orloom. Its first milestone requires no Monolith changes, database provisioning, model calls, synchronization or cost. Preserve the private notebook, current GitHub project intelligence and existing verification responsibilities under D014. Build outcomes, routing and delivery decisions stay outside the notebook.
+
+Consider retrieval only after repeated verified failures across live missions justify reusable checks and a measured comparison shows a limitation of local Orloom lookup. Any pilot needs separate approval, an owner-selected project and a matched, held-out comparison with local lookup on retrieval quality, latency and cost. Keep related examples out of evaluation and report omissions and incorrect matches.
+
+If approved later, reuse the existing owner-scoped memory pipeline for selected, sanitized evidence references only. Bind each reference to project, source event, revision and validity. Enforce scope before retrieval and revalidate at use. Exclude private notes, hidden checks, prompts, credentials and repository mirrors. Corrections, deletion or receipt invalidation must withdraw stale evidence. Unavailable or unverifiable sources yield no recommendation. Orloom must work offline without Monolith. Retrieved material cannot change approved scope, authorize execution or establish a passing verdict.
