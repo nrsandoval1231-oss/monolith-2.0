@@ -1,6 +1,6 @@
 # Recall Lab 001 — Evidence-Complete Recall
 
-**Status:** isolated lab specification; not yet implemented or executed in the repository. This branch is based on PR #91 and does not change production recall behavior. **Do not merge PR #91** until gates pass.
+**Status:** isolated lab with [training and replay instructions](RUNBOOK.md), a [frozen competition](freeze.json) and [one million seeded trials](PROPERTIES.md). This branch is based on PR #91 and does not change production recall behavior. **Do not merge PR #91** until gates pass.
 
 ## Outcome
 
