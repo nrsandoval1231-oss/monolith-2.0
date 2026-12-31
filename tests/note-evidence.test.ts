@@ -376,3 +376,38 @@ test("full evidence preserves source whitespace outside citation spans", async (
   );
   expect(events[0]!.shortened).toEqual([]);
 });
+
+test("experimental intent sees only current owner text and skips model retrieval", async () => {
+  const text =
+    "ChatGPT · Imported chat\n\nYou: 🧭 The compass code is Z442.\n\nChatGPT: Thanks.";
+  const id = await save(text);
+  await save(text.replace("Z442", "PRIVATE"), "2026-01-01", "other-owner");
+  const imagineNotes = vi.fn(),
+    gatherNotes = vi.fn();
+  const { events, recall } = search(
+    {
+      imagineNotes,
+      gatherNotes,
+      answerFromNotes: async () => ({
+        output: {
+          disposition: "answered",
+          missing: [],
+          claims: [{ text: "The compass code is Z442.", cites: [1], calc: "" }],
+        },
+        usage,
+      }),
+    },
+    { experimentalIntent: true, intelligentReading: true },
+  );
+  const result = await recall.recall(owner, "What is my compass code?");
+  expect(imagineNotes).not.toHaveBeenCalled();
+  expect(gatherNotes).not.toHaveBeenCalled();
+  expect(events[0]!.message).toContain(text);
+  expect(events[0]!.message).not.toContain("PRIVATE");
+  expect(events[0]!.message).not.toContain(id);
+  const passage = result.directPassages![0]!;
+  expect(passage.captureId).toBe(id);
+  expect(
+    Array.from(text).slice(passage.spanStart, passage.spanEnd).join(""),
+  ).toBe(passage.quote);
+});
