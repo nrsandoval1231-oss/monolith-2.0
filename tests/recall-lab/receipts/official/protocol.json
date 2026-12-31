@@ -1,0 +1,53 @@
+{
+  "stage": "final",
+  "networks": "b9a7b661396125d0a7c5af0325cde5b4a259b79e849e6a5bcd6c436610fe4c38",
+  "models": "893e918446c13f5e0f8d5fe994bec266a2bcf2224fb04257b4efadce723ec5ef",
+  "lab": {
+    "run": "e0b7903fcc5c8914e53dd66f03a27783ec97f0160b9d4a182a0836bebb68e425",
+    "replay": "b66072cbd1765682becc6f27a2c38c8fd1cb718b94d9fedc7ff149c44bb505d0",
+    "select": "859e09940988a405768b267120416495d4e770e94ae450427ab01835dcfde9ce",
+    "research": "5f7f92b989901d61a5a1d8e60a93d87acbc914c775e4dcdb92bea6d8d194346f",
+    "worker": "c970339dd1ebf014928af06792d59e94cd4d424ccae0d733875f488b0c0693c4",
+    "learn": "e683b7499cacbe9fbbae7d55727b01b1aec2215d1d91f459609a3cb9641396f1",
+    "training/evaluate": "70bcfd2f4487e337720c8c7270f913549820dad20cd7029a66fca95e23929366"
+  },
+  "code": {
+    "files": 103,
+    "sha256": "35dd58cb126cc46b3006a66acd76cf9153a49d05ff8cfb6af0bfab6438da7d92",
+    "applicationSha256": "f71c3aae14880b600e916def52b697bf2c89b620e2a50477896527196aed2b12",
+    "harnessSha256": "b201ec410d0b9f8960319a96beb0411fac3aa7fda35f9eb89f25c48a8f2aa812"
+  },
+  "strategies": [
+    "fusion",
+    "hybrid",
+    "rarity",
+    "density",
+    "diverse",
+    "combined",
+    "intent",
+    "dialogue",
+    "owner",
+    "exchange",
+    "timeline",
+    "reserve",
+    "cover",
+    "mmr",
+    "gb",
+    "mlp",
+    "pointwise",
+    "pairwise",
+    "attention",
+    "blend",
+    "knapsack"
+  ],
+  "budget": 43200,
+  "dataset": {
+    "repository": "xiaowu0162/longmemeval-cleaned",
+    "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+    "file": "longmemeval_s_cleaned.json",
+    "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "bytes": 277383467
+  },
+  "split": "9385b16355942900f4fe539051187453385374f5fbedebf6ed51962318106211",
+  "node": "v24.22.3"
+}

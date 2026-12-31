@@ -1,0 +1,93 @@
+{
+  "primary": {
+    "name": "fusion",
+    "passed": true
+  },
+  "candidates": [
+    {
+      "name": "fusion",
+      "passed": true
+    },
+    {
+      "name": "hybrid",
+      "passed": true
+    },
+    {
+      "name": "rarity",
+      "passed": false
+    },
+    {
+      "name": "density",
+      "passed": true
+    },
+    {
+      "name": "diverse",
+      "passed": false
+    },
+    {
+      "name": "combined",
+      "passed": false
+    },
+    {
+      "name": "intent",
+      "passed": true
+    },
+    {
+      "name": "dialogue",
+      "passed": true
+    },
+    {
+      "name": "owner",
+      "passed": true
+    },
+    {
+      "name": "exchange",
+      "passed": true
+    },
+    {
+      "name": "timeline",
+      "passed": true
+    },
+    {
+      "name": "reserve",
+      "passed": true
+    },
+    {
+      "name": "cover",
+      "passed": true
+    },
+    {
+      "name": "mmr",
+      "passed": true
+    },
+    {
+      "name": "gb",
+      "passed": false
+    },
+    {
+      "name": "mlp",
+      "passed": false
+    },
+    {
+      "name": "pointwise",
+      "passed": true
+    },
+    {
+      "name": "pairwise",
+      "passed": true
+    },
+    {
+      "name": "attention",
+      "passed": true
+    },
+    {
+      "name": "blend",
+      "passed": true
+    },
+    {
+      "name": "knapsack",
+      "passed": true
+    }
+  ],
+  "requiresIndependentRerun": true
+}
