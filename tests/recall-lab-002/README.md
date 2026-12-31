@@ -1,6 +1,6 @@
 # Recall Lab 002
 
-**HOLD.** This draft builds on [#92](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/92) at 4b5d105. The target is at least 475 correct answers on **each** of two separate 500-question evaluations. The pinned LongMemEval-S benchmark is public and has previously been studied for retrieval. A fresh 500-question evaluation must stay with an independent controller. No public or blind answer or grade enters training or model selection.
+**HOLD.** [Results, failures and verification](RESULTS.md) document the measured limits. This draft builds on [#92](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/92) at 4b5d105. The target is at least 475 correct answers on **each** of two separate 500-question evaluations. The pinned LongMemEval-S benchmark is public and has previously been studied for retrieval. A fresh 500-question evaluation must stay with an independent controller. No public or blind answer or grade enters training or model selection.
 
 ## What changes
 
