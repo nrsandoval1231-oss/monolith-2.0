@@ -46,3 +46,20 @@ bash tests/recall-lab/official.sh confirm .tmp/repaired .tmp/clean fusion
 Use .tmp/control instead if every original trace is present. For a clean replay supply a new output directory. The optional precompute command uses the same arguments as final against collecting shards, saving only completed pairs and withholding aggregate scores. Final checks the merged hash and each input against the checkpoint. Repeating a command with the same protocol resumes per-question files. The original synthetic seal can be audited after regeneration via `TRAINING=.tmp/training bash tests/recall-lab/official.sh sealed`. A new evaluation-informed candidate needs new independent validation.
 
 The leaderboard reports intact messages and complete conversations among answerable questions, paired gains/losses against B, losses to retrieval, omitted or fragmented messages, serialized bytes and writer hashes. The selector p95 includes preparation and ordering. It excludes SQL retrieval, final rendering and scoring. Count clean replication only if ordered input fingerprints, writer hashes, counts, category totals and paired changes agree. Stored credentials, raw corpus text and question traces remain outside Git.
+
+## Recorded run details
+
+The original collection had 48 empty writer traces. After retry.sh, one B trace was still missing from shard 4. Copy the three complete shard directories into a fresh .tmp/complete directory and invoke retry.sh again with .tmp/repaired as source and .tmp/complete as destination. The second pass ran with selection workers paused for the final SQL request. Completed scored records are byte-equivalent after JSON decoding. No control result with a writer trace was retried.
+
+```bash
+export TRAINING=tests/recall-lab/receipts/training WORKERS=4
+bash tests/recall-lab/official.sh final .tmp/complete .tmp/final
+bash tests/recall-lab/official.sh confirm .tmp/complete .tmp/clean fusion intent
+python tests/recall-lab/audit.py .tmp/control .tmp/complete .tmp/final .tmp/clean
+python tests/recall-lab/leaderboard.py .tmp/final/leaderboard.json > .tmp/leaderboard.html
+node --import tsx tests/recall-lab/properties.ts intent
+LC_ALL=C python -B tests/recall-lab/training/generate.py .tmp/fresh --fresh-seed 9172501
+node --import tsx tests/recall-lab/training/fresh.ts .tmp/fresh
+```
+
+To reproduce the independent model refits, copy just train-features.jsonl and dev-features.jsonl to another directory. Run fit.py and networks.py with that directory and the thread settings from competition.sh. Compare models.json, parity.json, networks.json and neural-parity.json using cmp. Do not use elapsed times as reproducibility hashes.

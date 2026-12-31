@@ -1,6 +1,6 @@
 # Recall Lab 001 — Evidence-Complete Recall
 
-**Status:** isolated lab with [training and replay instructions](RUNBOOK.md), a [frozen competition](freeze.json) and [one million seeded trials](PROPERTIES.md). This branch is based on PR #91 and does not change production recall behavior. **Do not merge PR #91** until gates pass.
+**Status:** [Measured results](RESULTS.md) and [full leaderboard](receipts/official/leaderboard.html). Isolated lab with [training and replay instructions](RUNBOOK.md), a [frozen competition](freeze.json) and [one million seeded trials](PROPERTIES.md). This branch is based on PR #91 and does not change production recall behavior. **Do not merge PR #91** until gates pass.
 
 ## Outcome
 

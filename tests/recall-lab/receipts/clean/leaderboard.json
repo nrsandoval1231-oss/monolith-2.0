@@ -1,0 +1,1560 @@
+{
+  "n": 500,
+  "answerable": 470,
+  "board": {
+    "A": {
+      "intact": {
+        "total": 12,
+        "gains": 2,
+        "losses": 331
+      },
+      "coverage": {
+        "total": 465,
+        "gains": 43,
+        "losses": 0
+      },
+      "vsFirst": {
+        "total": 12,
+        "gains": 0,
+        "losses": 445
+      },
+      "retrievalMiss": 1,
+      "absent": 108,
+      "fragmented": 349,
+      "p95Bytes": 19049,
+      "hash": "1834a1e42ada93eb4a3644e3523054d062b90a58d9d1865ade50c0e9b5d570ec"
+    },
+    "B": {
+      "intact": {
+        "total": 341,
+        "gains": 0,
+        "losses": 0
+      },
+      "coverage": {
+        "total": 422,
+        "gains": 0,
+        "losses": 0
+      },
+      "vsFirst": {
+        "total": 341,
+        "gains": 0,
+        "losses": 116
+      },
+      "retrievalMiss": 1,
+      "absent": 128,
+      "fragmented": 0,
+      "p95Bytes": 43173,
+      "hash": "f8765b32bb27afb58abffb6473a7f9378fc975dab2558b7994132cd8f0e6a815"
+    },
+    "fusion": {
+      "intact": {
+        "total": 457,
+        "gains": 116,
+        "losses": 0
+      },
+      "coverage": {
+        "total": 463,
+        "gains": 41,
+        "losses": 0
+      },
+      "vsFirst": {
+        "total": 457,
+        "gains": 0,
+        "losses": 0
+      },
+      "retrievalMiss": 1,
+      "absent": 12,
+      "fragmented": 0,
+      "p95Bytes": 43168,
+      "p95Ms": 3220.6454569998896,
+      "hash": "fb20cd294726620ae0beb5e3cf9429748518eda93f427686add7904c2de36f25"
+    },
+    "intent": {
+      "intact": {
+        "total": 461,
+        "gains": 120,
+        "losses": 0
+      },
+      "coverage": {
+        "total": 466,
+        "gains": 44,
+        "losses": 0
+      },
+      "vsFirst": {
+        "total": 461,
+        "gains": 4,
+        "losses": 0
+      },
+      "retrievalMiss": 1,
+      "absent": 8,
+      "fragmented": 0,
+      "p95Bytes": 43167,
+      "p95Ms": 2688.434537999914,
+      "hash": "fd65b85aab5c14aa289a8689e5dc6b1c87d73d3ee83a6f1b54b6d8c106ed89ed"
+    }
+  },
+  "categories": {
+    "abstention": {
+      "n": 30,
+      "answerable": 0,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 18969,
+          "hash": "e5bec026f9d478b62dd5e55220873315a06b65dc1ba911b55bc3e32511973616"
+        },
+        "B": {
+          "intact": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43173,
+          "hash": "e2cbd3fc346d21f8a6e477abf82672765dc3d9c0753be13e805bade7f026d643"
+        },
+        "fusion": {
+          "intact": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43171,
+          "p95Ms": 3305.2208179999143,
+          "hash": "b39d03091ef2bd18fd52d6a232c7c333608e31394c9ecda14d2e3f9155cd7694"
+        },
+        "intent": {
+          "intact": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 0,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43169,
+          "p95Ms": 2660.5468249999685,
+          "hash": "77fbfc1118cb13a904d1122547743c79ac5bda670d9dce677ee876702bc70db9"
+        }
+      }
+    },
+    "knowledge-update": {
+      "n": 72,
+      "answerable": 72,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 1,
+            "gains": 0,
+            "losses": 62
+          },
+          "coverage": {
+            "total": 72,
+            "gains": 1,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 1,
+            "gains": 0,
+            "losses": 71
+          },
+          "retrievalMiss": 0,
+          "absent": 10,
+          "fragmented": 61,
+          "p95Bytes": 19022,
+          "hash": "72b816847c3a513217189850d39a0807b416b88a692c7c03e8109f5dab38c46c"
+        },
+        "B": {
+          "intact": {
+            "total": 63,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 71,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 63,
+            "gains": 0,
+            "losses": 9
+          },
+          "retrievalMiss": 0,
+          "absent": 9,
+          "fragmented": 0,
+          "p95Bytes": 43174,
+          "hash": "d9c0155f65f5a1e021d8c1893b98bca5c665d0006af64d6f2dffc3be15924ec4"
+        },
+        "fusion": {
+          "intact": {
+            "total": 72,
+            "gains": 9,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 72,
+            "gains": 1,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 72,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43169,
+          "p95Ms": 3066.0781600000337,
+          "hash": "bac80775a7b6e2b1ce444fc9545eb962e48637b5dd4544b7ced5ff92418ac5d3"
+        },
+        "intent": {
+          "intact": {
+            "total": 72,
+            "gains": 9,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 72,
+            "gains": 1,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 72,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43166,
+          "p95Ms": 2648.389649000019,
+          "hash": "a6f6ae5084cd2c841f17265070d9608aa9050d44fc23b6b0d86b7e022b74bacb"
+        }
+      }
+    },
+    "multi-session": {
+      "n": 121,
+      "answerable": 121,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 1,
+            "gains": 1,
+            "losses": 79
+          },
+          "coverage": {
+            "total": 119,
+            "gains": 8,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 1,
+            "gains": 0,
+            "losses": 113
+          },
+          "retrievalMiss": 0,
+          "absent": 42,
+          "fragmented": 78,
+          "p95Bytes": 19040,
+          "hash": "df9e7ef9647f2ea57b8eadb15c0e0e27fa1b878ee102b86b61a88bf59dd3ff54"
+        },
+        "B": {
+          "intact": {
+            "total": 79,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 111,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 79,
+            "gains": 0,
+            "losses": 35
+          },
+          "retrievalMiss": 0,
+          "absent": 42,
+          "fragmented": 0,
+          "p95Bytes": 43170,
+          "hash": "e938c858e322a73363b6f8aa07b99ebb26c544af79fb0295330fb28fbd02449a"
+        },
+        "fusion": {
+          "intact": {
+            "total": 114,
+            "gains": 35,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 117,
+            "gains": 6,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 114,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 7,
+          "fragmented": 0,
+          "p95Bytes": 43168,
+          "p95Ms": 2961.541483000008,
+          "hash": "aa6d0d9db6ab45af4b92f6b68789e9af7bd2c451a1220324528eec1e9939e555"
+        },
+        "intent": {
+          "intact": {
+            "total": 115,
+            "gains": 36,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 119,
+            "gains": 8,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 115,
+            "gains": 1,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 6,
+          "fragmented": 0,
+          "p95Bytes": 43167,
+          "p95Ms": 2482.048983000015,
+          "hash": "db230e61cdbcaf948d3b33fb6d54bfe3a030a16846d2400a9374322e62603c64"
+        }
+      }
+    },
+    "single-session-assistant": {
+      "n": 56,
+      "answerable": 56,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 1,
+            "gains": 0,
+            "losses": 31
+          },
+          "coverage": {
+            "total": 56,
+            "gains": 18,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 1,
+            "gains": 0,
+            "losses": 55
+          },
+          "retrievalMiss": 0,
+          "absent": 17,
+          "fragmented": 38,
+          "p95Bytes": 19086,
+          "hash": "ebc363db3b18aafd13190498a6bc678311826cfbb1541e6580b44fec6fdd01d0"
+        },
+        "B": {
+          "intact": {
+            "total": 32,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 38,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 32,
+            "gains": 0,
+            "losses": 24
+          },
+          "retrievalMiss": 0,
+          "absent": 24,
+          "fragmented": 0,
+          "p95Bytes": 43176,
+          "hash": "15b108ea6eab906b643a5a51ae9ee0b0f29a684c6dee776cbe3a8c5145d69e2c"
+        },
+        "fusion": {
+          "intact": {
+            "total": 56,
+            "gains": 24,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 56,
+            "gains": 18,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 56,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43146,
+          "p95Ms": 3092.12443299999,
+          "hash": "b13b50f924852f7813c612e215c25f08029cbd11d77ff8c46d7f494632074f7d"
+        },
+        "intent": {
+          "intact": {
+            "total": 56,
+            "gains": 24,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 56,
+            "gains": 18,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 56,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43165,
+          "p95Ms": 2504.6346020000055,
+          "hash": "ad6d719743eab91ad75c17395f5366c42fe11e3f1722a1996ffb14af78b1e2ac"
+        }
+      }
+    },
+    "single-session-preference": {
+      "n": 30,
+      "answerable": 30,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 3,
+            "gains": 1,
+            "losses": 11
+          },
+          "coverage": {
+            "total": 30,
+            "gains": 2,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 3,
+            "gains": 0,
+            "losses": 26
+          },
+          "retrievalMiss": 0,
+          "absent": 12,
+          "fragmented": 15,
+          "p95Bytes": 19023,
+          "hash": "691fc012cb90e62dc1ef32b189fe21bfe86ad79badb9c5f7d69643deb83e8457"
+        },
+        "B": {
+          "intact": {
+            "total": 13,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 28,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 13,
+            "gains": 0,
+            "losses": 16
+          },
+          "retrievalMiss": 0,
+          "absent": 17,
+          "fragmented": 0,
+          "p95Bytes": 43172,
+          "hash": "56ae91bab0f74be97de6774066960643dd235e29105b62894d1ef40c98b5cc23"
+        },
+        "fusion": {
+          "intact": {
+            "total": 29,
+            "gains": 16,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 30,
+            "gains": 2,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 29,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 1,
+          "fragmented": 0,
+          "p95Bytes": 43166,
+          "p95Ms": 3093.384802000015,
+          "hash": "9cc7b9d3ca30d5bf9efb408741bac608908712a74340d8638cd3e0c854f6514d"
+        },
+        "intent": {
+          "intact": {
+            "total": 29,
+            "gains": 16,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 30,
+            "gains": 2,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 29,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 1,
+          "fragmented": 0,
+          "p95Bytes": 43167,
+          "p95Ms": 2621.4882080000243,
+          "hash": "f1a2bdda284721a9f56223a44e89c25e5bd9b41afb2e633baf7674237709e6b0"
+        }
+      }
+    },
+    "single-session-user": {
+      "n": 64,
+      "answerable": 64,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 6,
+            "gains": 0,
+            "losses": 52
+          },
+          "coverage": {
+            "total": 64,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 6,
+            "gains": 0,
+            "losses": 58
+          },
+          "retrievalMiss": 0,
+          "absent": 8,
+          "fragmented": 50,
+          "p95Bytes": 19026,
+          "hash": "439d9bf67e34add901ad1ed21cdc5cfa88013cfcaa84af6a116ea895dffae071"
+        },
+        "B": {
+          "intact": {
+            "total": 58,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 64,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 58,
+            "gains": 0,
+            "losses": 6
+          },
+          "retrievalMiss": 0,
+          "absent": 6,
+          "fragmented": 0,
+          "p95Bytes": 43165,
+          "hash": "ac650abdec21a328a342ad7a2df05d26ee2c6765e58cefacf04c9ca96cb694ce"
+        },
+        "fusion": {
+          "intact": {
+            "total": 64,
+            "gains": 6,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 64,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 64,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43164,
+          "p95Ms": 3949.3012720000115,
+          "hash": "adac60d820fde278589ea2aec3a4973f8beda0435730ffc0a51d799ccf3e699d"
+        },
+        "intent": {
+          "intact": {
+            "total": 64,
+            "gains": 6,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 64,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 64,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 0,
+          "absent": 0,
+          "fragmented": 0,
+          "p95Bytes": 43166,
+          "p95Ms": 3129.2567189999972,
+          "hash": "180b10ef92f16bb1bd81ec8fdd6a0faba1ff10f8ffaffb4ea43fcebea6045ab4"
+        }
+      }
+    },
+    "temporal-reasoning": {
+      "n": 127,
+      "answerable": 127,
+      "board": {
+        "A": {
+          "intact": {
+            "total": 0,
+            "gains": 0,
+            "losses": 96
+          },
+          "coverage": {
+            "total": 124,
+            "gains": 14,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 0,
+            "gains": 0,
+            "losses": 122
+          },
+          "retrievalMiss": 1,
+          "absent": 19,
+          "fragmented": 107,
+          "p95Bytes": 19057,
+          "hash": "12ad1bb125be06d2e3ef2d7378eed8a26a2be7dc6f51cadb5605fe311a4bdc97"
+        },
+        "B": {
+          "intact": {
+            "total": 96,
+            "gains": 0,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 110,
+            "gains": 0,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 96,
+            "gains": 0,
+            "losses": 26
+          },
+          "retrievalMiss": 1,
+          "absent": 30,
+          "fragmented": 0,
+          "p95Bytes": 43173,
+          "hash": "d7579f442e71f5dba757b4d3e62643bfbcd41915b391d2dfe3ab37428c3af905"
+        },
+        "fusion": {
+          "intact": {
+            "total": 122,
+            "gains": 26,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 124,
+            "gains": 14,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 122,
+            "gains": 0,
+            "losses": 0
+          },
+          "retrievalMiss": 1,
+          "absent": 4,
+          "fragmented": 0,
+          "p95Bytes": 43165,
+          "p95Ms": 3411.711675999977,
+          "hash": "52a89bc47f84a5d2b35efed104b8f22cf6dc495d8f581773cc6a578de0cd0317"
+        },
+        "intent": {
+          "intact": {
+            "total": 125,
+            "gains": 29,
+            "losses": 0
+          },
+          "coverage": {
+            "total": 125,
+            "gains": 15,
+            "losses": 0
+          },
+          "vsFirst": {
+            "total": 125,
+            "gains": 3,
+            "losses": 0
+          },
+          "retrievalMiss": 1,
+          "absent": 1,
+          "fragmented": 0,
+          "p95Bytes": 43169,
+          "p95Ms": 2859.912839000055,
+          "hash": "47e960a2019c29613a3437a1e326787ce0713fb56d1420d5bce8922318a2ecd9"
+        }
+      }
+    }
+  },
+  "validation": {
+    "n": 100,
+    "answerable": 96,
+    "board": {
+      "A": {
+        "intact": {
+          "total": 2,
+          "gains": 0,
+          "losses": 66
+        },
+        "coverage": {
+          "total": 95,
+          "gains": 8,
+          "losses": 0
+        },
+        "vsFirst": {
+          "total": 2,
+          "gains": 0,
+          "losses": 90
+        },
+        "retrievalMiss": 0,
+        "absent": 23,
+        "fragmented": 71,
+        "p95Bytes": 19055,
+        "hash": "701afeb9d6c25a29d96fd5823102335324f2855fbeb20b268bb1b194e188530c"
+      },
+      "B": {
+        "intact": {
+          "total": 68,
+          "gains": 0,
+          "losses": 0
+        },
+        "coverage": {
+          "total": 87,
+          "gains": 0,
+          "losses": 0
+        },
+        "vsFirst": {
+          "total": 68,
+          "gains": 0,
+          "losses": 24
+        },
+        "retrievalMiss": 0,
+        "absent": 28,
+        "fragmented": 0,
+        "p95Bytes": 43173,
+        "hash": "a9e248cd15dae9efec615a6e0aff70c256f2584ebd2207b59d086044903f9912"
+      },
+      "fusion": {
+        "intact": {
+          "total": 92,
+          "gains": 24,
+          "losses": 0
+        },
+        "coverage": {
+          "total": 94,
+          "gains": 7,
+          "losses": 0
+        },
+        "vsFirst": {
+          "total": 92,
+          "gains": 0,
+          "losses": 0
+        },
+        "retrievalMiss": 0,
+        "absent": 4,
+        "fragmented": 0,
+        "p95Bytes": 43169,
+        "p95Ms": 2808.2581270000082,
+        "hash": "dc1af1968153e9cd7ee7b0558c4a97871ab39f946b7a56a83782a09002dd66b1"
+      },
+      "intent": {
+        "intact": {
+          "total": 94,
+          "gains": 26,
+          "losses": 0
+        },
+        "coverage": {
+          "total": 96,
+          "gains": 9,
+          "losses": 0
+        },
+        "vsFirst": {
+          "total": 94,
+          "gains": 2,
+          "losses": 0
+        },
+        "retrievalMiss": 0,
+        "absent": 2,
+        "fragmented": 0,
+        "p95Bytes": 43169,
+        "p95Ms": 2355.1467649999977,
+        "hash": "1760469acf4b2c49954a4a22f8a65851d7bef42069d6e17b1457d7f5e5d28ed9"
+      }
+    },
+    "categories": {
+      "abstention": {
+        "n": 4,
+        "answerable": 0,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 18577,
+            "hash": "8f8267de1799aced7b2aa10eaf5db58b43b5ffe41b809e9775b59dac62486012"
+          },
+          "B": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43177,
+            "hash": "ea4e04679292f2f6858614c8edefa042e27e692ef10ecd5051349931b7ccfbb9"
+          },
+          "fusion": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43155,
+            "p95Ms": 2031.504433000111,
+            "hash": "f7a16f8f2ce227cab5a72700b480e7f7789ea04082a8aa858642ebd03580edc3"
+          },
+          "intent": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43145,
+            "p95Ms": 1617.3454619999975,
+            "hash": "b197df31fd25c67c23705bc74db21f2605882d2d397b94c09e8125d6ac2abfb0"
+          }
+        }
+      },
+      "knowledge-update": {
+        "n": 15,
+        "answerable": 15,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 14
+            },
+            "coverage": {
+              "total": 15,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 15
+            },
+            "retrievalMiss": 0,
+            "absent": 4,
+            "fragmented": 11,
+            "p95Bytes": 19077,
+            "hash": "4eebb651943a9e749e722e3561f4ea9776bbb41bce3ac414793d3dea0a8ecdfa"
+          },
+          "B": {
+            "intact": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 15,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 14,
+              "gains": 0,
+              "losses": 1
+            },
+            "retrievalMiss": 0,
+            "absent": 1,
+            "fragmented": 0,
+            "p95Bytes": 43176,
+            "hash": "d681f755a551e9513a6d27d697fe7c7add1e03134e576eec5556721a1715747e"
+          },
+          "fusion": {
+            "intact": {
+              "total": 15,
+              "gains": 1,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 15,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 15,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43172,
+            "p95Ms": 2798.883138999925,
+            "hash": "39f3a356ab92554ef6baf8fe3107406e189dd3c35a90e250e2b4491291a64946"
+          },
+          "intent": {
+            "intact": {
+              "total": 15,
+              "gains": 1,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 15,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 15,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43155,
+            "p95Ms": 2343.419324999908,
+            "hash": "a2ee2ddc819ebccbef710a4509de35ffe4b562dca26e2aec285a052655fc1969"
+          }
+        }
+      },
+      "multi-session": {
+        "n": 27,
+        "answerable": 27,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 17
+            },
+            "coverage": {
+              "total": 26,
+              "gains": 3,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 25
+            },
+            "retrievalMiss": 0,
+            "absent": 9,
+            "fragmented": 18,
+            "p95Bytes": 19067,
+            "hash": "b133cdf990b4b9412b4a44fa47296943d427f30a34590570a453877e7c9fda1e"
+          },
+          "B": {
+            "intact": {
+              "total": 17,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 23,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 17,
+              "gains": 0,
+              "losses": 8
+            },
+            "retrievalMiss": 0,
+            "absent": 10,
+            "fragmented": 0,
+            "p95Bytes": 43169,
+            "hash": "dd94cc596898ba7fb47e98eb653b4ea077a450e3508751b6c493fc6d056fc701"
+          },
+          "fusion": {
+            "intact": {
+              "total": 25,
+              "gains": 8,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 26,
+              "gains": 3,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 25,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 2,
+            "fragmented": 0,
+            "p95Bytes": 43156,
+            "p95Ms": 2808.2581270000082,
+            "hash": "dab6696074843e46014167f60e107a92d48003fcd2b4ff3e11c8f8ec000f5be4"
+          },
+          "intent": {
+            "intact": {
+              "total": 25,
+              "gains": 8,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 27,
+              "gains": 4,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 25,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 2,
+            "fragmented": 0,
+            "p95Bytes": 43166,
+            "p95Ms": 2403.3547719999915,
+            "hash": "472772aa4ad010fb542bd5059e6891444f9cc9111ecd05522f3eb9b8d0cff8a5"
+          }
+        }
+      },
+      "single-session-assistant": {
+        "n": 11,
+        "answerable": 11,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 5
+            },
+            "coverage": {
+              "total": 11,
+              "gains": 3,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 11
+            },
+            "retrievalMiss": 0,
+            "absent": 2,
+            "fragmented": 9,
+            "p95Bytes": 19068,
+            "hash": "1e77516474a27e7811cf1d6dbb88c11f5104be07044f8bc6bbec3a0cd8bfa278"
+          },
+          "B": {
+            "intact": {
+              "total": 5,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 8,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 5,
+              "gains": 0,
+              "losses": 6
+            },
+            "retrievalMiss": 0,
+            "absent": 6,
+            "fragmented": 0,
+            "p95Bytes": 43153,
+            "hash": "cfea82be429c29733c28ff5d86276d31b99a927651915633560eef14b2eed389"
+          },
+          "fusion": {
+            "intact": {
+              "total": 11,
+              "gains": 6,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 11,
+              "gains": 3,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 11,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43175,
+            "p95Ms": 2639.7059470000677,
+            "hash": "33f52744092157f148c9e318ee3d3cee17a0678d719f0f0ac5e7281d9cec3efc"
+          },
+          "intent": {
+            "intact": {
+              "total": 11,
+              "gains": 6,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 11,
+              "gains": 3,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 11,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43145,
+            "p95Ms": 2185.4288730000844,
+            "hash": "872683bb1faabe686a296384d5cadd3332796edc81e9eb48d8c05e25d6aeb1c3"
+          }
+        }
+      },
+      "single-session-preference": {
+        "n": 2,
+        "answerable": 2,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 1
+            },
+            "coverage": {
+              "total": 2,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 2
+            },
+            "retrievalMiss": 0,
+            "absent": 1,
+            "fragmented": 1,
+            "p95Bytes": 18783,
+            "hash": "90db15c5e15a382751bfde7b9921f23b43c437ed5cba41ad7bc1a49c8483071e"
+          },
+          "B": {
+            "intact": {
+              "total": 1,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 2,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 1,
+              "gains": 0,
+              "losses": 1
+            },
+            "retrievalMiss": 0,
+            "absent": 1,
+            "fragmented": 0,
+            "p95Bytes": 43170,
+            "hash": "e9cb4d3a701bb7af2b39e39185237fe8dd7ff2310d30d9f458b06be1260571dc"
+          },
+          "fusion": {
+            "intact": {
+              "total": 2,
+              "gains": 1,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 2,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 2,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43139,
+            "p95Ms": 1931.6785520000267,
+            "hash": "1bad5525335e87578269e997434dd2a531927b0fd0de9c6c3ddd345960c1ae33"
+          },
+          "intent": {
+            "intact": {
+              "total": 2,
+              "gains": 1,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 2,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 2,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43151,
+            "p95Ms": 1588.7532650000066,
+            "hash": "c7a086c9c0a189609bde34cbe03eeb191fccfc25b9d7d44041bf6ddc1f84ca85"
+          }
+        }
+      },
+      "single-session-user": {
+        "n": 14,
+        "answerable": 14,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 2,
+              "gains": 0,
+              "losses": 10
+            },
+            "coverage": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 2,
+              "gains": 0,
+              "losses": 12
+            },
+            "retrievalMiss": 0,
+            "absent": 3,
+            "fragmented": 9,
+            "p95Bytes": 19026,
+            "hash": "fcd71aa723184f15f81e7bcf9e4703c45f3aadb888f78c4ecfd4480ad100f2b5"
+          },
+          "B": {
+            "intact": {
+              "total": 12,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 12,
+              "gains": 0,
+              "losses": 2
+            },
+            "retrievalMiss": 0,
+            "absent": 2,
+            "fragmented": 0,
+            "p95Bytes": 43176,
+            "hash": "81128e17d7f64d1d5b27c582b14ada8fe77676c977f462fb76036e574dd9c8eb"
+          },
+          "fusion": {
+            "intact": {
+              "total": 14,
+              "gains": 2,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43171,
+            "p95Ms": 4237.985124999999,
+            "hash": "a8a6a0877f4a94306e38f9a0f8fad04e40f8211f007955ef1c3f6625d9857a93"
+          },
+          "intent": {
+            "intact": {
+              "total": 14,
+              "gains": 2,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 14,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43169,
+            "p95Ms": 3391.001992999998,
+            "hash": "5dacf2b77f431759fdaec54a63a902634eb08d801e7a70a3825dc9e361d11eb9"
+          }
+        }
+      },
+      "temporal-reasoning": {
+        "n": 27,
+        "answerable": 27,
+        "board": {
+          "A": {
+            "intact": {
+              "total": 0,
+              "gains": 0,
+              "losses": 19
+            },
+            "coverage": {
+              "total": 27,
+              "gains": 2,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 0,
+              "gains": 0,
+              "losses": 25
+            },
+            "retrievalMiss": 0,
+            "absent": 4,
+            "fragmented": 23,
+            "p95Bytes": 19055,
+            "hash": "55919789c17ce6b4dcef352484637e1c3de0c206a577ef45fbbb320118d36d50"
+          },
+          "B": {
+            "intact": {
+              "total": 19,
+              "gains": 0,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 25,
+              "gains": 0,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 19,
+              "gains": 0,
+              "losses": 6
+            },
+            "retrievalMiss": 0,
+            "absent": 8,
+            "fragmented": 0,
+            "p95Bytes": 43165,
+            "hash": "d31bcf3cd45131d2a41912d5b7c54cb9f887660fed8767ff2e4bae16946cec24"
+          },
+          "fusion": {
+            "intact": {
+              "total": 25,
+              "gains": 6,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 26,
+              "gains": 1,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 25,
+              "gains": 0,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 2,
+            "fragmented": 0,
+            "p95Bytes": 43165,
+            "p95Ms": 2804.485808999976,
+            "hash": "7e251b7045a9471c3dd97e2cfdaea0f5b800208411827f0c09823e1debbead7d"
+          },
+          "intent": {
+            "intact": {
+              "total": 27,
+              "gains": 8,
+              "losses": 0
+            },
+            "coverage": {
+              "total": 27,
+              "gains": 2,
+              "losses": 0
+            },
+            "vsFirst": {
+              "total": 27,
+              "gains": 2,
+              "losses": 0
+            },
+            "retrievalMiss": 0,
+            "absent": 0,
+            "fragmented": 0,
+            "p95Bytes": 43171,
+            "p95Ms": 2328.237923000008,
+            "hash": "427ae57339387ca143393b4cef8189e8b408c037a678d53e2698b81a5ed7dc38"
+          }
+        }
+      }
+    }
+  },
+  "executionMs": 661403.587128,
+  "resources": {
+    "userCPUTime": 1800672369,
+    "systemCPUTime": 118284547,
+    "maxRSS": 1990548,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 896517,
+    "majorPageFault": 0,
+    "swappedOut": 0,
+    "fsRead": 152,
+    "fsWrite": 8248,
+    "ipcSent": 0,
+    "ipcReceived": 0,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 47853,
+    "involuntaryContextSwitches": 165110
+  },
+  "commit": "b64795f1bf3f34c1ac292226c149eebf0afe28ad"
+}

@@ -1,0 +1,30 @@
+{
+  "pairedQuestions": 500,
+  "inputSha256": "fdc65daec93cf8a2791ccf76370d15e0ea7f2b20679db748590eeecafac0dde1",
+  "orderedWriterHashes": {
+    "A": "1834a1e42ada93eb4a3644e3523054d062b90a58d9d1865ade50c0e9b5d570ec",
+    "B": "f8765b32bb27afb58abffb6473a7f9378fc975dab2558b7994132cd8f0e6a815",
+    "fusion": "fb20cd294726620ae0beb5e3cf9429748518eda93f427686add7904c2de36f25",
+    "intent": "fd65b85aab5c14aa289a8689e5dc6b1c87d73d3ee83a6f1b54b6d8c106ed89ed"
+  },
+  "cleanReplay": [
+    "fusion",
+    "intent"
+  ],
+  "llmCalls": 0,
+  "missingInitialTrace": {
+    "A": 19,
+    "B": 29
+  },
+  "replacedScoredControls": 0,
+  "invalidCitationReferences": 0,
+  "controlCitations": {
+    "A": 506,
+    "B": 522
+  },
+  "unreportedClipsOrOmissionsBAndChallengers": 0,
+  "rawControls": [
+    "acbfe6d677f86f2f290dbbb2b54cc73347e828f9a51761f46d8214a786a6ee9b",
+    "7c8d43de847b52e4a9fc782f933d92f4ceb6fdbdddb16b82f60f0b7f06a067bf"
+  ]
+}
