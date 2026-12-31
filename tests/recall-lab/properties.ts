@@ -7,6 +7,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
@@ -256,8 +257,10 @@ function inspect(
 const hash = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const files = [
-  "tests/recall-lab/properties.ts",
-  "tests/recall-lab/select.ts",
+  ...readdirSync("tests/recall-lab")
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+    .map((name) => "tests/recall-lab/" + name),
   "packages/memory/src/note-answer.ts",
   "packages/memory/src/calendar.ts",
   "packages/db/src/note-search.ts",
@@ -270,6 +273,9 @@ const evidence = {
   seed,
   strategy,
   node: process.version,
+  weightsSha256: process.env.LAB_MODELS
+    ? hash(readFileSync(process.env.LAB_MODELS))
+    : null,
   code: Object.fromEntries(
     files.map((file) => [file, hash(readFileSync(file))]),
   ),
