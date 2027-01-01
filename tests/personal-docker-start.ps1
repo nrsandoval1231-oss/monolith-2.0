@@ -5,14 +5,15 @@ $source = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../infra/personal/p
 $ast = [Management.Automation.Language.Parser]::ParseInput($source, [ref]$null, [ref]$null)
 foreach ($name in @('Test-DockerReady', 'Ensure-PersonalDatabase')) {
   $definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
-  if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+  if (!$definition) { throw "$name was not found" }
+  . ([scriptblock]::Create($definition.Extent.Text))
 }
 $root = Join-Path ([IO.Path]::GetTempPath()) "monolith-docker-start-$([guid]::NewGuid().ToString('N'))"
 $desktopFolder = Join-Path $root 'Programs/DockerDesktop'
 New-Item -ItemType Directory -Path $desktopFolder | Out-Null
 $savedLocalAppData = $env:LOCALAPPDATA
 try {
-  New-Item -ItemType File -Path (Join-Path $desktopFolder 'Docker Desktop.exe') | Out-Null
+  $desktopApp = (New-Item -ItemType File -Path (Join-Path $desktopFolder 'Docker Desktop.exe')).FullName
   $env:LOCALAPPDATA = $root
   '{"volumeName":"synthetic"}' | Set-Content -LiteralPath (Join-Path $root 'database-layout.json')
   $Data = $root
@@ -26,7 +27,7 @@ try {
     else { & cmd.exe /c 'echo 1.0' }
   }
   function Get-Process { if ($script:desktopRunning) { [pscustomobject]@{ Id = 1 } } }
-  function Start-Process { param($FilePath, $WindowStyle) $script:starts++ }
+  function Start-Process { param($FilePath, $WindowStyle) if ([IO.Path]::GetFullPath($FilePath) -ne $desktopApp) { throw "Started the wrong program: $FilePath" }; $script:starts++ }
   function Start-Sleep { param($Seconds) $script:waited += $Seconds }
   function Assert-PersonalDatabaseLayout {}
   function Invoke-Checked($executable, $arguments) { $script:composed++ }
