@@ -142,7 +142,23 @@ for line in sys.stdin:
     print(json.dumps(result, ensure_ascii=True))
 `;
 
+function sourceIdentity() {
+  const files = [
+    "public.ts",
+    "reader.py",
+    "../recall-lab-002/development/span.ts",
+    "../recall-lab-002/evaluation/check.ts",
+    "../recall-lab-002/evaluation/audit.ts",
+    "../longmemeval/corpus.ts",
+    "../../package-lock.json",
+  ];
+  return Object.fromEntries(
+    files.map((name) => [name, sha256(readFileSync(resolve(readerDir, name)))]),
+  );
+}
+
 async function main() {
+  const sources = sourceIdentity();
   const [delivery, corpusPath, output, mode, ...extra] = process.argv.slice(2);
   assert(
     delivery &&
@@ -270,7 +286,9 @@ async function main() {
       });
     }
   }
+  assert.deepEqual(sourceIdentity(), sources);
   const receipt = {
+    sources,
     status: "DIAGNOSTIC",
     semanticAccuracy: "NOT_MEASURED",
     dataset: dataset.sha256,
