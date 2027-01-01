@@ -1,5 +1,7 @@
 # Monolith state
 
+**Memory universe, January 1, 2027.** Branch `feat/memory-universe-001`, built on `6cedd38`, adds an opt-in Explore scene at `/?scene=universe#explore` and a benchmark against the current renderer. The approved scene stays the default. Scene measured at `50cf46f`. See the [receipt](tests/evidence/memory-universe/README.md) for results, skipped checks and limits. The owner decided on January 1 to keep it opt-in and to drop Houdini, whose scripts are removed. Review is complete and the full suite passes on Linux. Next: a physical phone check before any change of default. No deployment.
+
 **Current work, December 30, 2026.** [Draft PR 90](https://github.com/nrsandoval1231-oss/monolith-2.0/pull/90) on `ui/explore-placement` adds hover titles, draggable Explore notes and [Connections](docs/CONNECTIONS.md). Independent D006 engineering review accepted `ea323cc53650357b3af613180e91cf70196b3eb4` against `3a8433c`. See the [verification receipt](tests/evidence/arrange-connections/README.md) for commands, results and outstanding checks. Await owner preview approval before merge or deployment.
 
 **Personal runtime.** The owner reported the [Windows installation](docs/PERSONAL_DEPLOYMENT.md) running `3a8433c` after the upgrade. Preserve both installations and the [encrypted recovery procedure](docs/DISASTER_RECOVERY.md). PR 90 has not been installed. Use disposable local databases and synthetic fixtures. No live provider, paid processing or personal data use is authorized for this review.

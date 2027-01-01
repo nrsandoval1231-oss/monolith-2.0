@@ -12,9 +12,12 @@ const controls =
 export function ExploreLabels({
   hover,
   preview: focal,
+  largest = Infinity,
 }: {
   hover: (Anchor & { id: string; title: string }) | null;
   preview: Anchor | null;
+  /** Largest radius the scene draws a note at, in CSS pixels. */
+  largest?: number;
 }) {
   const { camera, gl, invalidate, size } = useThree();
   const layer = useRef<HTMLDivElement>(null);
@@ -102,12 +105,14 @@ export function ExploreLabels({
     const card = page?.querySelector<HTMLElement>(".explore-preview");
     if (focal?.radius && card && size.width >= 800 && size.height > 470) {
       point.fromArray(focal.position).applyMatrix4(camera.matrixWorldInverse);
-      const radius =
+      const radius = Math.min(
+        largest,
         (size.height *
           0.5 *
           camera.projectionMatrix.elements[5] *
           focal.radius) /
-        Math.max(0.1, -point.z);
+          Math.max(0.1, -point.z),
+      );
       point.applyMatrix4(camera.projectionMatrix);
       const x = ((point.x + 1) * size.width) / 2;
       const y = ((1 - point.y) * size.height) / 2;
@@ -133,9 +138,11 @@ export function ExploreLabels({
     const element = overlay.querySelector<HTMLElement>("[data-explore-label]");
     if (!hover || !element) return;
     point.fromArray(hover.position).applyMatrix4(camera.matrixWorldInverse);
-    const radius =
+    const radius = Math.min(
+      largest,
       (hover.radius * size.height * camera.projectionMatrix.elements[5]) /
-      (2 * Math.max(0.1, -point.z));
+        (2 * Math.max(0.1, -point.z)),
+    );
     point.applyMatrix4(camera.projectionMatrix);
     const { width, height } = element.getBoundingClientRect();
     const box =

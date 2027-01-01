@@ -15,6 +15,7 @@ import type { CameraPose } from "./ExploreScene";
 import {
   readPlacement,
   savePlacement,
+  universeSceneEnabled,
   type Placement,
 } from "./explore-placement";
 import "./explore.css";
@@ -30,7 +31,8 @@ import {
   noteGraphEdges,
   representativeMemory,
 } from "./graph-layout";
-const Scene = lazy(() => import("./ExploreScene"));
+const ClassicScene = lazy(() => import("./ExploreScene"));
+const UniverseScene = lazy(() => import("./UniverseScene"));
 class SceneBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
   { failed: boolean }
@@ -139,10 +141,12 @@ export default function ExplorePage({
   ) => void;
   onAsk: (question: string) => void;
 }) {
-  const [layout, setLayout] = useState(() => readPlacement(owner));
+  const [universe] = useState(() => universeSceneEnabled(location.search));
+  const Scene = universe ? UniverseScene : ClassicScene;
+  const [layout, setLayout] = useState(() => readPlacement(owner, universe));
   function applyLayout(next: Placement) {
     setLayout(next);
-    if (!savePlacement(owner, next))
+    if (!savePlacement(owner, next, universe))
       setFocusNotice("This browser could not save the arrangement.");
   }
   const [graph, setGraph] = useState<GraphResponse | null>(null),

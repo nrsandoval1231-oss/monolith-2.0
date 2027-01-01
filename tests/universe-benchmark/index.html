@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monolith memory universe benchmark (synthetic)</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--canvas);
+        color: var(--text);
+        font:
+          13px/1.45 Inter,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        touch-action: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .card {
+        position: fixed;
+        background: color-mix(in srgb, var(--canvas) 86%, transparent);
+        border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+      header {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      strong {
+        font:
+          500 16px Jost,
+          sans-serif;
+        letter-spacing: 0.14em;
+      }
+      b {
+        font-weight: 600;
+        border: 1px solid var(--text);
+        border-radius: 99px;
+        padding: 1px 8px;
+        font-size: 11px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--canvas);
+        border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+        border-radius: 6px;
+        padding: 4px 7px;
+      }
+      button {
+        cursor: pointer;
+      }
+      aside {
+        right: 10px;
+        bottom: 10px;
+        width: min(320px, calc(100vw - 42px));
+        max-height: 45vh;
+        overflow: auto;
+      }
+      aside h2 {
+        font:
+          500 16px Jost,
+          sans-serif;
+        margin: 0 0 4px;
+      }
+      aside button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin-top: 4px;
+      }
+      #tip {
+        pointer-events: none;
+      }
+      #status {
+        left: 10px;
+        bottom: 10px;
+        font-size: 12px;
+      }
+      #label {
+        left: 10px;
+        top: 10px;
+      }
+      @media (max-width: 600px) {
+        #status {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <header class="card" id="bar" hidden>
+      <strong>MONOLITH</strong>
+      <b>Synthetic data</b>
+      <select data-param="arm" aria-label="Arm"></select>
+      <select data-param="count" aria-label="Scale"></select>
+      <select data-param="theme" aria-label="Theme"></select>
+      <select data-param="links" aria-label="Link style"></select>
+      <select data-param="glow" aria-label="Glow"></select>
+      <input type="search" placeholder="Search synthetic titles" />
+      <button id="fly">Play camera path</button>
+    </header>
+    <aside class="card" id="panel" hidden></aside>
+    <div class="card" id="tip" hidden></div>
+    <div class="card" id="status" hidden></div>
+    <div class="card" id="label" hidden></div>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>
