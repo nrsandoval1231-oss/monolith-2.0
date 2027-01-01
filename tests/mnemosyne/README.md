@@ -1,5 +1,7 @@
 # Mnemosyne development adapter
 
+[Phase II route, reader comparison and reproduction](phase2/README.md) covers the subsequent local inference experiments.
+
 **HOLD.** This directory is isolated from product code. Nothing here can approve a new reader. The application fixture is a deterministic writer. Its output is unsuitable for measuring semantic correctness.
 
 ## Reproduction
