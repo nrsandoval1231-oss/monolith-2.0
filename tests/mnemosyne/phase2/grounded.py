@@ -31,6 +31,17 @@ def facts(question, lines):
     return direct, tokens
 
 
+def event_terms(text):
+    forms = {
+        "start": "start", "starts": "start", "started": "start", "starting": "start",
+        "begin": "start", "began": "start", "begins": "start", "beginning": "start",
+        "end": "end", "ends": "end", "ended": "end", "ending": "end",
+        "finish": "end", "finished": "end", "finishes": "end",
+        "open": "open", "opened": "open", "close": "close", "closed": "close",
+    }
+    return {forms.get(word, word) for word in terms(text)}
+
+
 def compute(question, lines, direct):
     q = question.casefold()
     calendar = re.search(r"\b(days?|elapsed|earlier|earliest|first|later|latest)\b", q)
@@ -50,9 +61,15 @@ def compute(question, lines, direct):
         if len(dated) == 2:
             (early,i),(late,j) = sorted(dated)
             if re.search(r"\b(day|days|elapsed)\b",q):
-                if "from" in q and " to " in q:
-                    start,end=q.split("from",1)[1].split(" to ",1)
-                    if terms(start) & terms(lines[j]["text"]) and not terms(start) & terms(lines[i]["text"]):
+                directed = re.search(r"\bfrom\s+(.+?)\s+(?:to|until|through)\s+(.+?)[?!.]?$",q)
+                if directed:
+                    start,end = (event_terms(s) for s in directed.groups())
+                    dated_terms = {k:event_terms(lines[k]["text"]) for k in (i,j)}
+                    starts = [k for k,t in dated_terms.items() if start and start <= t]
+                    ends = [k for k,t in dated_terms.items() if end and end <= t]
+                    if len(starts)!=1 or len(ends)!=1 or starts[0]==ends[0]:
+                        return result()
+                    if starts[0] != i or ends[0] != j:
                         return result()
                 n = (late-early).days
                 return result(n,[i,j],f"{late} - {early} = {n} days")

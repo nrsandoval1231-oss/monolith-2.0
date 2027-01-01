@@ -100,23 +100,32 @@ def parse(lines):
                 s,condition=c.groups()
         if re.search(r"\b(?:maybe|perhaps|might|possibly|probably|tentative|proposed|planned|planning|would|could|will|should|unless|whether)\b",s,re.I):
             continue
+        # Expand auxiliary contractions before parsing so explicit denials
+        # retain the same arguments as their affirmative counterparts.
+        contractions={"doesn't":"does not","don't":"do not","didn't":"did not",
+                      "isn't":"is not","wasn't":"was not","weren't":"were not",
+                      "aren't":"are not","hasn't":"has not","haven't":"have not",
+                      "can't":"can not","cannot":"can not","won't":"will not"}
+        s=re.sub(r"\b(?:"+"|".join(map(re.escape,contractions))+r")\b",
+                 lambda m:contractions[m.group().lower().replace("’","'")],
+                 s.replace("’","'"),flags=re.I)
         negative=bool(NEG.search(s))
-        location=re.fullmatch(r"(.+?)\s+(?:is|was|takes place|took place|will take place)\s+(?:at|in|on)\s+(.+)",s,re.I)
+        location=re.fullmatch(r"(.+?)\s+(?:is|was|takes place|took place|will take place)\s+(?:(?:not|never)\s+)?(?:at|in|on)\s+(.+)",s,re.I)
         if location:
             subject,obj=location.groups()
             facts.append(Fact(clean(subject),"locate",clean(obj),i,speaker,corrected,condition,negative))
             continue
-        role=re.fullmatch(r"(.+?)\s+(?:is|was)\s+(?:responsible for|in charge of)\s+(.+)",s,re.I)
+        role=re.fullmatch(r"(.+?)\s+(?:is|was)\s+(?:(?:not|never)\s+)?(?:responsible for|in charge of)\s+(.+)",s,re.I)
         if role:
             subject,obj=role.groups()
             facts.append(Fact(clean(subject),"lead",clean(obj),i,speaker,corrected,condition,negative))
             continue
-        permission=re.fullmatch(rf"(.+?)\s+(?:may|can|is allowed to|is permitted to)\s+(?:({V}))\s+(.+)",s,re.I)
+        permission=re.fullmatch(rf"(.+?)\s+(?:may|can|is (?:not )?(?:allowed|permitted) to)\s+(?:(?:not|never)\s+)?(?:({V}))\s+(.+)",s,re.I)
         if permission:
             subject,verb,obj=permission.groups()
             facts.append(Fact(clean(subject),"permit:"+FORM[verb.casefold()],clean(obj),i,speaker,corrected,condition,negative))
             continue
-        s=re.sub(r"\b(?:did not|does not|do not|has not|have not|was not|is not|didn.t|doesn.t|isn.t|wasn.t)\s+", "", s,flags=re.I)
+        s=re.sub(r"\b(?:did not|does not|do not|has not|have not|was not|is not|were not|are not|not|never|no longer)\s+", "", s,flags=re.I)
         # Explicit passive assignment and reservation.
         p=re.fullmatch(r"(.+?)\s+(?:was|is|were|has been)\s+(assigned|allocated|approved|reserved|booked|hosted|held|delivered|sent)\s+(?:to|by|at|for)\s+(.+)",s,re.I)
         actor=""
@@ -173,11 +182,22 @@ def unique(candidates):
         return result(None,[])
     return result(candidates[0][0],[i for _,ids in candidates for i in ids])
 
+def contradictions(facts):
+    """Return source indices for unresolved opposite claims on the same relation."""
+    fs=active(facts)
+    return {f.index for f in fs for g in fs
+            if f.negative != g.negative and f.verb==g.verb
+            and same(f.subject,g.subject) and same(f.obj,g.obj)
+            and same(f.condition,g.condition)}
+
+
 def condition_evidence(condition, facts):
     if not condition:
         return []
     wanted=words(condition)
-    hits=[f for f in facts if not f.condition and not f.negative and wanted and wanted<=words(f.subject+" "+f.verb+" "+f.obj)]
+    conflicts=contradictions(facts)
+    hits=[f for f in facts if f.index not in conflicts and not f.condition and not f.negative
+          and wanted and wanted<=words(f.subject+" "+f.verb+" "+f.obj)]
     return [f.index for f in hits] if hits else None
 
 def eligible(facts):
@@ -213,6 +233,14 @@ def query(question):
 
 def symbolic(question, lines):
     facts=parse(lines)
+    answer=_symbolic(question, facts)
+    # A candidate supported by a disputed claim cannot be returned as fact.
+    if set(answer["evidence"]) & contradictions(facts):
+        return result(None,[])
+    return answer
+
+
+def _symbolic(question, facts):
     fs=eligible(facts)
     q=question.strip().rstrip("?").strip()
     location=re.fullmatch(r"(?:where|when)\s+(?:is|was|does|did)\s+(.+?)(?:\s+(?:take place|happen))?",q,re.I)

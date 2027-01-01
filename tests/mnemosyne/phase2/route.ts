@@ -262,6 +262,20 @@ export function requiredCitationCoverage(
       (k) => !required.some((r) => k === `${r.session}:${r.turn}`),
     ).length,
     all: count === required.length,
+    referenced: [...referenced].sort(),
+    complete: [...covered].sort(),
+    spans: passages.flatMap((p, index) =>
+      citedIndices.has(index + 1)
+        ? [
+            {
+              session: source.find((s) => s.id === p.captureId)?.session,
+              start: p.spanStart,
+              end: p.spanEnd,
+              quote: p.quote,
+            },
+          ]
+        : [],
+    ),
   };
 }
 export function parseBank(raw: unknown): Case[] {
@@ -336,6 +350,7 @@ async function main() {
         "hybrid",
         "grounded",
         "minimal",
+        "arithmetic",
       ].includes(mode) &&
       !extra.length,
     "Usage: route.ts bank.json predictions.jsonl mode",
@@ -388,7 +403,7 @@ async function main() {
         Symbol.for("mnemosyne.development.premises"),
         premises,
       );
-    reader = new Reader(mode);
+    reader = new Reader(mode === "arithmetic" ? "grounded" : mode);
     const activeReader = reader;
     let readerError: unknown;
     let invalid = false;
@@ -403,7 +418,10 @@ async function main() {
             await activeReader.ask(input.payload),
             input.items,
           );
-          if (retain)
+          if (
+            retain &&
+            (mode !== "arithmetic" || reply.output.claims.some((c) => c.calc))
+          )
             premises.set(
               reply.output,
               reply.evidence.map((i) => i + 1),

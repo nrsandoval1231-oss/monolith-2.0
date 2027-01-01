@@ -114,6 +114,20 @@ describe("synthetic application route", () => {
     expect(
       requiredCitationCoverage(response, source, bank[0]!.required).all,
     ).toBe(true);
+    expect(
+      requiredCitationCoverage(response, source, bank[0]!.required),
+    ).toMatchObject({
+      complete: ["0:0"],
+      referenced: ["0:0"],
+      spans: [
+        {
+          session: 0,
+          start: turn.start,
+          end: turn.end,
+          quote: "The gate is blue.",
+        },
+      ],
+    });
     const unknown = {
       ...response,
       parts: [
