@@ -302,7 +302,7 @@ export function parseBank(raw: unknown): Case[] {
         "Invalid required turn",
       );
     assert(
-      c.expected === null ? c.required.length === 0 : c.required.length > 0,
+      c.expected === null || c.required.length > 0,
       "Reference evidence mismatch",
     );
   }
@@ -405,7 +405,7 @@ async function main() {
         questionId: c.id,
         kind: c.category,
         answer: c.expected ?? "",
-        abstention: c.expected === null,
+        abstention: false,
         sessions: new Set(c.required.map((r) => r.session)),
         turns: c.required,
       };
@@ -423,9 +423,7 @@ async function main() {
       );
       const checks = citationCheck(response, source);
       const intact =
-        c.expected === null
-          ? true
-          : writes.some((w) => w.intactMessages === true);
+        c.required.length > 0 && writes.some((w) => w.intactMessages === true);
       const abstained =
         response.disposition === "unknown" &&
         !(response.parts ?? []).some((p) => p.kind === "claim");

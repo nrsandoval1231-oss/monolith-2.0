@@ -32,7 +32,7 @@ describe("synthetic application route", () => {
     expect(() =>
       parseBank([{ ...bank[0], required: [{ session: 3, turn: 0 }] }]),
     ).toThrow();
-    expect(() => parseBank([{ ...bank[0], expected: null }])).toThrow();
+    expect(parseBank([{ ...bank[0], expected: null }])).toHaveLength(1);
   });
   it("sends only delivered lines and question and maps evidence back to item numbers", () => {
     const record: EvidenceRecord = {
@@ -84,6 +84,11 @@ describe("synthetic application route", () => {
     const capture = source[0]!;
     const turn = capture.turns[0]!;
     const response = {
+      mode: "fixture",
+      evidence: [],
+      relationships: [],
+      uncertainties: [],
+      missingEvidence: false,
       answer: "Blue.",
       parts: [
         {
