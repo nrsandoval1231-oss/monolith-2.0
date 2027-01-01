@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import type { EvidenceRecord, RecallResponse } from "@monolith/contracts";
+import { captures } from "../../longmemeval/corpus";
+import {
+  citationCheck,
+  parseBank,
+  readerInput,
+  requiredCitationCoverage,
+  writerReply,
+} from "./route";
+
+const bank = [
+  {
+    id: "synthetic-1",
+    category: "single",
+    question: "What color?",
+    history: [
+      {
+        capturedAt: "2026-01-01T12:00:00Z",
+        turns: [{ role: "user", content: "The gate is blue." }],
+      },
+    ],
+    expected: "blue",
+    required: [{ session: 0, turn: 0 }],
+  },
+];
+
+describe("synthetic application route", () => {
+  it("validates references and rejects duplicate cases and missing turns", () => {
+    expect(parseBank(bank)).toEqual(bank);
+    expect(() => parseBank([...bank, ...bank])).toThrow();
+    expect(() =>
+      parseBank([{ ...bank[0], required: [{ session: 3, turn: 0 }] }]),
+    ).toThrow();
+    expect(() => parseBank([{ ...bank[0], expected: null }])).toThrow();
+  });
+  it("sends only delivered lines and question and maps evidence back to item numbers", () => {
+    const record: EvidenceRecord = {
+      question: "What color?",
+      items: [
+        {
+          n: 7,
+          savedAt: "2026-01-01T12:00:00Z",
+          savedDay: "2026-01-01",
+          passage: [
+            { text: "You: The gate is blue." },
+            { text: "ChatGPT: Thanks." },
+          ],
+        },
+      ],
+    };
+    const input = readerInput(record);
+    expect(input.payload).toEqual({
+      question: "What color?",
+      lines: [
+        { text: "The gate is blue.", date: "2026-01-01", speaker: "user" },
+        { text: "Thanks.", date: "2026-01-01", speaker: "assistant" },
+      ],
+    });
+    expect(
+      writerReply({ answer: "Blue.", evidence: [0], tokens: 9 }, input.items)
+        .output,
+    ).toEqual({
+      disposition: "answered",
+      claims: [{ text: "Blue.", cites: [7], calc: "" }],
+      missing: [],
+    });
+    expect(() =>
+      writerReply({ answer: "Blue.", evidence: [2], tokens: 0 }, input.items),
+    ).toThrow();
+    expect(() =>
+      writerReply({ answer: null, evidence: [0], tokens: 0 }, input.items),
+    ).toThrow();
+    expect(
+      writerReply({ answer: null, evidence: [], tokens: 0 }, input.items).output
+        .disposition,
+    ).toBe("unknown");
+  });
+  it("requires exact final citations and excludes nearest passages on abstention", () => {
+    const source = captures(
+      bank[0]!.history as Parameters<typeof captures>[0],
+      0,
+    );
+    const capture = source[0]!;
+    const turn = capture.turns[0]!;
+    const response = {
+      answer: "Blue.",
+      parts: [
+        {
+          kind: "claim",
+          supported: true,
+          passages: [1],
+          citations: [],
+          text: "Blue.",
+        },
+      ],
+      directPassages: [
+        {
+          captureId: capture.id,
+          noteVersion: 0,
+          capturedAt: capture.capturedAt,
+          spanStart: turn.start,
+          spanEnd: turn.end,
+          quote: "The gate is blue.",
+        },
+      ],
+    } as RecallResponse;
+    expect(citationCheck(response, source).cited).toBe(true);
+    expect(
+      requiredCitationCoverage(response, source, bank[0]!.required).all,
+    ).toBe(true);
+    const unknown = {
+      ...response,
+      parts: [
+        { kind: "unknown", supported: false, citations: [], text: "Unknown" },
+      ],
+    } as RecallResponse;
+    expect(citationCheck(unknown, source).cited).toBe(false);
+    expect(
+      requiredCitationCoverage(unknown, source, bank[0]!.required).all,
+    ).toBe(false);
+    response.directPassages![0]!.quote = "Fabricated";
+    expect(citationCheck(response, source).passagesValid).toBe(false);
+  });
+});
