@@ -83,7 +83,7 @@ powershell.exe -NoProfile -File infra/personal/personal.ps1 stop
 powershell.exe -NoProfile -File infra/personal/personal.ps1 status
 ```
 
-The scheduled runtime starts after owner sign-in and restarts on failure; the database container has its own restart policy. A powered-off or signed-out desktop is not reachable from the iPhone. Verify backup tasks and newest archive/deletion record regularly. The lower-level scripts and Compose template are in `infra/personal/`.
+The scheduled runtime starts after owner sign-in, opens Docker Desktop if it is not running and waits about three minutes for it; the database container has its own restart policy. A powered-off or signed-out desktop is not reachable from the iPhone. Verify backup tasks and newest archive/deletion record regularly. The lower-level scripts and Compose template are in `infra/personal/`.
 
 ### Upgrade from the original Windows personal installation
 

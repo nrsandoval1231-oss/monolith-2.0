@@ -78,19 +78,26 @@ function Route([string]$Hostname, [bool]$Enable) {
   if (!$Enable -and $mine) { Invoke-Checked tailscale.exe @('serve',"--https=$OriginPort",'off') }
 }
 
-function Ensure-PersonalDatabase {
+function Test-DockerReady {
+  # Windows PowerShell turns redirected native stderr into a terminating error
+  # under 'Stop', which would end the launcher before it could start Docker.
+  $ErrorActionPreference = 'Continue'
   & docker.exe info --format '{{.ServerVersion}}' 2>$null | Out-Null
-  if ($LASTEXITCODE -ne 0) {
+  return $LASTEXITCODE -eq 0
+}
+
+function Ensure-PersonalDatabase {
+  if (!(Test-DockerReady)) {
     $desktop = Join-Path $env:LOCALAPPDATA 'Programs/DockerDesktop/Docker Desktop.exe'
     if (!(Test-Path -LiteralPath $desktop)) { $desktop = Join-Path $env:ProgramFiles 'Docker/Docker/Docker Desktop.exe' }
     if (!(Test-Path -LiteralPath $desktop)) { throw 'Docker Desktop is required' }
     if (!(Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) { Start-Process -FilePath $desktop -WindowStyle Hidden }
-    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    $ready = $false
+    for ($attempt = 0; $attempt -lt 90 -and !$ready; $attempt++) {
       Start-Sleep -Seconds 2
-      & docker.exe info --format '{{.ServerVersion}}' 2>$null | Out-Null
-      if ($LASTEXITCODE -eq 0) { break }
+      $ready = Test-DockerReady
     }
-    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop was not ready after 60 seconds' }
+    if (!$ready) { throw 'Docker Desktop was not ready after 180 seconds' }
   }
   $layoutPath = Join-Path $Data 'database-layout.json'
   if (!(Test-Path -LiteralPath $layoutPath -PathType Leaf)) { throw 'Personal database layout receipt is missing; initialize or migrate before starting' }
