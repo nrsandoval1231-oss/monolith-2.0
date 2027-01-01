@@ -57,8 +57,8 @@ function arrayProblem(
 }
 
 /** Shown in reports and composites, so it must not name this machine's folders. */
-const shown = (path: string) =>
-  relative(process.cwd(), path).replaceAll("\\", "/");
+const REPO = fileURLToPath(new URL("../..", import.meta.url));
+const shown = (path: string) => relative(REPO, path).replaceAll("\\", "/");
 
 /**
  * A placement counts only with run.py's status.json vouching for those exact
@@ -109,6 +109,8 @@ export function houdiniStatus(count: number, dir = HOUDINI_DIR): HoudiniStatus {
       generationSeconds: entry.generation_ms / 1000,
     };
   } catch (error) {
-    return unverified(`unreadable Houdini output: ${(error as Error).message}`);
+    return unverified(
+      `unreadable Houdini output: ${(error as Error).message.replaceAll(REPO, "")}`,
+    );
   }
 }

@@ -346,7 +346,7 @@ const markdown = [
 ].join("\n");
 
 // Published results must not carry this machine's folder names.
-const root = process.cwd();
+const root = ROOT.replace(/[\\/]$/, "");
 const publish = (text) =>
   [JSON.stringify(root).slice(1, -1), root, root.replaceAll("\\", "/")].reduce(
     (out, prefix) => out.replaceAll(prefix, "."),

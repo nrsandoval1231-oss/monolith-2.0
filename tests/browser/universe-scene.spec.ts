@@ -511,8 +511,12 @@ test("an idle drift step before the first framing does not replace the view", as
   // when a slow device leaves the 33 ms timer overdue.
   await page.addInitScript(() => {
     const original = window.setInterval.bind(window);
+    const hooked = window as unknown as { earlyDrift?: number };
     window.setInterval = ((run: () => void, wait?: number) => {
-      if (wait === 33) run();
+      if (wait === 33) {
+        hooked.earlyDrift = (hooked.earlyDrift ?? 0) + 1;
+        run();
+      }
       return original(run, wait);
     }) as typeof window.setInterval;
   });
@@ -522,6 +526,12 @@ test("an idle drift step before the first framing does not replace the view", as
   const landed = () =>
     expect(canvas).toHaveAttribute("data-flying", "false", { timeout: 30000 });
   await landed();
+  // Without this the test would pass untested if the interval ever changed.
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { earlyDrift?: number }).earlyDrift ?? 0,
+    ),
+  ).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await page.mouse.move(2, 2);
   await page.waitForTimeout(1200);
