@@ -16,6 +16,7 @@ import { verifyCases } from "../longmemeval/proof";
 import { result, verifyRow } from "../recall-lab-002/evaluation/audit";
 import { replay } from "../recall-lab-002/evaluation/check";
 import lab from "../recall-lab/receipts/clean/audit.json";
+import { respond } from "../recall-lab-002/development/span";
 
 const readerDir = fileURLToPath(new URL(".", import.meta.url));
 const expectedRun =
@@ -31,6 +32,7 @@ type Diagnostic = {
   ids: string[];
   deliveredEvidence: boolean | null;
   intactEvidence: boolean | null;
+  readerMs?: number;
 };
 export function summarize(rows: Diagnostic[]) {
   const byKind: Record<
@@ -84,6 +86,52 @@ export function summarize(rows: Diagnostic[]) {
   return byKind;
 }
 
+export function verifyExtractive(
+  prediction: ReturnType<typeof respond>,
+  notes: { id: string; text: string }[],
+): Prediction {
+  const evidence = prediction.citations.map((citation) => {
+    const note = notes.find((n) => n.id === String(citation.id));
+    assert(
+      note &&
+        Number.isInteger(citation.start) &&
+        Number.isInteger(citation.end),
+    );
+    assert(
+      citation.start >= 0 &&
+        citation.end > citation.start &&
+        citation.end <= note.text.length,
+    );
+    assert.equal(note.text.slice(citation.start, citation.end), citation.quote);
+    return note.id;
+  });
+  assert.equal(prediction.answer === null, evidence.length === 0);
+  return { answer: prediction.answer, evidence: [...new Set(evidence)] };
+}
+
+export function timingByKind(rows: Diagnostic[]) {
+  const times: Record<string, number[]> = {};
+  for (const row of rows) {
+    if (row.readerMs === undefined) continue;
+    assert(Number.isFinite(row.readerMs) && row.readerMs >= 0);
+    (times[row.kind] ??= []).push(row.readerMs);
+  }
+  return Object.fromEntries(
+    Object.entries(times).map(([kind, values]) => {
+      values.sort((a, b) => a - b);
+      const round = (x: number) => Math.round(x * 1000) / 1000;
+      return [
+        kind,
+        {
+          median: round(values[Math.ceil(values.length * 0.5) - 1]!),
+          p95: round(values[Math.ceil(values.length * 0.95) - 1]!),
+          max: round(values.at(-1)!),
+        },
+      ];
+    }),
+  );
+}
+
 const python = `
 import json, sys
 sys.path.insert(0, sys.argv[1])
@@ -95,8 +143,14 @@ for line in sys.stdin:
 `;
 
 async function main() {
-  const [delivery, corpusPath, output, ...extra] = process.argv.slice(2);
-  assert(delivery && corpusPath && output && !extra.length);
+  const [delivery, corpusPath, output, mode, ...extra] = process.argv.slice(2);
+  assert(
+    delivery &&
+      corpusPath &&
+      output &&
+      !extra.length &&
+      (!mode || mode === "--extractive"),
+  );
   const dir = await privatePath(process.cwd(), delivery);
   const out = await privatePath(process.cwd(), output);
   const raw = readFileSync(resolve(dir, "results.jsonl"));
@@ -160,6 +214,31 @@ async function main() {
         .map(({ text, date, id }) => ({ text, date, id }));
       return { question: record.question, notes, ref, trace };
     });
+    if (mode === "--extractive") {
+      for (const { question, notes, ref, trace } of batch) {
+        const lines = notes.map((n) => ({
+          text: n.text,
+          day: n.date,
+          id: Number(n.id),
+          assistant: false,
+        }));
+        const start = performance.now();
+        const result = respond(question, lines, "guarded", []);
+        const readerMs = performance.now() - start;
+        const prediction = verifyExtractive(result, notes);
+        diagnostics.push({
+          kind: ref.kind,
+          target: ref.answer,
+          abstention: ref.abstention,
+          prediction,
+          ids: notes.map((n) => n.id),
+          deliveredEvidence: trace.representedMessages,
+          intactEvidence: trace.intactMessages,
+          readerMs,
+        });
+      }
+      continue;
+    }
     // Only question and source text cross the process boundary.
     const input =
       batch
@@ -197,8 +276,15 @@ async function main() {
     dataset: dataset.sha256,
     run: expectedRun,
     writers,
-    reader: "symbolic",
+    reader: mode === "--extractive" ? "guarded-extractive" : "symbolic",
     byKind: summarize(diagnostics),
+    ...(mode === "--extractive"
+      ? {
+          readerMs: timingByKind(diagnostics),
+          citationProvenance:
+            "Exact delivered spans verified against original captures",
+        }
+      : {}),
   };
   writeFileSync(out, JSON.stringify(receipt, null, 2) + "\n", {
     flag: "wx",
