@@ -42,6 +42,31 @@ class ContextualTests(unittest.TestCase):
                                              "Ellis signed off.")))
         self.assertIsNone(interpret(q, lines(report, "Quinn signed off.")))
 
+    def test_signoff_must_match_the_grant_scope(self):
+        q = "Can I release the draft?"
+        report = "Leah said I may release the draft only after Ellis signs off."
+        for fact in ("Ellis signed off on the unrelated budget.",
+                     "Ellis signed off on the budget for the draft.",
+                     "Has Ellis signed off?",
+                     "I wonder whether Ellis signed off.",
+                     "Ellis will have signed off by tomorrow."):
+            self.assertIsNone(interpret(q, lines(report, fact)), fact)
+        self.assertEqual(interpret(q, lines(report, "Ellis signed off on the draft this morning."))["rule"],
+                         "reported_permission_confirmed")
+        scoped = "Leah said I may release the draft only after Ellis signs off on the review."
+        self.assertEqual(interpret(q, lines(scoped, "Ellis signed off on the review."))["rule"],
+                         "reported_permission_confirmed")
+        self.assertIsNone(interpret(q, lines(scoped, "Ellis signed off on the budget.")))
+
+    def test_revoked_or_denied_permission_blocks_grant(self):
+        q = "Can I release the draft?"
+        report = "Leah said I may release the draft only after Ellis signs off."
+        for denial in ("My permission to release the draft was revoked.",
+                       "I cannot release the draft.",
+                       "I can't release the draft.",
+                       "I may not release the draft."):
+            self.assertIsNone(interpret(q, lines(report, "Ellis signed off.", denial)), denial)
+
     def test_split_sentences_keep_original_indices(self):
         result = interpret("Can I release the draft?",
                            lines("The draft is ready. Leah said I may release the draft only after Ellis signs off. Ellis signed off."))

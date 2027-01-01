@@ -21,7 +21,7 @@ _REPORT = re.compile(
     r"told me (?:that )?I (?:may|can|was allowed to))\s+"
     r"(?P<action>.+?)\s+only\s+after\s+"
     r"(?P<person>[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*)\s+"
-    r"(?P<sign>signs?\s+off)(?:\s+on\s+.+?)?[.!]?$", re.I)
+    r"(?P<sign>signs?\s+off)(?:\s+on\s+(?P<scope>.+?))?[.!]?$", re.I)
 # Capitalization is not relied on for meaning. Names are captured before the
 # explicit sign-off phrase and matched as whole words.
 def _sentences(lines):
@@ -39,6 +39,19 @@ def _action_tokens(text):
     return _tokens(text) - {"am", "i", "me", "my", "you", "your", "right", "could", "do"}
 
 
+def _signoff_scope(suffix, required):
+    suffix = suffix.strip().rstrip(".!").strip()
+    suffix = re.sub(r"\s+(?:yet|today|yesterday|this (?:morning|afternoon|evening)|last (?:night|week))$",
+                    "", suffix, flags=re.I)
+    if not suffix or re.fullmatch(
+        r"(?:already|yet|today|yesterday|this (?:morning|afternoon|evening)|last (?:night|week))",
+        suffix, re.I
+    ):
+        return True
+    match = re.fullmatch(r"on\s+(.+)", suffix, re.I)
+    return bool(match and required and required == _action_tokens(match.group(1)))
+
+
 def _permission(question, sentences):
     framing = re.match(
         r"^\s*(?:(?:so|then)\s+)?(?:am I|was I|can I|may I|could I|"
@@ -54,29 +67,45 @@ def _permission(question, sentences):
     reports = [(i, m) for i, m in reports if target and target <= _action_tokens(m.group("action"))]
     if not reports:
         return False, None
-    if any(_RESTRICTION.search(text) or
-           re.search(r"\b(?:permission (?:was )?(?:denied|revoked|withdrawn)|"
-                     r"(?:not|no longer) (?:allowed|permitted|authorized))\b", text, re.I)
-           and target <= _action_tokens(text) for _, text in sentences):
-        return True, None
-    identities = {(m.group("person").casefold(), m.group("action").casefold()) for _, m in reports}
+    for _, text in sentences:
+        if text.endswith("?") or _UNCERTAIN.search(text):
+            continue
+        if _FUTURE.search(text) and not re.search(r"\bmay not\b", text, re.I):
+            continue
+        if _RESTRICTION.search(text):
+            return True, None
+        revoked = re.search(r"\b(?:revoked|withdrawn|denied|rescinded)\b", text, re.I)
+        denied = re.search(r"\b(?:cannot|can['’]t|may not|must not|not allowed|"
+                           r"no longer (?:allowed|permitted|authorized))\b", text, re.I)
+        if (revoked or denied) and (target <= _action_tokens(text) or
+                re.search(r"\bpermission (?:was |has been )?(?:revoked|withdrawn|denied|rescinded)\b", text, re.I)):
+            return True, None
+    identities = {(m.group("person").casefold(), m.group("action").casefold(),
+                   (m.group("scope") or "").casefold()) for _, m in reports}
     if len(identities) != 1:
         return True, None
     index, report = reports[0]
     person = report.group("person")
+    action_words = report.group("action").split()
+    required = (_action_tokens(report.group("scope")) if report.group("scope")
+                else _action_tokens(" ".join(action_words[1:])))
     positive, negative = [], []
     person_pattern = re.compile(r"\b" + re.escape(person) + r"\s+(?:(?:has|had)\s+)?"
                                 r"(?:(?P<negative>not|never)\s+)?(?:signed|sign)\s+off\b", re.I)
     for i, text in sentences:
-        if _REPORT.search(text) or _FUTURE.search(text) or _UNCERTAIN.search(text):
+        if (_REPORT.search(text) or text.endswith("?") or _FUTURE.search(text)
+                or _UNCERTAIN.search(text)
+                or re.search(r"\b(?:whether|wonder|doubt|asked|heard|allegedly)\b", text, re.I)):
             continue
         m = person_pattern.search(text)
         if not m:
             # Contractions are explicit negative evidence.
             m = re.search(r"\b" + re.escape(person) +
                           r"\s+(?:hasn['’]t|hadn['’]t|didn['’]t)\s+sign(?:ed)?\s+off\b", text, re.I)
-            if m:
+            if m and _signoff_scope(text[m.end():], required):
                 negative.append(i)
+            continue
+        if not _signoff_scope(text[m.end():], required):
             continue
         if m.group("negative"):
             negative.append(i)
