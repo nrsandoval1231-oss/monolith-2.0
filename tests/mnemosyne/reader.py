@@ -1,7 +1,7 @@
 """Controlled-language evidence retrieval and reasoning for synthetic recall experiments."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import lru_cache
 import math
@@ -218,8 +218,8 @@ def answer(question: str, notes: list[dict], settings: dict) -> dict:
     weight = int(settings.get("order_weight", 0))
     if not 0 <= weight <= 12:
         raise ValueError("order_weight must be in 0..12")
-    corpus = [(i, note, fact) for i, note in enumerate(notes)
-              for fact in parse_note(note["text"])]
+    corpus = [(i, note, fact if fact.speaker else replace(fact, speaker=note.get("speaker") or ""))
+              for i, note in enumerate(notes) for fact in parse_note(note["text"])]
 
     def retrieve(intent):
         ranked = []
@@ -234,54 +234,56 @@ def answer(question: str, notes: list[dict], settings: dict) -> dict:
             return ranked  # Exhaustive, order-independent comparison.
         return ranked[:1 if reader == "baseline" else 3]
 
-    def choose(matches):
-        # Corrections supersede the same speaker's earlier assertion. Other
-        # speakers remain independent and contradictory assertions abstain.
-        if not matches:
+    def choose(intent, predicate):
+        # Resolve provenance across all matching claims before accepting a
+        # retrieved passage. A bounded window can omit a contradictory claim.
+        full = [(0, i, note, fact) for i, note, fact in corpus if predicate(fact)]
+        if not full:
             return None
         kept = []
-        for entry in matches:
+        for entry in full:
             _, _, note, f = entry
+            day = str(note.get("date") or "")
             superseded = any(
-                other[3].correction and norm(other[3].speaker) == norm(f.speaker)
-                and (str(other[2].get("date", "")), other[1]) >
-                    (str(note.get("date", "")), entry[1])
-                for other in matches
+                other[3].correction
+                and bool(f.speaker and day and other[2].get("date"))
+                and norm(other[3].speaker) == norm(f.speaker)
+                and (str(other[2]["date"]) > day or
+                     (str(other[2]["date"]) == day and not f.correction))
+                for other in full
             )
             if not superseded:
                 kept.append(entry)
         if not kept or len({norm(e[3].value) for e in kept}) != 1:
             return None
-        return kept[0]
+        valid = {(e[1], e[3]) for e in kept}
+        return next((e for e in retrieve(intent) if (e[1], e[3]) in valid), None)
 
     def result(value, selected):
         return {"answer": value, "evidence": list(dict.fromkeys(str(e[2]["id"]) for e in selected))}
 
     if q.kind in ("assign", "speaker", "manage"):
-        entries = retrieve(Query("assign", q.task, q.time, q.speaker))
-        a = choose([e for e in entries if e[3].kind == "assign"
-                    and norm(e[3].task) == norm(q.task)
-                    and norm(e[3].time) == norm(q.time)
-                    and (not q.speaker or norm(e[3].speaker) == norm(q.speaker))])
+        a = choose(Query("assign", q.task, q.time, q.speaker),
+                   lambda f: f.kind == "assign" and norm(f.task) == norm(q.task)
+                   and norm(f.time) == norm(q.time)
+                   and (not q.speaker or norm(f.speaker) == norm(q.speaker)))
         if a is None:
             return empty
         if q.kind != "manage":
             return result(a[3].value, [a])
-        entries = retrieve(Query("reports", a[3].value))
-        b = choose([e for e in entries if e[3].kind == "reports"
-                    and norm(e[3].task) == norm(a[3].value)])
+        person = a[3].value
+        b = choose(Query("reports", person),
+                   lambda f: f.kind == "reports" and norm(f.task) == norm(person))
         return result(b[3].value, [a, b]) if b else empty
     if q.kind == "conditional":
-        entries = retrieve(q)
-        a = choose([e for e in entries if e[3].kind == "conditional"
-                    and norm(e[3].task) == norm(q.task)
-                    and norm(e[3].condition) == norm(q.condition)])
+        a = choose(q, lambda f: f.kind == "conditional" and norm(f.task) == norm(q.task)
+                   and norm(f.condition) == norm(q.condition))
         return result(a[3].value, [a]) if a else empty
     if q.kind == "days" and norm(q.task) == norm(q.second):
-        a = choose([e for e in retrieve(Query("started", q.task))
-                    if e[3].kind == "started" and norm(e[3].task) == norm(q.task)])
-        b = choose([e for e in retrieve(Query("ended", q.task))
-                    if e[3].kind == "ended" and norm(e[3].task) == norm(q.task)])
+        a = choose(Query("started", q.task),
+                   lambda f: f.kind == "started" and norm(f.task) == norm(q.task))
+        b = choose(Query("ended", q.task),
+                   lambda f: f.kind == "ended" and norm(f.task) == norm(q.task))
         if a and b:
             try:
                 days = (date.fromisoformat(b[3].value) - date.fromisoformat(a[3].value)).days
