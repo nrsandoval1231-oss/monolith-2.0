@@ -1,0 +1,8 @@
+Synthetic data. Threshold: at most 0.1% of pixels differing by more than 8/255, and mean |difference| at most 0.1/255.
+PASS 1000-ivory-t0: mean |difference| 0.000/255, 0.001% of pixels changed, content 16.0%
+PASS 1000-ivory-t7: mean |difference| 0.000/255, 0.000% of pixels changed, content 62.9%
+PASS 1000-night-t0: mean |difference| 0.000/255, 0.000% of pixels changed, content 16.1%
+PASS 1000-night-t7: mean |difference| 0.000/255, 0.000% of pixels changed, content 63.7%
+PASS 10000-ivory-t0: mean |difference| 0.001/255, 0.001% of pixels changed, content 24.3%
+PASS 1000-ivory-t0-selected: mean |difference| 0.000/255, 0.000% of pixels changed, content 15.7%
+6/6 cases pass, 0 page errors

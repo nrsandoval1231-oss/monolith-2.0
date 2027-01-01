@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATASET_SEED, decodeMuv, type SectionArray } from "./contract";
 import { createTopology, topologyToMuv } from "./dataset";
@@ -56,6 +56,10 @@ function arrayProblem(
   return null;
 }
 
+/** Shown in reports and composites, so it must not name this machine's folders. */
+const shown = (path: string) =>
+  relative(process.cwd(), path).replaceAll("\\", "/");
+
 /**
  * A placement counts only with run.py's status.json vouching for those exact
  * bytes. This prevents accidents (fixtures, stale or half-made files), not
@@ -73,8 +77,8 @@ export function houdiniStatus(count: number, dir = HOUDINI_DIR): HoudiniStatus {
         `run.py reported ${entry.status}: ${entry.reason ?? "no reason"}`,
       );
     if (!existsSync(file))
-      return unverified(`no Houdini export found at ${file}`);
-    if (!entry) return unverified(`${report} has no entry for ${count}`);
+      return unverified(`no Houdini export found at ${shown(file)}`);
+    if (!entry) return unverified(`${shown(report)} has no entry for ${count}`);
     const bytes = readFileSync(file);
     const topology = createTopology(count, DATASET_SEED);
     const links = topology.edges.length / 2;

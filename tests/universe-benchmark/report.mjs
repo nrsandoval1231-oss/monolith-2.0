@@ -345,19 +345,29 @@ const markdown = [
   "",
 ].join("\n");
 
+// Published results must not carry this machine's folder names.
+const root = process.cwd();
+const publish = (text) =>
+  [JSON.stringify(root).slice(1, -1), root, root.replaceAll("\\", "/")].reduce(
+    (out, prefix) => out.replaceAll(prefix, "."),
+    text,
+  );
+
 mkdirSync(options.out, { recursive: true });
 writeFileSync(
   `${options.out}/results.json`,
-  JSON.stringify(
-    {
-      synthetic: true,
-      sources: files.map((f) => f.split(/[\\/]/).pop()),
-      environments: environmentList,
-      rows,
-    },
-    null,
-    2,
+  publish(
+    JSON.stringify(
+      {
+        synthetic: true,
+        sources: files.map((f) => f.split(/[\\/]/).pop()),
+        environments: environmentList,
+        rows,
+      },
+      null,
+      2,
+    ),
   ) + "\n",
 );
-writeFileSync(`${options.out}/results.md`, markdown);
+writeFileSync(`${options.out}/results.md`, publish(markdown));
 console.log(`${rows.length} rows from ${files.length} runs in ${options.out}`);
