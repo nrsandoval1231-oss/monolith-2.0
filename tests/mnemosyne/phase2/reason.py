@@ -101,6 +101,16 @@ def parse(lines):
         if re.search(r"\b(?:maybe|perhaps|might|possibly|probably|tentative|proposed|planned|planning|would|could|will|should|unless|whether)\b",s,re.I):
             continue
         negative=bool(NEG.search(s))
+        location=re.fullmatch(r"(.+?)\s+(?:is|was|takes place|took place|will take place)\s+(?:at|in|on)\s+(.+)",s,re.I)
+        if location:
+            subject,obj=location.groups()
+            facts.append(Fact(clean(subject),"locate",clean(obj),i,speaker,corrected,condition,negative))
+            continue
+        role=re.fullmatch(r"(.+?)\s+(?:is|was)\s+(?:responsible for|in charge of)\s+(.+)",s,re.I)
+        if role:
+            subject,obj=role.groups()
+            facts.append(Fact(clean(subject),"lead",clean(obj),i,speaker,corrected,condition,negative))
+            continue
         permission=re.fullmatch(rf"(.+?)\s+(?:may|can|is allowed to|is permitted to)\s+(?:({V}))\s+(.+)",s,re.I)
         if permission:
             subject,verb,obj=permission.groups()
@@ -108,7 +118,7 @@ def parse(lines):
             continue
         s=re.sub(r"\b(?:did not|does not|do not|has not|have not|was not|is not|didn.t|doesn.t|isn.t|wasn.t)\s+", "", s,flags=re.I)
         # Explicit passive assignment and reservation.
-        p=re.fullmatch(r"(.+?)\s+(?:was|is|were|has been)\s+(assigned|allocated|approved|reserved|booked|hosted|delivered|sent)\s+(?:to|by|at|for)\s+(.+)",s,re.I)
+        p=re.fullmatch(r"(.+?)\s+(?:was|is|were|has been)\s+(assigned|allocated|approved|reserved|booked|hosted|held|delivered|sent)\s+(?:to|by|at|for)\s+(.+)",s,re.I)
         actor=""
         if p:
             a,v,b=p.groups()
@@ -205,6 +215,13 @@ def symbolic(question, lines):
     facts=parse(lines)
     fs=eligible(facts)
     q=question.strip().rstrip("?").strip()
+    location=re.fullmatch(r"(?:where|when)\s+(?:is|was|does|did)\s+(.+?)(?:\s+(?:take place|happen))?",q,re.I)
+    if location:
+        hits=[(f.obj,ids) for f,ids in fs if f.verb=="locate" and same(f.subject,location[1])]
+        if hits: return unique(hits)
+    role=re.fullmatch(r"who\s+(?:is|was)\s+(?:responsible for|in charge of)\s+(.+)",q,re.I)
+    if role:
+        return unique([(f.subject,ids) for f,ids in fs if f.verb=="lead" and same(f.obj,role[1])])
     permission=re.fullmatch(rf"(?:can|may|is it (?:okay|ok) for)\s+(.+?)\s+({V})\s+(.+)",q,re.I)
     if permission:
         person,verb,obj=permission.groups()

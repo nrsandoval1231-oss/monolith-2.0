@@ -43,6 +43,11 @@ class ReaderTests(unittest.TestCase):
         self.check("Can Luis deliver the supplies?",
                    ["If Mara approves the shipment, Luis may deliver the supplies."],None,[])
 
+    def test_location_and_role(self):
+        self.check("Where is the workshop?",["The workshop takes place at Cedar Hall."],"Cedar Hall",[0])
+        self.check("Who is responsible for the visit?",["Dana is responsible for the visit."],"Dana",[0])
+        self.check("Where was the workshop held?",["The workshop was held at Cedar Hall."],"Cedar Hall",[0])
+
     def test_conflicts_and_missing(self):
         self.check("Who manages Luis?",["Dana manages Luis.","Mara manages Luis."],None,[])
         self.check("Who manages Luis?",["Dana manages Ada."],None,[])
