@@ -10,7 +10,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MODES = ("grounded","local","hybrid","symbolic","statistical","neural")
+MODES = ("minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
 

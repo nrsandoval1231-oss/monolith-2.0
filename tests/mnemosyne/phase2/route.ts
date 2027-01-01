@@ -335,6 +335,7 @@ async function main() {
         "local",
         "hybrid",
         "grounded",
+        "minimal",
       ].includes(mode) &&
       !extra.length,
     "Usage: route.ts bank.json predictions.jsonl mode",

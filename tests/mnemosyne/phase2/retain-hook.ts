@@ -23,7 +23,7 @@ registerHooks({
       "    supported.length === 1 && supported[0].text === judged.text) {",
       "  const extra = globalThis[Symbol.for('mnemosyne.development.premises')]?.get(raw) ?? [];",
       "  const eligible = usable.filter(line => extra.includes(line.n) && sentence.cites.has(line.item)",
-      "      && !line.label && !line.changed && !line.text.startsWith('ChatGPT Â· Imported chat'));",
+      "      && !line.label && !line.changed && !line.text.startsWith('ChatGPT '));",
       "  if (eligible.length === extra.length)",
       "    judged.lines = [...new Set([...judged.lines, ...eligible.map(line => line.n)])];",
       "}",
