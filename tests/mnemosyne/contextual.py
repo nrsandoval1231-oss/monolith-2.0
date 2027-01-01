@@ -147,6 +147,16 @@ def _booking(question, sentences):
 
 
 def interpret(question: str, lines: list[str]) -> dict | None:
+    # Isolate the final interrogative after neutral discourse. Do not discard
+    # an earlier condition, negation, quotation or restriction.
+    clauses = re.split(r"(?<=[?.,!])\s+", question.strip())
+    if len(clauses) > 1 and all(
+        re.match(r"^(?:please\b|(?:can|could|would) you\b|(?:looking|thinking|reflecting)\b)", c, re.I)
+        and not (_NEG.search(c) or _UNCERTAIN.search(c) or _RESTRICTION.search(c)
+                 or re.search(r"\b(?:before|after|under|assuming|without|except|despite|until|when|ignore|unless)\b", c, re.I))
+        for c in clauses[:-1]
+    ):
+        question = clauses[-1]
     sentences = _sentences(lines)
     for policy in (_permission, _booking):
         handled, result = policy(question, sentences)

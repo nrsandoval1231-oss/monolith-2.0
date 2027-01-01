@@ -17,6 +17,12 @@ class ContextualTests(unittest.TestCase):
         self.assertEqual(result["evidence"], [0, 1])
         self.assertEqual(result["rule"], "reported_permission_confirmed")
 
+    def test_discourse_framing_preserves_conditions(self):
+        evidence = lines("The chair said I may issue the pass only after Jules signs off. Jules signed off.")
+        self.assertEqual(interpret("Thinking about my plan, may I issue the pass?", evidence)["answer"][:3], "Yes")
+        self.assertIsNone(interpret("Please check before Jules signs off, may I issue the pass?", evidence))
+        self.assertIsNone(interpret("If there is an exception, may I issue the pass?", evidence))
+
     def test_missing_is_not_negative_and_permission_is_not_action(self):
         q = "Can I release the draft?"
         report = "Leah said I may release the draft only after Ellis signs off."
