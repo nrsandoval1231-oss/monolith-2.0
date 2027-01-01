@@ -27,12 +27,8 @@ def main():
     if len(sys.argv) != 2 or sys.argv[1] not in MODES:
         raise SystemExit("usage: reader.py " + "|".join(MODES))
     for line in sys.stdin:
-        try:
-            row = json.loads(line)
-            result = run(sys.argv[1], row["question"], row["lines"])
-        except (ValueError, KeyError, TypeError) as exc:
-            print(str(exc), file=sys.stderr)
-            result = {"answer":None,"evidence":[],"tokens":0}
+        row = json.loads(line)
+        result = run(sys.argv[1], row["question"], row["lines"])
         print(json.dumps(result, ensure_ascii=True), flush=True)
 
 if __name__ == "__main__":
