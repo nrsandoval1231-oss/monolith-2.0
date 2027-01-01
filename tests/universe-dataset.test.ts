@@ -1,20 +1,7 @@
-import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cameraSample, PATH_SECONDS } from "./universe-benchmark/camera-path";
-import {
-  DATASET_SEED,
-  decodeMuv,
-  encodeMuv,
-} from "./universe-benchmark/contract";
-import {
-  createTopology,
-  topologyFromMuv,
-  topologyToMuv,
-} from "./universe-benchmark/dataset";
-import { houdiniStatus } from "./universe-benchmark/houdini-status";
+import { DATASET_SEED } from "./universe-benchmark/contract";
+import { createTopology } from "./universe-benchmark/dataset";
 import {
   pendingJobs,
   planJobs,
@@ -22,8 +9,6 @@ import {
   waitForIdle,
 } from "./universe-benchmark/gate";
 
-const hash = (bytes: Uint8Array) =>
-  createHash("sha256").update(bytes).digest("hex");
 const topology = createTopology(1000, DATASET_SEED);
 const links = topology.edges.length / 2;
 const degree = new Uint32Array(topology.count);
@@ -31,11 +16,8 @@ for (const end of topology.edges) degree[end]++;
 
 describe("synthetic universe topology", () => {
   it("is identical for the same seed and differs for another", () => {
-    const bytes = topologyToMuv(topology);
-    expect(hash(topologyToMuv(createTopology(1000, DATASET_SEED)))).toBe(
-      hash(bytes),
-    );
-    expect(hash(topologyToMuv(createTopology(1000, 1)))).not.toBe(hash(bytes));
+    expect(createTopology(1000, DATASET_SEED)).toEqual(topology);
+    expect(createTopology(1000, 1).edges).not.toEqual(topology.edges);
   });
 
   it("has unique, ordered, in-range links", () => {
@@ -84,15 +66,6 @@ describe("synthetic universe topology", () => {
       owner.set(community, topology.cluster[i]);
     });
   });
-
-  it("survives a MUV round trip", () => {
-    const bytes = topologyToMuv(topology);
-    expect(topologyFromMuv(bytes.buffer)).toEqual(topology);
-    const odd = encodeMuv({ a: 1 }, { small: new Uint8Array([1, 2, 3]) });
-    expect(decodeMuv(odd.buffer).arrays.small).toEqual(
-      new Uint8Array([1, 2, 3]),
-    );
-  });
 });
 
 describe("camera path", () => {
@@ -115,98 +88,8 @@ describe("camera path", () => {
   });
 });
 
-describe("Houdini arm", () => {
-  it("rejects anything run.py has not vouched for", () => {
-    const dir = mkdtempSync(join(tmpdir(), "muv-"));
-    try {
-      const expected = hash(topologyToMuv(topology));
-      const meta = {
-        arm: "houdini",
-        houdini_version: "test",
-        licence: { commercial_eligible: false },
-        count: 1000,
-        links,
-        topology_sha256: expected,
-      };
-      const arrays = () => ({
-        position: new Float32Array(3000),
-        control: new Float32Array(links * 3),
-        drift: new Float32Array(3000),
-      });
-      const place = (
-        data: Record<string, Float32Array<ArrayBuffer>>,
-        head = meta,
-      ) => {
-        const bytes = encodeMuv(head, data);
-        writeFileSync(join(dir, "1000.placement.muv"), bytes);
-        return hash(bytes);
-      };
-      const vouch = (sha: string, change: Record<string, unknown> = {}) =>
-        writeFileSync(
-          join(dir, "status.json"),
-          JSON.stringify({
-            topologies: {
-              "1000": {
-                status: "ok",
-                placement_sha256: sha,
-                topology_sha256: expected,
-                houdini_version: "test",
-                licence: { commercial_eligible: false },
-                generation_ms: 1500,
-                ...change,
-              },
-            },
-          }),
-        );
-      const rejected = () =>
-        expect(houdiniStatus(1000, dir)).toMatchObject({
-          status: "unverified",
-          metrics: null,
-        });
-
-      rejected();
-      // A forged file with convincing metadata and no report.
-      const sha = place(arrays());
-      rejected();
-      vouch("0".repeat(64));
-      rejected();
-      for (const change of [
-        { status: "failed" },
-        { houdini_version: undefined },
-        { licence: undefined },
-        { generation_ms: undefined },
-        { topology_sha256: "0" },
-      ]) {
-        vouch(sha, change);
-        rejected();
-      }
-      for (const wrong of [
-        { ...arrays(), position: new Float32Array(3) },
-        { ...arrays(), position: new Float32Array(3000).fill(NaN) },
-        { ...arrays(), position: new Float32Array(3000).fill(100) },
-        { ...arrays(), drift: new Float32Array(3000).fill(1) },
-        { position: new Float32Array(3000) },
-      ]) {
-        vouch(place(wrong));
-        rejected();
-      }
-      vouch(place(arrays(), { ...meta, arm: "three" }));
-      rejected();
-
-      vouch(place(arrays()));
-      expect(houdiniStatus(1000, dir)).toMatchObject({
-        status: "ok",
-        commercialEligible: false,
-        generationSeconds: 1.5,
-      });
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("run gate", () => {
-  const plan = (arms: string[], real: boolean) =>
+  const plan = (arms: string[]) =>
     planJobs({
       arms,
       scales: [1000],
@@ -214,19 +97,14 @@ describe("run gate", () => {
       passes: ["capped"],
       qualities: ["0"],
       repeats: 4,
-      houdiniReal: () => real,
     });
-  const order = (arms: string[], real: boolean) =>
-    plan(arms, real).map((j) => j.arm[0]);
-
-  it("alternates two arms and rotates three", () => {
-    const arms = ["incumbent", "three", "houdini"];
-    expect(order(arms, false).join("")).toBe("ithhtiithhti");
-    expect(order(arms, true).join("")).toBe("iththihitith");
+  it("alternates the arm order between repeats", () => {
+    const order = plan(["incumbent", "three"]).map((j) => j.arm[0]);
+    expect(order.join("")).toBe("ittiitti");
   });
 
   it("requeues failed and contaminated jobs until the attempt cap", () => {
-    const jobs = plan(["three"], false);
+    const jobs = plan(["three"]);
     const key = jobs[0].key;
     const rows = [
       { key, status: "error" },

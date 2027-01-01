@@ -1,5 +1,0 @@
-// Points: coherent idle drift, never longer than 0.15 units.
-float seed = chi("../CONTROLS/seed");
-float amplitude = clamp(ch("../CONTROLS/curl"), 0.0, 0.15);
-vector d = curlnoise(v@P * 0.12 + set(seed * 0.137, seed * 0.291, seed * 0.053));
-v@drift = d / max(length(d), 1.0) * amplitude;

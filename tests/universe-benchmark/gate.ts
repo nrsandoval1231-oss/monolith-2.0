@@ -20,8 +20,6 @@ export function planJobs(plan: {
   passes: string[];
   qualities: string[];
   repeats: number;
-  /** True once Arm B is measured at this scale, making it a third real arm. */
-  houdiniReal: (count: number) => boolean;
 }) {
   const jobs: Job[] = [];
   for (let repeat = 0; repeat < plan.repeats; repeat++)
@@ -29,14 +27,7 @@ export function planJobs(plan: {
       for (const profile of plan.profiles)
         for (const pass of plan.passes)
           for (const quality of plan.qualities) {
-            // Reversing suits two arms; with three it would pin the middle one.
-            const turn = repeat % plan.arms.length;
-            const arms =
-              plan.arms.includes("houdini") && plan.houdiniReal(count)
-                ? [...plan.arms.slice(turn), ...plan.arms.slice(0, turn)]
-                : repeat % 2
-                  ? [...plan.arms].reverse()
-                  : plan.arms;
+            const arms = repeat % 2 ? [...plan.arms].reverse() : plan.arms;
             for (const arm of arms)
               jobs.push({
                 key: [arm, count, profile, pass, quality, repeat].join("|"),

@@ -1,27 +1,7 @@
-import { createReadStream } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Connect, type Plugin } from "vite";
-import { houdiniStatus } from "./houdini-status";
+import { defineConfig } from "vite";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-
-// Serve a placement only once it passes the same check the runner applies.
-const muv: Connect.NextHandleFunction = (request, response, next) => {
-  const match = /^\/muv\/(\d+)\.muv$/.exec(request.url ?? "");
-  if (!match) return next();
-  const status = houdiniStatus(Number(match[1]));
-  if (status.status !== "ok") {
-    response.statusCode = 404;
-    return void response.end(status.reason);
-  }
-  response.setHeader("Content-Type", "application/octet-stream");
-  createReadStream(status.file).pipe(response);
-};
-const houdini: Plugin = {
-  name: "houdini-muv",
-  configureServer: (server) => void server.middlewares.use(muv),
-  configurePreviewServer: (server) => void server.middlewares.use(muv),
-};
 
 // Cross-origin isolation gives performance.now() microsecond resolution.
 const server = {
@@ -36,7 +16,6 @@ const server = {
 
 export default defineConfig({
   root: here("."),
-  plugins: [houdini],
   resolve: { dedupe: ["three"] },
   server: { ...server, fs: { allow: [here("../..")] } },
   preview: server,

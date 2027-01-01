@@ -1,4 +1,4 @@
-/** Arm A, and Arm B when a Houdini placement is supplied to the same engine. */
+/** The memory universe, drawn by the shipped engine. */
 import { layoutUniverse } from "../../apps/web/src/universe/layout";
 import { NoteState } from "../../apps/web/src/universe/notes";
 import {
@@ -7,51 +7,24 @@ import {
 } from "../../apps/web/src/universe/quality";
 import { createUniverse } from "../../apps/web/src/universe/universe";
 import type { Arm, ArmOptions } from "./arm";
-import { decodeMuv, type Placement3D } from "./contract";
-import { placementProblem } from "./placement-meta";
-
-export class Unverified extends Error {
-  override name = "Unverified";
-}
 
 export async function createThree(
   options: ArmOptions,
   universeTopology: typeof import("../../apps/web/src/UniverseScene").universeTopology,
-  houdiniUrl?: string,
 ): Promise<Arm> {
   const { renderer, topology, theme, links, glow } = options;
   const aspect =
     renderer.domElement.clientWidth / renderer.domElement.clientHeight;
-  let placement: Placement3D;
-  let dataLoadMs: number | null = null;
-  let graphToLayoutMs: number;
-  let untimedMs = 0;
   // Time what the product does with a GraphResponse. Its adapter derives its
   // own communities and note order, so the result is not what gets rendered:
-  // rendering keeps the dataset topology that Houdini also receives.
+  // rendering keeps the dataset topology that every arm receives.
   let started = performance.now();
   const derived = universeTopology(options.graph).topology;
-  if (houdiniUrl) {
-    const derivedMs = performance.now() - started;
-    started = performance.now();
-    const response = await fetch(houdiniUrl);
-    if (!response.ok) throw new Unverified(await response.text());
-    const { meta, arrays } = decodeMuv(await response.arrayBuffer());
-    const problem = placementProblem(meta, {
-      count: topology.count,
-      links: topology.edges.length / 2,
-    });
-    if (problem) throw new Unverified(problem);
-    placement = arrays as unknown as Placement3D;
-    dataLoadMs = performance.now() - started;
-    graphToLayoutMs = derivedMs + dataLoadMs;
-  } else {
-    layoutUniverse(derived, { links, aspect });
-    graphToLayoutMs = performance.now() - started;
-    started = performance.now();
-    placement = layoutUniverse(topology, { links, aspect });
-    untimedMs = performance.now() - started;
-  }
+  layoutUniverse(derived, { links, aspect });
+  const graphToLayoutMs = performance.now() - started;
+  started = performance.now();
+  const placement = layoutUniverse(topology, { links, aspect });
+  const untimedMs = performance.now() - started;
 
   started = performance.now();
   const universe = createUniverse(renderer, {
@@ -72,7 +45,7 @@ export async function createThree(
 
   return {
     position: universe.position,
-    timings: { graphToLayoutMs, dataLoadMs, setupMs },
+    timings: { graphToLayoutMs, dataLoadMs: null, setupMs },
     untimedMs,
     quality() {
       const tier =

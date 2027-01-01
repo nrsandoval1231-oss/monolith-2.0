@@ -1,8 +1,8 @@
 # Memory universe: two approaches, measured
 
-**Recommendation: pure Three.js (Arm A).** It is the only approach that could be measured. It is offered as an opt-in scene; the approved Explore scene stays the default. Houdini (Arm B) is written, tested only against a fake Houdini, and **unverified**: Houdini is not installed on the reference machine, and installing it needs the owner's SideFX account and licence acceptance. This is a win by availability, not a measured win over Houdini.
+**Recommendation: pure Three.js (Arm A).** It is the only approach that could be measured. It is offered as an opt-in scene; the approved Explore scene stays the default. Houdini (Arm B) was written but never run, because Houdini is not installed on the reference machine, so it is **unverified**. This is a win by availability, not a measured win over Houdini. On January 1, 2027 the owner dropped Houdini and asked for its scripts to be removed. They remain in this branch's history at `dc457e4`.
 
-Everything here is synthetic. Measured commit: `50cf46f` (clean tree). Later commits do not change the scene or how it is measured. In the benchmark they change only how file paths are worded (`houdini-status.ts`, `report.mjs`), plus one browser test and this evidence.
+Everything here is synthetic. Measured commit: `50cf46f` (clean tree). Later commits do not change the scene. They reword file paths in reports, tighten one browser test and remove the Houdini pipeline from the benchmark. After that removal, a short 1K desktop run completed 8 of 8 jobs, and 16 stills (1K and 10K, both themes, both scenes) were compared with the delivered ones. The new scene differed by at most 1 level in 255. Today's scene differed by at most 2, apart from 4 pixels in one still.
 
 ## Try it
 
@@ -45,7 +45,7 @@ Night is the heavier look of the new scene, so it is shown here. Ivory is in the
 - **Real limit.** The live graph returns at most 2,500 passages and 2,500 originals, so 10K and 100K are stress tests, not product workloads.
 - **Adaptive quality never engaged.** It was measured in Ivory only, display-limited, and the new scene held 60 FPS throughout. Its steps are covered by unit tests, not by a slow physical device. Night had no adaptive run.
 
-Houdini generation time, asset size and frame rates: **no values**. Every Houdini cell in the results says unverified.
+Houdini generation time, asset size and frame rates: **no values**. Every Houdini cell in the recorded results says unverified.
 
 ## Maintainability
 
@@ -57,7 +57,7 @@ Houdini generation time, asset size and frame rates: **no values**. Every Houdin
 | Privacy | Notes never leave the page | A real notebook's link structure would have to be exported to another tool |
 | Commercial use | No restriction added | Needs a Commercial or Indie licence; other output is stamped and refused |
 
-To earn its place, Houdini would have to look clearly better under the same camera path. The pipeline, [commands](../../universe-benchmark/houdini/README.md) and validation are ready for that test.
+The Houdini column describes the removed pipeline.
 
 ## How the look was reached
 
@@ -74,7 +74,7 @@ Windows 11, disposable PostgreSQL, synthetic fixtures.
 | Standard browser suite, production build | 139 passed, 1 skipped (touch only), 2 failed. The 2 are one `lifecycle` test on both viewports that needs a development server; it passed on one |
 | Canonical / intelligence browser suites | 6 of 6 / 24 of 24 |
 | Pilot Explore / CSP browser suites | 8 of 8 / 1 of 1 |
-| Houdini Python tests | 70 passed, against a fake Houdini |
+| Houdini Python tests, before removal | 70 passed, against a fake Houdini |
 | `npm run format:check` | Warns on seven files this branch does not touch |
 
 Browser suites ran on alternative local ports, because 5173 was in use. Specs were copied with only the port changed.
@@ -100,6 +100,6 @@ The last review read `7d41f50` and found no blockers. It asked for corrections t
 ## Owner decisions, January 1, 2027
 
 - The universe stays opt-in for now. The approved scene remains the default.
-- Houdini will not be pursued. Arm B stays unverified, and its code is kept only as a record of the comparison.
+- Houdini will not be pursued, and its scripts are removed from this branch.
 
 Images and recordings stay outside Git under D013. [SHA256SUMS](SHA256SUMS) identifies the delivered files.

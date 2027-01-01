@@ -9,7 +9,6 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   args,
   buildDir,
-  HOUDINI_HELP,
   launch,
   list,
   open,
@@ -19,7 +18,7 @@ import {
 } from "./lib.mjs";
 
 const options = args({
-  arms: "incumbent,three,houdini",
+  arms: "incumbent,three",
   scales: "1000,10000",
   themes: "ivory,night",
   times: "0,5.5,7,9,12",
@@ -36,8 +35,7 @@ const options = args({
 if (options.help) {
   console.log(`npx tsx tests/universe-benchmark/capture.mjs [options]
   --arms --scales --themes --times 0,5.5,7,9,12 --size 1920x1080
-  --links --glow  --record [--fps 30 --seconds 12]  --out <dir>  --no-build
-${HOUDINI_HELP}`);
+  --links --glow  --record [--fps 30 --seconds 12]  --out <dir>  --no-build`);
   process.exit(0);
 }
 const [width, height] = options.size.split("x").map(Number);

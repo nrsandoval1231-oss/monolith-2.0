@@ -19,7 +19,7 @@ const choice = <T extends string>(name: string, values: readonly T[]) =>
     ? (params.get(name) as T)
     : values[0];
 const options = {
-  arm: choice<ArmId>("arm", ["three", "incumbent", "houdini"]),
+  arm: choice<ArmId>("arm", ["three", "incumbent"]),
   count: Number(params.get("count")) || SCALES[0],
   theme: choice("theme", ["ivory", "night"] as const),
   links: choice("links", ["bundled", "straight"] as const),
@@ -63,7 +63,7 @@ const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
 
 function populate() {
   const lists: Record<string, string[]> = {
-    arm: ["three", "incumbent", "houdini"],
+    arm: ["three", "incumbent"],
     count: SCALES.map(String),
     theme: ["ivory", "night"],
     links: ["bundled", "straight"],
@@ -88,11 +88,7 @@ async function loadArm(armOptions: ArmOptions): Promise<Arm> {
     return (await import("./arm-incumbent")).createIncumbent(armOptions);
   const { createThree } = await import("./arm-three");
   const { universeTopology } = await import("../../apps/web/src/UniverseScene");
-  return createThree(
-    armOptions,
-    universeTopology,
-    options.arm === "houdini" ? `/muv/${options.count}.muv` : undefined,
-  );
+  return createThree(armOptions, universeTopology);
 }
 
 function rendererName() {

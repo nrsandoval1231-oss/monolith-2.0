@@ -12,14 +12,12 @@ import {
   settle,
   waitForIdle,
 } from "./gate";
-import { houdiniStatus } from "./houdini-status";
 import {
   args,
   buildDir,
   buildHash,
   git,
   hardware,
-  HOUDINI_HELP,
   launch,
   list,
   open,
@@ -31,7 +29,7 @@ import {
 } from "./lib.mjs";
 
 const options = args({
-  arms: "incumbent,three,houdini",
+  arms: "incumbent,three",
   scales: "1000,10000,100000",
   profiles: "desktop,mobile",
   passes: "capped,uncapped",
@@ -54,7 +52,7 @@ const options = args({
 });
 if (options.help) {
   console.log(`npx tsx tests/universe-benchmark/run.mjs [options]
-  --arms incumbent,three,houdini   --scales 1000,10000,100000
+  --arms incumbent,three           --scales 1000,10000,100000
   --profiles desktop,mobile        --passes capped,uncapped
   --quality 0 (primary) | adaptive; N>0 only without the incumbent
   --repeats 4 (even, so arm order alternates)   --seconds 12
@@ -68,10 +66,7 @@ if (options.help) {
   --out <dir>
 A new run id builds into .tmp/universe-benchmark/builds/<id> and resume reuses
 that build. A job is not started while the GPU is busy or unreadable; the
-invocation then ends with exit code 2 and the job stays pending.
-${HOUDINI_HELP}
-status.json from run.py must vouch for the exact placement bytes. That prevents
-accidents, not deliberate forgery.`);
+invocation then ends with exit code 2 and the job stays pending.`);
   process.exit(0);
 }
 
@@ -156,7 +151,6 @@ function processMemory(processes) {
 function assets(paths, dist) {
   let armCode = 0;
   let fontBytes = 0;
-  let dataBytes = 0;
   const files = {};
   for (const path of paths) {
     if (/\.(js|css)$/.test(path)) {
@@ -164,16 +158,11 @@ function assets(paths, dist) {
       if (/\/(arm-|engine-|shared-)/.test(path)) armCode += files[path];
     } else if (/\.woff2?$/.test(path))
       fontBytes += readFileSync(dist + path).length;
-    else if (path.startsWith("/muv/")) {
-      const status = houdiniStatus(Number(/\d+/.exec(path)[0]));
-      if (status.status === "ok") dataBytes += readFileSync(status.file).length;
-    }
   }
   return {
     metrics: {
       armCodeGzKB: armCode / 1024,
       fontKB: fontBytes / 1024,
-      dataKB: dataBytes / 1024,
     },
     files,
   };
@@ -373,7 +362,7 @@ const settings = {
   selects: Number(options.selects),
   idle: Number(options.idle),
   wait: Number(options.wait),
-  runner: ["run.mjs", "lib.mjs", "gate.ts", "houdini-status.ts"]
+  runner: ["run.mjs", "lib.mjs", "gate.ts"]
     .reduce(
       (hash, name) => hash.update(readFileSync(new URL(name, import.meta.url))),
       createHash("sha256"),
@@ -438,11 +427,6 @@ try {
   const cap = Number(options.attempts);
   report.attemptCap = cap;
 
-  const houdini = new Map();
-  const arm = (count) => {
-    if (!houdini.has(count)) houdini.set(count, houdiniStatus(count));
-    return houdini.get(count);
-  };
   const jobs = planJobs({
     arms,
     scales: list(options.scales).map(Number),
@@ -450,7 +434,6 @@ try {
     passes: list(options.passes),
     qualities,
     repeats: Number(options.repeats),
-    houdiniReal: (count) => arm(count).status === "ok",
   });
   const known = new Set(report.planned.map((j) => j.key));
   report.planned.push(...jobs.filter((j) => !known.has(j.key)));
@@ -471,39 +454,30 @@ try {
       variant: { ...variant, quality: job.quality },
     };
     const name = `${job.arm} ${job.count} ${job.profile} ${job.pass} q=${job.quality} #${job.repeat}`;
-    const b = job.arm === "houdini" ? arm(job.count) : null;
     let result;
-    if (b && b.status !== "ok")
-      result = { status: b.status, reason: b.reason, metrics: null };
-    else {
-      const before = await waitForIdle(
-        utilisation,
-        settings.idle,
-        settings.wait,
-        sleep,
+    const before = await waitForIdle(
+      utilisation,
+      settings.idle,
+      settings.wait,
+      sleep,
+    );
+    if (!before.idle) {
+      // Stop here rather than skip ahead, which would break the arm order.
+      console.log(
+        `${name}: left pending, GPU ${before.utilisation === null ? "utilisation unknown" : `at ${before.utilisation}%`} after ${before.waitedS.toFixed(0)} s`,
       );
-      if (!before.idle) {
-        // Stop here rather than skip ahead, which would break the arm order.
-        console.log(
-          `${name}: left pending, GPU ${before.utilisation === null ? "utilisation unknown" : `at ${before.utilisation}%`} after ${before.waitedS.toFixed(0)} s`,
-        );
-        process.exitCode = 2;
-        break;
-      }
-      assertBuild("before this job");
-      result = await measure(server.url, job, dist);
-      assertBuild("while this job ran");
-      const gpuAfter = utilisation();
-      result = settle(
-        { ...result, gpuBefore: before, gpuAfter },
-        gpuAfter,
-        settings.idle,
-      );
-      if (b && result.metrics) {
-        result.commercialEligible = b.commercialEligible;
-        result.metrics.generationSeconds = b.generationSeconds;
-      }
+      process.exitCode = 2;
+      break;
     }
+    assertBuild("before this job");
+    result = await measure(server.url, job, dist);
+    assertBuild("while this job ran");
+    const gpuAfter = utilisation();
+    result = settle(
+      { ...result, gpuBefore: before, gpuAfter },
+      gpuAfter,
+      settings.idle,
+    );
     // Every attempt is kept; only a final one counts.
     report.rows.push({ ...row, ...result });
     save();

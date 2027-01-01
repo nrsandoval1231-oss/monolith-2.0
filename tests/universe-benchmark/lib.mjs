@@ -15,12 +15,6 @@ const CONFIG = fileURLToPath(new URL("vite.config.ts", import.meta.url));
 /** Set CHROMIUM_EXE to use an installed browser instead of Playwright's own. */
 const CHROMIUM = process.env.CHROMIUM_EXE;
 
-export const HOUDINI_HELP = `
-Arm B reads .tmp/universe-benchmark/houdini/<count>.placement.muv. Produce it with:
-  npx tsx tests/universe-benchmark/export-topology.ts
-  python tests/universe-benchmark/houdini/run.py .tmp/universe-benchmark/topology/1000.muv .tmp/universe-benchmark/topology/10000.muv .tmp/universe-benchmark/topology/100000.muv --out .tmp/universe-benchmark/houdini
-Run both from the repository root. Without a valid file Arm B is recorded as unverified.`;
-
 export function args(defaults) {
   const out = { ...defaults };
   const argv = process.argv.slice(2);

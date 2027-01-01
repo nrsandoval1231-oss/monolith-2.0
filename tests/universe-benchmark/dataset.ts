@@ -1,11 +1,6 @@
 /** Deterministic synthetic topology shared by every arm. No real note data. */
 import { noteRadius } from "../../apps/web/src/graph-layout";
-import {
-  decodeMuv,
-  encodeMuv,
-  type SectionArray,
-  type Topology,
-} from "./contract";
+import type { Topology } from "./contract";
 
 export const CLUSTER_NAMES = [
   "project",
@@ -211,26 +206,4 @@ export function noteTitle(topology: Topology, index: number) {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
   const words = TOPICS[topology.cluster[index]];
   return `${ADJECTIVES[h % ADJECTIVES.length]} ${words[(h >>> 8) % words.length]} ${SUFFIXES[(h >>> 16) % SUFFIXES.length]} ${index}`;
-}
-
-export function topologyToMuv(topology: Topology) {
-  const { count, seed, clusterNames, ...arrays } = topology;
-  return encodeMuv(
-    { kind: "topology", synthetic: true, count, seed, clusterNames },
-    arrays as Record<string, SectionArray>,
-  );
-}
-
-export function topologyFromMuv(buffer: ArrayBuffer): Topology {
-  const { meta, arrays } = decodeMuv(buffer);
-  return {
-    count: meta.count as number,
-    seed: meta.seed as number,
-    clusterNames: meta.clusterNames as string[],
-    cluster: arrays.cluster as Uint8Array,
-    community: arrays.community as Uint32Array,
-    radius: arrays.radius as Float32Array,
-    edges: arrays.edges as Uint32Array,
-    suggested: arrays.suggested as Uint8Array,
-  };
 }
