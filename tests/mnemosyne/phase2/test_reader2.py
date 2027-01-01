@@ -61,5 +61,12 @@ class ReaderTests(unittest.TestCase):
             input=json.dumps(row)+"\n",text=True,capture_output=True,check=True)
         self.assertEqual(json.loads(proc.stdout)["answer"],"Dana")
 
+    def test_malformed_input_fails(self):
+        script=Path(__file__).with_name("reader.py")
+        proc=subprocess.run([sys.executable,"-u",str(script),"symbolic"],
+            input='{"question":',text=True,capture_output=True)
+        self.assertNotEqual(proc.returncode,0)
+        self.assertEqual(proc.stdout,"")
+
 if __name__ == "__main__":
     unittest.main()
