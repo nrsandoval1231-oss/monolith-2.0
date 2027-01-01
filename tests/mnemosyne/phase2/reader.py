@@ -4,7 +4,7 @@ import sys
 from reason import symbolic
 from reason_rank import retrieve
 
-MODES = ("symbolic","statistical","neural","local","hybrid")
+MODES = ("symbolic","statistical","neural","local","hybrid","grounded")
 
 def run(mode, question, lines):
     if mode not in MODES:
@@ -21,6 +21,9 @@ def run(mode, question, lines):
         if answer["answer"] is not None:
             return answer
     from local_llm import infer
+    if mode == "grounded":
+        from grounded import grounded
+        return grounded(question, lines, infer)
     return infer(question, lines)
 
 def main():

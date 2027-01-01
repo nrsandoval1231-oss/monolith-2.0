@@ -31,7 +31,13 @@ type Case = {
   required: Array<{ session: number; turn: number }>;
 };
 type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
-type Prediction = { answer: string | null; evidence: number[]; tokens: number };
+type Prediction = {
+  answer: string | null;
+  evidence: number[];
+  tokens: number;
+  invalid?: boolean;
+  calc?: string;
+};
 
 /** The only data crossing the reader boundary is the question and delivered lines. */
 export function readerInput(record: EvidenceRecord) {
@@ -90,11 +96,12 @@ export function writerReply(raw: unknown, items: number[]) {
               {
                 text: p.answer,
                 cites: [...new Set(p.evidence.map((n) => items[n]!))],
-                calc: "",
+                calc: p.calc ?? "",
               },
             ],
             missing: [],
           },
+    invalid: p.invalid === true,
     tokens: p.tokens,
     evidence: p.evidence,
   };
@@ -218,6 +225,7 @@ export function requiredCitationCoverage(
       .flatMap((p) => p.passages ?? []),
   );
   const covered = new Set<string>();
+  const referenced = new Set<string>();
   for (const capture of source) {
     const points = Array.from(capture.text);
     const spans = passages
@@ -235,6 +243,8 @@ export function requiredCitationCoverage(
           points.slice(p.spanStart, p.spanEnd).join("") === p.quote,
       );
     for (const turn of capture.turns) {
+      if (spans.some((p) => p.spanStart < turn.end && p.spanEnd > turn.start))
+        referenced.add(`${capture.session}:${turn.turn}`);
       if (
         turn.complete &&
         spans.some((p) => p.spanStart <= turn.start && p.spanEnd >= turn.end)
@@ -248,6 +258,9 @@ export function requiredCitationCoverage(
   return {
     total: required.length,
     covered: count,
+    unrelated: [...referenced].filter(
+      (k) => !required.some((r) => k === `${r.session}:${r.turn}`),
+    ).length,
     all: count === required.length,
   };
 }
@@ -366,9 +379,18 @@ async function main() {
     fd = openSync(output, "wx", 0o600);
     await migrate(pool);
     owned = true;
+    const retain = process.env.MNEMOSYNE_PREMISES_LOADED === "1";
+    const premises = new WeakMap<object, number[]>();
+    if (retain)
+      Reflect.set(
+        globalThis,
+        Symbol.for("mnemosyne.development.premises"),
+        premises,
+      );
     reader = new Reader(mode);
     const activeReader = reader;
     let readerError: unknown;
+    let invalid = false;
     let tokens = 0;
     let attempts = 0;
     const model: OwnerModel = {
@@ -380,6 +402,12 @@ async function main() {
             await activeReader.ask(input.payload),
             input.items,
           );
+          if (retain)
+            premises.set(
+              reply.output,
+              reply.evidence.map((i) => i + 1),
+            );
+          invalid ||= reply.invalid;
           tokens += reply.tokens;
           attempts++;
           return {
@@ -410,6 +438,7 @@ async function main() {
         turns: c.required,
       };
       await seed(pool, source);
+      invalid = false;
       tokens = 0;
       attempts = 0;
       readerError = undefined;
@@ -445,6 +474,8 @@ async function main() {
       );
       const row = {
         id: c.id,
+        retain,
+        invalid,
         answer,
         intact,
         cited: checks.cited,

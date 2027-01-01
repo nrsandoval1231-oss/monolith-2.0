@@ -1,0 +1,97 @@
+"""Resumable synthetic route experiment. No customer, proof or provider credentials."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+MODES = ("grounded","local","hybrid","symbolic","statistical","neural")
+def digest(p):
+    return sha256(p.read_bytes()).hexdigest()
+
+
+def atomic(path, data):
+    temp = path.with_suffix(".part")
+    temp.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n",encoding="utf8")
+    temp.replace(path)
+
+
+def identity():
+    files = [p for p in HERE.iterdir() if p.suffix in (".py",".ts") and
+             not p.name.startswith("test_") and ".test." not in p.name and
+             p.name not in ("score.py","campaign.py","sweep.py")]
+    files += [ROOT/"package-lock.json", HERE.parent/"application.ts"]
+    return {p.relative_to(ROOT).as_posix():digest(p) for p in files}
+
+
+def validate(rows,cases,retain):
+    if len(rows)!=len(cases) or not rows:
+        raise ValueError("Missing development outcomes")
+    if len(set(c["id"] for c in cases)) != len(cases):
+        raise ValueError("Duplicate case ID")
+    for r,c in zip(rows,cases,strict=True):
+        if r["id"] != c["id"] or r["retain"] is not retain or r["fallback"] or not r["checks"]["passagesValid"]:
+            raise ValueError("Invalid route receipt")
+        if r["coveredRequired"]["total"] != len(c["required"]) or not r["attempts"]:
+            raise ValueError("Missing writer trace")
+        if not isinstance(r["tokens"],int) or r["tokens"]<0 or r["ms"]<=0:
+            raise ValueError("Invalid usage")
+
+
+def run(bank, out, model_hash, arms):
+    if not bank.is_file() or not model_hash or len(model_hash)!=64:
+        raise ValueError("Require a synthetic bank and a model fingerprint")
+    out.mkdir(parents=True,exist_ok=True)
+    cases = json.loads(bank.read_bytes())
+    spec = {"sources":identity(),"bank":digest(bank),"model":model_hash.lower(),
+            "cases":len(cases),"arms":arms,
+            "engine":subprocess.check_output(["git","rev-parse","HEAD:packages"],cwd=ROOT,text=True).strip()}
+    manifest = out/"manifest.json"
+    if manifest.exists():
+        if json.loads(manifest.read_bytes())!=spec:
+            raise ValueError("Inputs changed. Keep this checkpoint and create a new study.")
+    else:
+        atomic(manifest,spec)
+    for arm in arms:
+        name,sep,mode=arm.partition("-")
+        if not sep or name not in ("stock","retain") or mode not in MODES:
+            raise ValueError("Unknown configuration")
+        retain=name=="retain"
+        result=out/(arm+".jsonl")
+        receipt=out/(arm+".json")
+        if receipt.exists():
+            if digest(result)!=json.loads(receipt.read_bytes())["sha256"]:
+                raise ValueError("Changed predictions")
+            continue
+        if result.exists():
+            result.rename(out/f"{arm}.interrupted-{time.time_ns()}.jsonl")
+        cmd=["node","--import","tsx"]
+        if retain:
+            cmd.extend(["--import","./tests/mnemosyne/phase2/retain-hook.ts"])
+        cmd.extend(["tests/mnemosyne/phase2/route.ts",str(bank.resolve()),str(result.resolve()),mode])
+        begin=time.monotonic()
+        env=dict(os.environ,PYTHONUTF8="1")
+        env.pop("MNEMOSYNE_PREMISES_LOADED",None)
+        subprocess.run(cmd,cwd=ROOT,check=True,env=env)
+        rows=[json.loads(line) for line in result.read_bytes().splitlines()]
+        validate(rows,cases,retain)
+        if identity()!=spec["sources"] or digest(bank)!=spec["bank"]:
+            raise ValueError("Retire this run because inputs changed")
+        atomic(receipt,{"sha256":digest(result),"elapsed":time.monotonic()-begin,
+                        "tokens":sum(r["tokens"] for r in rows),"count":len(rows)})
+        print(arm,len(rows),flush=True)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("bank",type=Path)
+    p.add_argument("out",type=Path)
+    p.add_argument("model_hash")
+    p.add_argument("arms",nargs="+")
+    a=p.parse_args()
+    run(a.bank,a.out,a.model_hash,a.arms)
