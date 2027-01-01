@@ -107,6 +107,7 @@ const rows = [...groups].map(([key, members]) => {
     metrics: measured.length ? metrics : null,
   };
 });
+// The recorded runs planned a Houdini arm, since removed; keep them readable.
 const order = ["incumbent", "three", "houdini"];
 rows.sort(
   (a, b) =>

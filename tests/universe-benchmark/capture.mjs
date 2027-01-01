@@ -8,6 +8,7 @@ import { once } from "node:events";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   args,
+  armList,
   buildDir,
   launch,
   list,
@@ -39,7 +40,7 @@ if (options.help) {
   process.exit(0);
 }
 const [width, height] = options.size.split("x").map(Number);
-const arms = list(options.arms);
+const arms = armList(options.arms);
 const stills = `${options.out}/stills`;
 const composites = `${options.out}/composites`;
 const videos = `${options.out}/recordings`;

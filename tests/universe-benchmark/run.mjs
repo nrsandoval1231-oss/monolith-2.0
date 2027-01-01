@@ -14,6 +14,7 @@ import {
 } from "./gate";
 import {
   args,
+  armList,
   buildDir,
   buildHash,
   git,
@@ -70,7 +71,7 @@ invocation then ends with exit code 2 and the job stays pending.`);
   process.exit(0);
 }
 
-const arms = list(options.arms);
+const arms = armList(options.arms);
 const qualities = list(options.quality);
 for (const q of qualities) {
   if (!/^(adaptive|[0-6])$/.test(q)) throw new Error(`Bad --quality ${q}`);

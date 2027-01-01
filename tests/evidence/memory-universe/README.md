@@ -1,6 +1,6 @@
 # Memory universe: two approaches, measured
 
-**Recommendation: pure Three.js (Arm A).** It is the only approach that could be measured. It is offered as an opt-in scene; the approved Explore scene stays the default. Houdini (Arm B) was written but never run, because Houdini is not installed on the reference machine, so it is **unverified**. This is a win by availability, not a measured win over Houdini. On January 1, 2027 the owner dropped Houdini and asked for its scripts to be removed. They remain in this branch's history at `dc457e4`.
+**Recommendation: pure Three.js (Arm A).** It is the only approach that could be measured. It is offered as an opt-in scene; the approved Explore scene stays the default. Houdini (Arm B) was written but never run, because Houdini is not installed on the reference machine, so it is **unverified**. This is a win by availability, not a measured win over Houdini. On January 1, 2027 the owner dropped Houdini and asked for its scripts to be removed. They remain in the commits of PR 95, at `dc457e4`.
 
 Everything here is synthetic. Measured commit: `50cf46f` (clean tree). Later commits do not change the scene. They reword file paths in reports, tighten one browser test and remove the Houdini pipeline from the benchmark. After that removal, a short 1K desktop run completed 8 of 8 jobs, and 16 stills (1K and 10K, both themes, both scenes) were compared with the delivered ones. The new scene differed by at most 1 level in 255. Today's scene differed by at most 2, apart from 4 pixels in one still.
 
@@ -36,8 +36,8 @@ Night is the heavier look of the new scene, so it is shown here. Ivory is in the
 - **Where the new scene is better.** Slow frames (p95) on desktop at 10K and 100K and on the emulated phone at 100K, selecting a note at every size on desktop, and memory at 100K.
 - **Where it is worse.**
   - The typical (p50) Night frame costs more at every size: on desktop as shown, and on the emulated phone 1.00 against 0.80 ms, 1.01 against 0.81 ms and 2.79 against 1.81 ms.
-  - Slow frames (p95) are also worse at 1K on desktop, and slightly worse at 10K on the emulated phone (1.24 against 1.18 ms).
-  - Finding the note under the pointer is slower (p95). On desktop: 0.21 against 0.07 ms, 0.84 against 0.45 ms and 1.86 against 1.21 ms. On the emulated phone at 100K: 9.46 against 5.98 ms.
+  - Slow frames (p95) are also worse at 1K on desktop, and on the emulated phone at 1K (1.25 against 1.02 ms) and 10K (1.24 against 1.18 ms).
+  - Finding the note under the pointer is slower (p95). On desktop: 0.21 against 0.07 ms, 0.84 against 0.45 ms and 1.86 against 1.21 ms. On the emulated phone: 1.20 against 1.00 ms at 10K and 9.46 against 5.98 ms at 100K.
   - The first frame is slower at 1K and 10K. This metric is noisy: at 1K it was 258 against 394 ms in display-limited runs and 153 against 404 ms in unlimited runs. At 100K the order depends on the run type (887 against 915 ms, and 948 against 811 ms).
   - Night needs more video memory, and the scene ships more code.
   - In display-limited runs, none of this cost the new scene a displayed frame.
@@ -70,7 +70,8 @@ Windows 11, disposable PostgreSQL, synthetic fixtures.
 | Check | Result |
 | --- | --- |
 | TypeScript, web build, `npm run verify:fast` | Passed |
-| Full `npm test`, with a 60 s timeout instead of the default | **910 of 914 passed.** Three `postgres-backup` tests and one `restore-drill` test fail. The same four tests also fail on the untouched base `6cedd38` on this machine. The backup failures fit Windows lacking POSIX file modes and SIGTERM. The drill failure is not diagnosed: the base run failed five of its checks and this branch three, so it needs a Linux run |
+| Full test suite on Linux (Ubuntu 24.04, PostgreSQL 17) at `a733412`, 60 s timeout | **912 of 912 passed**, including the backup and restore drill tests. Run as three shards, each with its own database. The web build passed there too |
+| Full `npm test` on Windows, before the Houdini removal, 60 s timeout | **910 of 914 passed.** Three `postgres-backup` tests and one `restore-drill` test fail. The same four tests also fail on the untouched base `6cedd38` on this machine. The backup failures fit Windows lacking POSIX file modes and SIGTERM. The drill failure is not diagnosed; it passes on Linux |
 | Standard browser suite, production build | 139 passed, 1 skipped (touch only), 2 failed. The 2 are one `lifecycle` test on both viewports that needs a development server; it passed on one |
 | Canonical / intelligence browser suites | 6 of 6 / 24 of 24 |
 | Pilot Explore / CSP browser suites | 8 of 8 / 1 of 1 |
@@ -79,13 +80,15 @@ Windows 11, disposable PostgreSQL, synthetic fixtures.
 
 Browser suites ran on alternative local ports, because 5173 was in use. Specs were copied with only the port changed.
 
-**Not run:** the restore drill on Linux, `test:retrieval`, `test:intelligence:acceptance`, `test:restart`, any physical phone, and anything inside Houdini.
+**Not run:** `test:retrieval`, `test:intelligence:acceptance`, `test:restart`, any physical phone, and anything inside Houdini.
 
 ## Review
 
 Independent reviewers read the engine, the benchmark, the app integration and then the whole branch. They were AI reviewers separate from the implementers, not people. They first rejected the benchmark (a build could be replaced mid-run, and runs with a busy GPU were pooled) and blocked the integration (the camera view was lost on return). All of that was fixed before the measured run.
 
-The last review read `7d41f50` and found no blockers. It asked for corrections to this receipt, which had left out unfavourable results; they are included above. The edits made after it cover this receipt, the two path-wording files and one stricter browser test. They passed the checks above but were not reviewed again. D006 review and merging remain with the designated reviewer.
+The last review read `7d41f50` and found no blockers. It asked for corrections to this receipt, which had left out unfavourable results; they are included above. Later edits corrected this receipt, two path-wording files and one browser test, and removed the Houdini pipeline.
+
+A separate AI reviewer then read `a733412` and found it mergeable with no blockers. It asked for a check against unknown `--arms` names and for two more unfavourable figures and newer test records here. Those edits are the last commit, which was tested but not reviewed again. The owner asked for the review and merge on January 1, 2027.
 
 ## Known limits
 

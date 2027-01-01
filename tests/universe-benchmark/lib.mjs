@@ -29,6 +29,15 @@ export function args(defaults) {
 
 export const list = (value) => String(value).split(",").filter(Boolean);
 
+/** The page falls back to "three" for an unknown arm, which would mislabel it. */
+export function armList(value) {
+  const arms = list(value);
+  const unknown = arms.filter((a) => a !== "incumbent" && a !== "three");
+  if (unknown.length || !arms.length)
+    throw new Error(`Unknown --arms ${unknown.join() || "(none)"}`);
+  return arms;
+}
+
 export async function serve(rebuild, outDir, overrides = {}) {
   const config = {
     configFile: CONFIG,
