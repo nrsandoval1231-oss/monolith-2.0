@@ -61,7 +61,9 @@ class ContextualTests(unittest.TestCase):
     def test_revoked_or_denied_permission_blocks_grant(self):
         q = "Can I release the draft?"
         report = "Leah said I may release the draft only after Ellis signs off."
-        for denial in ("My permission to release the draft was revoked.",
+        for denial in ("I am not permitted to release the draft.", "I am forbidden to release the draft.",
+                       "Ellis did not sign off on the draft.", "Ellis never signed off.",
+                       "My permission to release the draft was revoked.",
                        "I cannot release the draft.",
                        "I can't release the draft.",
                        "I may not release the draft."):

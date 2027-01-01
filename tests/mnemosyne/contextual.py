@@ -68,17 +68,17 @@ def _permission(question, sentences):
     if not reports:
         return False, None
     for _, text in sentences:
-        if text.endswith("?") or _UNCERTAIN.search(text):
-            continue
-        if _FUTURE.search(text) and not re.search(r"\bmay not\b", text, re.I):
+        if text.endswith("?"):
             continue
         if _RESTRICTION.search(text):
             return True, None
-        revoked = re.search(r"\b(?:revoked|withdrawn|denied|rescinded)\b", text, re.I)
-        denied = re.search(r"\b(?:cannot|can['’]t|may not|must not|not allowed|"
-                           r"no longer (?:allowed|permitted|authorized))\b", text, re.I)
-        if (revoked or denied) and (target <= _action_tokens(text) or
-                re.search(r"\bpermission (?:was |has been )?(?:revoked|withdrawn|denied|rescinded)\b", text, re.I)):
+        # A denial can use any modal or auxiliary. Fail closed on a negative
+        # about the action or the grant, even when its tense is uncertain.
+        negative_claim = _NEG.search(text) or re.search(
+            r"\b(?:cannot|forbidden|prohibited|revoked|withdrawn|denied|rescinded|barred|blocked)\b|n['’]t\b",
+            text, re.I)
+        grant = re.search(r"\b(?:permission|approval|authorization|consent|allowed|permitted|authorized)\b", text, re.I)
+        if negative_claim and (target <= _action_tokens(text) or grant):
             return True, None
     identities = {(m.group("person").casefold(), m.group("action").casefold(),
                    (m.group("scope") or "").casefold()) for _, m in reports}
@@ -90,9 +90,15 @@ def _permission(question, sentences):
     required = (_action_tokens(report.group("scope")) if report.group("scope")
                 else _action_tokens(" ".join(action_words[1:])))
     positive, negative = [], []
-    person_pattern = re.compile(r"\b" + re.escape(person) + r"\s+(?:(?:has|had)\s+)?"
+    person_pattern = re.compile(r"\b" + re.escape(person) + r"\s+(?:(?:has|had|did|does)\s+)?"
                                 r"(?:(?P<negative>not|never)\s+)?(?:signed|sign)\s+off\b", re.I)
     for i, text in sentences:
+        if (not text.endswith("?") and re.search(r"\b" + re.escape(person) + r"\b", text, re.I)
+                and re.search(r"\bsign(?:ed|s)?[ -]off\b", text, re.I)
+                and (_NEG.search(text) or re.search(r"n['’]t\b|\b(?:refused|denied|retracted)\b", text, re.I))
+                and not person_pattern.search(text)):
+            # An unparsed contradiction cannot license an affirmative.
+            return True, None
         if (_REPORT.search(text) or text.endswith("?") or _FUTURE.search(text)
                 or _UNCERTAIN.search(text)
                 or re.search(r"\b(?:whether|wonder|doubt|asked|heard|allegedly)\b", text, re.I)):
