@@ -97,9 +97,9 @@ The last review read `7d41f50` and found no blockers. It asked for corrections t
 - "Restore automatic layout" clears moved notes in both orientations.
 - A burst of other GPU work inside a single benchmark job would not be detected. Jobs that started or ended with a busy GPU were excluded.
 
-## Owner decisions
+## Owner decisions, January 1, 2027
 
-- Whether the universe becomes the default. The canonical UI guide bans galaxy imagery and decorative particles, so that change needs owner approval of the wording.
-- Whether to install Houdini and run Arm B.
+- The universe stays opt-in for now. The approved scene remains the default.
+- Houdini will not be pursued. Arm B stays unverified, and its code is kept only as a record of the comparison.
 
 Images and recordings stay outside Git under D013. [SHA256SUMS](SHA256SUMS) identifies the delivered files.
