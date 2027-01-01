@@ -32,22 +32,22 @@ def parse_note(text: str) -> list[Fact]:
         sentence = sentence.strip()
         correction = bool(re.match(r"Correction:\s*", sentence, FLAGS))
         sentence = re.sub(r"^Correction:\s*", "", sentence, flags=FLAGS)
-        match = re.fullmatch(r"At (.+?) UTC, (.+?) assigned (.+?) to (.+)", sentence, FLAGS)
+        match = re.fullmatch(r"At (.+?) UTC, (.+?) (?:assigned|gave) (.+?) to (.+)", sentence, FLAGS)
         if match:
             time, speaker, task, value = match.groups()
             facts.append(Fact("assign", task, value, time, speaker, correction=correction))
             continue
-        match = re.fullmatch(r"At (\d{4}-\d{2}-\d{2}) UTC, (.+?) (started|ended) (.+)", sentence, FLAGS)
+        match = re.fullmatch(r"At (\d{4}-\d{2}-\d{2}) UTC, (.+?) (started|began|ended) (.+)", sentence, FLAGS)
         if match:
             time, speaker, kind, task = match.groups()
-            facts.append(Fact(kind.casefold(), task, time, speaker=speaker, correction=correction))
+            facts.append(Fact("started" if kind.casefold() == "began" else kind.casefold(), task, time, speaker=speaker, correction=correction))
             continue
-        match = re.fullmatch(r"If (.+?), (.+?) is assigned to (.+)", sentence, FLAGS)
+        match = re.fullmatch(r"(?:If|Provided) (.+?), (.+?) is assigned to (.+)", sentence, FLAGS)
         if match:
             condition, task, value = match.groups()
             facts.append(Fact("conditional", task, value, condition=condition, correction=correction))
             continue
-        match = re.fullmatch(r"(.+?) reports to (.+)", sentence, FLAGS)
+        match = re.fullmatch(r"(.+?) (?:reports to|works under) (.+)", sentence, FLAGS)
         if match:
             person, manager = match.groups()
             facts.append(Fact("reports", person, manager, correction=correction))
@@ -67,11 +67,12 @@ class Query:
 def parse_question(question: str) -> Query | None:
     q = question.strip().rstrip("?").strip()
     patterns = [
-        (r"Who manages the person assigned (.+?) at (.+?) UTC", "manage"),
+        (r"Who (?:manages|is the manager of) the person assigned (.+?) at (.+?) UTC", "manage"),
         (r"Who did (.+?) assign (.+?) to at (.+?) UTC", "speaker"),
-        (r"Who was assigned (.+?) at (.+?) UTC", "assign"),
-        (r"Who was assigned (.+?) if (.+)", "conditional"),
+        (r"Who (?:was assigned|received) (.+?) at (.+?) UTC", "assign"),
+        (r"Who (?:was assigned|gets) (.+?) if (.+)", "conditional"),
         (r"How many days between (.+?) started and (.+?) ended", "days"),
+        (r"How long in days did (.+?) run", "duration"),
     ]
     for pattern, kind in patterns:
         m = re.fullmatch(pattern, q, FLAGS)
@@ -84,6 +85,8 @@ def parse_question(question: str) -> Query | None:
             return Query(kind, g[0], condition=g[1])
         if kind == "days":
             return Query(kind, g[0], second=g[1])
+        if kind == "duration":
+            return Query("days", g[0], second=g[0])
         return Query(kind, g[0], g[1])
     return None
 
@@ -215,14 +218,21 @@ def answer(question: str, notes: list[dict], settings: dict) -> dict:
     weight = int(settings.get("order_weight", 0))
     if not 0 <= weight <= 12:
         raise ValueError("order_weight must be in 0..12")
-    entries = []
-    for i, note in enumerate(notes):
-        for fact in parse_note(note["text"]):
-            score = rank(q, fact, reader) + weight * 0.001 * i / max(1, len(notes))
-            entries.append((score, i, note, fact))
-    entries.sort(key=lambda e: (-e[0], e[1]))
-    if reader == "baseline":
-        entries = entries[:1]
+    corpus = [(i, note, fact) for i, note in enumerate(notes)
+              for fact in parse_note(note["text"])]
+
+    def retrieve(intent):
+        ranked = []
+        for i, note, fact in corpus:
+            # Position is a tunable prior. It can change which passages reach
+            # the reader when the bounded candidate window is crowded.
+            position = i / max(1, len(notes) - 1)
+            score = rank(intent, fact, reader) + (0 if reader == "symbolic" else (weight / 12) * 8 * position)
+            ranked.append((score, i, note, fact))
+        ranked.sort(key=lambda e: (-e[0], e[1]))
+        if reader == "symbolic":
+            return ranked  # Exhaustive, order-independent comparison.
+        return ranked[:1 if reader == "baseline" else 3]
 
     def choose(matches):
         # Corrections supersede the same speaker's earlier assertion. Other
@@ -244,32 +254,34 @@ def answer(question: str, notes: list[dict], settings: dict) -> dict:
             return None
         return kept[0]
 
-    def assignment():
-        return choose([e for e in entries if e[3].kind == "assign"
-                       and norm(e[3].task) == norm(q.task)
-                       and norm(e[3].time) == norm(q.time)
-                       and (not q.speaker or norm(e[3].speaker) == norm(q.speaker))])
-
     def result(value, selected):
         return {"answer": value, "evidence": list(dict.fromkeys(str(e[2]["id"]) for e in selected))}
 
     if q.kind in ("assign", "speaker", "manage"):
-        a = assignment()
+        entries = retrieve(Query("assign", q.task, q.time, q.speaker))
+        a = choose([e for e in entries if e[3].kind == "assign"
+                    and norm(e[3].task) == norm(q.task)
+                    and norm(e[3].time) == norm(q.time)
+                    and (not q.speaker or norm(e[3].speaker) == norm(q.speaker))])
         if a is None:
             return empty
         if q.kind != "manage":
             return result(a[3].value, [a])
+        entries = retrieve(Query("reports", a[3].value))
         b = choose([e for e in entries if e[3].kind == "reports"
                     and norm(e[3].task) == norm(a[3].value)])
         return result(b[3].value, [a, b]) if b else empty
     if q.kind == "conditional":
+        entries = retrieve(q)
         a = choose([e for e in entries if e[3].kind == "conditional"
                     and norm(e[3].task) == norm(q.task)
                     and norm(e[3].condition) == norm(q.condition)])
         return result(a[3].value, [a]) if a else empty
     if q.kind == "days" and norm(q.task) == norm(q.second):
-        a = choose([e for e in entries if e[3].kind == "started" and norm(e[3].task) == norm(q.task)])
-        b = choose([e for e in entries if e[3].kind == "ended" and norm(e[3].task) == norm(q.task)])
+        a = choose([e for e in retrieve(Query("started", q.task))
+                    if e[3].kind == "started" and norm(e[3].task) == norm(q.task)])
+        b = choose([e for e in retrieve(Query("ended", q.task))
+                    if e[3].kind == "ended" and norm(e[3].task) == norm(q.task)])
         if a and b:
             try:
                 days = (date.fromisoformat(b[3].value) - date.fromisoformat(a[3].value)).days

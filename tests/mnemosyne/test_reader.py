@@ -55,6 +55,30 @@ class ReaderTests(unittest.TestCase):
         self.assertGreater(statistical_score(good), statistical_score(bad))
         self.assertGreater(neural_score(good), neural_score(bad))
 
+    def test_paraphrases(self):
+        self.check("Who received Orbit at 09:00 UTC?", [
+            note("a", "At 09:00 UTC, Ada gave Orbit to Lee."),
+        ], "Lee", ["a"])
+        self.check("Who gets Orbit if the gate opens?", [
+            note("a", "Provided the gate opens, Orbit is assigned to Lee."),
+        ], "Lee", ["a"])
+        self.check("Who is the manager of the person assigned Orbit at 09:00 UTC?", [
+            note("a", "At 09:00 UTC, Ada gave Orbit to Lee."),
+            note("b", "Lee works under Jo."),
+        ], "Jo", ["a", "b"])
+        self.check("How long in days did Orbit run?", [
+            note("a", "At 2025-01-01 UTC, Ada began Orbit."),
+            note("b", "At 2025-01-05 UTC, Ada ended Orbit."),
+        ], "4", ["a", "b"])
+
+    def test_position_prior_changes_bounded_retrieval(self):
+        notes = [note("a", "At 09:00 UTC, Ada assigned Orbit to Lee.")]
+        notes.extend(note(str(i), "At 10:00 UTC, Ada assigned Orbit to Jo.") for i in range(5))
+        q = "Who was assigned Orbit at 09:00 UTC?"
+        self.assertEqual(answer(q, notes, {"reader": "hybrid", "order_weight": 0})["answer"], "Lee")
+        self.assertIsNone(answer(q, notes, {"reader": "hybrid", "order_weight": 12})["answer"])
+        self.assertEqual(answer(q, notes, {"reader": "symbolic", "order_weight": 12})["answer"], "Lee")
+
     def test_invalid_configuration(self):
         with self.assertRaises(ValueError):
             answer("Who was assigned Orbit at 09:00 UTC?", [], {"reader": "unknown"})
