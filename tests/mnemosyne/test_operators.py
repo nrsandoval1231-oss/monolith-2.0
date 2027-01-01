@@ -71,6 +71,9 @@ class OperatorTests(unittest.TestCase):
                                              "Morgan has signed off this morning.")))
         self.assertIsNone(interpret(q, lines("If Morgan signs off, the crew may enter the laboratory.",
                                              "Morgan will sign off tomorrow.")))
+        self.assertIsNone(interpret(q, lines("If Morgan signs off, the crew may enter the laboratory.",
+                                             "Morgan signed off.",
+                                             "The crew is not allowed to enter the laboratory.")))
 
     def test_booking_replacement_requires_explicit_cancellation(self):
         q = "Which venue is currently booked for the spring workshop?"

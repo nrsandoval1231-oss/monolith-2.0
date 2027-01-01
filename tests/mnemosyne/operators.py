@@ -115,6 +115,12 @@ def _conditional(question, entries):
             (matches if _NEG.search(text) else contrary).append(i)
         return _result("No", matches[:1], "explicit_nonoccurrence") if matches and not contrary else None
 
+    # An explicit denial of the same permission conflicts with a grant.
+    for _, text in entries:
+        if (_NEG.search(text) and not _UNCERTAIN.search(text)
+                and re.search(r"\b(?:allowed|permitted|authorized|may|must)\b", text, re.I)
+                and _covers(question, text)):
+            return None
     for i, text in entries:
         # A sufficient condition authorizes the action once established.
         # "Only if" is necessary and cannot establish permission by itself.
