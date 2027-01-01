@@ -22,13 +22,12 @@ import {
 import type { GraphResponse } from "@monolith/contracts";
 import { ExploreLabels } from "./ExploreLabels";
 import { useSphereDrag } from "./useSphereDrag";
-import type { Placement } from "./explore-placement";
+import { noteLabels, previewTarget, type Placement } from "./explore-placement";
 import {
   clusterCenter,
   nodeColor,
   layoutNotes,
   layoutDensity,
-  passageLabel,
   noteGraphEdges,
   representativeMemory,
   type Point3,
@@ -37,8 +36,13 @@ import {
 import { pickSphere, sphereMaterial } from "./sphere-material";
 import palette from "../../../brand/family-tokens.json";
 
-export type CameraPose = { position: Point3; target: Point3 };
-interface SceneProps {
+export type CameraPose = {
+  position: Point3;
+  target: Point3;
+  /** Which layout the universe scene framed; the approved scene has one. */
+  portrait?: boolean;
+};
+export interface SceneProps {
   dark: boolean;
   focus: boolean;
   graph: GraphResponse;
@@ -472,19 +476,8 @@ function World(p: SceneProps) {
       const distance =
         (focalId ? (p.focus && !p.preview ? 10 : 14.6) : 10) /
         Math.pow(aspect, 0.32);
-      if (p.preview && !p.selected) {
-        const right = new Vector3()
-          .crossVectors(camera.up, direction)
-          .normalize();
-        const up = new Vector3().crossVectors(direction, right);
-        const units =
-          (distance * 2 * Math.tan((24 * Math.PI) / 180)) / size.height;
-        if (size.width >= 800) target.addScaledVector(right, units * 184);
-        target.addScaledVector(
-          up,
-          -units * (size.width >= 800 ? 32 : Math.min(105, size.height * 0.15)),
-        );
-      }
+      if (p.preview && !p.selected)
+        previewTarget(camera.up, target, direction, distance, size);
       destination = target.clone().addScaledVector(direction, distance);
     } else {
       const sparse = (overview.radius * 2.6) / Math.pow(aspect, 0.68);
@@ -515,31 +508,19 @@ function World(p: SceneProps) {
     invalidate,
   ]);
 
-  const repeated = useMemo(() => {
-    const subjects = new Map<string, string>();
-    const repeated = new Set<string>();
-    for (const item of items) {
-      const { subject } = display(item);
-      const firstSourceId = subjects.get(subject);
-      if (firstSourceId && firstSourceId !== item.sourceId)
-        repeated.add(subject);
-      subjects.set(subject, item.sourceId);
-    }
-    return repeated;
-  }, [
-    items,
-    p.selected,
-    p.preview,
-    p.matches,
-    p.searchActive,
-    p.cluster,
-    handoff,
-    memoryById,
-  ]);
-  const label = (item: (typeof items)[number]) => {
-    const { subject, excerpt } = display(item);
-    return repeated.has(subject) ? passageLabel(subject, excerpt) : subject;
-  };
+  const label = useMemo(
+    () => noteLabels(items, display),
+    [
+      items,
+      p.selected,
+      p.preview,
+      p.matches,
+      p.searchActive,
+      p.cluster,
+      handoff,
+      memoryById,
+    ],
+  );
 
   const hoverItem = items.find((item) => item.id === hovered);
   const selectedItem = items.find((item) => item.id === focalId);

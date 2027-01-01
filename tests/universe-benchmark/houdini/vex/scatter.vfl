@@ -1,0 +1,14 @@
+// Points: a community offset shared by its notes, then a smaller per-note offset.
+vector ball(vector u)
+{
+    float z = 2.0 * u.x - 1.0;
+    float s = sqrt(max(0.0, 1.0 - z * z));
+    float phi = 6.2831853 * u.y;
+    return set(s * cos(phi), s * sin(phi), z) * pow(u.z, 1.0 / 3.0);
+}
+
+float seed = chi("../CONTROLS/seed");
+float spread = ch("../CONTROLS/spread");
+vector community = rand(float(i@community), seed);
+vector note = rand(float(@ptnum), seed + 17.0);
+v@P = v@anchor + ball(community) * spread * 0.28 + ball(note) * spread * 0.14;
