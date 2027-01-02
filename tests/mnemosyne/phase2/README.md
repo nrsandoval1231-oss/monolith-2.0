@@ -549,3 +549,25 @@ Fingerprints use switch_reader.py, fusion_reader.py and focus_reader.py respecti
 Routing verification gained 15 correct refusals and held supported answers at 83/312. Five estimates or anticipated quantities still passed as observations. In the fallback comparison the independent guard erased all gains and still accepted two invalid calendar dates in separate probes. All four readers missed every affirmative case on the 48 directed questions.
 
 The final comparison crosses introductions and emphasis across 24 evidence groups built from six scenarios. Correct refusals alone can account for 48/96. Every reader received intact evidence on all 96. Descriptive intervals cannot establish acceptance on these dependent variants. Linux npm run verify passed with 970 tests and a build at each commit. The final adapter suite passed 632 tests and 158 subtests.
+
+### Phase III · Event scope, request classification and report attribution
+
+Scoping denials to an event or date recovered 22 supported answers without paired losses on 688 exposed questions. Independent review then found a missed conflict between a year-wide denial and a claim on a day in that year.
+
+Combining calendar containment with report attribution moved reviewed correctness from 470 to 489 of 784. It gained 19 and lost 0 against the scoped control. It still answered six retracted claims on the new bank. No candidate passed. The combined reader scored 8/40 on the original bank, losing 32 against each earlier 40/40 reader. Independent acceptance remains unproven. Production, promotion and merge remain on hold.
+
+Run each generator with --seed and --labels PATH, redirecting stdout to a separate exposed development bank. Start with the previous 616 cases and append each bank in order. Use the appropriate --venue, --prefix or --record flag for date_controls.py and calendar_controls.py. Repeat calendar_controls.py with --extra and also run it with --record --granularity.
+
+| Commit | Generator and seed | Stock readers | Reviewed correct |
+| --- | --- | --- | --- |
+| 5164606 | venue_bank.py 84711 | focusboth, venuescope, venueintro, venueboth | 400, 422, 400, 422 of 688 |
+| f234015 | prefix_bank.py 86309 | venuescope, prefixrule, prefixnb, prefixsafe | 446, 446, 457, 446 of 736 |
+| 1d1364a | record_bank.py 87529 | venuescope, recordsource, recorddate, recordboth | 470, 483, 476, 489 of 784 |
+
+Fingerprints use venue_reader.py, prefix_model.py and record_reader.py respectively. Run venue_trace.py on the 72-case bank and prefix_trace.py with all study bank paths in newest-first order. One authored training phrase matched eight earlier development prefixes and was removed before executing the comparison. No remaining normalized training phrase occurs in the 736 questions. This checks literal overlap only.
+
+Strict matches stayed at 396/688 while scoped semantic support rose from 124 to 146 of 412 answerable questions. The standalone introduction rule changed zero of 36 prefaced requests. The statistical classifier changed 40 earlier questions, gaining 11 supported answers, and changed none on the new bank. Its guarded variant and the structural parser made zero changes.
+
+Run scoped_failures.py for additional development counterexamples. The classifier discarded an explicit date restriction. The containment reader now refuses a 2021 hiring answer contradicted by a year-wide denial and accepts it with a denial about 2020. All four date and attribution arms still miss the withdrawal in “That account was retracted.” They detect “That statement was retracted.” The report parser also mistakes “Nobody confirmed that” for positive attribution. The date arm applies a shared final check on unprojected report cues, so differences on report wording cannot be attributed solely to date handling. The controlled year comparison recovered six correct refusals and report projection added 13 supported answers. The combined arm answered only one of eight valid date and attribution probes.
+
+Linux npm run verify passed 970 tests and a build on each commit. The final adapter suite passed 708 tests and 158 subtests. No new model calls or spending.

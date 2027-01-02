@@ -1,5 +1,11 @@
 # Monolith state
 
+### Phase III · Event scope, request classification and report attribution
+
+Scoping denials to an event or date recovered 22 supported answers without paired losses on 688 exposed questions. Independent review then found a missed conflict between a year-wide denial and a claim on a day in that year.
+
+Combining calendar containment with report attribution moved reviewed correctness from 470 to 489 of 784. It gained 19 and lost 0 against the scoped control. It still answered six retracted claims on the new bank. No candidate passed. The combined reader scored 8/40 on the original bank, losing 32 against each earlier 40/40 reader. Independent acceptance remains unproven. Production, promotion and merge remain on hold. See tests/mnemosyne/phase2/README.md for reproduction.
+
 ### Phase III · Routing, fallback and question wording
 
 The strongest fallback on the original development bank reached 19/40 reviewed answers, up from 11/40 for narrow extraction. It still lost 21 against each historical 40/40 reader. Across 520 questions it gained 72 and lost 36. All 36 losses involved answering missing facts. Independent per-question extraction scored 274/520.
