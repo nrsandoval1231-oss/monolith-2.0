@@ -21,7 +21,7 @@ ROLEBIND_MODES = ("rolebind",)
 CACHE_MODES = ("cacheraw", "cachevote", "cachecheck")
 CONDITIONAL_MODES = ("condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign")
 COUNT_MODES = ("countsyntax", "countmodel")
-FACT_MODES = ("fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware")
+FACT_MODES = ("fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive")
 MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()

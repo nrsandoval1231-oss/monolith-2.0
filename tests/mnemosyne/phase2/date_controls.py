@@ -1,0 +1,20 @@
+"""Run the unmodified source-only controls separately from route measurements."""
+import json
+from pathlib import Path
+import sys
+
+from reader import run
+
+
+def evaluate(rows, modes):
+    cases = [r["case"] for r in rows if r["mode"] == "rolebind"]
+    if len(cases) != 16 or len({c["question"] for c in cases}) != 16:
+        raise ValueError("Expected the frozen 16 single requests")
+    return {mode: [run(mode, c["question"], c["lines"]) for c in cases] for mode in modes}
+
+
+if __name__ == "__main__":
+    modes = (("dateaware", "parallel", "contrastive") if "--parallel" in sys.argv
+             else ("openframe", "dateblind", "dateaware"))
+    print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
+                     sort_keys=True))
