@@ -35,6 +35,27 @@ try {
   if ((Get-AdmissionState $settings).Remote) { throw 'AI pause was ignored during re-evaluation' }
   Remove-Item -LiteralPath $PausedPath -Force
 
+  # Test the actual environment setup function with synthetic settings, without starting a child.
+  $environmentDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Set-ProcessingEnvironment' }, $true)
+  if (!$environmentDefinition) { throw 'Set-ProcessingEnvironment was not found' }
+  . ([scriptblock]::Create($environmentDefinition.Extent.Text))
+  $Data = $root
+  [IO.File]::WriteAllText($KeyPath, 'OPENAI_API_KEY=synthetic-only')
+  $modelSettings = Join-Path $Data 'model.env'
+  $env:RECALL_PROFILE = 'intact-evidence-preview'
+  Set-ProcessingEnvironment $freshState
+  if ($env:RECALL_PROFILE) { throw 'Inherited recall preview was not cleared' }
+  [IO.File]::WriteAllText($modelSettings, 'RECALL_PROFILE=intact-evidence-preview')
+  Set-ProcessingEnvironment $freshState
+  if ($env:RECALL_PROFILE -ne 'intact-evidence-preview') { throw 'Protected recall profile was not forwarded' }
+  Set-ProcessingEnvironment ([pscustomobject]@{ Admitted=$true; Remote=$false })
+  if ($env:RECALL_PROFILE -or $env:MEMORY_MODE -ne 'disabled') { throw 'Pause retained the recall preview' }
+  Set-ProcessingEnvironment $freshState
+  if ($env:RECALL_PROFILE -ne 'intact-evidence-preview') { throw 'Resume did not read the protected profile' }
+  Remove-Item -LiteralPath $modelSettings -Force
+  Set-ProcessingEnvironment $freshState
+  if ($env:RECALL_PROFILE) { throw 'Removing the profile did not roll back' }
+
   # A crash during publishing a newer pair must not invalidate the intact pair.
   $partialTime = $now.ToString("yyyyMMdd'T'HHmmss'Z'", [Globalization.CultureInfo]::InvariantCulture)
   [IO.File]::WriteAllText((Join-Path $root "monolith-$partialTime.dump.age"), 'new incomplete dump')

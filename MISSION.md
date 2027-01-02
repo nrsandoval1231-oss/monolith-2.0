@@ -1,5 +1,7 @@
 # Monolith mission
 
+**Scoped recall adoption (January 2, 2027).** At the owner's request, make the strongest existing evidence-delivery improvement available as a reversible preview without changing defaults or reopening the research campaign. Acceptance for engineering integration: preserve existing recall behavior without the profile, reuse the frozen E evidence path with its guards and bounds, reject conflicting flags, retain admission/quotas and pause/rollback, pass local verification and designated D006 review. Before personal activation, compare the actual baseline route with the preview on synthetic data and obtain separate rollout/usage authority; no unsupported claims, weakened privacy/citation guarantees, or material resource regression. The 99% research qualification remains independent and on HOLD.
+
 **Recall Lab 002.** The owner authorized a [draft experimental evaluation](tests/recall-lab-002/README.md) with free local models on the evaluation desktop, synthetic histories and public benchmark data only. Require 475/500 correct separately on LongMemEval-S and a fresh independently controlled 500-question holdout, at least 461/470 intact and 466/470 complete conversations, full verification, support review and no privacy, clipping or citation regressions. Keep all drafts unmerged. No cloud inference, private data, spending or deployment.
 
 **Approved UI identity, December 27, 2026.** The [Obelisk family design](docs/BRAND.md) is a separate presentation change. Memory work and rollout limits remain unchanged.

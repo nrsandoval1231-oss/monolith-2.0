@@ -6,6 +6,7 @@ import { queueHealth } from "@monolith/db/jobs";
 import { RecallRepository } from "@monolith/db/recall";
 import { resetIndexAttempts } from "@monolith/db/note-index";
 import { NoteRecall } from "@monolith/db/note-recall";
+import { recallProfile } from "./recall-profile";
 export interface IntelligenceServices {
   model: OwnerModel | null;
   processing: ProcessingRepository | null;
@@ -19,8 +20,9 @@ export interface IntelligenceServices {
 /** Assemble shared owner-scoped services while preserving disabled-mode inspection and retrieval. */
 export function createIntelligence(
   pool: Pool,
-  env: Record<string, string | undefined>,
+  settings: Record<string, string | undefined>,
 ): IntelligenceServices {
+  const env = recallProfile(settings);
   const model = createOwnerModel(pool, env);
   const githubApproved =
     env.GITHUB_IMPORT_APPROVED === "true" || model?.mode === "fixture";
