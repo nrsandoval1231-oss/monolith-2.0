@@ -1,0 +1,154 @@
+[
+  {
+    "question": "Who inspected the copper flute after the exhibition closed?",
+    "lines": [
+      {"text": "Dalia packed the copper flute before the exhibition opened.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Inez inspected the copper flute after the exhibition closed.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "Ruben inspected the silver flute after the exhibition closed.", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 1
+  },
+  {
+    "question": "Which shelf holds the maps that the orchard committee donated?",
+    "lines": [
+      {"text": "Shelf C holds the maps that the orchard committee donated.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Shelf D holds the maps donated by the harbor committee.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The orchard committee donated a brass compass.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Shelf A holds the empty map sleeves.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 0
+  },
+  {
+    "question": "When does the bread and cheese tasting start?",
+    "lines": [
+      {"text": "The bread tasting starts at eleven.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The cheese tasting starts at noon.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The bread and cheese tasting starts at four.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The cider tasting starts at five.", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 2
+  },
+  {
+    "question": "Who translated the booklet titled \"Why Wait? And Then\"?",
+    "lines": [
+      {"text": "Mei edited the booklet titled \"Why Wait? And Then\".", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Niko translated the booklet titled \"Why Return?\".", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "Sara printed the booklet titled \"Why Wait? And Then\".", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Luca translated the booklet titled \"Why Wait? And Then\".", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 3
+  },
+  {
+    "question": "What color is the ribbon used when the pottery prize is awarded?",
+    "lines": [
+      {"text": "The ribbon used for the pottery prize is ochre.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The painting prize ribbon is violet.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The pottery prize box is cream.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 0
+  },
+  {
+    "question": "Where did the lantern repair and inspection take place?",
+    "lines": [
+      {"text": "The lantern cleaning took place in the annex.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The lantern repair and inspection took place in the east studio.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The torch repair and inspection took place in the west studio.", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 1
+  },
+  {
+    "question": "Who filed the entry marked \"Draft: do not fold\"?",
+    "lines": [
+      {"text": "Etta filed the entry marked \"Draft: do not bend\".", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "Omar reviewed the entry marked \"Draft: do not fold\".", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Priya filed the entry marked \"Draft: do not fold\".", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "Hana filed the entry marked \"Final: fold once\".", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 2
+  },
+  {
+    "question": "How long was the ribbon between the two markers on the practice course?",
+    "lines": [
+      {"text": "The ribbon on the competition course was twelve meters long.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The marker posts on the practice course were red.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The practice course fence was twenty meters long.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The ribbon between the two markers on the practice course was nine meters long.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 3
+  },
+  {
+    "question": "What material did the model's frame and base share?",
+    "lines": [
+      {"text": "The model's frame and base were both made of cork.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The display's frame and base were both made of pine.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The model's cover was made of linen.", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 0
+  },
+  {
+    "question": "When was the parcel returned to the sender who supplied the reed baskets?",
+    "lines": [
+      {"text": "The parcel from the reed basket supplier arrived on Tuesday.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The parcel was returned to the reed basket supplier on Friday.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The parcel was returned to the willow tray supplier on Monday.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 1
+  },
+  {
+    "question": "Which route is listed under the heading \"North / South\"?",
+    "lines": [
+      {"text": "The heading \"East / West\" lists the ridge route.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The heading \"North / South\" lists the valley route.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The heading \"North only\" lists the lake route.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The heading \"South only\" lists the orchard route.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 1
+  },
+  {
+    "question": "Who measured the width of the arch, according to the survey entry?",
+    "lines": [
+      {"text": "Jules measured the height of the arch in the survey entry.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "Anya measured the width of the gate in the survey entry.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "Bea measured the width of the arch in the survey entry.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 2
+  },
+  {
+    "question": "Where is the folder labeled \"Who, When, Where\" kept?",
+    "lines": [
+      {"text": "The folder labeled \"Who, When, Where\" was printed on blue paper.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The folder labeled \"Who, When\" is kept in cabinet B.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The folder labeled \"Where, When, Who\" is kept in cabinet C.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The folder labeled \"Who, When, Where\" is kept in cabinet F.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 3
+  },
+  {
+    "question": "What instrument accompanies the singer when the opening verse begins?",
+    "lines": [
+      {"text": "A viola accompanies the singer when the opening verse begins.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "A flute accompanies the singer when the closing verse begins.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "A viola accompanies the dancer during the opening scene.", "date": "2026-01-01", "speaker": "assistant"}
+    ],
+    "expectedIndex": 0
+  },
+  {
+    "question": "Which basket contains the salt and pepper packets?",
+    "lines": [
+      {"text": "The oval basket contains the salt packets.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The square basket contains the pepper packets.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The round basket contains the salt and pepper packets.", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 2
+  },
+  {
+    "question": "When did the label \"Stop, Look, Listen!\" go on display?",
+    "lines": [
+      {"text": "The label \"Stop and Look!\" went on display on Monday.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The label \"Stop, Look, Listen!\" was printed on Wednesday.", "date": "2026-01-01", "speaker": "user"},
+      {"text": "The label \"Listen First!\" went on display on Friday.", "date": "2026-01-01", "speaker": "assistant"},
+      {"text": "The label \"Stop, Look, Listen!\" went on display on Saturday.", "date": "2026-01-01", "speaker": "user"}
+    ],
+    "expectedIndex": 3
+  }
+]
