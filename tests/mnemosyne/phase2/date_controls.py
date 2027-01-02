@@ -64,5 +64,7 @@ if __name__ == "__main__":
         modes = ("venuescope", "prefixrule", "prefixnb", "prefixsafe")
     if "--record" in sys.argv:
         modes = ("venuescope", "recordsource", "recorddate", "recordboth")
+    if "--dispute" in sys.argv:
+        modes = ("recordboth", "disputeveto", "disputescope", "disputegraph")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))

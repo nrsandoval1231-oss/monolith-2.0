@@ -19,7 +19,7 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "calposition", "calformat", "calboth", "measnarrow", "measbroad", "measguard", "swcontrol", "swroute", "swverify", "fusefill", "fuseguard", "fuseparse", "focusclean", "focuscheck", "focusboth", "venuescope", "venueintro", "venueboth", "prefixrule", "prefixnb", "prefixsafe", "recordsource", "recorddate", "recordboth", "refguard", "refread", "refboth", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "calposition", "calformat", "calboth", "measnarrow", "measbroad", "measguard", "swcontrol", "swroute", "swverify", "fusefill", "fuseguard", "fuseparse", "focusclean", "focuscheck", "focusboth", "venuescope", "venueintro", "venueboth", "prefixrule", "prefixnb", "prefixsafe", "recordsource", "recorddate", "recordboth", "disputeveto", "disputescope", "disputegraph", "refguard", "refread", "refboth", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def writer_shape(result):
     """Use the existing single-answer envelope only for an identical singleton."""
@@ -47,6 +47,16 @@ def run(mode, question, lines):
         result = (read_relation_state if mode == "idproof" else read_edges)(question, lines)
         if mode != "idedges":
             result = validate_proof(question, lines, result)
+        return writer_shape(result)
+    if mode in ("disputeveto", "disputescope", "disputegraph"):
+        if mode == "disputegraph":
+            from dispute_graph import read_graph
+            result = read_graph(question, lines)
+        else:
+            from dispute_reader import read_dispute
+            result = read_dispute(question, lines, scoped=mode == "disputescope")
+        if not result.get("answer"):
+            result.pop("bindings", None)
         return writer_shape(result)
     if mode in ("recordsource", "recorddate", "recordboth"):
         from record_reader import read_record

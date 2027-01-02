@@ -64,3 +64,14 @@ def test_record_dispatch(monkeypatch):
     monkeypatch.setattr(record_reader, "read_record", lambda q, lines, **kw: {"answer": None, **kw})
     for mode, reports, calendar in [("recordsource", True, False), ("recorddate", False, True), ("recordboth", True, True)]:
         assert reader.run(mode, "?", []) == {"answer": None, "reports": reports, "calendar": calendar}
+
+
+def test_dispute_dispatch(monkeypatch):
+    import reader
+    import dispute_graph
+    import dispute_reader
+
+    monkeypatch.setattr(dispute_graph, "read_graph", lambda q, lines: {"answer": "graph"})
+    monkeypatch.setattr(dispute_reader, "read_dispute", lambda q, lines, scoped: {"answer": str(scoped)})
+    for mode, expected in [("disputeveto", "False"), ("disputescope", "True"), ("disputegraph", "graph")]:
+        assert reader.run(mode, "?", [])["answer"] == expected

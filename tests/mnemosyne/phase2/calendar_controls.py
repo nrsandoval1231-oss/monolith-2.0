@@ -22,9 +22,13 @@ if __name__ == "__main__":
         modes = ("venuescope", "prefixrule", "prefixnb", "prefixsafe")
     if "--record" in sys.argv:
         modes = ("venuescope", "recordsource", "recorddate", "recordboth")
+    if "--dispute" in sys.argv:
+        modes = ("recordboth", "disputeveto", "disputescope", "disputegraph")
     if "--extra" in sys.argv:
         from focus_probes import cases
     if "--granularity" in sys.argv:
         from record_probes import cases
+    if "--status" in sys.argv:
+        from dispute_probes import cases
     print(json.dumps([dict(case, replies={mode: run(mode, case["question"], case["lines"])
                                          for mode in modes}) for case in cases()], sort_keys=True))
