@@ -12,7 +12,7 @@ def test_focus_balance_and_evidence():
     assert len(bank) == len(labels) == len({r["id"] for r in bank}) == 96
     assert Counter((l["scenario"], l["condition"], l["emphasis"], l["intro"]) for l in labels) == {
         (i, c, e, t): 1 for i in range(6) for c in CONDITIONS for e in (False, True) for t in (False, True)}
-    assert Counter(l["answerability"] for l in labels) == {"answerable": 24, "missing": 72}
+    assert Counter(l["answerability"] for l in labels) == {"answerable": 48, "missing": 48}
     assert generate(80519) == (bank, labels)
     assert generate(80520) != (bank, labels)
     for row, label in zip(bank, labels, strict=True):
@@ -28,8 +28,8 @@ def test_focus_balance_and_evidence():
         a, b = (row["history"][r["session"]]["turns"][r["turn"]]["content"] for r in row["required"])
         assert a == f"{person} {first} the {event} on {day}."
         assert label["claims"][0]["value"] == person
-        if label["condition"] == "direct":
-            assert b == f"{actor} {verb} {recipient} at the {event} on {day}."
+        if label["condition"] in ("direct", "unrelated"):
+            assert b.startswith(f"{actor} {verb} {recipient} at the {event} on {day}.")
             assert row["expected"] == a + " " + b and label["claims"][1]["value"] == recipient
         else:
             assert row["expected"] is None and label["claims"][1]["value"] is None
@@ -39,6 +39,7 @@ def test_focus_balance_and_evidence():
             assert b.startswith(f"{recipient} {verb} {actor} ")
         if label["condition"] == "unrelated":
             assert neighbor in b and f"did not {BASE[verb]}" in b
+            assert b.startswith(f"{actor} {verb} {recipient} at the {event} on {day}. ")
 
 
 def test_question_variants_only():

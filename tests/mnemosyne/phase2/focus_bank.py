@@ -47,7 +47,7 @@ def generate(seed):
         elif condition == "reversed":
             b = f"{recipient} {verb} {actor} at the {event} on {day}."
         elif condition == "unrelated":
-            b = f"{actor} did not {BASE[verb]} {recipient} at the {neighbor} on {day}. That denial applied only to the other event."
+            b += f" {actor} did not {BASE[verb]} {recipient} at the {neighbor} on {day}. That denial applied only to the other event."
         order = (0, 1) if i % 2 == 0 else (1, 0)
         history, refs = [], {}
         for session, k in enumerate(order):
@@ -57,7 +57,7 @@ def generate(seed):
                 dict(role=("user", "assistant")[(i + k) % 2], content=(a, b)[k]),
                 dict(role="assistant", content="The record is saved.")]))
             refs[k] = dict(session=session, turn=2)
-        answerable = condition == "direct"
+        answerable = condition in ("direct", "unrelated")
         ident = f"focus-{seed}-{index:04d}"
         bank.append(dict(id=ident, category="multi_claim_planning", question=question, history=history,
                          expected=a + " " + b if answerable else None, required=[refs[0], refs[1]]))
