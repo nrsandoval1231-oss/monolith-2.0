@@ -69,6 +69,8 @@ cpu = Mock(return_value={"countTrace": {"count": 2}})
 sys.modules["fact_reader"] = types.SimpleNamespace(read_fact=fact)
 sys.modules["count_reader"] = types.SimpleNamespace(read_count=count)
 sys.modules["cpu_binding"] = types.SimpleNamespace(read_cpu=cpu)
+soft = Mock(return_value={"countTrace": {"count": 2}})
+sys.modules["soft_binding"] = types.SimpleNamespace(read_soft=soft)
 lines = [{"text": "The gate is blue. It is open."}]
 reader.run("fact", "What color and state?", lines)
 fact.assert_called_once_with("What color and state?", lines)
@@ -78,11 +80,15 @@ for mode in ("linecpu", "repeatcpu", "factcpu"):
     reader.run(mode, "What color and state?", lines)
     cpu.assert_called_once_with(mode, "What color and state?", lines)
     cpu.reset_mock()
+for mode in ("softline", "softrepeat", "softfact"):
+    reader.run(mode, "What color and state?", lines)
+    soft.assert_called_once_with(mode, "What color and state?", lines)
+    soft.reset_mock()
 `;
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu"]) {
+    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const result = writerReply({
         answer: "The gate is blue.; It is open.", evidence: [0], tokens: 1,

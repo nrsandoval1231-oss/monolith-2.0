@@ -15,10 +15,14 @@ ROLEBIND_MODES = ("rolebind",)
 COUNT_MODES = ("countsyntax", "countmodel")
 FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
+SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
+    if mode in SOFT_MODES:
+        from soft_binding import read_soft
+        return read_soft(mode, question, lines)
     if mode in CPU_MODES:
         from cpu_binding import read_cpu
         return read_cpu(mode, question, lines)
