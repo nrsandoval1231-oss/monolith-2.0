@@ -40,6 +40,7 @@ type Prediction = {
   invalid?: boolean;
   replay?: { request: string; reply: string; spec: string };
   calc?: string;
+  bindings?: Array<{ text: string; evidence: number[] }>;
 };
 
 /** The only data crossing the reader boundary is the question and delivered lines. */
@@ -75,7 +76,7 @@ export function eligiblePositions(record: EvidenceRecord) {
     );
 }
 
-export function writerReply(raw: unknown, items: number[]) {
+export function writerReply(raw: unknown, items: number[], mode?: string) {
   assert(raw && typeof raw === "object", "Invalid reader response");
   const p = raw as Prediction;
   assert(
@@ -102,19 +103,60 @@ export function writerReply(raw: unknown, items: number[]) {
     Number.isSafeInteger(p.tokens) && p.tokens >= 0,
     "Invalid token count",
   );
+  if ("bindings" in p) {
+    assert(mode === "atomic", "Bindings require atomic mode");
+    assert(
+      p.answer !== null &&
+        !p.calc &&
+        Array.isArray(p.bindings) &&
+        p.bindings.length === 2,
+      "Invalid bindings",
+    );
+    const union = new Set<number>();
+    for (const binding of p.bindings) {
+      assert(
+        binding &&
+          typeof binding === "object" &&
+          Object.keys(binding).every(
+            (key) => key === "text" || key === "evidence",
+          ) &&
+          typeof binding.text === "string" &&
+          binding.text.trim().length > 0 &&
+          Array.isArray(binding.evidence) &&
+          binding.evidence.length > 0 &&
+          binding.evidence.every(
+            (n) => Number.isSafeInteger(n) && p.evidence.includes(n),
+          ) &&
+          new Set(binding.evidence).size === binding.evidence.length,
+        "Invalid binding",
+      );
+      binding.evidence.forEach((n) => union.add(n));
+    }
+    assert(
+      union.size === p.evidence.length &&
+        p.bindings.map((b) => b.text).join("; ") === p.answer,
+      "Bindings disagree with answer or evidence",
+    );
+  }
   return {
     output:
       p.answer === null
         ? { disposition: "unknown", claims: [], missing: [] }
         : {
             disposition: "answered",
-            claims: [
-              {
-                text: p.answer,
-                cites: [...new Set(p.evidence.map((n) => items[n]!))],
-                calc: p.calc ?? "",
-              },
-            ],
+            claims: p.bindings
+              ? p.bindings.map((b) => ({
+                  text: b.text,
+                  cites: [...new Set(b.evidence.map((n) => items[n]!))],
+                  calc: "",
+                }))
+              : [
+                  {
+                    text: p.answer,
+                    cites: [...new Set(p.evidence.map((n) => items[n]!))],
+                    calc: p.calc ?? "",
+                  },
+                ],
             missing: [],
           },
     invalid: p.invalid === true,
@@ -295,6 +337,28 @@ export function requiredCitationCoverage(
     ),
   };
 }
+
+/** Keep the original passage numbering when measuring each claim separately. */
+export function claimLinks(
+  response: RecallResponse,
+  source: ReturnType<typeof captures>,
+) {
+  return (response.parts ?? [])
+    .filter((p) => p.kind === "claim")
+    .map((part) => {
+      const coverage = requiredCitationCoverage(
+        { ...response, parts: [part] },
+        source,
+        [],
+      );
+      return {
+        text: part.text,
+        supported: part.supported,
+        passages: part.passages ?? [],
+        complete: coverage.complete,
+      };
+    });
+}
 export function parseBank(raw: unknown): Case[] {
   assert(Array.isArray(raw) && raw.length > 0, "Expected nonempty bank");
   const ids = new Set<string>();
@@ -377,6 +441,7 @@ async function main() {
         "compose",
         "decompose",
         "extractive",
+        "atomic",
         "capture",
         "replay",
       ].includes(mode) &&
@@ -470,6 +535,7 @@ async function main() {
           const reply = writerReply(
             await activeReader.ask(payload),
             positions.map((i) => input.items[i]!),
+            mode,
           );
           if (
             retain &&
@@ -583,6 +649,7 @@ async function main() {
         attempts,
         abstained,
         coveredRequired,
+        claimLinks: claimLinks(response, source),
         checks,
         ...(replay.length ? { replay } : {}),
         writerHashes: writes.map((w) => w.sha256),

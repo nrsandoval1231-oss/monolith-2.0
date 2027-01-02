@@ -3,6 +3,7 @@ import type { EvidenceRecord, RecallResponse } from "@monolith/contracts";
 import { captures } from "../../longmemeval/corpus";
 import {
   citationCheck,
+  claimLinks,
   eligiblePositions,
   parseBank,
   readerInput,
@@ -27,6 +28,52 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("binds atomic claims individually and rejects inconsistent or mixed-mode bindings", () => {
+    const raw = {
+      answer: "Blue; Green",
+      evidence: [0, 2],
+      tokens: 5,
+      bindings: [
+        { text: "Blue", evidence: [0] },
+        { text: "Green", evidence: [2] },
+      ],
+    };
+    expect(writerReply(raw, [7, 7, 11], "atomic").output.claims).toEqual([
+      { text: "Blue", cites: [7], calc: "" },
+      { text: "Green", cites: [11], calc: "" },
+    ]);
+    expect(() => writerReply(raw, [7, 7, 11], "extractive")).toThrow();
+    for (const bindings of [
+      [],
+      [...raw.bindings].reverse(),
+      [
+        { text: "Blue", evidence: [0] },
+        { text: "Green", evidence: [0] },
+      ],
+      [
+        { text: "Blue", evidence: [0, 0] },
+        { text: "Green", evidence: [2] },
+      ],
+      [
+        { text: "Blue", evidence: [0] },
+        { text: "Green", evidence: [1] },
+      ],
+      [
+        { text: "Blue", evidence: [0] },
+        { text: "Green", evidence: [] },
+      ],
+      [{ text: "Blue", evidence: [0], hook: true }, raw.bindings[1]],
+      [null, raw.bindings[1]],
+    ]) {
+      expect(() =>
+        writerReply({ ...raw, bindings }, [7, 7, 11], "atomic"),
+      ).toThrow();
+    }
+    expect(
+      writerReply({ answer: "Blue", evidence: [0], tokens: 1 }, [7], "atomic")
+        .output.claims,
+    ).toEqual([{ text: "Blue", cites: [7], calc: "" }]);
+  });
   it("validates references and rejects duplicate cases and missing turns", () => {
     expect(parseBank(bank)).toEqual(bank);
     expect(() => parseBank([...bank, ...bank])).toThrow();
@@ -131,6 +178,22 @@ describe("synthetic application route", () => {
       ],
     } as RecallResponse;
     expect(citationCheck(response, source).cited).toBe(true);
+    const linked = {
+      ...response,
+      parts: [
+        { ...response.parts![0], text: "Blue." },
+        {
+          ...response.parts![0],
+          text: "Unsupported.",
+          supported: false,
+          passages: [],
+        },
+      ],
+    } as RecallResponse;
+    expect(claimLinks(linked, source)).toEqual([
+      { text: "Blue.", supported: true, passages: [1], complete: ["0:0"] },
+      { text: "Unsupported.", supported: false, passages: [], complete: [] },
+    ]);
     expect(
       requiredCitationCoverage(response, source, bank[0]!.required).all,
     ).toBe(true);
