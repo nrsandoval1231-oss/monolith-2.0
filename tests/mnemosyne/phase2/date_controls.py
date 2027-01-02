@@ -80,5 +80,7 @@ if __name__ == "__main__":
         modes = ("verblex", "evtail", "evpolarity", "evboth")
     if "--source" in sys.argv:
         modes = ("sourcebase", "sourcecontext", "sourceguard", "sourceboth")
+    if "--attribute" in sys.argv:
+        modes = ("sourceboth", "attrslots", "attralign", "attragree")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
