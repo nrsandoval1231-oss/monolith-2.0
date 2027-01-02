@@ -7,5 +7,8 @@ from reader import run
 
 if __name__ == "__main__":
     modes = ("adjunctgap", "calposition", "calformat", "calboth")
+    import sys
+    if "--measure" in sys.argv:
+        modes = ("calboth", "measnarrow", "measbroad", "measguard")
     print(json.dumps([dict(case, replies={mode: run(mode, case["question"], case["lines"])
                                          for mode in modes}) for case in cases()], sort_keys=True))

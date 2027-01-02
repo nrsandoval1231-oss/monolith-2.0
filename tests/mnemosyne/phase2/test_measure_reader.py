@@ -48,3 +48,14 @@ def test_denied_count_vetoes_an_affirmative():
     lines = [{"text": "The survey counted seven gates on 2021-05-12."},
              {"text": "The survey did not count seven gates on 2021-05-12."}]
     assert read_measure(q, lines)["answer"] is None
+
+
+def test_measure_dispatch(monkeypatch):
+    import measure_reader
+    import measure_guard
+    import reader
+
+    monkeypatch.setattr(measure_reader, "read_measure", lambda q, lines, broad: {"answer": str(broad)})
+    monkeypatch.setattr(measure_guard, "read_guard", lambda q, lines: {"answer": "guard"})
+    for mode, expected in [("measnarrow", "False"), ("measbroad", "True"), ("measguard", "guard")]:
+        assert reader.run(mode, "?", [])["answer"] == expected

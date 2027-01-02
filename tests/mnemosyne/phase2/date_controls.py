@@ -50,5 +50,7 @@ if __name__ == "__main__":
         modes = ("answergap", "eventframe", "adjunctgap", "eventbound")
     if "--calendar" in sys.argv:
         modes = ("adjunctgap", "calposition", "calformat", "calboth")
+    if "--measure" in sys.argv:
+        modes = ("calboth", "measnarrow", "measbroad", "measguard")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
