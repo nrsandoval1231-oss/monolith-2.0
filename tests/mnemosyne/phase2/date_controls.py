@@ -24,5 +24,7 @@ if __name__ == "__main__":
         modes = ("graphstrict", "entityfirst", "pathreader")
     if "--classes" in sys.argv:
         modes = ("pathreader", "typedpath", "parsedpath")
+    if "--factor" in sys.argv:
+        modes = ("pathreader", "parseonly", "parsedpath")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
