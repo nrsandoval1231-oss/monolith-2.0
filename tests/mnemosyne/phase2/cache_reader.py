@@ -73,11 +73,9 @@ def read_cache(mode, question, lines):
         result["cacheTrace"] = {"key": key, "sha256": digest, "decision": decision}
         return result
 
-    if primary is None:
+    if primary is None or (mode != "cacheraw" and secondary is None):
         return finish("invalid", invalid=True)
     if mode == "cachevote":
-        if secondary is None:
-            return finish("invalid", invalid=True)
         if set(primary) != set(secondary):
             return finish("disagree")
     if mode == "cachecheck":

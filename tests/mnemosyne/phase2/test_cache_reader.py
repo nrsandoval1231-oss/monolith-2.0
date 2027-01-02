@@ -67,11 +67,13 @@ class CacheReaderTests(unittest.TestCase):
 
     def test_guard_veto_and_invalid_primary(self):
         self.write_cache(["Alpha opened."], None)
+        self.assertTrue(read_cache("cachecheck", self.q, self.lines)["invalid"])
+        self.write_cache(["Alpha opened."], [])
         permit = Mock(return_value=False)
         with patch.dict(sys.modules, {"cache_guard": SimpleNamespace(permit=permit)}):
             result = read_cache("cachecheck", self.q, self.lines)
             self.assertIsNone(result["answer"])
-            permit.assert_called_once_with(self.q, self.lines, ["Alpha opened."], None)
+            permit.assert_called_once_with(self.q, self.lines, ["Alpha opened."], [])
             permit.return_value = True
             self.assertEqual(read_cache("cachecheck", self.q, self.lines)["answer"], "Alpha opened.")
             self.write_cache(None, [])
