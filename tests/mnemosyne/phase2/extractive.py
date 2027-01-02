@@ -13,6 +13,15 @@ def matching_ids(value, ids, lines):
 
 
 def extractive(question, lines, infer_fn=None):
+    return _read(question, lines, infer_fn, bind=False)
+
+
+def atomic(question, lines, infer_fn=None):
+    """Return clause-ordered bindings for successfully extracted paired answers."""
+    return _read(question, lines, infer_fn, bind=True)
+
+
+def _read(question, lines, infer_fn, bind):
     if infer_fn is None:
         infer_fn = infer
     parts = clauses(question)
@@ -55,6 +64,10 @@ def extractive(question, lines, infer_fn=None):
             result["invalid"] = True
         return result
     # Two clauses can share a line. Prefer the smallest union, then earliest IDs.
-    ids = min(({a, b} for a in supports[0] for b in supports[1]),
-              key=lambda group: (len(group), sorted(group)))
-    return {"answer": "; ".join(answers), "evidence": sorted(ids), "tokens": tokens}
+    a, b = min(((a, b) for a in supports[0] for b in supports[1]),
+               key=lambda pair: (len(set(pair)), sorted(set(pair)), pair))
+    result = {"answer": "; ".join(answers), "evidence": sorted({a, b}), "tokens": tokens}
+    if bind:
+        result["bindings"] = [{"text": answers[0], "evidence": [a]},
+                              {"text": answers[1], "evidence": [b]}]
+    return result

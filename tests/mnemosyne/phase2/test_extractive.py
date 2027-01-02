@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).parent))
-from extractive import extractive
+from extractive import atomic, extractive
 
 
 def lines(*texts):
@@ -50,6 +50,33 @@ class ExtractiveTests(unittest.TestCase):
         infer = Mock(return_value=reply("Mira", [0]))
         self.assertEqual(extractive("Who owns Atlas?", lines("Mira owns Atlas."), infer),
                          reply("Mira", [0]))
+        infer.assert_called_once()
+
+    def test_atomic_bindings_follow_clauses_and_selected_sources(self):
+        history = lines("Atlas meets in Rome.", "Mira owns Atlas.", "Mira meets in Rome.")
+        infer = Mock(side_effect=[reply("Mira", [1, 2]), reply("Rome", [0, 2], 8)])
+        self.assertEqual(atomic(self.question, history, infer), {
+            **reply("Mira; Rome", [2], 12),
+            "bindings": [{"text": "Mira", "evidence": [2]}, {"text": "Rome", "evidence": [2]}],
+        })
+        infer = Mock(side_effect=[reply("Mira", [1]), reply("Rome", [0])])
+        self.assertEqual(atomic(self.question, history, infer), {
+            **reply("Mira; Rome", [0, 1], 8),
+            "bindings": [{"text": "Mira", "evidence": [1]}, {"text": "Rome", "evidence": [0]}],
+        })
+        infer = Mock(side_effect=[reply("Mira", [1]), reply("Rome", [0])])
+        self.assertEqual(extractive(self.question, history, infer), reply("Mira; Rome", [0, 1], 8))
+
+    def test_atomic_abstentions_and_unsplit_have_no_bindings(self):
+        history = lines("Mira owns Atlas.", "Atlas meets in Rome.")
+        for first, expected in [(reply(None, []), reply(None, [], 8)),
+                                (reply("Wrong", [0]), reply(None, [], 8)),
+                                (reply("Mira", [True]), {**reply(None, [], 8), "invalid": True})]:
+            with self.subTest(first=first):
+                infer = Mock(side_effect=[first, reply("Rome", [1])])
+                self.assertEqual(atomic(self.question, history, infer), expected)
+        infer = Mock(return_value=reply("Mira", [0]))
+        self.assertEqual(atomic("Who owns Atlas?", history[:1], infer), reply("Mira", [0]))
         infer.assert_called_once()
 
 
