@@ -1,5 +1,7 @@
 # Monolith state
 
+**Mnemosyne · separate citations · HOLD.** [Application comparison](tests/mnemosyne/phase2/README.md) at 2aeade9. Of 56 exposed pairs, 55 shared all proposal fingerprints. None gained a fully supported answer. The only strict gain was an unmatched abstention. Unrelated citations increased. Next isolate source representation and speaker provenance with fresh controls. Preserve the stock instruction filter and production defaults.
+
 **Mnemosyne Phase III · multi-claim follow-up.** At ec89ca0, three experiments have measured 216 synthetic routes, including a repeated baseline and an exposed 16-case transfer set. Answer decomposition helped literal value recovery on the first bank but lost ground on transfer. The phrase verifier's strict gains were all abstentions and it failed safeguards. Keep production unchanged. Next test evidence binding for individual claims and distinguish missing facts from literal values. [Commands and limitations](tests/mnemosyne/phase2/README.md).
 
 **Mnemosyne Phase III · HOLD.** The [development runbook](tests/mnemosyne/phase2/README.md) covers the e4eee9e paired study and efd8069 controls. All 48 matched inputs delivered intact evidence. Complete required citations dropped from 19/24 to 0/24 when the source role changed. The proposed metadata rule failed four controls. Next audit atomic claim support on new histories with the production instruction gate unchanged. No promotion or sealed result.

@@ -76,3 +76,21 @@ done
 At 916cd5c the 24-case comparison ran retain-arithmetic, stock-decompose, retain-grounded and retain-decompose. At ec89ca0 the commands above compare a repeated reference, separate subquestions and minimal extractive citations. The first study and the two later studies together measured 216 route outputs, including retries within each response's usage. The separate subquestions improved literal value recovery from 28 to 37 of 40 on the first bank and decreased it from 26 to 22 of 28 on transfer. A phrase appearing in a quoted source does not prove its role or meaning. The strict keys retain their original punctuation and full-sentence requirements, while the reader requests short answers. These format differences can fail correct paraphrases.
 
 The extractive reader passed 5/24 and 3/16, all from correct abstentions. Three invalid results on the first set and an additional false abstention on transfer block promotion. No gates changed. The transfer bank's full-sentence answers and the first bank's short answers are unsuitable for direct cross-bank ranking. Linux verification passed 928 tests and the build at ec89ca0. Python discovery passed 57 and 92 tests.
+
+## Separately cited claims
+
+Use the same verified 4B loopback server, disposable database and new OUT directory. The reader sees the question and delivered lines. Keep evaluator labels separate. These three synthetic banks are exposed development data.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/claims.py --seed 9183 --labels "$OUT/initial.labels" > "$OUT/initial.json"
+python tests/mnemosyne/claim_transfer.py --seed 83019 --labels "$OUT/transfer.labels" > "$OUT/transfer.json"
+python tests/mnemosyne/binding_cases.py --seed 57521 --labels "$OUT/fresh.labels" > "$OUT/fresh.json"
+for b in initial transfer fresh; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-routes" "$MODEL" stock-extractive stock-atomic
+done
+~~~
+
+Both readers use the same subqueries and extractive answers. The second binds each answer to the corresponding evidence item. The route validates the binding union and records the final claim texts, support flags, passage numbers and covered source turns. Compare proposalHashes in order across all attempts to detect differences before application judgment. The hash excludes the grouping being tested and token timing. A difference prevents attributing a change solely to separate citations. Keep every row in the scoring denominator.
+
+At 2aeade9, all 112 routes delivered intact evidence. Of 56 pairs, 55 matched on every proposal. The sole strict improvement came from an unmatched abstention. Two masked AI reviews found no gain in fully supported answers. Unrelated cited turns increased from 16 to 33. All 16 new cases required both speakers, and none of the 12 answerable ones had complete required citations. Reject the candidate. No production changes. Linux verification passed 929 tests and the build. Python discovery passed 59 and 94 tests.
