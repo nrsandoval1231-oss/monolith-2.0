@@ -1,7 +1,11 @@
 import type { EvidenceRecord } from "@monolith/contracts";
 
 /** Read only delivered turn markers. A gap invalidates the previous voice. */
-export function multiInput(record: EvidenceRecord, structured: boolean) {
+export function multiInput(
+  record: EvidenceRecord,
+  structured: boolean,
+  delivered?: (line: EvidenceRecord["items"][number]["passage"][number]) => void,
+) {
   const items: number[] = [];
   const lines: Array<{
     text: string;
@@ -39,6 +43,7 @@ export function multiInput(record: EvidenceRecord, structured: boolean) {
         incomplete = true;
         continue;
       }
+      delivered?.(line);
       items.push(item.n);
       lines.push({
         text,

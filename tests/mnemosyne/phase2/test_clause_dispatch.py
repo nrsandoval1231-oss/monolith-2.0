@@ -5,6 +5,7 @@ from reader import run
 
 
 @pytest.mark.parametrize("mode,expected", [
+    ("turnedge", ["edges"]), ("turndisc", ["discourse"]),
     ("idedges", ["edges"]), ("edgeproof", ["edges", "old"]),
     ("edgeclause", ["edges", "clauses"]), ("discourse", ["discourse"]),
     ("discproof", ["discourse", "clauses"]),

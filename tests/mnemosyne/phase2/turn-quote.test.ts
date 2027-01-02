@@ -16,7 +16,7 @@ function fixture(text = "Café 🦉 arrived. It stayed.") {
   };
   const quote = Array.from(text).slice(0, 15).join("");
   const response: RecallResponse = {
-    mode: "E",
+    mode: "fixture",
     answer: quote,
     evidence: [],
     relationships: [],

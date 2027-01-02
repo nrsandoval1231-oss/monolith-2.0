@@ -19,7 +19,7 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def writer_shape(result):
     """Use the existing single-answer envelope only for an identical singleton."""
@@ -38,6 +38,8 @@ def run(mode, question, lines):
         from typed_paths import read_typed
         from scope_parser import parse_scopes
         return writer_shape(read_typed(question, lines, parser=parse_scopes if mode == "parsedpath" else None))
+    if mode == "turnedge":
+        mode = "idedges"
     if mode in ("idproof", "idedges", "edgeproof"):
         from relation_state import read_relation_state
         from edge_history import read_edges
@@ -46,6 +48,8 @@ def run(mode, question, lines):
         if mode != "idedges":
             result = validate_proof(question, lines, result)
         return writer_shape(result)
+    if mode == "turndisc":
+        mode = "discourse"
     if mode in ("edgeclause", "discourse", "discproof"):
         from edge_history import read_edges
         from discourse_reader import read_discourse

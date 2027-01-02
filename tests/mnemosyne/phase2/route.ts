@@ -23,6 +23,7 @@ import { deterministicReader } from "../../longmemeval/models";
 import { application, owner, seed } from "../../longmemeval/run";
 import { auditCase } from "./eligibility";
 import { multiCaptures } from "./multi-source";
+import { expandTurnQuotes, type DeliveredSpan } from "./turn-quote";
 import { multiInput } from "./multi-input";
 import { provenanceCaptures } from "./provenance";
 import { queryParts, fusePositions } from "./query-parts";
@@ -50,7 +51,7 @@ export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
 export const cacheModes = ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
-export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof"] as const;
+export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc"] as const;
 function indexMode(mode: string | undefined) {
   return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...cacheModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
 }
@@ -806,7 +807,26 @@ async function main() {
           }
         }
       }
-      const { response, calls } = await app(c.question);
+      const { response: original, calls } = await app(c.question);
+      // Only the last writer input may supply extra quote context. No references,
+      // score fields, prior attempts or other turns participate in selection.
+      const contextual = mode === "turnedge" || mode === "turndisc";
+      const last = calls.at(-1);
+      const delivered: DeliveredSpan[] = [];
+      if (contextual && last && multiple) {
+        const visible = new Set<object>();
+        multiInput(last.record, true, (line) => visible.add(line));
+        last.trace.items.forEach(({ captureId, spans }, item) => {
+          spans.forEach(({ start, end }, index) => {
+            const line = last.record.items[item]!.passage[index]!;
+            if (visible.has(line) && !line.label && !instruction.test(line.text))
+              delivered.push({ captureId, start, end, text: line.text });
+          });
+        });
+      }
+      const response = contextual
+        ? expandTurnQuotes(original, source, delivered)
+        : original;
       if (readerError)
         throw new Error("Reader failed; partial output is not a complete run", {
           cause: readerError,
@@ -874,6 +894,12 @@ async function main() {
           : {}),
         abstained,
         coveredRequired,
+        ...(contextual ? {
+          citationContext: {
+            original: requiredCitationCoverage(original, source, [] as Case["required"]),
+            delivered,
+          },
+        } : {}),
         claimLinks: claimLinks(response, source),
         ...(pairedSource
           ? {
