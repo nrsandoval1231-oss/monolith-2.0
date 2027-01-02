@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { readFileSync, openSync, writeSync, closeSync } from "node:fs";
 import { resolve } from "node:path";
@@ -518,6 +519,7 @@ async function main() {
       );
     let tokens = 0;
     let attempts = 0;
+    let proposalHashes: string[] = [];
     let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
       ...deterministicReader(),
@@ -532,8 +534,9 @@ async function main() {
             question: input.payload.question,
             lines: positions.map((i) => input.lines[i]!),
           };
+          const raw = await activeReader.ask(payload);
           const reply = writerReply(
-            await activeReader.ask(payload),
+            raw,
             positions.map((i) => input.items[i]!),
             mode,
           );
@@ -546,6 +549,24 @@ async function main() {
               reply.output,
               reply.evidence.map((i) => positions[i]! + 1),
             );
+          // Compare identical proposals before application judgment. Exclude the
+          // grouping under test and timing, and preserve every retry separately.
+          if (mode === "atomic" || mode === "extractive") {
+            const prediction = raw as Prediction;
+            proposalHashes.push(
+              createHash("sha256")
+                .update(
+                  JSON.stringify([
+                    payload,
+                    input.items,
+                    prediction.answer,
+                    prediction.evidence,
+                    reply.invalid,
+                  ]),
+                )
+                .digest("hex"),
+            );
+          }
           invalid ||= reply.invalid;
           if (mode === "replay") {
             assert(reply.replay);
@@ -585,6 +606,7 @@ async function main() {
       excluded = false;
       tokens = 0;
       attempts = 0;
+      proposalHashes = [];
       replay = [];
       readerError = undefined;
       const start = performance.now();
@@ -650,6 +672,7 @@ async function main() {
         abstained,
         coveredRequired,
         claimLinks: claimLinks(response, source),
+        ...(proposalHashes.length ? { proposalHashes } : {}),
         checks,
         ...(replay.length ? { replay } : {}),
         writerHashes: writes.map((w) => w.sha256),
