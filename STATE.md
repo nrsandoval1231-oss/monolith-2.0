@@ -1,5 +1,11 @@
 # Monolith state
 
+### Phase III · Routing, fallback and question wording
+
+The strongest fallback on the original development bank reached 19/40 reviewed answers, up from 11/40 for narrow extraction. It still lost 21 against each historical 40/40 reader. Across 520 questions it gained 72 and lost 36. All 36 losses involved answering missing facts. Independent per-question extraction scored 274/520.
+
+On a new 96-question comparison, cleaning recovered additional facts but doubled answers to withdrawn claims from six to twelve. The combined checker blocked all twelve and also rejected every valid case with a denial about a different event. All candidates remain on hold. No sealed evaluation, production change, merge or deployment. See tests/mnemosyne/phase2/README.md for reproduction.
+
 ### Phase III · Calendar and quantity comparisons
 
 Aligning date position and format raised reviewed correctness from 171 to 227 of 376 exposed questions. All 56 gains were supported answers with zero paired losses against the frozen date control. On the next 424-question comparison, narrow quantity matching improved 251 to 273 with 22 gains and no paired losses against the combined calendar reader.

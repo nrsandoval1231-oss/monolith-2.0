@@ -529,3 +529,23 @@ The calendar comparison varied question format, source format and date position 
 The new action comparison returned 24, 28, 35 and 23 reviewed correct out of 48. The strict reference check scored only 16, 16, 11 and 16 because returning the supporting action sentence can omit a follow-up in the reference. Preserve both measures. Broad matching reached 192/192 on the repeated calendar bank yet answered five missing requests on the action bank with projected or anticipated quantities. The guard vetoed a completed scheduling action. Run measure_counterexamples.py to reproduce this, the forecast error and a shared false abstention when an unrelated sentence contains a date range. These are component diagnostics.
 
 Linux npm run verify passed at both application commits with 970 tests and a build each. The final adapter suite passed 592 tests and 158 subtests.
+
+### Phase III · Routing, fallback and question wording
+
+The strongest fallback on the original development bank reached 19/40 reviewed answers, up from 11/40 for narrow extraction. It still lost 21 against each historical 40/40 reader. Across 520 questions it gained 72 and lost 36. All 36 losses involved answering missing facts. Independent per-question extraction scored 274/520.
+
+On a new 96-question comparison, cleaning recovered additional facts but doubled answers to withdrawn claims from six to twelve. The combined checker blocked all twelve and also rejected every valid case with a denial about a different event. All candidates remain on hold. No sealed evaluation, production change, merge or deployment.
+
+Run each generator with --seed and --labels PATH and save stdout separately. Use --switch, --fusion or --focus with date_controls.py and calendar_controls.py. Also run calendar_controls.py --focus --extra. The table uses paired semantic review of application responses. Each run includes all prior questions in this series.
+
+| Commit | Generator and seed | Stock readers | Reviewed correct |
+| --- | --- | --- | --- |
+| ad8434c | switch_bank.py 80377 | measnarrow, swcontrol, swroute, swverify | 297, 243, 223, 238 of 472 |
+| faf2034 | fusion_bank.py 82183 | measnarrow, fusefill, fuseguard, fuseparse | 329, 365, 329, 274 of 520 |
+| 1a7cf90 | focus_bank.py 83419 | measnarrow, focusclean, focuscheck, focusboth | 383, 393, 346, 359 of 616 |
+
+Fingerprints use switch_reader.py, fusion_reader.py and focus_reader.py respectively. Begin with the previous 424 questions and add the scheduling, directed interaction and wording banks in order. The assignment control injects a deterministic planner into the role checks. Historical model answers remain frozen on the original bank. No new inference calls were made.
+
+Routing verification gained 15 correct refusals and held supported answers at 83/312. Five estimates or anticipated quantities still passed as observations. In the fallback comparison the independent guard erased all gains and still accepted two invalid calendar dates in separate probes. All four readers missed every affirmative case on the 48 directed questions.
+
+The final comparison crosses introductions and emphasis across 24 evidence groups built from six scenarios. Correct refusals alone can account for 48/96. Every reader received intact evidence on all 96. Descriptive intervals cannot establish acceptance on these dependent variants. Linux npm run verify passed with 970 tests and a build at each commit. The final adapter suite passed 632 tests and 158 subtests.
