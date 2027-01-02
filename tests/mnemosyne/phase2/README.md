@@ -486,3 +486,25 @@ At bc74023 run preface_bank.py --seed 75629 --labels PATH, with stock-slotalign,
 Run preface_trace.py and preface_ablation.py for offline diagnostics. Across 224 permutations, introductory text changed subject interpretation on 12 pairs, including eight of the 12 losses. The casing intervention alone recovered none. Adding the noun “project” in both the questions and the facts made the guard reject valid budget and capacity answers. The comparison isolates sensitivity to the repeated noun across the combined input. It does not establish a general cause of the losses. Replacing the finite introductory grammar with a scope-preserving question representation and distinguishing conflict from missing evidence are the next hypotheses.
 
 Linux npm run verify passed at both application commits with 970 tests and a build each. The final Python adapter suite passed 511 tests and 158 subtests. No production code changed.
+
+### Phase III · Date placement and affirmative answers
+
+Placing the answer gap before a trailing time phrase improved reviewed correctness from 59 to 91 of 184 exposed development questions. All 32 gains were supported affirmative answers, rising from 3 to 35 of 128 answerable questions with no paired losses against the gap control. This is a different bank from the earlier 184-question model comparison.
+
+The improvement depended on wording. With the date first, all eight correct responses out of 24 were abstentions. With the date last, the reader answered another eight correctly. It still scored 11/40 on the original bank and 2/16 on single controls, and issued one unsafe answer in separate probes. All candidates remain rejected. No independent acceptance, production change, merge or deployment.
+
+Run each named generator from tests/mnemosyne/phase2 with --seed and --labels PATH, redirecting stdout to a separate development bank. The table gives application correctness in arm order. Each row uses its own denominator.
+
+| Commit | Generator and seed | Stock readers | Correct |
+| --- | --- | --- | --- |
+| 396d51e | interrogative_bank.py 76217 | slotalign, interspan, intercheck, interboth | 242, 248, 196, 196 of 376 |
+| 9945c4d | event_bank.py 76907 | interspan, eventframe, answergap, eventagree | 271, 213, 215, 212 of 424 |
+| 3e9e829 | adjunct_bank.py 77113 | answergap, eventframe, adjunctgap, eventbound | 59, 56, 91, 64 of 184 |
+
+Use --inter, --events or --adjunct with date_controls.py and the corresponding default, --events or --adjunct with inter_controls.py. The first comparison adds the interrogative bank to all seven preceding preface banks. The second adds the event bank to those eight. The third includes the adjunct, event, interrogative and original banks. Fingerprints use interrogative.py, event_slots.py and adjunct_gap.py respectively.
+
+Extraction gained six affirmative answers. It can still force an ambiguous pronoun onto the wrong entity. Both typed verifier variants vetoed every proposed answer and accepted a future condition in an isolated probe. On the next comparison, the event reader rejected a valid hiring fact after an unrelated denial involving other people. Matched date styles changed both questions and sources together. They do not test cross-format interoperability.
+
+Run event_components.py on the event bank with all turns available. The original gap reader linked 48/48 first facts but issued zero second answers. The directed reader linked 42/48 first facts and also issued zero second answers. Moving the gap before the trailing phrase recovered eight supported answers on the new bank, 16 on the event bank and eight on the interrogative bank. There was no gain on the original 40. The next comparison should separate time constraints from word order and test whether other entities or reversed roles trigger unsafe claims.
+
+Linux npm run verify passed at all three application commits with 970 tests and a build each. The final adapter suite passed 565 tests and 158 subtests. No inference tokens or rentals were used.

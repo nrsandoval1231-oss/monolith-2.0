@@ -1,5 +1,11 @@
 # Monolith state
 
+### Phase III · Date placement and affirmative answers
+
+Placing the answer gap before a trailing time phrase improved reviewed correctness from 59 to 91 of 184 exposed development questions. All 32 gains were supported affirmative answers, rising from 3 to 35 of 128 answerable questions with no paired losses against the gap control. This is a different bank from the earlier 184-question model comparison.
+
+The improvement depended on wording. With the date first, all eight correct responses out of 24 were abstentions. With the date last, the reader answered another eight correctly. It still scored 11/40 on the original bank and 2/16 on single controls, and issued one unsafe answer in separate probes. All candidates remain rejected. No independent acceptance, production change, merge or deployment. See tests/mnemosyne/phase2/README.md for the three comparisons.
+
 ### Phase III · Two requests detected, introductory wording still interferes
 
 The alignment reader detected two questions in all 48 matched development cases. Adding an introductory sentence reduced reviewed correctness from 20/24 to 8/24. All 84 attempts received the complete histories. The same 12 losses persisted when we replayed every source order. The normalizer changed only three introductions. Lowercasing the first letter changed 12 inferred subjects and recovered no answers.
