@@ -463,3 +463,26 @@ At f2c1a8c, run implicit_bank.py and reference_bank.py from tests/mnemosyne/phas
 The first two banks vary both names and predicates. The follow-up removed only explicit name complements in 22 adverse histories and eight restorations. Eighteen unchanged controls retained identical answers, claim links and reader input hashes. Reviewed correctness on the 48 follow-up questions was 28, 24, 32 and 28 in table order. Supported answers were 8, 4, 8 and 4 out of 24. A stricter guard cost 29 supported answers across the main comparison. The next experiment should target affirmative fact assignment across independently segmented questions, keeping explicit contradiction checks separate from uncertain lexical matches.
 
 Linux npm run verify passed at f2c1a8c with 970 tests and a build. The full Python adapter suite passed at fbb462c with 471 tests and 158 subtests. No production code changed.
+
+### Phase III · Two requests detected, introductory wording still interferes
+
+The alignment reader detected two questions in all 48 matched development cases. Adding an introductory sentence reduced reviewed correctness from 20/24 to 8/24. All 84 attempts received the complete histories. The same 12 losses persisted when we replayed every source order. The normalizer changed only three introductions. Lowercasing the first letter changed 12 inferred subjects and recovered no answers.
+
+The combined lexical reader scored 20/40 on the original bank and lost 46 answers against the earlier model-assisted count reader on 184 repeated questions. It also accepted all five unsupported component probes. All candidates remain rejected. Independent acceptance is unproven. No production changes, new inference, rental, merge or deployment.
+
+At 69e6f08 run paraphrase_bank.py --seed 75431 --labels PATH from tests/mnemosyne/phase2, saving stdout as JSON. Run the application sweep with stock-discourse, stock-slotmatch, stock-slotalign and stock-slotmerge, fingerprinting slot_match.py. Compare this fresh development bank with count-new, rolebind-new, bound-new and plan-original. date_controls.py uses --assignment for the separate 16 single requests.
+
+| Reader | Correct /232 | Supported /92 | Original /40 | Single /16 | Gains / losses vs countmodel on 184 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Discourse | 116 | 19 | 13 | 2 | 9 / 79 |
+| Ordered lexical | 150 | 10 | 14 | 3 | 14 / 56 |
+| Character alignment | 166 | 26 | 19 | 0 | 14 / 47 |
+| Combined | 167 | 27 | 20 | 3 | 14 / 46 |
+
+Combined correctness includes 140 appropriate abstentions. On fresh paraphrases the best two readers tied at 31/48 with seven supported affirmatives. Union can treat an abstention caused by conflicting evidence as permission to use the other reader. It answered all five adverse probes, including a reversed acquisition, missing quantity, contrary evidence, uncertainty and a future condition. Keep these separate from application scores.
+
+At bc74023 run preface_bank.py --seed 75629 --labels PATH, with stock-slotalign, stock-prefnorm, stock-prefguard and stock-prefboth, fingerprinting request_context.py. Use --preface for single controls and run assignment_challenges.py separately. Repeat the five preceding banks and add date-new after the recorded plateau. All 232 repeated alignment answers, claim links and reader input hashes matched. Across 328 questions, alignment and normalization each scored 221 correct with 41/148 supported affirmatives. Adding the conflict guard reduced these to 194 correct and 14 supported. All four arms missed every single control. The guard still issued three of five unsafe proposals.
+
+Run preface_trace.py and preface_ablation.py for offline diagnostics. Across 224 permutations, introductory text changed subject interpretation on 12 pairs, including eight of the 12 losses. The casing intervention alone recovered none. Adding the noun “project” in both the questions and the facts made the guard reject valid budget and capacity answers. The comparison isolates sensitivity to the repeated noun across the combined input. It does not establish a general cause of the losses. Replacing the finite introductory grammar with a scope-preserving question representation and distinguishing conflict from missing evidence are the next hypotheses.
+
+Linux npm run verify passed at both application commits with 970 tests and a build each. The final Python adapter suite passed 511 tests and 158 subtests. No production code changed.

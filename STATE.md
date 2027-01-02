@@ -1,5 +1,11 @@
 # Monolith state
 
+### Phase III · Two requests detected, introductory wording still interferes
+
+The alignment reader detected two questions in all 48 matched development cases. Adding an introductory sentence reduced reviewed correctness from 20/24 to 8/24. All 84 attempts received the complete histories. The same 12 losses persisted when we replayed every source order. The normalizer changed only three introductions. Lowercasing the first letter changed 12 inferred subjects and recovered no answers.
+
+The combined lexical reader scored 20/40 on the original bank and lost 46 answers against the earlier model-assisted count reader on 184 repeated questions. It also accepted all five unsupported component probes. All candidates remain rejected. Independent acceptance is unproven. No production changes, new inference, rental, merge or deployment. See tests/mnemosyne/phase2/README.md for controls and reproduction.
+
 ### Phase III · Dated references and matched wording controls
 
 A dated reference reader improved reviewed correctness from 210 to 216 of 328 exposed development questions. All six gains were appropriate abstentions, with no losses against the discourse control. Supported answers stayed at 86/164. The reader still lost 27 of 40 against both earlier 40/40 readers and passed only 2/16 single controls. These banks differ from the previous citation study.
