@@ -13,7 +13,6 @@ TRAIN = (
     (1, "I have a question for you."),
     (1, "Here is the question I want to ask."),
     (1, "I would appreciate a clear answer."),
-    (1, "Please keep the answer concise."),
     (1, "Please answer in a short paragraph."),
     (1, "Use bullet points for the answer."),
     (1, "A brief response would be helpful."),

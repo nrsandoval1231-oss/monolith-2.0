@@ -18,6 +18,8 @@ if __name__ == "__main__":
         modes = ("measnarrow", "focusclean", "focuscheck", "focusboth")
     if "--venue" in sys.argv:
         modes = ("focusboth", "venuescope", "venueintro", "venueboth")
+    if "--prefix" in sys.argv:
+        modes = ("venuescope", "prefixrule", "prefixnb", "prefixsafe")
     if "--extra" in sys.argv:
         from focus_probes import cases
     print(json.dumps([dict(case, replies={mode: run(mode, case["question"], case["lines"])

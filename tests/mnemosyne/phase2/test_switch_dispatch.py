@@ -43,3 +43,15 @@ def test_venue_dispatch(monkeypatch):
     monkeypatch.setattr(venue_reader, "read_venue", lambda q, lines: {"answer": "new " + q})
     for mode, expected in [("venuescope", "new raw"), ("venueintro", "old clean"), ("venueboth", "new clean")]:
         assert reader.run(mode, "raw", [])["answer"] == expected
+
+
+def test_prefix_dispatch(monkeypatch):
+    import reader
+    import prefix_trace
+    import venue_reader
+
+    monkeypatch.setattr(prefix_trace, "split_intro", lambda q: "structure")
+    monkeypatch.setattr(prefix_trace, "normalize", lambda q, safe: str(safe))
+    monkeypatch.setattr(venue_reader, "read_venue", lambda q, lines: {"answer": q})
+    for mode, expected in [("prefixrule", "structure"), ("prefixnb", "False"), ("prefixsafe", "True")]:
+        assert reader.run(mode, "raw", [])["answer"] == expected
