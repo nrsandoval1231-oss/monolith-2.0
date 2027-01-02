@@ -1,5 +1,7 @@
 # Monolith state
 
+**Frozen claim checks · HOLD.** Checking the request count only for single-claim answers raised reviewed correctness from 163/184 to 174/184 on frozen development replays. All 11 gains were appropriate abstentions. No paired losses appeared on those questions. Supported affirmative answers stayed at 67/68. The counter falsely split three of 20 separate single questions. [Reproduce](tests/mnemosyne/phase2/README.md#frozen-claim-checks). Next test general event and source date separation with role-bearing evidence.
+
 **Contradiction checks · HOLD.** A scoped denial check improved reviewed correctness from 18/32 to 23/32 on synthetic development questions. Five unresolved contradictions became correct abstentions with zero paired losses. Supported affirmative answers stayed at 15/24. The director rejected the candidate because affirmative correctness did not improve. [Reproduce](tests/mnemosyne/phase2/README.md#predicate-alignment-and-contradictions). Next test verified model proposals on missing relations.
 
 **Shared sources · HOLD.** Clause splitting produced no reviewed gains over the matched line controls. Exact lexical matching scored 73/136 and graded matching 71/136 on the same exposed questions. Each supplied just six supported affirmative answers out of 68 answerable cases. Graded matching gained one and lost three. Both are rejected. [Reproduce](tests/mnemosyne/phase2/README.md#shared-passages-and-duplicate-facts). Next verify predicate coverage independently of clause boundaries.

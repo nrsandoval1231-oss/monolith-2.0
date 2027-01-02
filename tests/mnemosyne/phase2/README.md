@@ -337,3 +337,29 @@ A scoped denial check improved reviewed correctness from 18/32 to 23/32 on synth
 Both the open reader and guarded variant scored 13/40 on earlier segmentation questions, losing 27 cases against each of two frozen 40/40 readers. The finite grammar abstained throughout. Next test verified model proposals for missing relations. No independent acceptance or promotion.
 
 The probe uses supplied lines outside the application. Three attempts at 7014f7f produced no rows. A single claim had been sent using the two-binding protocol. At 68e9ab3 exact singleton bindings use the standard answer envelope after verification. Two-binding validation remains unchanged.
+
+## Frozen claim checks
+
+Use the isolated setup and four development banks from the count comparison. Supply the private development export locally, outside this repository. It maps each exact reader payload digest to literal final claims from the earlier application run. Null indicates an invalid response. The second field is either an independent final claim list or the first question-only count. The export contains no reference labels. Fingerprint the exact bytes.
+
+~~~sh
+P=tests/mnemosyne/phase2
+export MNEMOSYNE_FINAL_CACHE=/path/to/local/export.json
+export MNEMOSYNE_FINAL_SHA256=$(sha256sum "$MNEMOSYNE_FINAL_CACHE" | cut -d' ' -f1)
+python "$P/sweep.py" "$BANK" "$OUT" "$MNEMOSYNE_FINAL_SHA256" stock-condraw stock-condsplit stock-condcount
+~~~
+
+Use a distinct output folder per bank and comparison. Match the commit and reader arms below. Only the first row uses the two-answer export.
+
+| Commit | Arms |
+| --- | --- |
+| d862a2a | stock-cacheraw stock-cachevote stock-cachecheck |
+| 45fad17 | stock-condraw stock-condsplit stock-condcount |
+| 93bd160 | stock-condraw stock-condrule stock-condlearn |
+| 16b8d2f | stock-condcount stock-scopeyear stock-scopeorder |
+
+At 16b8d2f run cache_controls.py, counter_controls.py and scopex_controls.py in this directory with the single-answer and question-only JSONL files as positional inputs. Run order_probe.py at the documentation revision. The original bare-value order labels lack role information and cannot measure ordering accuracy. The follow-up constructs role-bearing pairs in both orders.
+
+Checking the request count only for single-claim answers raised reviewed correctness from 163/184 to 174/184 on frozen development replays. All 11 gains were appropriate abstentions. No paired losses appeared on those questions. Supported affirmative answers stayed at 67/68. The counter falsely split three of 20 separate single questions.
+
+The same final claims went through the application again. These diagnostics exclude generation latency and do not measure prospective accuracy. All candidates remain rejected. No independent acceptance, production changes, merge or deployment.
