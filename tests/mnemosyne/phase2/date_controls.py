@@ -18,5 +18,7 @@ if __name__ == "__main__":
              else ("openframe", "dateblind", "dateaware"))
     if "--graph" in sys.argv:
         modes = ("contrastive", "graphloose", "graphstrict")
+    if "--entity" in sys.argv:
+        modes = ("graphstrict", "nameguard", "entityfirst")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
