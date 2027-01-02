@@ -407,3 +407,28 @@ Use the current checkout for the generators and component probes. Use the frozen
 Append count-new and plan-original to each run. The last two runs share two controls and close the four-cell comparison. For forward and inverse alias cases each answer claim needs its fact and the separate identity declaration. Count all three required sources. A recognized name alone does not verify identity.
 
 On the repeated identity bank, request parsing and class-aware identity checks together raised supported answers from 7/24 to 21/24. Each change alone stayed at 7/24. On new phrasing, the parser improved direct answers but the combination solved 0/16 cross-session aliases. Both typed readers still answered after a valid identity link was withdrawn in all three component probes. The combination scored 150/232 reviewed development answers, including 56/116 supported affirmative answers. It lost 27 original questions against each prior 40/40 reader. All candidates remain rejected. No independent acceptance or production change.
+
+## Dated identity
+
+Use disposable PostgreSQL and the isolated phase2 sweep above. At the current checkout generate local development banks from this directory. Keep labels out of reader inputs. The last command challenges the verifier with supplied proposals, bypassing all readers.
+
+~~~sh
+python state_bank.py --seed 71031 --labels "$OUT/state-labels.json" > "$OUT/state.json"
+python revision_bank.py --seed 71617 --labels "$OUT/revision-labels.json" > "$OUT/revision.json"
+python notice_bank.py --seed 72901 --labels "$OUT/notice-labels.json" > "$OUT/notice.json"
+python proof_challenges.py > "$OUT/supplied-proof.json"
+~~~
+
+At the frozen commits, set the sweep digest to the SHA256 of the indicated source. Use a separate directory for each bank.
+
+| Commit | Source | Banks before shared and original controls | Arms |
+| --- | --- | --- | --- |
+| 6d9022d | identity_state.py | state, bridge, classes | stock-parsedpath stock-idveto stock-idstate |
+| 8dacc6c | relation_state.py | revision, state, classes | stock-idstate stock-idveto stock-idrelation |
+| 763023d | edge_history.py | notice, revision, state, classes | stock-idrelation stock-idproof stock-idedges stock-edgeproof |
+
+Append count-new and plan-original to each row. For each first bank, run state_controls.py with the JSON path and its reader names without the stock- prefix. This compares chronological and reversed all-turn inputs outside the application. Run challenge_results.py without arguments for revision, then with idrelation idproof idedges edgeproof for notice. Keep the matched positive and negative cases together.
+
+Every affirmative on the dated banks needs two fact citations and the current declaration. A partial quote can support an answer while still failing the complete-turn gate. Keep the original multi-sentence runs. The single-sentence bank changes subjects and wording as well, so differences cannot be attributed to punctuation alone.
+
+Chronological identity resolution improved reviewed correctness from 38/48 to 45/48 on dated development questions. Reviewers found support for 21/24 answerable cases. Only 14/24 passed the full-turn citation check. With different correction wording, the same reader scored 30/48 and answered 15 questions despite a revoked, denied or ambiguous link. All readers detected both requests on all 48 questions in each new bank. The independent verifier kept the signed reader at 183/280 overall while losing 11 supported answers. It accepted four conditional identity proposals and rejected four valid controls in a separate component test. All candidates remain rejected. No independent acceptance or production change.
