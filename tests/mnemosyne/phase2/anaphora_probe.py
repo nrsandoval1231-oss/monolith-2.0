@@ -10,7 +10,7 @@ PAIRS = (
 )
 
 
-def cases():
+def cases(explicit=False):
     """Construct matched proposals without consulting any reader."""
     rows = []
     for name, alias, kind, leader, amount in PAIRS:
@@ -27,6 +27,8 @@ def cases():
         for condition, declaration, active in variants:
             facts = [f"{leader} led the {alias} {kind}.",
                      f"The {alias} {kind} count was {amount}."]
+            if explicit:
+                facts[1] = f"The {alias} {kind} recorded {amount} samples."
             lines = [dict(text=t, date="2025-07-19", speaker=s)
                      for t, s in zip([declaration, *facts], ["user", "assistant", "assistant"])]
             proposal = dict(answer="; ".join(facts), evidence=[0, 1, 2], tokens=0,
@@ -34,12 +36,13 @@ def cases():
                             bindings=[dict(text=fact, evidence=[0, i])
                                       for i, fact in enumerate(facts, 1)])
             rows.append(dict(id=f"{name.casefold()}-{condition}", kind=condition,
-                             active=active, question=f"For the {name} {kind}, give the leader and the count.",
+                             active=active, question=(f"For the {name} {kind}, who led it and how many samples did it record?"
+                                                    if explicit else f"For the {name} {kind}, give the leader and the count."),
                              lines=lines, proposal=proposal))
     return rows
 
 
-def run():
+def run(explicit=False):
     """Run supplied-proof and route readers separately on the same source lines."""
     from clause_verifier import validate_clauses
     from reader import run as read
@@ -48,8 +51,9 @@ def run():
                                                deepcopy(case["proposal"])),
              "reader": read("discourse", case["question"], deepcopy(case["lines"])),
              "verified": read("discproof", case["question"], deepcopy(case["lines"]))}
-            for case in cases()]
+            for case in cases(explicit)]
 
 
 if __name__ == "__main__":
-    print(json.dumps(run(), ensure_ascii=False, sort_keys=True))
+    import sys
+    print(json.dumps(run("--explicit" in sys.argv), ensure_ascii=False, sort_keys=True))
