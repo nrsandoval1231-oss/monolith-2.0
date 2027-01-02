@@ -4,7 +4,7 @@ import sys
 from reason import symbolic
 from reason_rank import retrieve
 
-SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated")
+SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated", "joined", "preserved")
 
 MODES = SEGMENT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 

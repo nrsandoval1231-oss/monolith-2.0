@@ -39,7 +39,7 @@ type Case = {
 type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
 
 /** Reader-only challengers share the provenance control layout. */
-export const segmentModes = ["segment", "modelsplit", "blend", "isolated"] as const;
+export const segmentModes = ["segment", "modelsplit", "blend", "isolated", "joined", "preserved"] as const;
 export function sourceLayout(mode: string) {
   return mode === "span" ||
     mode === "slot" ||

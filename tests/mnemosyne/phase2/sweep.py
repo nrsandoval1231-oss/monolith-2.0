@@ -10,7 +10,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated")
+SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated", "joined", "preserved")
 MODES = SEGMENT_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
