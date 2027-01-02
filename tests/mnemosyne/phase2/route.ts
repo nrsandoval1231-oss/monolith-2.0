@@ -37,6 +37,11 @@ type Case = {
   required: Array<{ session: number; turn: number }>;
 };
 type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
+
+/** Span changes the reader only. Its source layout is the provenance control. */
+export function sourceLayout(mode: string) {
+  return mode === "span" ? "provenance" : mode;
+}
 type Prediction = {
   answer: string | null;
   evidence: number[];
@@ -496,6 +501,7 @@ async function main() {
         "atomic",
         "transcript",
         "provenance",
+        "span",
         "capture",
         "replay",
       ].includes(mode) &&
@@ -504,7 +510,8 @@ async function main() {
   );
   // Input must be a synthetic development bank under the declared schema.
   const bank = parseBank(JSON.parse(readFileSync(bankPath, "utf8")));
-  const pairedSource = mode === "transcript" || mode === "provenance";
+  const layout = sourceLayout(mode);
+  const pairedSource = layout === "transcript" || layout === "provenance";
   // Preflight both arms before opening the database. Never drop a blocked row.
   const multiple =
     pairedSource && bank.some((c) => c.history.some((s) => s.turns.length > 1));
@@ -564,13 +571,15 @@ async function main() {
       "Source comparisons require the stock judge",
     );
     reader = new Reader(
-      pairedSource
-        ? "atomic"
-        : mode === "arithmetic"
-          ? "grounded"
-          : mode === "eligible"
-            ? "router"
-            : mode,
+      mode === "span"
+        ? "span"
+        : pairedSource
+          ? "atomic"
+          : mode === "arithmetic"
+            ? "grounded"
+            : mode === "eligible"
+              ? "router"
+              : mode,
     );
     const activeReader = reader;
     let readerError: unknown;
@@ -598,7 +607,7 @@ async function main() {
           const projected = pairedSource
             ? (multiple ? multiInput : sourceInput)(
                 record,
-                mode === "provenance",
+                layout === "provenance",
               )
             : undefined;
           const input = projected ?? readerInput(record);
@@ -676,7 +685,9 @@ async function main() {
     const app = application(pool, model, "E", false);
     for (const [index, c] of bank.entries()) {
       const source =
-        mode === "provenance" ? prepared![index]! : captures(c.history, index);
+        layout === "provenance"
+          ? prepared![index]!
+          : captures(c.history, index);
       const measure = new Measurement(source);
       const ref: Reference = {
         questionId: c.id,
@@ -761,7 +772,11 @@ async function main() {
         coveredRequired,
         claimLinks: claimLinks(response, source),
         ...(pairedSource
-          ? { layout: mode, projectedHashes, omittedItems }
+          ? {
+              layout,
+              projectedHashes,
+              omittedItems,
+            }
           : {}),
         ...(proposalHashes.length ? { proposalHashes } : {}),
         checks,

@@ -4,11 +4,14 @@ import sys
 from reason import symbolic
 from reason_rank import retrieve
 
-MODES = ("atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
     if mode not in MODES:
         raise ValueError("unknown reader mode")
+    if mode == "span":
+        from span_reader import span_reader
+        return span_reader(question, lines)
     if mode in ("capture", "replay"):
         from offline import exchange
         return exchange(mode,question,lines)

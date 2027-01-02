@@ -8,6 +8,7 @@ import {
   parseBank,
   readerInput,
   sourceInput,
+  sourceLayout,
   requiredCitationCoverage,
   writerReply,
 } from "./route";
@@ -29,6 +30,12 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("uses the provenance layout for the span reader without changing controls", () => {
+    expect(sourceLayout("span")).toBe("provenance");
+    for (const mode of ["provenance", "transcript", "atomic", "extractive"])
+      expect(sourceLayout(mode)).toBe(mode);
+  });
+
   it("uses only delivered metadata and keeps source item numbers", () => {
     function record(texts: string[]): EvidenceRecord {
       return {
