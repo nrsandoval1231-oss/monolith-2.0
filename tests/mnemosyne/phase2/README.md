@@ -363,3 +363,22 @@ At 16b8d2f run cache_controls.py, counter_controls.py and scopex_controls.py in 
 Checking the request count only for single-claim answers raised reviewed correctness from 163/184 to 174/184 on frozen development replays. All 11 gains were appropriate abstentions. No paired losses appeared on those questions. Supported affirmative answers stayed at 67/68. The counter falsely split three of 20 separate single questions.
 
 The same final claims went through the application again. These diagnostics exclude generation latency and do not measure prospective accuracy. All candidates remain rejected. No independent acceptance, production changes, merge or deployment.
+
+## Date and subject checks
+
+Use the isolated test database and sweep command above. At 200f17c repeat the conditional export on the four frozen count banks with stock-condcount, stock-timeverify and stock-timealign. Keep the file and SHA environment settings only for this replay.
+
+For the CPU trials generate the new banks with labels kept outside the reader. Set P as above. Use the SHA256 of the indicated source in place of the export digest. Use a fresh output directory per bank.
+
+~~~sh
+python "$P/date_bank.py" --seed 61001 --labels "$OUT/date-labels.json" > "$OUT/date.json"
+python "$P/variation_bank.py" --seed 61717 --labels "$OUT/variation-labels.json" > "$OUT/variation.json"
+~~~
+
+| Commit | Source | Arms |
+| --- | --- | --- |
+| 200f17c | date_reader.py | stock-openframe stock-dateblind stock-dateaware |
+| 8a2cefb | contrast_roles.py | stock-dateaware stock-parallel stock-contrastive |
+| 1dfc6a5 | evidence_graph.py | stock-contrastive stock-graphloose stock-graphstrict |
+
+Run date, count-new and plan-original on all three, adding variation for the last two. Each new bank crosses eight scenarios with six conditions. These correlated development probes cannot certify accuracy. The graph parser returned three roles for six paired inputs, all retained as over-splits. The frozen graphstrict characterization in test_evidence_graph.py records an unsafe response when the requested trial is absent. Do not promote these readers.

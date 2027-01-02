@@ -75,3 +75,11 @@ def test_agent_and_time_require_the_requested_event():
 def test_place_rejects_date_only():
     assert read_graph("graphstrict", "Where did Cedar launch?",
                       lines("Cedar launched in 2021."), **deps("where launch"))["answer"] is None
+
+
+def test_frozen_graphstrict_wrong_subject_counterexample():
+    """Characterize a rejection of the frozen study arm. Both sources concern another trial."""
+    sources = lines("Neri was the leader of the Boreal trial in 2020.",
+                    "The Boreal trial count was forty in 2020.")
+    result = read_graph("graphstrict", "For the Atlas trial in 2020, give the leader and the count.", sources)
+    assert result["answer"] and set(result["evidence"]) == {0, 1}

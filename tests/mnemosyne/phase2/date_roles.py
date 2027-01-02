@@ -64,5 +64,3 @@ def conflicts(question: str, claim: str) -> bool:
     if _METADATA_QUESTION.search(question) and re.search(rf"\b{_DOC}\b", question, re.I) and re.search(rf"\b{_DOC}\b", claim, re.I):
         return bool(set(re.findall(_DOC, question.casefold())) & set(re.findall(_DOC, claim.casefold())))
     return len(_terms(question) & _terms(claim)) >= 2
-
-
