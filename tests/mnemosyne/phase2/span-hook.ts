@@ -53,9 +53,14 @@ function scopedPremises(raw: unknown, lines: Numbered[], usable: Numbered[]) {
   const proposed = map?.get(raw);
   if (proposed === undefined) return undefined;
   if (!Array.isArray(proposed) || proposed.some(n =>
-    !Number.isSafeInteger(n) || !lines.some(line => line.n === n) ||
-    !usable.some(line => line.n === n)) || new Set(proposed).size !== proposed.length)
+    !Number.isSafeInteger(n) || !lines.some(line => line.n === n)) || new Set(proposed).size !== proposed.length)
     throw new Error("invalid_development_premises");
+  if (proposed.some(n => !usable.some(line => line.n === n))) {
+    const reject = Reflect.get(globalThis, Symbol.for("mnemosyne.development.reject"));
+    if (!reject) throw new Error("ineligible_development_premise");
+    reject();
+    return new Set<number>();
+  }
   return new Set<number>(proposed);
 }
 `

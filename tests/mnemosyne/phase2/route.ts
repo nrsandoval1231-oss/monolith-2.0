@@ -414,6 +414,16 @@ async function main() {
     const activeReader = reader;
     let readerError: unknown;
     let invalid = false;
+    let excluded = false;
+    if (retain)
+      Reflect.set(
+        globalThis,
+        Symbol.for("mnemosyne.development.reject"),
+        () => {
+          excluded = true;
+          invalid = true;
+        },
+      );
     let tokens = 0;
     let attempts = 0;
     const model: OwnerModel = {
@@ -465,13 +475,16 @@ async function main() {
       };
       await seed(pool, source);
       invalid = false;
+      excluded = false;
       tokens = 0;
       attempts = 0;
       readerError = undefined;
       const start = performance.now();
       const { response, calls } = await app(c.question);
       if (readerError)
-        throw new Error("Reader failed; partial output is not a complete run");
+        throw new Error("Reader failed; partial output is not a complete run", {
+          cause: readerError,
+        });
       const ms = performance.now() - start;
       const writes = calls.map(({ trace, record }) =>
         measure.writer(ref, trace, record),
@@ -502,6 +515,7 @@ async function main() {
         id: c.id,
         retain,
         invalid,
+        excluded,
         answer,
         intact,
         cited: checks.cited,
@@ -529,7 +543,17 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 )
-  main().catch(() => {
+  main().catch((error: unknown) => {
+    if (error instanceof Error) {
+      const frames = (error.stack ?? "")
+        .split("\n")
+        .slice(1, 5)
+        .map((line) => line.match(/[\w.-]+\.(?:ts|js):\d+:\d+/)?.[0])
+        .filter(Boolean);
+      const reason =
+        error.cause instanceof Error ? error.cause.name : error.name;
+      process.stderr.write(`${reason} ${frames.join(" ")}\n`);
+    }
     process.stderr.write(
       "Mnemosyne route failed. Output, if present, is incomplete.\n",
     );
