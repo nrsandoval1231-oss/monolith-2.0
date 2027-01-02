@@ -1,5 +1,7 @@
 # Monolith state
 
+**Source checks · HOLD.** The joint reader, year check and combined year and name check scored 29, 36, 45 of 48 on fresh development questions. They passed all four conditions in 1, 3 and 10 of 12 matched groups respectively. Both checks discarded three valid proposals in 24 offline controls. [Reproduce](tests/mnemosyne/phase2/README.md#independent-source-checks). Next distinguish event dates from associated values and subjects from named answers.
+
 **Qualifier sensitivity · HOLD.** Across 24 matched pairs the joint reader, contrastive prompt and lexical hybrid got both endpoints right on 8, 2 and 2 pairs respectively. All three failed on 13 of the same 48 questions. Next test independent verification of each proposed claim against the requested entity and time. [Reproduce at b7b3d55](tests/mnemosyne/phase2/README.md#qualifier-sensitivity).
 
 **Selective retry · HOLD.** The reader preserved 40/40 on the original exposed questions and improved 37 to 43 of 48 on earlier scenarios. It exchanged four wins for four losses on new scenarios, remaining at 39/48. Enforcing source numbers eliminated invalid output but increased false abstentions. Next isolate source relevance per request, including time, entity and speaker mismatches, before recomposition. [Reproduction](tests/mnemosyne/phase2/README.md). Production defaults unchanged.

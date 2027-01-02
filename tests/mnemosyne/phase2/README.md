@@ -223,3 +223,24 @@ Each reader missed all 12 unknowns after a year change. The 12 rows cover only t
 On the 48 new questions the three readers scored 29, 26, 24. On the earlier 48 correction questions the scores were 39, 24, 17, and on the original 40 they were 40, 40, 34. Both alternatives were rejected. Results are exposed development diagnostics with six scenarios per crossed bank. No independent certification, merge or deployment.
 
 Linux typecheck, 958 tests and build passed. Monolith Python passed 75 and 165 tests. No production defaults changed.
+
+## Independent source checks
+
+At d120e3e use the isolated setup above. Reuse scope.json and original.json. Keep labels outside the reader. The two variants run the same joint planner and check selected evidence before rendering. The application can invoke the reader again after a veto.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/bound_cases.py --seed 44711 --labels "$OUT/bound.labels" > "$OUT/bound.json"
+for b in bound scope original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-bound" "$MODEL" stock-joint stock-yearcheck stock-bound
+done
+python "$P/bound_controls.py" > "$OUT/bound-single.jsonl"
+~~~
+
+At 9913d78 run python tests/mnemosyne/bound_probe.py separately. This passes the correct choice directly to the verification step without inference. It measures false rejections only. The additional reviewer counterexample is separate from the 24 controls.
+
+The joint reader, year check and combined year and name check scored 29, 36, 45 of 48 on fresh development questions. They passed all four conditions in 1, 3 and 10 of 12 matched groups respectively. Both checks discarded three valid proposals in 24 offline controls.
+
+On the earlier 48 qualifier questions they scored 29, 42, 44. On the original 40 they scored 40, 40, 37. The new bank covers six scenarios with two phrasings each. Extra correct abstentions alone cannot advance a candidate. A report title can contain a different year from its publication date, and a named answer can look like a competing subject. Both checks remain experimental.
+
+Linux typecheck, 959 tests and build passed. Monolith Python passed 77 and 170 tests. No independent certification, production change, merge or deployment.
