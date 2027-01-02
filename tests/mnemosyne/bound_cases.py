@@ -46,7 +46,7 @@ def generate(seed):
             turns = [
                 {"role": "user", "content": f"Keep the record for {entity}."},
                 {"role": "assistant", "content": "I have the record open."},
-                {"role": role, "content": frame.format(e=neighbor, y=year - 1, v=distractor)},
+                {"role": role, "content": frame.format(e=neighbor, y=year - 2, v=distractor)},
             ]
             e = neighbor if k == target and condition in ("entity", "both") else entity
             y = year - 1 if k == target and condition in ("year", "both") else year
