@@ -1,5 +1,7 @@
 # Monolith state
 
+**Role-aware checks · HOLD.** The joint reader, earlier verifier and role-aware verifier scored 36, 39, 44 of 48 on fresh development questions and 40, 37, 40 of 40 on the original set. The new verifier kept every supplied correct choice on 24 exposed controls but failed three separate reviewer probes. [Reproduce](tests/mnemosyne/phase2/README.md#subject-and-event-dates). At 4affb9e four request-count methods missed all seven one-claim errors. Next test question-only request counting before source selection and isolate evidence by clause and event.
+
 **Source checks · HOLD.** The joint reader, year check and combined year and name check scored 29, 36, 45 of 48 on fresh development questions. They passed all four conditions in 1, 3 and 10 of 12 matched groups respectively. Both checks discarded three valid proposals in 24 offline controls. [Reproduce](tests/mnemosyne/phase2/README.md#independent-source-checks). Next distinguish event dates from associated values and subjects from named answers.
 
 **Qualifier sensitivity · HOLD.** Across 24 matched pairs the joint reader, contrastive prompt and lexical hybrid got both endpoints right on 8, 2 and 2 pairs respectively. All three failed on 13 of the same 48 questions. Next test independent verification of each proposed claim against the requested entity and time. [Reproduce at b7b3d55](tests/mnemosyne/phase2/README.md#qualifier-sensitivity).

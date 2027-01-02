@@ -244,3 +244,29 @@ The joint reader, year check and combined year and name check scored 29, 36, 45 
 On the earlier 48 qualifier questions they scored 29, 42, 44. On the original 40 they scored 40, 40, 37. The new bank covers six scenarios with two phrasings each. Extra correct abstentions alone cannot advance a candidate. A report title can contain a different year from its publication date, and a named answer can look like a competing subject. Both checks remain experimental.
 
 Linux typecheck, 959 tests and build passed. Monolith Python passed 77 and 170 tests. No independent certification, production change, merge or deployment.
+
+## Subject and event dates
+
+At add7438 use the isolated setup above with bound.json and original.json. Keep labels separate. The verifier checks the same joint source proposals with explicit event-year expressions and shared two-word phrases.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/rolebind_cases.py --seed 59573 --labels "$OUT/rolebind.labels" > "$OUT/rolebind.json"
+for b in rolebind bound original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-rolebind" "$MODEL" stock-joint stock-bound stock-rolebind
+done
+python "$P/rolebind_controls.py" > "$OUT/rolebind-single.jsonl"
+python tests/mnemosyne/bound_probe.py --rolebind > "$OUT/rolebind-positive.json"
+~~~
+
+At b0d46be run python tests/mnemosyne/rolebind_probe.py to reproduce the additional reviewer challenges. Offline probes supply a proposed source directly. They are excluded from application results.
+
+The joint reader, earlier verifier and role-aware verifier scored 36, 39, 44 of 48 on fresh development questions and 40, 37, 40 of 40 on the original set. The new verifier kept every supplied correct choice on 24 exposed controls but failed three separate reviewer probes.
+
+On the previous 48 qualifier questions the scores were 29, 45, 45. The new experiment crosses six scenarios with four evidence conditions and two capitalization variants. Wrong dates can still be assigned to the wrong subject or event. Shared wording can still make an answer look like a competing subject. No independent acceptance, promotion, merge or deployment.
+
+At add7438 Linux verification passed all 960 tests, typecheck and build with the disposable verification database set to UTC. The earlier Chicago run failed one unrelated retry timing test shortly after midnight. Its isolated rerun also failed locally and all 26 file tests passed in UTC. Monolith Python passed 79 and 173 tests.
+
+### Request count controls
+
+At 4affb9e, coordination.py and coordination_baseline.py under tests/mnemosyne expose predicts_pair(question). Compare against segment and partition on coordination_controls.json. Each new detector and the 32 controls were written separately. The lexical heuristic detected eight of 16 dual requests, the head list zero. Neither split any of the 16 single requests. Both missed all seven one-claim errors on the two qualifier banks. Neither is connected to production. Run python -m unittest discover -s tests/mnemosyne for the 84 passing Python checks, including the new components.
