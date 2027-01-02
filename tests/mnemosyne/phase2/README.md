@@ -292,3 +292,24 @@ Counting requests with a separate model call corrected four of the seven previou
 On the fresh 48 questions the control, syntax and model scored 36, 37 and 38 respectively. All three retained 40/40 on the original questions. Both new methods rejected valid proposals that used the same line twice in three separate offline probes. Neither advances. No independent acceptance, production change, merge or deployment.
 
 Linux typecheck, 961 tests and build passed at 1633bb7 using a disposable UTC verification database. Monolith Python passed 86 and 179 tests.
+
+## Shared passages and duplicate facts
+
+Use 5e73255 for exact lexical matching and 48d5ddd for graded matching. Use the existing disposable application setup. The model fingerprint field identifies the selector file. Generate the earlier count and original banks as above. At 48d5ddd both sets of modes are available.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python "$P/fact_bank.py" --seed 59631 --labels "$OUT/fact.labels" > "$OUT/fact.json"
+for b in fact count original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-exact" "$(sha256sum "$P/cpu_binding.py" | cut -d' ' -f1)" stock-linecpu stock-repeatcpu stock-factcpu
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-graded" "$(sha256sum "$P/soft_binding.py" | cut -d' ' -f1)" stock-softline stock-softrepeat stock-softfact
+done
+# At fcef202, outside application accuracy
+python tests/mnemosyne/fact_probe.py
+~~~
+
+Clause splitting produced no reviewed gains over the matched line controls. Exact lexical matching scored 73/136 and graded matching 71/136 on the same exposed questions. Each supplied just six supported affirmative answers out of 68 answerable cases. Graded matching gained one and lost three. Both are rejected.
+
+In isolated literal checks both clause readers recovered three shared-source pairs that the line controls rejected. But the clause validator accepted all six supplied paraphrases of the same fact as two distinct facts. The selector masked this defect in the application run. Next isolate semantic predicate matching and verify that each requested relation is independently supported.
+
+The repeat runs the same selector again. The optional fact and repeat model routes were not benchmarked. CPU arms never call inference. The fresh bank varies the number of sources and facts, including restatements, missing facts and single questions. The supplied probe deliberately proposes unsupported pairs. It is a contract diagnostic only.
