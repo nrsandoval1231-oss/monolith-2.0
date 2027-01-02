@@ -2,7 +2,11 @@
 import { readFileSync } from "node:fs";
 import { blockedContent } from "./provenance";
 
-const files = ["role-controls.json", "provenance-controls.json"];
+const files = [
+  "role-controls.json",
+  "provenance-controls.json",
+  "multi-controls.json",
+];
 const reports = files.map((file) => {
   const controls = JSON.parse(
     readFileSync(new URL(file, import.meta.url), "utf8"),

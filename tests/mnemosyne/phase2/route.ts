@@ -22,6 +22,8 @@ import { Measurement } from "../../longmemeval/metrics";
 import { deterministicReader } from "../../longmemeval/models";
 import { application, owner, seed } from "../../longmemeval/run";
 import { auditCase } from "./eligibility";
+import { multiCaptures } from "./multi-source";
+import { multiInput } from "./multi-input";
 import { provenanceCaptures } from "./provenance";
 import { instruction } from "../../../packages/memory/src/text";
 import { databaseUrl } from "../application";
@@ -504,8 +506,12 @@ async function main() {
   const bank = parseBank(JSON.parse(readFileSync(bankPath, "utf8")));
   const pairedSource = mode === "transcript" || mode === "provenance";
   // Preflight both arms before opening the database. Never drop a blocked row.
+  const multiple =
+    pairedSource && bank.some((c) => c.history.some((s) => s.turns.length > 1));
   const prepared = pairedSource
-    ? bank.map((c, i) => provenanceCaptures(c.history, i))
+    ? bank.map((c, i) =>
+        (multiple ? multiCaptures : provenanceCaptures)(c.history, i),
+      )
     : undefined;
   const output = await privatePath(process.cwd(), outputPath);
   const pool = new Pool({
@@ -590,7 +596,10 @@ async function main() {
       async answerFromNotes(_owner, record) {
         try {
           const projected = pairedSource
-            ? sourceInput(record, mode === "provenance")
+            ? (multiple ? multiInput : sourceInput)(
+                record,
+                mode === "provenance",
+              )
             : undefined;
           const input = projected ?? readerInput(record);
           if (projected) {
