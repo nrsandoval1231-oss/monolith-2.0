@@ -20,6 +20,8 @@ import {
 import { Measurement } from "../../longmemeval/metrics";
 import { deterministicReader } from "../../longmemeval/models";
 import { application, owner, seed } from "../../longmemeval/run";
+import { auditCase } from "./eligibility";
+import { instruction } from "../../../packages/memory/src/text";
 import { databaseUrl } from "../application";
 
 type Case = {
@@ -57,6 +59,19 @@ export function readerInput(record: EvidenceRecord) {
     });
   });
   return { lines, items, payload: { question: record.question, lines } };
+}
+
+export function eligiblePositions(record: EvidenceRecord) {
+  return record.items
+    .flatMap((item) => item.passage)
+    .flatMap((line, i) =>
+      !line.label &&
+      !line.changed &&
+      !instruction.test(line.text) &&
+      !line.text.startsWith("ChatGPT · Imported chat")
+        ? [i]
+        : [],
+    );
 }
 
 export function writerReply(raw: unknown, items: number[]) {
@@ -355,6 +370,8 @@ async function main() {
         "proofreader",
         "checker",
         "compact",
+        "router",
+        "eligible",
         "compose",
         "capture",
         "replay",
@@ -410,7 +427,13 @@ async function main() {
         Symbol.for("mnemosyne.development.premises"),
         premises,
       );
-    reader = new Reader(mode === "arithmetic" ? "grounded" : mode);
+    reader = new Reader(
+      mode === "arithmetic"
+        ? "grounded"
+        : mode === "eligible"
+          ? "router"
+          : mode,
+    );
     const activeReader = reader;
     let readerError: unknown;
     let invalid = false;
@@ -431,17 +454,26 @@ async function main() {
       async answerFromNotes(_owner, record) {
         try {
           const input = readerInput(record);
+          const positions =
+            mode === "eligible"
+              ? eligiblePositions(record)
+              : input.lines.map((_, i) => i);
+          const payload = {
+            question: input.payload.question,
+            lines: positions.map((i) => input.lines[i]!),
+          };
           const reply = writerReply(
-            await activeReader.ask(input.payload),
-            input.items,
+            await activeReader.ask(payload),
+            positions.map((i) => input.items[i]!),
           );
           if (
             retain &&
-            (mode !== "arithmetic" || reply.output.claims.some((c) => c.calc))
+            (!["arithmetic", "router", "eligible"].includes(mode) ||
+              reply.output.claims.some((c) => c.calc))
           )
             premises.set(
               reply.output,
-              reply.evidence.map((i) => i + 1),
+              reply.evidence.map((i) => positions[i]! + 1),
             );
           invalid ||= reply.invalid;
           tokens += reply.tokens;
@@ -489,6 +521,20 @@ async function main() {
       const writes = calls.map(({ trace, record }) =>
         measure.writer(ref, trace, record),
       );
+      const eligibility = auditCase(
+        c,
+        index,
+        calls.flatMap(({ trace, record }) =>
+          trace.items.flatMap(({ captureId, spans }, item) =>
+            spans.map(({ start, end }, i) => ({
+              captureId,
+              start,
+              end,
+              text: record.items[item]!.passage[i]!.text,
+            })),
+          ),
+        ),
+      );
       const checks = citationCheck(response, source);
       const intact =
         c.required.length > 0 && writes.some((w) => w.intactMessages === true);
@@ -513,6 +559,7 @@ async function main() {
       );
       const row = {
         id: c.id,
+        eligibility,
         retain,
         invalid,
         excluded,
