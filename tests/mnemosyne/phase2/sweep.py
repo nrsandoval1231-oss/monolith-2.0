@@ -13,7 +13,8 @@ ROOT = HERE.parents[2]
 SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated", "joined", "preserved")
 PLAN_MODES = ("planner", "cascade", "partition")
 JOINT_MODES = ("joint", "probed")
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
+GATED_MODES = ("gated", "repair")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
 
@@ -32,7 +33,7 @@ def identity():
     return {p.relative_to(ROOT).as_posix():digest(p) for p in files}
 
 
-def validate(rows,cases,retain):
+def validate(rows,cases,retain,mode=None):
     if len(rows)!=len(cases) or not rows:
         raise ValueError("Missing development outcomes")
     if len(set(c["id"] for c in cases)) != len(cases):
@@ -44,6 +45,11 @@ def validate(rows,cases,retain):
             raise ValueError("Missing writer trace")
         if not isinstance(r["tokens"],int) or r["tokens"]<0 or r["ms"]<=0:
             raise ValueError("Invalid usage")
+        if mode in GATED_MODES and (
+            type(r.get("protocolRetries")) is not int
+            or not 0 <= r["protocolRetries"] <= r["attempts"]
+        ):
+            raise ValueError("Invalid protocol retry count")
 
 
 def run(bank, out, model_hash, arms):
@@ -64,7 +70,7 @@ def run(bank, out, model_hash, arms):
         name,sep,mode=arm.partition("-")
         if not sep or name not in ("stock","retain","span") or mode not in MODES:
             raise ValueError("Unknown configuration")
-        if mode in SEGMENT_MODES + PLAN_MODES + JOINT_MODES and name != "stock":
+        if mode in SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES and name != "stock":
             raise ValueError("Reader comparisons require the stock judge")
         retain=name in ("retain","span")
         result=out/(arm+".jsonl")
@@ -84,7 +90,7 @@ def run(bank, out, model_hash, arms):
         env.pop("MNEMOSYNE_PREMISES_LOADED",None)
         subprocess.run(cmd,cwd=ROOT,check=True,env=env)
         rows=[json.loads(line) for line in result.read_bytes().splitlines()]
-        validate(rows,cases,retain)
+        validate(rows,cases,retain,mode)
         if identity()!=spec["sources"] or digest(bank)!=spec["bank"]:
             raise ValueError("Retire this run because inputs changed")
         atomic(receipt,{"sha256":digest(result),"elapsed":time.monotonic()-begin,

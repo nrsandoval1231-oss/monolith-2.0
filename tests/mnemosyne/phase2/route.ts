@@ -43,11 +43,15 @@ type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
 export const segmentModes = ["segment", "modelsplit", "blend", "isolated", "joined", "preserved"] as const;
 export const planModes = ["planner", "cascade", "partition"] as const;
 export const jointModes = ["joint", "probed"] as const;
+export const gatedModes = ["gated", "repair"] as const;
+function gatedMode(mode: string | undefined) {
+  return gatedModes.some((candidate) => candidate === mode);
+}
 function sourceReaderMode(mode: string) {
   return (
     mode === "span" ||
     mode === "slot" ||
-    [...segmentModes, ...planModes, ...jointModes].some(
+    [...segmentModes, ...planModes, ...jointModes, ...gatedModes].some(
       (candidate) => candidate === mode,
     )
   );
@@ -59,6 +63,7 @@ type Prediction = {
   answer: string | null;
   evidence: number[];
   tokens: number;
+  retries?: number;
   invalid?: boolean;
   replay?: { request: string; reply: string; spec: string };
   calc?: string;
@@ -173,8 +178,15 @@ export function writerReply(raw: unknown, items: number[], mode?: string) {
     Number.isSafeInteger(p.tokens) && p.tokens >= 0,
     "Invalid token count",
   );
+  if (gatedMode(mode)) {
+    assert(
+      p.retries === undefined ||
+        (Number.isSafeInteger(p.retries) && p.retries >= 0 && p.retries <= 1),
+      "Invalid protocol retry count",
+    );
+  }
   if ("bindings" in p) {
-    assert(mode === "atomic", "Bindings require atomic mode");
+    assert(mode === "atomic" || gatedMode(mode), "Bindings require atomic mode");
     assert(
       p.answer !== null &&
         !p.calc &&
@@ -232,6 +244,7 @@ export function writerReply(raw: unknown, items: number[], mode?: string) {
     invalid: p.invalid === true,
     replay: p.replay,
     tokens: p.tokens,
+    ...(gatedMode(mode) ? { retries: p.retries ?? 0 } : {}),
     evidence: p.evidence,
   };
 }
@@ -519,6 +532,7 @@ async function main() {
         ...segmentModes,
         ...planModes,
         ...jointModes,
+        ...gatedModes,
         "capture",
         "replay",
       ].includes(mode) &&
@@ -611,6 +625,7 @@ async function main() {
       );
     let tokens = 0;
     let attempts = 0;
+    let protocolRetries = 0;
     let proposalHashes: string[] = [];
     let omittedItems = 0;
     let projectedHashes: string[] = [];
@@ -648,7 +663,7 @@ async function main() {
             question: input.payload.question,
             lines: positions.map((i) => input.lines[i]!),
           };
-          if (mode === "probed" || mode === "joint") {
+          if (mode === "probed" || mode === "joint" || gatedMode(mode)) {
             readerLines += payload.lines.length;
             finalInputHashes.push(
               createHash("sha256").update(JSON.stringify(payload)).digest("hex"),
@@ -658,7 +673,7 @@ async function main() {
           const reply = writerReply(
             raw,
             positions.map((i) => input.items[i]!),
-            pairedSource ? "atomic" : mode,
+            gatedMode(mode) ? mode : pairedSource ? "atomic" : mode,
           );
           if (
             retain &&
@@ -693,6 +708,7 @@ async function main() {
             replay.push(reply.replay);
           }
           tokens += reply.tokens;
+          if (gatedMode(mode)) protocolRetries += reply.retries ?? 0;
           attempts++;
           return {
             output: reply.output,
@@ -729,6 +745,7 @@ async function main() {
       excluded = false;
       tokens = 0;
       attempts = 0;
+      protocolRetries = 0;
       proposalHashes = [];
       omittedItems = 0;
       projectedHashes = [];
@@ -813,7 +830,8 @@ async function main() {
         disposition: response.disposition ?? null,
         fallback: response.fallback ?? null,
         attempts,
-        ...(mode === "probed" || mode === "joint"
+        ...(gatedMode(mode) ? { protocolRetries } : {}),
+        ...(mode === "probed" || mode === "joint" || gatedMode(mode)
           ? { probeCount, readerLines, finalInputHashes }
           : {}),
         abstained,

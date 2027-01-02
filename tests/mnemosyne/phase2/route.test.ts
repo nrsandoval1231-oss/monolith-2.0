@@ -54,6 +54,40 @@ blend.assert_called_once_with("blend", "What color?", lines)
     });
   });
 
+  it("dispatches gated modes lazily and preserves their mode", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+gated = Mock(return_value={"answer": "blue"})
+sys.modules["gated_reader"] = types.SimpleNamespace(read_gated=gated)
+lines = [{"text": "The gate is blue."}]
+for mode in ("gated", "repair"):
+    assert reader.run(mode, "What color?", lines) == {"answer": "blue"}
+    gated.assert_called_once_with(mode, "What color?", lines)
+    gated.reset_mock()
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+  });
+
+  it("keeps gated provenance and validates protocol retries per prediction", () => {
+    const prediction = { answer: "Blue", evidence: [0], tokens: 1 };
+    for (const mode of ["gated", "repair"]) {
+      expect(sourceLayout(mode)).toBe("provenance");
+      expect(writerReply(prediction, [7], mode).retries).toBe(0);
+      expect(writerReply({ ...prediction, retries: 1 }, [7], mode).retries).toBe(1);
+      for (const retries of [-1, 2, 0.5, null, "1", true])
+        expect(() => writerReply({ ...prediction, retries }, [7], mode)).toThrow();
+      expect(writerReply({
+        answer: "Blue; Green", evidence: [0, 1], tokens: 1,
+        bindings: [{ text: "Blue", evidence: [0] }, { text: "Green", evidence: [1] }],
+      }, [7, 8], mode).output.claims).toHaveLength(2);
+    }
+    expect(writerReply({ ...prediction, retries: 2 }, [7], "atomic")).not.toHaveProperty("retries");
+  });
+
   it("uses the provenance layout for reader-only challengers", () => {
     for (const mode of ["segment", "modelsplit", "blend", "isolated", "joined", "preserved", "planner", "cascade", "partition", "joint", "probed"])
       expect(sourceLayout(mode)).toBe("provenance");
