@@ -43,3 +43,15 @@ def test_multiple_dates_preserved_and_conflicting_answers_rejected():
 def test_day_month_year():
     assert _project_sentence("On 12 May 2021, Ada opened the gate.", True, True) == (
         "Ada opened the gate on 2021-05-12.")
+
+
+def test_calendar_dispatch(monkeypatch):
+    import reader
+    import calendar_projection
+
+    def record(question, lines, **kwargs):
+        return {"answer": None, "evidence": [], "bindings": [], **kwargs}
+
+    monkeypatch.setattr(calendar_projection, "read_calendar", record)
+    for mode, pos, fmt in [("calposition", True, False), ("calformat", False, True), ("calboth", True, True)]:
+        assert reader.run(mode, "?", []) == {"answer": None, "evidence": [], "position": pos, "format_date": fmt}
