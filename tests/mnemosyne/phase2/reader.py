@@ -17,7 +17,7 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
     if mode in ("relfixed", "relation"):
@@ -26,6 +26,9 @@ def run(mode, question, lines):
     if mode in ("openfixed", "openframe"):
         from open_frames import read_open
         return read_open(mode, question, lines)
+    if mode == "polarity":
+        from polarity import read_guarded
+        return read_guarded(question, lines)
     if mode in SOFT_MODES:
         from soft_binding import read_soft
         return read_soft(mode, question, lines)
