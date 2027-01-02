@@ -8,7 +8,7 @@ from segment_reader import render_parts
 
 
 def read_conditional(mode, question, lines):
-    if mode not in ("condraw", "condsplit", "condcount"):
+    if mode not in ("condraw", "condsplit", "condcount", "condrule", "condlearn"):
         raise ValueError("unknown conditional cache mode")
     key = hashlib.sha256(json.dumps(
         {"question": question, "lines": lines}, ensure_ascii=False,
@@ -38,6 +38,13 @@ def read_conditional(mode, question, lines):
     if len(primary) == 1:
         if mode == "condsplit" and len(split_requests(question)) == 2:
             return finish("veto")
+        if mode in ("condrule", "condlearn"):
+            if mode == "condrule":
+                from request_features import predict_pair
+            else:
+                from learned_requests import predict_pair
+            if predict_pair(question):
+                return finish("veto")
         if mode == "condcount":
             consulted = True
             count = entry["count"]
