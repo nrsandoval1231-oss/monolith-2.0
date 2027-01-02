@@ -7,6 +7,7 @@ import {
   eligiblePositions,
   parseBank,
   readerInput,
+  sourceInput,
   requiredCitationCoverage,
   writerReply,
 } from "./route";
@@ -28,6 +29,46 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("uses only delivered metadata and keeps source item numbers", () => {
+    function record(texts: string[]): EvidenceRecord {
+      return {
+        question: "Where?",
+        items: [
+          {
+            n: 8,
+            savedAt: "2026-01-01T00:00:00Z",
+            passage: texts.map((text) => ({ text })),
+          },
+        ],
+      };
+    }
+    const stock = sourceInput(
+      record([
+        "ChatGPT · Imported chat",
+        "ChatGPT: At home.",
+        "Beside the door.",
+      ]),
+      false,
+    );
+    const structured = sourceInput(
+      record(["Recorded speaker = assistant.", "At home.", "Beside the door."]),
+      true,
+    );
+    expect(structured).toEqual(stock);
+    expect(structured.items).toEqual([8, 8]);
+    expect(structured.lines.map((x) => x.speaker)).toEqual([
+      "assistant",
+      "assistant",
+    ]);
+    expect(sourceInput(record(["At home."]), true)).toMatchObject({
+      lines: [],
+      omitted: 1,
+    });
+    expect(
+      sourceInput(record(["ChatGPT · Imported chat", "At home."]), false),
+    ).toMatchObject({ lines: [], omitted: 1 });
+  });
+
   it("binds atomic claims individually and rejects inconsistent or mixed-mode bindings", () => {
     const raw = {
       answer: "Blue; Green",

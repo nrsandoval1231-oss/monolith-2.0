@@ -71,8 +71,8 @@ export function auditCase(
   c: AuditCase,
   index: number,
   delivered?: DeliveredSpan[],
+  source: Capture[] = captures(c.history, index),
 ): Counts {
-  const source = captures(c.history, index);
   const byId = new Map(source.map((capture) => [capture.id, capture]));
   const observed = new Map<string, DeliveredSpan[]>();
   for (const span of delivered ?? []) {

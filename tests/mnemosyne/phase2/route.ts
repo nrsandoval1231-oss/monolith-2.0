@@ -22,6 +22,7 @@ import { Measurement } from "../../longmemeval/metrics";
 import { deterministicReader } from "../../longmemeval/models";
 import { application, owner, seed } from "../../longmemeval/run";
 import { auditCase } from "./eligibility";
+import { provenanceCaptures } from "./provenance";
 import { instruction } from "../../../packages/memory/src/text";
 import { databaseUrl } from "../application";
 
@@ -62,6 +63,54 @@ export function readerInput(record: EvidenceRecord) {
     });
   });
   return { lines, items, payload: { question: record.question, lines } };
+}
+
+/** One turn per synthetic note. Only delivered speaker evidence may identify a
+ * voice. An item without its source marker cannot be assigned to either author. */
+export function sourceInput(record: EvidenceRecord, structured: boolean) {
+  const items: number[] = [];
+  const lines: ReaderLine[] = [];
+  let omitted = 0;
+  for (const item of record.items) {
+    const body = item.passage.map((line) => line.text);
+    const first = body[0] ?? "";
+    let speaker: ReaderLine["speaker"];
+    if (structured) {
+      if (
+        first !== "Recorded speaker = user." &&
+        first !== "Recorded speaker = assistant."
+      ) {
+        omitted++;
+        continue;
+      }
+      speaker = first === "Recorded speaker = user." ? "user" : "assistant";
+      body.shift();
+    } else {
+      if (first === "ChatGPT · Imported chat") body.shift();
+      const prefix = /^(You|ChatGPT):\s*/u.exec(body[0] ?? "");
+      if (!prefix) {
+        omitted++;
+        continue;
+      }
+      speaker = prefix[1] === "You" ? "user" : "assistant";
+      body[0] = body[0]!.slice(prefix[0].length);
+    }
+    for (const text of body) {
+      if (!text.trim()) continue;
+      items.push(item.n);
+      lines.push({
+        text,
+        speaker,
+        date: item.savedDay ?? item.savedAt.slice(0, 10),
+      });
+    }
+  }
+  return {
+    lines,
+    items,
+    omitted,
+    payload: { question: record.question, lines },
+  };
 }
 
 export function eligiblePositions(record: EvidenceRecord) {
@@ -443,6 +492,8 @@ async function main() {
         "decompose",
         "extractive",
         "atomic",
+        "transcript",
+        "provenance",
         "capture",
         "replay",
       ].includes(mode) &&
@@ -451,6 +502,11 @@ async function main() {
   );
   // Input must be a synthetic development bank under the declared schema.
   const bank = parseBank(JSON.parse(readFileSync(bankPath, "utf8")));
+  const pairedSource = mode === "transcript" || mode === "provenance";
+  // Preflight both arms before opening the database. Never drop a blocked row.
+  const prepared = pairedSource
+    ? bank.map((c, i) => provenanceCaptures(c.history, i))
+    : undefined;
   const output = await privatePath(process.cwd(), outputPath);
   const pool = new Pool({
     connectionString: databaseUrl(process.env.TEST_DATABASE_URL),
@@ -497,12 +553,18 @@ async function main() {
         Symbol.for("mnemosyne.development.premises"),
         premises,
       );
+    assert(
+      !pairedSource || !retain,
+      "Source comparisons require the stock judge",
+    );
     reader = new Reader(
-      mode === "arithmetic"
-        ? "grounded"
-        : mode === "eligible"
-          ? "router"
-          : mode,
+      pairedSource
+        ? "atomic"
+        : mode === "arithmetic"
+          ? "grounded"
+          : mode === "eligible"
+            ? "router"
+            : mode,
     );
     const activeReader = reader;
     let readerError: unknown;
@@ -520,12 +582,25 @@ async function main() {
     let tokens = 0;
     let attempts = 0;
     let proposalHashes: string[] = [];
+    let omittedItems = 0;
+    let projectedHashes: string[] = [];
     let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
       ...deterministicReader(),
       async answerFromNotes(_owner, record) {
         try {
-          const input = readerInput(record);
+          const projected = pairedSource
+            ? sourceInput(record, mode === "provenance")
+            : undefined;
+          const input = projected ?? readerInput(record);
+          if (projected) {
+            omittedItems += projected.omitted;
+            projectedHashes.push(
+              createHash("sha256")
+                .update(JSON.stringify(projected.payload))
+                .digest("hex"),
+            );
+          }
           const positions =
             mode === "eligible"
               ? eligiblePositions(record)
@@ -538,7 +613,7 @@ async function main() {
           const reply = writerReply(
             raw,
             positions.map((i) => input.items[i]!),
-            mode,
+            pairedSource ? "atomic" : mode,
           );
           if (
             retain &&
@@ -551,7 +626,7 @@ async function main() {
             );
           // Compare identical proposals before application judgment. Exclude the
           // grouping under test and timing, and preserve every retry separately.
-          if (mode === "atomic" || mode === "extractive") {
+          if (pairedSource || mode === "atomic" || mode === "extractive") {
             const prediction = raw as Prediction;
             proposalHashes.push(
               createHash("sha256")
@@ -591,7 +666,8 @@ async function main() {
     };
     const app = application(pool, model, "E", false);
     for (const [index, c] of bank.entries()) {
-      const source = captures(c.history, index);
+      const source =
+        mode === "provenance" ? prepared![index]! : captures(c.history, index);
       const measure = new Measurement(source);
       const ref: Reference = {
         questionId: c.id,
@@ -607,6 +683,8 @@ async function main() {
       tokens = 0;
       attempts = 0;
       proposalHashes = [];
+      omittedItems = 0;
+      projectedHashes = [];
       replay = [];
       readerError = undefined;
       const start = performance.now();
@@ -632,6 +710,7 @@ async function main() {
             })),
           ),
         ),
+        source,
       );
       const checks = citationCheck(response, source);
       const intact =
@@ -672,6 +751,9 @@ async function main() {
         abstained,
         coveredRequired,
         claimLinks: claimLinks(response, source),
+        ...(pairedSource
+          ? { layout: mode, projectedHashes, omittedItems }
+          : {}),
         ...(proposalHashes.length ? { proposalHashes } : {}),
         checks,
         ...(replay.length ? { replay } : {}),
