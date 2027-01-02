@@ -38,9 +38,9 @@ type Case = {
 };
 type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
 
-/** Span changes the reader only. Its source layout is the provenance control. */
+/** Span and slot change the reader only. Their layout is the provenance control. */
 export function sourceLayout(mode: string) {
-  return mode === "span" ? "provenance" : mode;
+  return mode === "span" || mode === "slot" ? "provenance" : mode;
 }
 type Prediction = {
   answer: string | null;
@@ -502,6 +502,7 @@ async function main() {
         "transcript",
         "provenance",
         "span",
+        "slot",
         "capture",
         "replay",
       ].includes(mode) &&
@@ -571,8 +572,8 @@ async function main() {
       "Source comparisons require the stock judge",
     );
     reader = new Reader(
-      mode === "span"
-        ? "span"
+      mode === "span" || mode === "slot"
+        ? mode
         : pairedSource
           ? "atomic"
           : mode === "arithmetic"

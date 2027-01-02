@@ -30,8 +30,9 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
-  it("uses the provenance layout for the span reader without changing controls", () => {
+  it("uses the provenance layout for span and slot without changing controls", () => {
     expect(sourceLayout("span")).toBe("provenance");
+    expect(sourceLayout("slot")).toBe("provenance");
     for (const mode of ["provenance", "transcript", "atomic", "extractive"])
       expect(sourceLayout(mode)).toBe(mode);
   });
