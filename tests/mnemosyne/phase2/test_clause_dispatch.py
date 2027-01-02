@@ -8,6 +8,8 @@ from reader import run
     ("turnedge", ["edges"]), ("turndisc", ["discourse"]),
     ("idedges", ["edges"]), ("edgeproof", ["edges", "old"]),
     ("edgeclause", ["edges", "clauses"]), ("discourse", ["discourse"]),
+    ("refread", ["reference"]), ("refguard", ["discourse", "guard"]),
+    ("refboth", ["reference", "guard"]),
     ("discproof", ["discourse", "clauses"]),
 ])
 def test_clause_dispatch(monkeypatch, mode, expected):
@@ -21,5 +23,7 @@ def test_clause_dispatch(monkeypatch, mode, expected):
     monkeypatch.setattr("discourse_reader.read_discourse", trace("discourse"))
     monkeypatch.setattr("proof_veto.validate_proof", trace("old"))
     monkeypatch.setattr("clause_verifier.validate_clauses", trace("clauses"))
+    monkeypatch.setattr("reference_reader.read_reference", trace("reference"))
+    monkeypatch.setattr("reference_guard.validate_reference", trace("guard"))
     run(mode, "Who?", [])
     assert calls == expected

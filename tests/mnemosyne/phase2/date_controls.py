@@ -36,5 +36,7 @@ if __name__ == "__main__":
         modes = ("idedges", "edgeclause", "discourse", "discproof")
     if "--turn" in sys.argv:
         modes = ("idedges", "turnedge", "discourse", "turndisc")
+    if "--reference" in sys.argv:
+        modes = ("discourse", "refguard", "refread", "refboth")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
