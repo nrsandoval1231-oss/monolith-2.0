@@ -70,5 +70,7 @@ if __name__ == "__main__":
         modes = ("linecontrol", "linedate", "lineturn", "linestrict")
     if "--pair" in sys.argv:
         modes = ("disputescope", "pairlex", "pairframe", "pairagree")
+    if "--verb" in sys.argv:
+        modes = ("disputescope", "verblex", "verbframe", "verbagree")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
