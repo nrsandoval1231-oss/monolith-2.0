@@ -40,12 +40,16 @@ type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
 
 /** Reader-only challengers share the provenance control layout. */
 export const segmentModes = ["segment", "modelsplit", "blend", "isolated", "joined", "preserved"] as const;
-export function sourceLayout(mode: string) {
-  return mode === "span" ||
+export const planModes = ["planner", "cascade", "partition"] as const;
+function sourceReaderMode(mode: string) {
+  return (
+    mode === "span" ||
     mode === "slot" ||
-    segmentModes.some((candidate) => candidate === mode)
-    ? "provenance"
-    : mode;
+    [...segmentModes, ...planModes].some((candidate) => candidate === mode)
+  );
+}
+export function sourceLayout(mode: string) {
+  return sourceReaderMode(mode) ? "provenance" : mode;
 }
 type Prediction = {
   answer: string | null;
@@ -509,6 +513,7 @@ async function main() {
         "span",
         "slot",
         ...segmentModes,
+        ...planModes,
         "capture",
         "replay",
       ].includes(mode) &&
@@ -578,9 +583,7 @@ async function main() {
       "Source comparisons require the stock judge",
     );
     reader = new Reader(
-      mode === "span" || mode === "slot" || segmentModes.some((candidate) => candidate === mode)
-        ? mode
-        : pairedSource
+      sourceReaderMode(mode) ? mode : pairedSource
           ? "atomic"
           : mode === "arithmetic"
             ? "grounded"

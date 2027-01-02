@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
 import type { EvidenceRecord, RecallResponse } from "@monolith/contracts";
 import { captures } from "../../longmemeval/corpus";
 import {
@@ -30,8 +32,30 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("dispatches plan modes to the plan reader and preserves the blend control", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+plan = Mock(return_value={"answer": "plan"})
+blend = Mock(return_value={"answer": "blend"})
+sys.modules["plan_reader"] = types.SimpleNamespace(read_plan=plan)
+sys.modules["segment_reader"] = types.SimpleNamespace(read_parts=blend)
+lines = [{"text": "The gate is blue."}]
+for mode in ("planner", "cascade", "partition"):
+    assert reader.run(mode, "What color?", lines) == {"answer": "plan"}
+    plan.assert_called_once_with(mode, "What color?", lines)
+    plan.reset_mock()
+assert reader.run("blend", "What color?", lines) == {"answer": "blend"}
+blend.assert_called_once_with("blend", "What color?", lines)
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? "python", ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+  });
+
   it("uses the provenance layout for reader-only challengers", () => {
-    for (const mode of ["segment", "modelsplit", "blend", "isolated", "joined", "preserved"])
+    for (const mode of ["segment", "modelsplit", "blend", "isolated", "joined", "preserved", "planner", "cascade", "partition"])
       expect(sourceLayout(mode)).toBe("provenance");
   });
 
