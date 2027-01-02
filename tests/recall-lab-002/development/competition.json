@@ -1,0 +1,410 @@
+{
+  "priorOnVariations": 40,
+  "manifest": {
+    "code": {
+      "ledger.ts": "08bfd355bd9d61522810dcb0f97500434c567db96140fc0a1d560e2112035fb7",
+      "longitudinal.ts": "5b5aa7131049101151b0f1a1ae52e8950f10c0c245808b850057868b5e3742ed",
+      "cases.ts": "5c5cd445239fd28b7f89fe5a17e93b803708032ec1a614ed2fc4d43514f9c2fb",
+      "reader.ts": "dfc180450b6f8a3195049c593e985d81e4dfba919815cf4803d9a6de1a256208",
+      "compete.ts": "0a214014e5594c949b0a6e84b4434d80bac90280656b2c2905da51f16a86a50f",
+      "receipt.json": "ec0bb525690fb1a34c19b5a9ff54e65f55c07fecdba6e77bb558ea965d1bb697"
+    },
+    "train": "0f52ae086e5514236a6ddef38d084b660885a1c9b31cc09e3d8c811ed04f4cf4",
+    "dev": "70de9632561374d3967f09907963773d230ffff4a088838b047d26a8fdc4d8a3",
+    "n": 880
+  },
+  "trials": [
+    {
+      "method": "extract",
+      "against": null,
+      "gains": 187,
+      "losses": 0,
+      "errors": {
+        "earliest": 29,
+        "update": 36,
+        "bridge": 50,
+        "missing": 50,
+        "uncertain": 50,
+        "entity": 38,
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "conflict": 40,
+        "variation": 200
+      },
+      "grounded": 187,
+      "predictions": "07fb52038447a1f2fe1cdb74ece562ea883656e43ce6bf92143ba94ae29d75a3"
+    },
+    {
+      "method": "structured",
+      "against": "extract",
+      "gains": 323,
+      "losses": 40,
+      "errors": {
+        "update": 10,
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 470,
+      "predictions": "3e71d0424ac717cda672fc2981e31cb2b0aa5f050c5bdafe7803940454c891a4"
+    },
+    {
+      "method": "learned",
+      "against": "structured",
+      "gains": 0,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 470,
+      "predictions": "985dc8d490929d97e2ddf52028e637fb49a55cec60d6d6ce65db8271018f2270"
+    },
+    {
+      "method": "hybrid",
+      "against": "structured",
+      "gains": 0,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 470,
+      "predictions": "3e71d0424ac717cda672fc2981e31cb2b0aa5f050c5bdafe7803940454c891a4"
+    },
+    {
+      "method": [
+        "composition"
+      ],
+      "against": "structured",
+      "gains": 0,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 470,
+      "predictions": "3e71d0424ac717cda672fc2981e31cb2b0aa5f050c5bdafe7803940454c891a4"
+    },
+    {
+      "method": [
+        "changes"
+      ],
+      "against": "structured",
+      "gains": 10,
+      "losses": 0,
+      "errors": {
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 480,
+      "predictions": "90fe002c4c4d2a66f33425dde3e2fbd92b5a069da1dfff09ac1f23b5cc800192"
+    },
+    {
+      "method": [
+        "values"
+      ],
+      "against": "structured",
+      "gains": 80,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 550,
+      "predictions": "8cc6f83cd0c5fee3ece6688f63acf56eb510c60c0427c56999d361f58106e88d"
+    },
+    {
+      "method": [
+        "calendar"
+      ],
+      "against": "structured",
+      "gains": 40,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "oldest": 40,
+        "newest": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 510,
+      "predictions": "106959f11e42e6eda89a50e38d762bab5f6c214a586fec178b19f649003c2f06"
+    },
+    {
+      "method": [
+        "totals"
+      ],
+      "against": "structured",
+      "gains": 80,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "oldest": 40,
+        "newest": 40,
+        "interval": 40,
+        "variation": 200
+      },
+      "grounded": 550,
+      "predictions": "5fb21545c2365aa7af248ea63afeabd4c937430bd2ba143a497c11f136193494"
+    },
+    {
+      "method": [
+        "values",
+        "composition"
+      ],
+      "against": [
+        "values"
+      ],
+      "gains": 80,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 120
+      },
+      "grounded": 630,
+      "predictions": "0328c04df262a7bfc60f7861af326dbff1d369b4afaa350c050f46d4fe3d8d07"
+    },
+    {
+      "method": [
+        "values",
+        "changes"
+      ],
+      "against": [
+        "values"
+      ],
+      "gains": 10,
+      "losses": 0,
+      "errors": {
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 560,
+      "predictions": "448b47c6f31ba486dd301862bcc30836f53690435cbf3d5a64f57d840fbc9482"
+    },
+    {
+      "method": [
+        "values",
+        "calendar"
+      ],
+      "against": [
+        "values"
+      ],
+      "gains": 40,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "sum": 40,
+        "count": 40,
+        "variation": 200
+      },
+      "grounded": 590,
+      "predictions": "9e781c51684ea6cce3f3f8164b1046e2e17fc36a2e71113e6d82aacb39fd06fe"
+    },
+    {
+      "method": [
+        "values",
+        "totals"
+      ],
+      "against": [
+        "values"
+      ],
+      "gains": 80,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "interval": 40,
+        "variation": 200
+      },
+      "grounded": 630,
+      "predictions": "7f2e383a6557d13ab7f530de93d049342fec09f6cedb9698021ca32169feaf7e"
+    },
+    {
+      "method": [
+        "values",
+        "composition",
+        "changes"
+      ],
+      "against": [
+        "values",
+        "composition"
+      ],
+      "gains": 10,
+      "losses": 0,
+      "errors": {
+        "interval": 40,
+        "sum": 40,
+        "count": 40,
+        "variation": 120
+      },
+      "grounded": 640,
+      "predictions": "cad947428c61e9cbb54b8356be3d1906d37f6aadd3fc938c8ba27d984b49f414"
+    },
+    {
+      "method": [
+        "values",
+        "composition",
+        "calendar"
+      ],
+      "against": [
+        "values",
+        "composition"
+      ],
+      "gains": 80,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "sum": 40,
+        "count": 40,
+        "variation": 80
+      },
+      "grounded": 710,
+      "predictions": "d5d072b87671bf094fef4600cb148cc38ec5cdab706ccaa59dbd4ddf350baca9"
+    },
+    {
+      "method": [
+        "values",
+        "composition",
+        "totals"
+      ],
+      "against": [
+        "values",
+        "composition"
+      ],
+      "gains": 160,
+      "losses": 0,
+      "errors": {
+        "update": 10,
+        "interval": 40,
+        "variation": 40
+      },
+      "grounded": 790,
+      "predictions": "6ffe67b974ef66d32e597e1a9120e01dcf602d9f0215da57fcd6342587285d4c"
+    },
+    {
+      "method": [
+        "values",
+        "composition",
+        "totals",
+        "changes"
+      ],
+      "against": [
+        "values",
+        "composition",
+        "totals"
+      ],
+      "gains": 10,
+      "losses": 0,
+      "errors": {
+        "interval": 40,
+        "variation": 40
+      },
+      "grounded": 800,
+      "predictions": "3a27d9b069c75f601953713e412aefcb6cc7c3d9869b693e4d77a661cb7dc5d9"
+    },
+    {
+      "method": [
+        "values",
+        "composition",
+        "totals",
+        "calendar"
+      ],
+      "against": [
+        "values",
+        "composition",
+        "totals"
+      ],
+      "gains": 80,
+      "losses": 0,
+      "errors": {
+        "update": 10
+      },
+      "grounded": 870,
+      "predictions": "9bbef649909eb529c560aafb9379e0e0e46c89358d7d21c828fe83282416c594"
+    },
+    {
+      "method": [
+        "values",
+        "composition",
+        "totals",
+        "calendar",
+        "changes"
+      ],
+      "against": [
+        "values",
+        "composition",
+        "totals",
+        "calendar"
+      ],
+      "gains": 10,
+      "losses": 0,
+      "errors": {},
+      "grounded": 880,
+      "predictions": "80f4382b39f7a5850e26e033b919b16a6d0524a7b66b829dfd5521afff73b948"
+    },
+    {
+      "method": [
+        "values",
+        "totals",
+        "calendar",
+        "changes"
+      ],
+      "against": [
+        "values",
+        "composition",
+        "totals",
+        "calendar",
+        "changes"
+      ],
+      "gains": 0,
+      "losses": 200,
+      "errors": {
+        "variation": 200
+      },
+      "grounded": 680,
+      "predictions": "74edf7d3c0315795ead6c85c3e8f31616489c57463b01e7295450751bfcc2880"
+    }
+  ],
+  "champion": [
+    "values",
+    "composition",
+    "totals",
+    "calendar",
+    "changes"
+  ],
+  "remaining": 0
+}

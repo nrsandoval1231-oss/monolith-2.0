@@ -1,0 +1,78 @@
+{
+  "status": "DIAGNOSTIC",
+  "officialAccuracy": "PENDING",
+  "dataset": {
+    "repository": "xiaowu0162/longmemeval-cleaned",
+    "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+    "file": "longmemeval_s_cleaned.json",
+    "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "bytes": 277383467
+  },
+  "run": "da816e60a06553c63f7915dfe8007ff5743c594563165fccaab9a8bde7f0898a",
+  "writers": "fd65b85aab5c14aa289a8689e5dc6b1c87d73d3ee83a6f1b54b6d8c106ed89ed",
+  "experiment": "f6bdf4c8d2ae9a3434ac3db032c5c48d46bd86953876585c729466661ca4877d",
+  "script": "f3a6435a145544a4fe12e1e4981ef35ebae19b24c94631fb9be182608ced9cdc",
+  "operators": [
+    "values",
+    "composition",
+    "totals",
+    "calendar",
+    "changes"
+  ],
+  "byKind": {
+    "single-session-user": {
+      "total": 64,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 64
+    },
+    "abstention": {
+      "total": 30,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 30
+    },
+    "multi-session": {
+      "total": 121,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 121
+    },
+    "single-session-preference": {
+      "total": 30,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 30
+    },
+    "temporal-reasoning": {
+      "total": 127,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 127
+    },
+    "knowledge-update": {
+      "total": 72,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 72
+    },
+    "single-session-assistant": {
+      "total": 56,
+      "answered": 0,
+      "literalMatches": 0,
+      "abstentions": 56
+    }
+  },
+  "quotes": 0,
+  "predictions": "86793851e11f413ec9b3f86db7b7909946d0a88319b1b31001328a0c6fd0ab37",
+  "literal": "e55383f97d0d8ef53bc081d8b172b10e7f77508bf35a1834ffa8015d516c1290",
+  "readerMs": {
+    "median": 4.33213799999794,
+    "p95": 10.07057700000587,
+    "max": 50.04080600000452
+  },
+  "replayAndReadCpuUs": 111213576,
+  "processMaxRssKiB": 1725148,
+  "inferenceCalls": 0,
+  "costMicrousd": 0
+}

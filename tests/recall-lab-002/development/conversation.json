@@ -1,0 +1,73 @@
+{
+  "source": {
+    "conversation.ts": "3f7dd6534d5a88fd3dce3dbd3399d9f130c0a6bab3af65bca2a2ed8b17ea1352",
+    "span.ts": "3289765d44a19a8181989f48f3691021a9637319963d2d4a36ef31fec9a5d48f"
+  },
+  "train": "9ce5d3359969867ad1cfcc56f82e238728db9fda244ef520a4b8e605fb78e80f",
+  "development": "4e47bb8c896ee7e711acdf14b6883ab7380d9b94d7d6cb48dfbb9754e097cc5a",
+  "weights": [
+    -6.362774006330987,
+    9.001505113585898,
+    -3.1528596073218966,
+    6.278574422081456,
+    -5.844032510588302,
+    -1.0898780339176435,
+    0.11979405750914784,
+    -0.0634071918370087,
+    -6.362774006330987,
+    6.359408858726971
+  ],
+  "trials": [
+    {
+      "mode": "lexical",
+      "against": "none",
+      "grounded": 25,
+      "gains": 25,
+      "losses": 0,
+      "errors": {
+        "place": 38,
+        "quantity": 50,
+        "fee": 50,
+        "advice": 37,
+        "name": 50,
+        "uncertain": 50,
+        "absent": 50
+      },
+      "predictions": "5106405b74f2ce1c05284cf2627d17618fc13ad8fae92c6a40b2d644f4283bf9"
+    },
+    {
+      "mode": "guarded",
+      "against": "lexical",
+      "grounded": 250,
+      "gains": 225,
+      "losses": 0,
+      "errors": {
+        "name": 50,
+        "uncertain": 50
+      },
+      "predictions": "63ba14a43739099562e446b2b598815a23543333878b342054eea7e4d14a4e09"
+    },
+    {
+      "mode": "learned",
+      "against": "guarded",
+      "grounded": 250,
+      "gains": 50,
+      "losses": 50,
+      "errors": {
+        "place": 50,
+        "name": 50
+      },
+      "predictions": "6ec9b7f1a463a5725b21b806b13a94f39b5096bf58859b1ce3309036882b9b9b"
+    },
+    {
+      "mode": "typed",
+      "against": "guarded",
+      "grounded": 350,
+      "gains": 100,
+      "losses": 0,
+      "errors": {},
+      "predictions": "94e3867262ad5cf59a687a14130ea2cd1cb8d3d2a7a2c3cf0349ee87ddb5be41"
+    }
+  ],
+  "champion": "typed"
+}

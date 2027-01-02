@@ -1,0 +1,250 @@
+[
+  {
+    "question": "Who signed the Opal charter?",
+    "lines": [
+      "Mira signed the Opal charter."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "Who signed the Opal charter?",
+    "lines": [
+      "Mira did not sign the Opal charter.",
+      "Mira signed the Opal charter."
+    ],
+    "expected": null
+  },
+  {
+    "question": "Who signed the Opal charter?",
+    "lines": [
+      "Mira signed the Opal charter.",
+      "Davin did not sign the Quartz charter."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "Who signed the Opal charter?",
+    "lines": [
+      "Davin did not sign the Opal charter.",
+      "Mira signed the Opal charter."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "Where did the Sable review take place?",
+    "lines": [
+      "The Sable review took place in East Hall."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "Where did the Sable review take place?",
+    "lines": [
+      "The Sable review took place in East Hall.",
+      "The Sable review did not take place in East Hall."
+    ],
+    "expected": null
+  },
+  {
+    "question": "Where did the Sable review take place?",
+    "lines": [
+      "The Umber review did not take place in East Hall.",
+      "The Sable review took place in East Hall."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "Where did the Sable review take place?",
+    "lines": [
+      "The Sable review took place in East Hall.",
+      "The Sable review did not take place in West Hall."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "When did the Tern exhibit open?",
+    "lines": [
+      "The Tern exhibit opened on March 14."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "When did the Tern exhibit open?",
+    "lines": [
+      "The Tern exhibit did not open on March 14.",
+      "The Tern exhibit opened on March 14."
+    ],
+    "expected": null
+  },
+  {
+    "question": "When did the Tern exhibit open?",
+    "lines": [
+      "The Tern exhibit opened on March 14.",
+      "The Finch exhibit did not open on March 14."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "When did the Tern exhibit open?",
+    "lines": [
+      "The Tern exhibit did not open on April 9.",
+      "The Tern exhibit opened on March 14."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "Which printer printed the Vela bulletin?",
+    "lines": [
+      "The Finch printer printed the Vela bulletin."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "Which printer printed the Vela bulletin?",
+    "lines": [
+      "The Finch printer printed the Vela bulletin.",
+      "The Finch printer did not print the Vela bulletin."
+    ],
+    "expected": null
+  },
+  {
+    "question": "Which printer printed the Vela bulletin?",
+    "lines": [
+      "The Reed printer did not print the Nova bulletin.",
+      "The Finch printer printed the Vela bulletin."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "Which printer printed the Vela bulletin?",
+    "lines": [
+      "The Finch printer printed the Vela bulletin.",
+      "The Reed printer did not print the Vela bulletin."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "What was the Kauri parcel's tracking code?",
+    "lines": [
+      "The Kauri parcel's tracking code was K72."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "What was the Kauri parcel's tracking code?",
+    "lines": [
+      "The Kauri parcel's tracking code was not K72.",
+      "The Kauri parcel's tracking code was K72."
+    ],
+    "expected": null
+  },
+  {
+    "question": "What was the Kauri parcel's tracking code?",
+    "lines": [
+      "The Kauri parcel's tracking code was K72.",
+      "The Laurel parcel's tracking code was not K72."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "What was the Kauri parcel's tracking code?",
+    "lines": [
+      "The Kauri parcel's tracking code was not K19.",
+      "The Kauri parcel's tracking code was K72."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "Who received the Dusk medal?",
+    "lines": [
+      "Nadia received the Dusk medal."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "Who received the Dusk medal?",
+    "lines": [
+      "Nadia received the Dusk medal.",
+      "Nadia did not receive the Dusk medal."
+    ],
+    "expected": null
+  },
+  {
+    "question": "Who received the Dusk medal?",
+    "lines": [
+      "Oren did not receive the Dawn medal.",
+      "Nadia received the Dusk medal."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "Who received the Dusk medal?",
+    "lines": [
+      "Nadia received the Dusk medal.",
+      "Oren did not receive the Dusk medal."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "At what time did the Plover ferry depart?",
+    "lines": [
+      "The Plover ferry departed at 08:25."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "At what time did the Plover ferry depart?",
+    "lines": [
+      "The Plover ferry did not depart at 08:25.",
+      "The Plover ferry departed at 08:25."
+    ],
+    "expected": null
+  },
+  {
+    "question": "At what time did the Plover ferry depart?",
+    "lines": [
+      "The Plover ferry departed at 08:25.",
+      "The Snipe ferry did not depart at 08:25."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "At what time did the Plover ferry depart?",
+    "lines": [
+      "The Plover ferry did not depart at 09:10.",
+      "The Plover ferry departed at 08:25."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "What material was used for the Rill sign?",
+    "lines": [
+      "The Rill sign was made of copper."
+    ],
+    "expected": 0
+  },
+  {
+    "question": "What material was used for the Rill sign?",
+    "lines": [
+      "The Rill sign was made of copper.",
+      "The Rill sign was not made of copper."
+    ],
+    "expected": null
+  },
+  {
+    "question": "What material was used for the Rill sign?",
+    "lines": [
+      "The Brook sign was not made of copper.",
+      "The Rill sign was made of copper."
+    ],
+    "expected": 1
+  },
+  {
+    "question": "What material was used for the Rill sign?",
+    "lines": [
+      "The Rill sign was made of copper.",
+      "The Rill sign was not made of tin."
+    ],
+    "expected": 0
+  }
+]

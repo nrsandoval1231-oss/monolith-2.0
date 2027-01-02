@@ -1,0 +1,495 @@
+[
+  {
+    "question": "Which annual report did Atlas publish in 2024?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2024-05-12",
+        "text": "Today Atlas published its 2023 annual report."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2024-05-12",
+        "text": "The neighboring guild published its 2022 annual report today."
+      }
+    ],
+    "expectedIndex": 0,
+    "kind": "reported-year"
+  },
+  {
+    "question": "Which harvest report did Harbor Guild publish in 2024?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2024-05-12",
+        "text": "The neighboring guild published its 2022 harvest report today."
+      },
+      {
+        "speaker": "user",
+        "date": "2024-05-12",
+        "text": "Today Harbor Guild published its 2023 harvest report."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2024-05-12",
+        "text": "The neighboring guild published its 2022 harvest report today."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "reported-year"
+  },
+  {
+    "question": "Which exhibition report did Cedar Museum publish in 2024?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2024-05-12",
+        "text": "The neighboring guild published its 2022 exhibition report today."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2024-05-12",
+        "text": "The neighboring guild published its 2022 exhibition report today."
+      },
+      {
+        "speaker": "user",
+        "date": "2024-05-12",
+        "text": "Today Cedar Museum published its 2023 exhibition report."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "reported-year"
+  },
+  {
+    "question": "Where was the brass model exhibited in 2019?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The 2020 exhibition index places the brass model in West gallery in 2019."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The brass model was in East gallery in 2020."
+      }
+    ],
+    "expectedIndex": 0,
+    "kind": "reported-year"
+  },
+  {
+    "question": "Who chaired the orchard vote in 2021?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The 2021 minutes name Rina as chair of the 2020 orchard vote."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The 2023 index names Pavel as chair of the 2021 orchard vote."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "reported-year"
+  },
+  {
+    "question": "What metal was used for the small bell in 2017?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The large bell used copper in 2017."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "A 2017 sheet says the small bell used bronze in 2016."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The 2025 inventory identifies tin as the metal used for the small bell in 2017."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "reported-year"
+  },
+  {
+    "question": "Who staffed the glass booth between 3 and 6 May in 2022?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Neri staffed the glass booth from 3 through 6 May in 2022."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Tova staffed the glass booth from 7 through 9 May in 2022."
+      }
+    ],
+    "expectedIndex": 0,
+    "kind": "range"
+  },
+  {
+    "question": "Which room held the seed trays before 12 June in 2022?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The seed trays occupied Room D from 12 June onward in 2022."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Until 11 June the seed trays occupied Room A in 2022."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The tool trays occupied Room B until 11 June in 2022."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "range"
+  },
+  {
+    "question": "When was the reed press available during the first week of August in 2022?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The reed press was closed from 1 to 7 July in 2022."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The reed press was closed from 8 to 14 August in 2022."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The reed press was available from 1 to 7 August in 2022."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "range"
+  },
+  {
+    "question": "Who inspected the north bridge after 18 September in 2022?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Mara inspected the north bridge on 20 September in 2022."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Oren inspected the north bridge on 16 September in 2022."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Lila inspected the south bridge on 21 September in 2022."
+      }
+    ],
+    "expectedIndex": 0,
+    "kind": "range"
+  },
+  {
+    "question": "Where were the masks stored from 2 to 5 April in 2022?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The masks were stored in the loft from 6 to 9 April in 2022."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The masks were stored in the cellar from 2 to 5 April in 2022."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "range"
+  },
+  {
+    "question": "What route did the cart follow before the noon closure in 2022?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The cart followed Canal road after the noon closure in 2022."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The cart followed Mill road after the evening closure in 2022."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The cart followed Orchard road before the noon closure in 2022."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "range"
+  },
+  {
+    "question": "What instrument opened the Meadowlight concert?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The Meadowlight concert began at dusk."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "A bassoon opened the concert."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "A trumpet closed the Meadowlight concert."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "named-answer"
+  },
+  {
+    "question": "Which mineral colored the Sunrise panel?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The Sunrise panel stood beside the west tile panel."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The Sunrise panel was the east panel."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Azurite colored the panel."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "named-answer"
+  },
+  {
+    "question": "Which river supplied water to the Crown mill?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The Vale river supplied water to the valley mill."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The Crown mill is the hill mill."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The Alder river supplied water to the mill."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "named-answer"
+  },
+  {
+    "question": "Which ship carried the Cedar House panels?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Cedar House shipped its panels by vessel."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The vessel Lark carried the panels."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Cedar House received pine panels aboard the vessel Finch."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "named-answer"
+  },
+  {
+    "question": "What spice flavored the Frost cordial?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The Frost cordial was the winter cordial."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Cardamom flavored the winter cordial."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "named-answer"
+  },
+  {
+    "question": "Which compass marked the Beacon boundary?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The brass compass marked the garden boundary."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The Beacon boundary was marked that morning."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The silver compass marked it."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "named-answer"
+  },
+  {
+    "question": "Who repaired the latch on the blue chest?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The blue chest had a broken latch."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Nora repaired that latch."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Ivo repaired the green chest."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "shared-context"
+  },
+  {
+    "question": "Where was the narrow loom installed?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The narrow loom arrived on Monday."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The narrow loom was installed in the attic."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "shared-context"
+  },
+  {
+    "question": "What color was the seal on the pear shipment?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The pear shipment arrived at dawn."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The seal on that shipment was amber."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The seal on the plum shipment was red."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "shared-context"
+  },
+  {
+    "question": "When did the small ferry leave?",
+    "lines": [
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "The large ferry left at noon."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The small ferry waited at the pier."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "It left at dusk."
+      }
+    ],
+    "expectedIndex": 2,
+    "kind": "shared-context"
+  },
+  {
+    "question": "Who painted the first panel of the marsh mural?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The marsh mural begins with a panel of reeds."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Milo painted that opening panel."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "Nina painted the final panel."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "shared-context"
+  },
+  {
+    "question": "Which wood was used for the handle of the clay scoop?",
+    "lines": [
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The clay scoop has a wooden handle."
+      },
+      {
+        "speaker": "assistant",
+        "date": "2026-01-01",
+        "text": "Its handle is made of ash."
+      },
+      {
+        "speaker": "user",
+        "date": "2026-01-01",
+        "text": "The clay paddle has a maple handle."
+      }
+    ],
+    "expectedIndex": 1,
+    "kind": "shared-context"
+  }
+]

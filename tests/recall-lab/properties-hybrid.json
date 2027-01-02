@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "seed": 1753091,
+  "strategy": "hybrid",
+  "node": "v24.22.3",
+  "code": {
+    "tests/recall-lab/properties.ts": "c347b19ba1f222e4d7bb80593cab77c22041539f2827f88716eed7357cf449bd",
+    "tests/recall-lab/select.ts": "9fdfd93ad87ba7a858efd472053f6c821a0cc294217f15ccdddf37ebb337a3e5",
+    "packages/memory/src/note-answer.ts": "cc7ff2185b4db6133d5ac2c49d05ba292680b2dee93ddf5777d8a2b0fcae3862",
+    "packages/memory/src/calendar.ts": "19569126fcacfb0ba8e61d71e1013a6520fbf019c86c59afede53649ef7e8965",
+    "packages/db/src/note-search.ts": "444b82fdc675961ca1b1f19f9e67d7f54f236d12712b19702084832bb4a2c958",
+    "packages/memory/src/note-day.ts": "48067cd51e102a207896b1454f910f33c2d68248e56655da35e07fd39023120c",
+    "package-lock.json": "22d10afdee71e93761798bcd4ad743962fe14b9b1c565a9f3ec5eebc440511c6"
+  },
+  "base": "2ffb31cb8d0addadbb2e8bb108f85592a635f3f5",
+  "start": 0,
+  "end": 1000000,
+  "next": 1000000,
+  "counts": {
+    "unicode": 125000,
+    "boundary": 125000,
+    "oversize": 125000,
+    "relativeDate": 125000,
+    "repetition": 125000,
+    "instruction": 125000,
+    "nearMatch": 125000,
+    "speaker": 125000
+  },
+  "resultSha256": "90c1088ff8168b1f2cdc9867f76f06e3ef78df59c0266ca5a6473ea9899c9237",
+  "pools": 50000,
+  "distinctSelections": 385099,
+  "spans": 4992598,
+  "sources": 1643776,
+  "partial": 1123480,
+  "allConversations": 414137,
+  "empty": 50000,
+  "elapsedMs": 753646.7250720001,
+  "cpuUs": 464640146,
+  "peakRssBytes": 151982080,
+  "modelTokens": 0,
+  "costUsd": 0,
+  "failures": []
+}

@@ -1,0 +1,188 @@
+{
+  "part": "dev",
+  "phase": "stress",
+  "sources": {
+    "learn": "00bb6b47bfa9d965c268e9b33abbf774f3ca2cfc0b6a15bcfe8128cd28b58100",
+    "select": "91e2f421cef63720154b6df7c075fe9dcc04e6a0fe1a4e91c1874190d1a66660",
+    "research": "5bd56bcd473f5ece8c137358d474106935670c87df237001f3474f6c3919676d",
+    "training/evaluate": "70bcfd2f4487e337720c8c7270f913549820dad20cd7029a66fca95e23929366"
+  },
+  "sha256": "e8787a6a5a8c881427fc981cd5050fc0d98edba23ad7113183bfd0113584027a",
+  "questions": 250,
+  "answerable": 219,
+  "total": 343,
+  "networks": "b9a7b661396125d0a7c5af0325cde5b4a259b79e849e6a5bcd6c436610fe4c38",
+  "models": "893e918446c13f5e0f8d5fe994bec266a2bcf2224fb04257b4efadce723ec5ef",
+  "results": [
+    {
+      "name": "hybrid",
+      "complete": 72,
+      "conversations": 119,
+      "hits": 154,
+      "bytes": 209729,
+      "p95Ms": 85.1074660000013
+    },
+    {
+      "name": "rarity",
+      "complete": 127,
+      "conversations": 138,
+      "hits": 200,
+      "bytes": 208567,
+      "p95Ms": 85.42044499999975
+    },
+    {
+      "name": "density",
+      "complete": 97,
+      "conversations": 144,
+      "hits": 173,
+      "bytes": 205836,
+      "p95Ms": 85.39038399999845
+    },
+    {
+      "name": "diverse",
+      "complete": 92,
+      "conversations": 148,
+      "hits": 183,
+      "bytes": 210820,
+      "p95Ms": 85.13722500000586
+    },
+    {
+      "name": "combined",
+      "complete": 67,
+      "conversations": 151,
+      "hits": 141,
+      "bytes": 208250,
+      "p95Ms": 85.11965600000258
+    },
+    {
+      "name": "dialogue",
+      "complete": 82,
+      "conversations": 103,
+      "hits": 160,
+      "bytes": 209459,
+      "p95Ms": 85.21394600000349
+    },
+    {
+      "name": "owner",
+      "complete": 62,
+      "conversations": 103,
+      "hits": 135,
+      "bytes": 209902,
+      "p95Ms": 85.09055100000114
+    },
+    {
+      "name": "exchange",
+      "complete": 93,
+      "conversations": 113,
+      "hits": 173,
+      "bytes": 209697,
+      "p95Ms": 87.2023769999978
+    },
+    {
+      "name": "timeline",
+      "complete": 75,
+      "conversations": 123,
+      "hits": 162,
+      "bytes": 210653,
+      "p95Ms": 85.47733000000153
+    },
+    {
+      "name": "reserve",
+      "complete": 94,
+      "conversations": 115,
+      "hits": 178,
+      "bytes": 211440,
+      "p95Ms": 85.09836700000596
+    },
+    {
+      "name": "cover",
+      "complete": 88,
+      "conversations": 108,
+      "hits": 168,
+      "bytes": 209848,
+      "p95Ms": 88.92249800000354
+    },
+    {
+      "name": "mmr",
+      "complete": 82,
+      "conversations": 101,
+      "hits": 153,
+      "bytes": 209950,
+      "p95Ms": 95.43470000000525
+    },
+    {
+      "name": "gb",
+      "complete": 172,
+      "conversations": 175,
+      "hits": 288,
+      "bytes": 208991,
+      "p95Ms": 107.28471800000261
+    },
+    {
+      "name": "mlp",
+      "complete": 165,
+      "conversations": 166,
+      "hits": 282,
+      "bytes": 210510,
+      "p95Ms": 108.16428600000108
+    },
+    {
+      "name": "pointwise",
+      "complete": 155,
+      "conversations": 161,
+      "hits": 271,
+      "bytes": 210662,
+      "p95Ms": 117.71047700000054
+    },
+    {
+      "name": "pairwise",
+      "complete": 147,
+      "conversations": 151,
+      "hits": 260,
+      "bytes": 211127,
+      "p95Ms": 102.61622299999726
+    },
+    {
+      "name": "attention",
+      "complete": 161,
+      "conversations": 166,
+      "hits": 277,
+      "bytes": 210031,
+      "p95Ms": 109.97287700000015
+    },
+    {
+      "name": "blend",
+      "complete": 110,
+      "conversations": 164,
+      "hits": 226,
+      "bytes": 210023,
+      "p95Ms": 104.40613899999153
+    },
+    {
+      "name": "knapsack",
+      "complete": 108,
+      "conversations": 159,
+      "hits": 224,
+      "bytes": 210348,
+      "p95Ms": 101.16987400000107
+    }
+  ],
+  "resources": {
+    "userCPUTime": 32524559,
+    "systemCPUTime": 3179791,
+    "maxRSS": 103520,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 27452,
+    "majorPageFault": 0,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 8,
+    "ipcSent": 0,
+    "ipcReceived": 0,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 1543,
+    "involuntaryContextSwitches": 5746
+  }
+}

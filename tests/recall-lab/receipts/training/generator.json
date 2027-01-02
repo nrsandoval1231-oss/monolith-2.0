@@ -1,0 +1,65 @@
+{
+  "accepted_duplicate_questions_or_histories": 0,
+  "accepted_near_duplicate_questions_or_histories": 0,
+  "bank_overlaps": 0,
+  "generator_sha256": "90f78090a2ddc7f150e7aa45eb22c456b016c89b5974add8aa2b9c354be8553c",
+  "near_duplicate_threshold": "word trigram set Jaccard >= 0.8",
+  "partitions": {
+    "dev": {
+      "intents": {
+        "absent": 31,
+        "advice": 32,
+        "change": 31,
+        "exchange": 31,
+        "latest": 31,
+        "list": 31,
+        "owner": 32,
+        "relative": 31
+      },
+      "rejections": {
+        "question_duplicate": 14,
+        "question_near": 38
+      },
+      "rows": 250,
+      "sha256": "e8787a6a5a8c881427fc981cd5050fc0d98edba23ad7113183bfd0113584027a"
+    },
+    "sealed": {
+      "intents": {
+        "absent": 31,
+        "advice": 32,
+        "change": 31,
+        "exchange": 31,
+        "latest": 31,
+        "list": 31,
+        "owner": 32,
+        "relative": 31
+      },
+      "rejections": {
+        "question_duplicate": 6,
+        "question_near": 22
+      },
+      "rows": 250,
+      "sha256": "bf1e1a5d00e534b77885dd103e61092e2fe1cabc5d94036c0c1c0bd02f2b009a"
+    },
+    "train": {
+      "intents": {
+        "absent": 150,
+        "advice": 150,
+        "change": 150,
+        "exchange": 150,
+        "latest": 150,
+        "list": 150,
+        "owner": 150,
+        "relative": 150
+      },
+      "rejections": {
+        "question_duplicate": 223,
+        "question_near": 81
+      },
+      "rows": 1200,
+      "sha256": "12fac1e088f2b5044504aa8c2d85b4af26c72352223251a9739055b7724c0512"
+    }
+  },
+  "seed": 824311,
+  "version": 1
+}

@@ -1,0 +1,665 @@
+{
+  "control": {
+    "rawSHA256": "acbfe6d677f86f2f290dbbb2b54cc73347e828f9a51761f46d8214a786a6ee9b",
+    "shards": [
+      {
+        "shard": {
+          "index": 1,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 1927257.722182,
+        "databaseBytes": 19142323,
+        "resourceUsage": {
+          "userCPUTime": 743364403,
+          "systemCPUTime": 51255953,
+          "maxRSS": 1431228,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 641827,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 12312,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 44605,
+          "involuntaryContextSwitches": 109836
+        },
+        "rawResultsSha256": "0834b4cb9162bab20498f9216f54e5e9382b23de38dcd1be4c02afd0bb6d8735"
+      },
+      {
+        "shard": {
+          "index": 2,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 2146921.922462,
+        "databaseBytes": 18953907,
+        "resourceUsage": {
+          "userCPUTime": 807160071,
+          "systemCPUTime": 52338543,
+          "maxRSS": 1474052,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 670177,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 16,
+          "fsWrite": 11840,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 45439,
+          "involuntaryContextSwitches": 128880
+        },
+        "rawResultsSha256": "4890227ce3a2cb23dad52aa1a1cd1b90e1fd1fab30699f8188c36dc1579c3b20"
+      },
+      {
+        "shard": {
+          "index": 3,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 2297857.711581,
+        "databaseBytes": 17528499,
+        "resourceUsage": {
+          "userCPUTime": 886882642,
+          "systemCPUTime": 62868049,
+          "maxRSS": 1372592,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 737621,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 10528,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 44778,
+          "involuntaryContextSwitches": 132800
+        },
+        "rawResultsSha256": "c36b742b1381dc7f7bad93d7b44bea6ee5e558ef746079071a947d75aa42b788"
+      },
+      {
+        "shard": {
+          "index": 4,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 2064922.166416,
+        "databaseBytes": 19420851,
+        "resourceUsage": {
+          "userCPUTime": 793617228,
+          "systemCPUTime": 59585897,
+          "maxRSS": 1421872,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 740676,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 12208,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 44734,
+          "involuntaryContextSwitches": 117349
+        },
+        "rawResultsSha256": "45d31c6aca77e05adda1e4a6da712f590acaa90bb762c58d766743c6a6947099"
+      }
+    ],
+    "metrics": {
+      "A": {
+        "integrity": {
+          "directPassages": 631,
+          "exactDirectPassages": 631,
+          "invalidClaimReferences": 0,
+          "appFlaggedClaims": 0,
+          "writerAttempts": 481,
+          "writerResultsValidated": 481,
+          "noWriter": 19,
+          "fallback": 19,
+          "declaredOmissions": 0,
+          "declaredShortening": 26987,
+          "unreportedOmissions": 0,
+          "unreportedClips": 15,
+          "judgmentErrors": 0
+        },
+        "latencyMs": {
+          "p50": 7003.868661999935,
+          "p95": 13364.752300000051,
+          "max": 20524.27383999992
+        },
+        "sampledPeakRssBytes": 1490468864,
+        "firstInput": {
+          "allConversationsRanked": 450,
+          "allMessagesRanked": 450,
+          "allConversationsRepresented": 446,
+          "allMessagesRepresented": 349,
+          "allMessagesIntact": 11,
+          "answerable": 470
+        }
+      },
+      "B": {
+        "integrity": {
+          "directPassages": 701,
+          "exactDirectPassages": 701,
+          "invalidClaimReferences": 0,
+          "appFlaggedClaims": 0,
+          "writerAttempts": 471,
+          "writerResultsValidated": 471,
+          "noWriter": 29,
+          "fallback": 29,
+          "declaredOmissions": 20837,
+          "declaredShortening": 5552,
+          "unreportedOmissions": 0,
+          "unreportedClips": 0,
+          "judgmentErrors": 0
+        },
+        "latencyMs": {
+          "p50": 6537.998825000133,
+          "p95": 12484.05671699997,
+          "max": 18809.995589000173
+        },
+        "sampledPeakRssBytes": 1509429248,
+        "firstInput": {
+          "allConversationsRanked": 440,
+          "allMessagesRanked": 440,
+          "allConversationsRepresented": 396,
+          "allMessagesRepresented": 321,
+          "allMessagesIntact": 321,
+          "answerable": 470
+        }
+      }
+    }
+  },
+  "repaired": {
+    "rawSHA256": "c6ea877ab770b9a5d9097cc2d9aeb7e0ce7b2277919dff89bcd4afc5a5ed50a6",
+    "shards": [
+      {
+        "shard": {
+          "index": 1,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 160280.177056,
+        "databaseBytes": 19322547,
+        "resourceUsage": {
+          "userCPUTime": 87313339,
+          "systemCPUTime": 43427236,
+          "maxRSS": 1449440,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 438493,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 3344,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 16915,
+          "involuntaryContextSwitches": 22177
+        },
+        "rawResultsSha256": "4535dbe44b86966404ca07c5dda33c86ed1e252597a234d94e6c48c6c4bfda42"
+      },
+      {
+        "shard": {
+          "index": 2,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 83618.012033,
+        "databaseBytes": 19789491,
+        "resourceUsage": {
+          "userCPUTime": 63098176,
+          "systemCPUTime": 45802447,
+          "maxRSS": 1421036,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 385318,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 464,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 14565,
+          "involuntaryContextSwitches": 14916
+        },
+        "rawResultsSha256": "c0d7d3982ec5a0feab23130c66a1272dd594a68bcb50f4302a7d350ec4988f73"
+      },
+      {
+        "shard": {
+          "index": 3,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 71715.08137599999,
+        "databaseBytes": 20534963,
+        "resourceUsage": {
+          "userCPUTime": 54072401,
+          "systemCPUTime": 30691145,
+          "maxRSS": 1451316,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 394241,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 488,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 15570,
+          "involuntaryContextSwitches": 16857
+        },
+        "rawResultsSha256": "02fef8caba997a50b53a3c251d9429eb84875df04237ed4d52a5d7fa0cd9ba1c"
+      },
+      {
+        "shard": {
+          "index": 4,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 84908.010709,
+        "databaseBytes": 21313203,
+        "resourceUsage": {
+          "userCPUTime": 60137101,
+          "systemCPUTime": 46846243,
+          "maxRSS": 1469628,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 397809,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 608,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 16376,
+          "involuntaryContextSwitches": 16792
+        },
+        "rawResultsSha256": "c14c668a4582abc9873ff45cf5b5ea1e641e4fb263c45d61afeadb0be7552ffb"
+      }
+    ],
+    "metrics": {
+      "A": {
+        "integrity": {
+          "directPassages": 506,
+          "exactDirectPassages": 506,
+          "invalidClaimReferences": 0,
+          "appFlaggedClaims": 0,
+          "writerAttempts": 500,
+          "writerResultsValidated": 500,
+          "noWriter": 0,
+          "fallback": 0,
+          "declaredOmissions": 0,
+          "declaredShortening": 28114,
+          "unreportedOmissions": 0,
+          "unreportedClips": 15,
+          "judgmentErrors": 0
+        },
+        "latencyMs": {
+          "p50": 6842.56532100006,
+          "p95": 13364.752300000051,
+          "max": 20524.27383999992
+        },
+        "sampledPeakRssBytes": 1491603456,
+        "firstInput": {
+          "allConversationsRanked": 469,
+          "allMessagesRanked": 469,
+          "allConversationsRepresented": 465,
+          "allMessagesRepresented": 361,
+          "allMessagesIntact": 12,
+          "answerable": 470
+        }
+      },
+      "B": {
+        "integrity": {
+          "directPassages": 529,
+          "exactDirectPassages": 529,
+          "invalidClaimReferences": 0,
+          "appFlaggedClaims": 0,
+          "writerAttempts": 499,
+          "writerResultsValidated": 499,
+          "noWriter": 1,
+          "fallback": 1,
+          "declaredOmissions": 22141,
+          "declaredShortening": 5876,
+          "unreportedOmissions": 0,
+          "unreportedClips": 0,
+          "judgmentErrors": 0
+        },
+        "latencyMs": {
+          "p50": 6380.978344999952,
+          "p95": 12484.05671699997,
+          "max": 18809.995589000173
+        },
+        "sampledPeakRssBytes": 1509429248,
+        "firstInput": {
+          "allConversationsRanked": 468,
+          "allMessagesRanked": 468,
+          "allConversationsRepresented": 421,
+          "allMessagesRepresented": 340,
+          "allMessagesIntact": 340,
+          "answerable": 470
+        }
+      }
+    }
+  },
+  "complete": {
+    "rawSHA256": "7c8d43de847b52e4a9fc782f933d92f4ceb6fdbdddb16b82f60f0b7f06a067bf",
+    "shards": [
+      {
+        "shard": {
+          "index": 1,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 160280.177056,
+        "databaseBytes": 19322547,
+        "resourceUsage": {
+          "userCPUTime": 87313339,
+          "systemCPUTime": 43427236,
+          "maxRSS": 1449440,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 438493,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 3344,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 16915,
+          "involuntaryContextSwitches": 22177
+        },
+        "rawResultsSha256": "4535dbe44b86966404ca07c5dda33c86ed1e252597a234d94e6c48c6c4bfda42"
+      },
+      {
+        "shard": {
+          "index": 2,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 83618.012033,
+        "databaseBytes": 19789491,
+        "resourceUsage": {
+          "userCPUTime": 63098176,
+          "systemCPUTime": 45802447,
+          "maxRSS": 1421036,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 385318,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 464,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 14565,
+          "involuntaryContextSwitches": 14916
+        },
+        "rawResultsSha256": "c0d7d3982ec5a0feab23130c66a1272dd594a68bcb50f4302a7d350ec4988f73"
+      },
+      {
+        "shard": {
+          "index": 3,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 71715.08137599999,
+        "databaseBytes": 20534963,
+        "resourceUsage": {
+          "userCPUTime": 54072401,
+          "systemCPUTime": 30691145,
+          "maxRSS": 1451316,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 394241,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 488,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 15570,
+          "involuntaryContextSwitches": 16857
+        },
+        "rawResultsSha256": "02fef8caba997a50b53a3c251d9429eb84875df04237ed4d52a5d7fa0cd9ba1c"
+      },
+      {
+        "shard": {
+          "index": 4,
+          "count": 4
+        },
+        "database": {
+          "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+          "pgvector": "0.8.0"
+        },
+        "machine": {
+          "platform": "linux",
+          "arch": "x64",
+          "cpus": 4,
+          "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+          "totalMemoryBytes": 18882637824
+        },
+        "executionMs": 6677.668858999998,
+        "databaseBytes": 18798259,
+        "resourceUsage": {
+          "userCPUTime": 23033064,
+          "systemCPUTime": 40211588,
+          "maxRSS": 1383436,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 359384,
+          "majorPageFault": 0,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 56,
+          "ipcSent": 0,
+          "ipcReceived": 0,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 13409,
+          "involuntaryContextSwitches": 10787
+        },
+        "rawResultsSha256": "33c732cc7c6e0a1b170b9684f364a59301b97e57c6653cd1daa91858d40eb13d"
+      }
+    ],
+    "metrics": {
+      "A": {
+        "integrity": {
+          "directPassages": 506,
+          "exactDirectPassages": 506,
+          "invalidClaimReferences": 0,
+          "appFlaggedClaims": 0,
+          "writerAttempts": 500,
+          "writerResultsValidated": 500,
+          "noWriter": 0,
+          "fallback": 0,
+          "declaredOmissions": 0,
+          "declaredShortening": 28114,
+          "unreportedOmissions": 0,
+          "unreportedClips": 15,
+          "judgmentErrors": 0
+        },
+        "latencyMs": {
+          "p50": 6842.56532100006,
+          "p95": 13364.752300000051,
+          "max": 20524.27383999992
+        },
+        "sampledPeakRssBytes": 1491603456,
+        "firstInput": {
+          "allConversationsRanked": 469,
+          "allMessagesRanked": 469,
+          "allConversationsRepresented": 465,
+          "allMessagesRepresented": 361,
+          "allMessagesIntact": 12,
+          "answerable": 470
+        }
+      },
+      "B": {
+        "integrity": {
+          "directPassages": 522,
+          "exactDirectPassages": 522,
+          "invalidClaimReferences": 0,
+          "appFlaggedClaims": 0,
+          "writerAttempts": 500,
+          "writerResultsValidated": 500,
+          "noWriter": 0,
+          "fallback": 0,
+          "declaredOmissions": 22193,
+          "declaredShortening": 5888,
+          "unreportedOmissions": 0,
+          "unreportedClips": 0,
+          "judgmentErrors": 0
+        },
+        "latencyMs": {
+          "p50": 6379.040816999972,
+          "p95": 12484.05671699997,
+          "max": 18809.995589000173
+        },
+        "sampledPeakRssBytes": 1509429248,
+        "firstInput": {
+          "allConversationsRanked": 469,
+          "allMessagesRanked": 469,
+          "allConversationsRepresented": 422,
+          "allMessagesRepresented": 341,
+          "allMessagesIntact": 341,
+          "answerable": 470
+        }
+      }
+    }
+  }
+}

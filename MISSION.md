@@ -1,5 +1,7 @@
 # Monolith mission
 
+**Recall Lab 002.** The owner authorized a [draft experimental evaluation](tests/recall-lab-002/README.md) with free local models on the evaluation desktop, synthetic histories and public benchmark data only. Require 475/500 correct separately on LongMemEval-S and a fresh independently controlled 500-question holdout, at least 461/470 intact and 466/470 complete conversations, full verification, support review and no privacy, clipping or citation regressions. Keep all drafts unmerged. No cloud inference, private data, spending or deployment.
+
 **Approved UI identity, December 27, 2026.** The [Obelisk family design](docs/BRAND.md) is a separate presentation change. Memory work and rollout limits remain unchanged.
 
 Build a private notebook that preserves original writing and can recover the right passage from a remembered fragment or question. The [product requirements](docs/PRD.md) own capture, privacy and retrieval behavior. [D022](docs/DECISIONS.md#d022--local-memory-engine-development-december-18-2026) authorizes local synthetic memory-engine development with independent review.

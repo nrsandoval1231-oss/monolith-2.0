@@ -133,6 +133,15 @@ export interface PassageAnswerOutput {
 /** One source sentence of an evidence record item. */
 export interface EvidenceLine {
   text: string;
+  /** Exact source whitespace after the preceding eligible line. */
+  gap?: string;
+  /** Whitespace before the first or after the last sentence of this source. */
+  leading?: string;
+  trailing?: string;
+  /** A transcript continuation whose speaker label is outside the selected text. */
+  speaker?: string;
+  /** The preceding selected text is from a non-adjacent source span. */
+  separated?: boolean;
   /** Set when the line comes from the owner's correction or a temporal review. */
   label?: "owner correction" | "marked outdated by owner";
   /** In an edited note, the day these words were first saved. */
@@ -144,6 +153,13 @@ export interface EvidenceLine {
 export interface EvidenceRecord {
   question: string;
   context?: string;
+  /** Present for budgeted, chronological evidence. Selected counts include unavailable candidates. */
+  delivery?: {
+    selected: number;
+    omitted: number;
+    partial: number;
+    unavailable: number;
+  };
   items: Array<{
     /** What the model cites. */
     n: number;
@@ -154,6 +170,8 @@ export interface EvidenceRecord {
     savedDay?: string;
     /** The day the note was written, when its text was changed on a later day. */
     writtenDay?: string;
+    source?: "notebook" | "GitHub" | "ChatGPT" | "Claude" | "Gemini";
+    omittedLines?: number;
     /** Listed compactly under "OTHER NOTES" rather than under "MOST LIKELY". */
     other?: boolean;
     passage: EvidenceLine[];
@@ -211,7 +229,10 @@ export interface OwnerModel {
     owner: string,
     record: EvidenceRecord,
     /** `reasoning: false` is the retry after a cut-off or unreadable reply. */
-    options?: ModelCallOptions & { reasoning?: boolean },
+    options?: ModelCallOptions & {
+      reasoning?: boolean;
+      intelligentReading?: boolean;
+    },
   ): Promise<{ output: unknown; usage: ModelUsage }>;
   adjudicateConnection?(
     owner: string,

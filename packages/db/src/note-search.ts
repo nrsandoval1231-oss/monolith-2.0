@@ -29,6 +29,7 @@ const read = <R extends Record<string, any> = any>(
   params: unknown[],
 ) => queryWithDeadline<R>(pool, sql, params, undefined, { jit: false });
 const CHANNEL_LIMIT = 60;
+const EVIDENCE_CHANNEL_LIMIT = 100;
 const RRF_CONSTANT = 20;
 const LEXICAL_WEIGHT = 0.45;
 const CORE_ID_WEIGHT = 1.6;
@@ -301,12 +302,16 @@ export interface NoteSearchOptions {
 
 export class NoteSearch {
   private readonly githubApproved: boolean;
+  private readonly channelLimit: number;
   constructor(
     private readonly pool: Pool,
     private readonly model: OwnerModel | null,
-    options: { githubApproved?: boolean } = {},
+    options: { githubApproved?: boolean; widerEvidence?: boolean } = {},
   ) {
     this.githubApproved = options.githubApproved ?? model?.mode === "fixture";
+    this.channelLimit = options.widerEvidence
+      ? EVIDENCE_CHANNEL_LIMIT
+      : CHANNEL_LIMIT;
   }
 
   /** Whether the owner has any passage embedded by the current model. */
@@ -484,7 +489,7 @@ export class NoteSearch {
       this.model?.dimensions ?? 0,
       String(this.githubApproved),
       JSON.stringify(primaryIds),
-      CHANNEL_LIMIT,
+      this.channelLimit,
       JSON.stringify(secondaryIds),
     ]);
     const scores = new Map<string, number>();

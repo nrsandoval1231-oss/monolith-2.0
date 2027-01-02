@@ -1,0 +1,321 @@
+{
+  "candidateSha256": "cb70d7d3d47db6d92742ed22cc667fead907459ae9337145caf4675b6ed5c216",
+  "byType": {
+    "single-session-user": {
+      "firstInput": {
+        "allConversationsRanked": 64,
+        "allMessagesRanked": 64,
+        "allConversationsRepresented": 64,
+        "allMessagesRepresented": 64,
+        "allMessagesIntact": 64,
+        "answerable": 64
+      },
+      "finalInput": {
+        "allConversationsRanked": 64,
+        "allMessagesRanked": 64,
+        "allConversationsRepresented": 64,
+        "allMessagesRepresented": 64,
+        "allMessagesIntact": 64,
+        "answerable": 64
+      },
+      "accuracy": "PENDING"
+    },
+    "abstention": {
+      "firstInput": {
+        "allConversationsRanked": 0,
+        "allMessagesRanked": 0,
+        "allConversationsRepresented": 0,
+        "allMessagesRepresented": 0,
+        "allMessagesIntact": 0,
+        "answerable": 0
+      },
+      "finalInput": {
+        "allConversationsRanked": 0,
+        "allMessagesRanked": 0,
+        "allConversationsRepresented": 0,
+        "allMessagesRepresented": 0,
+        "allMessagesIntact": 0,
+        "answerable": 0
+      },
+      "accuracy": "PENDING"
+    },
+    "multi-session": {
+      "firstInput": {
+        "allConversationsRanked": 121,
+        "allMessagesRanked": 121,
+        "allConversationsRepresented": 119,
+        "allMessagesRepresented": 115,
+        "allMessagesIntact": 115,
+        "answerable": 121
+      },
+      "finalInput": {
+        "allConversationsRanked": 121,
+        "allMessagesRanked": 121,
+        "allConversationsRepresented": 119,
+        "allMessagesRepresented": 115,
+        "allMessagesIntact": 115,
+        "answerable": 121
+      },
+      "accuracy": "PENDING"
+    },
+    "single-session-preference": {
+      "firstInput": {
+        "allConversationsRanked": 30,
+        "allMessagesRanked": 30,
+        "allConversationsRepresented": 30,
+        "allMessagesRepresented": 29,
+        "allMessagesIntact": 29,
+        "answerable": 30
+      },
+      "finalInput": {
+        "allConversationsRanked": 30,
+        "allMessagesRanked": 30,
+        "allConversationsRepresented": 30,
+        "allMessagesRepresented": 29,
+        "allMessagesIntact": 29,
+        "answerable": 30
+      },
+      "accuracy": "PENDING"
+    },
+    "temporal-reasoning": {
+      "firstInput": {
+        "allConversationsRanked": 126,
+        "allMessagesRanked": 126,
+        "allConversationsRepresented": 125,
+        "allMessagesRepresented": 125,
+        "allMessagesIntact": 125,
+        "answerable": 127
+      },
+      "finalInput": {
+        "allConversationsRanked": 126,
+        "allMessagesRanked": 126,
+        "allConversationsRepresented": 125,
+        "allMessagesRepresented": 125,
+        "allMessagesIntact": 125,
+        "answerable": 127
+      },
+      "accuracy": "PENDING"
+    },
+    "knowledge-update": {
+      "firstInput": {
+        "allConversationsRanked": 72,
+        "allMessagesRanked": 72,
+        "allConversationsRepresented": 72,
+        "allMessagesRepresented": 72,
+        "allMessagesIntact": 72,
+        "answerable": 72
+      },
+      "finalInput": {
+        "allConversationsRanked": 72,
+        "allMessagesRanked": 72,
+        "allConversationsRepresented": 72,
+        "allMessagesRepresented": 72,
+        "allMessagesIntact": 72,
+        "answerable": 72
+      },
+      "accuracy": "PENDING"
+    },
+    "single-session-assistant": {
+      "firstInput": {
+        "allConversationsRanked": 56,
+        "allMessagesRanked": 56,
+        "allConversationsRepresented": 56,
+        "allMessagesRepresented": 56,
+        "allMessagesIntact": 56,
+        "answerable": 56
+      },
+      "finalInput": {
+        "allConversationsRanked": 56,
+        "allMessagesRanked": 56,
+        "allConversationsRepresented": 56,
+        "allMessagesRepresented": 56,
+        "allMessagesIntact": 56,
+        "answerable": 56
+      },
+      "accuracy": "PENDING"
+    }
+  },
+  "checkerSha256": "a0db5289c9b5e0b5f3421e86282643dc05b88a2fb92b39f91f9ecbc156ed8c15",
+  "resultsSha256": "da816e60a06553c63f7915dfe8007ff5743c594563165fccaab9a8bde7f0898a",
+  "receiptSha256": "a6c13cd152f43f23479c24a3c299e7d8a772ecfb85845daaad4be484ade77bf9",
+  "summarySha256": "18e3ddb9f7da2ed81449ece7a6fad6f0e3b2c804b3bfa74d861782619ed4ae16",
+  "reviewSha256": null,
+  "metrics": {
+    "E": {
+      "questions": 500,
+      "fullRun": true,
+      "firstInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 466,
+        "allMessagesRepresented": 461,
+        "allMessagesIntact": 461,
+        "answerable": 470
+      },
+      "finalInput": {
+        "allConversationsRanked": 469,
+        "allMessagesRanked": 469,
+        "allConversationsRepresented": 466,
+        "allMessagesRepresented": 461,
+        "allMessagesIntact": 461,
+        "answerable": 470
+      },
+      "accuracy": "PENDING",
+      "writerAccuracy": "PENDING",
+      "fallbackAccuracy": "PENDING",
+      "accuracyWithCompleteEvidence": "PENDING",
+      "abstention": "PENDING",
+      "unsupportedClaims": "PENDING",
+      "answerableFailureBuckets": {
+        "fallback": 0,
+        "neverRetrieved": 1,
+        "retrievedButIncomplete": 8,
+        "intactButIncorrect": "PENDING",
+        "intactAwaitingJudgment": 461
+      },
+      "integrity": {
+        "directPassages": 512,
+        "exactDirectPassages": 512,
+        "invalidClaimReferences": 0,
+        "appFlaggedClaims": 1,
+        "writerAttempts": 500,
+        "writerResultsValidated": 500,
+        "noWriter": 0,
+        "fallback": 0,
+        "declaredOmissions": 11775,
+        "declaredShortening": 16359,
+        "unreportedOmissions": 0,
+        "unreportedClips": 0,
+        "judgmentErrors": 0
+      },
+      "inputBytes": {
+        "p50": 43125,
+        "p95": 43167,
+        "max": 43180
+      },
+      "latencyMs": {
+        "p50": 1841.8200169999618,
+        "p95": 5033.193085000152,
+        "max": 8032.272742000059
+      },
+      "processCpuUs": 915296158,
+      "sampledPeakRssBytes": 1802375168,
+      "readerUsage": "PENDING",
+      "judgeUsage": "PENDING",
+      "byType": {
+        "single-session-user": {
+          "allConversationsRanked": 64,
+          "allMessagesRanked": 64,
+          "allConversationsRepresented": 64,
+          "allMessagesRepresented": 64,
+          "allMessagesIntact": 64,
+          "answerable": 64,
+          "accuracy": "PENDING"
+        },
+        "abstention": {
+          "allConversationsRanked": 0,
+          "allMessagesRanked": 0,
+          "allConversationsRepresented": 0,
+          "allMessagesRepresented": 0,
+          "allMessagesIntact": 0,
+          "answerable": 0,
+          "accuracy": "PENDING"
+        },
+        "multi-session": {
+          "allConversationsRanked": 121,
+          "allMessagesRanked": 121,
+          "allConversationsRepresented": 119,
+          "allMessagesRepresented": 115,
+          "allMessagesIntact": 115,
+          "answerable": 121,
+          "accuracy": "PENDING"
+        },
+        "single-session-preference": {
+          "allConversationsRanked": 30,
+          "allMessagesRanked": 30,
+          "allConversationsRepresented": 30,
+          "allMessagesRepresented": 29,
+          "allMessagesIntact": 29,
+          "answerable": 30,
+          "accuracy": "PENDING"
+        },
+        "temporal-reasoning": {
+          "allConversationsRanked": 126,
+          "allMessagesRanked": 126,
+          "allConversationsRepresented": 125,
+          "allMessagesRepresented": 125,
+          "allMessagesIntact": 125,
+          "answerable": 127,
+          "accuracy": "PENDING"
+        },
+        "knowledge-update": {
+          "allConversationsRanked": 72,
+          "allMessagesRanked": 72,
+          "allConversationsRepresented": 72,
+          "allMessagesRepresented": 72,
+          "allMessagesIntact": 72,
+          "answerable": 72,
+          "accuracy": "PENDING"
+        },
+        "single-session-assistant": {
+          "allConversationsRanked": 56,
+          "allMessagesRanked": 56,
+          "allConversationsRepresented": 56,
+          "allMessagesRepresented": 56,
+          "allMessagesIntact": 56,
+          "answerable": 56,
+          "accuracy": "PENDING"
+        }
+      }
+    }
+  },
+  "usage": [
+    {
+      "database": {
+        "postgres": "17.12 (Debian 17.12-0+deb13u1)",
+        "pgvector": "0.8.0"
+      },
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "cpus": 4,
+        "totalMemoryBytes": 18882637824
+      },
+      "executionMs": 1561665.886028,
+      "databaseBytes": 33085107,
+      "resourceUsage": {
+        "maxRSS": 1761156,
+        "userCPUTime": 970181442,
+        "systemCPUTime": 47393140
+      }
+    }
+  ],
+  "diagnostics": {
+    "supportAndWarningsReviewed": false,
+    "counts": {
+      "retrieval": 0,
+      "evidenceDelivery": 0,
+      "entityResolution": 0,
+      "temporalReasoning": 0,
+      "multiHop": 0,
+      "answerSynthesis": 0,
+      "abstention": 0,
+      "unresolved": 0
+    },
+    "cases": [],
+    "unjudged": 500
+  },
+  "decision": {
+    "checks": {
+      "complete": true,
+      "firstInput": true,
+      "finalInput": true,
+      "judgment": false,
+      "accuracy": false,
+      "supportAndWarningsReviewed": false,
+      "sourceIntegrity": true,
+      "usage": false
+    },
+    "eligible": false
+  }
+}

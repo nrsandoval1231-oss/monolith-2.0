@@ -30,6 +30,7 @@ import {
   isOutdated,
   searchStems,
   type NoteRow,
+  type NoteRanking,
   type QuestionEmbedder,
 } from "./note-search";
 
@@ -87,12 +88,13 @@ export function decomposeSearchQueries(
   }
 
   // Split comparative / dual-topic / schedule-conflict questions
+  const whole = q.replace(/^[\s,?!.]+|[\s,?!.]+$/gu, "").toLowerCase();
   const parts = q
     .split(
       /\s*(?:\?+|;|\b(?:vs\.?|versus|compared to|different from|fall on|conflict with|overlap with|clash with|collide with|interfere with|line up with|(?:on the )?same (?:day|date|time|week) as|before it|as well as|along with|and what|and when|and where|and who|and how)\b)\s*/iu,
     )
     .map((p) => p.replace(/^[\s,?!.]+|[\s,?!.]+$/gu, "").trim())
-    .filter((p) => p.length >= 10 && p.toLowerCase() !== q.toLowerCase());
+    .filter((p) => p.length >= 10 && p.toLowerCase() !== whole);
 
   for (const p of parts.slice(0, 3)) {
     if (
@@ -253,6 +255,115 @@ export function anchorVerbatimQuote(
   return null;
 }
 
+/** Reuse the bounded bridge search without changing the caller's writer or citation verifier. */
+export async function expandNoteCandidates(
+  pool: Pool,
+  noteSearch: NoteSearch,
+  model: OwnerModel,
+  owner: string,
+  question: string,
+  priorQuestion: string,
+  ranking: NoteRanking,
+  candidateIds: Set<string>,
+  embed?: QuestionEmbedder,
+  signal?: AbortSignal,
+) {
+  const hop2Ids: string[] = [];
+  const searchTerms = [ranking.text];
+  if (model.expandSearch) {
+    const readCandidates = () =>
+      noteSearch.readRows(pool, owner, [...candidateIds], ranking.vector);
+    const bridgeCue =
+      /\b(?:renamed|no longer the name|from now on|used to be|formerly|previously called|switched over|replaced|swapped|signed off|approved|picked|selected|went with|going w\/|rescheduled|moved to|pushed to|shifted to|postponed|reassigned|handed off|covering for|took over)\b/iu;
+    for (
+      let hop = 0;
+      hop < 2 && candidateIds.size < MAX_SYNTHESIS_NOTES;
+      hop++
+    ) {
+      signal?.throwIfAborted();
+      const rows = await readCandidates();
+      const currentInputs = rows.flatMap(
+        (row, idx) => passageInput(row, searchTerms.join(" "), idx + 1) ?? [],
+      );
+      if (!currentInputs.length) break;
+      // Only run a second bridge round if the newly found permitted text reveals a chain.
+      if (
+        hop &&
+        !currentInputs.some(
+          (input) =>
+            hop2Ids.includes(rows[input.index - 1]!.id) &&
+            (bridgeCue.test(input.text) ||
+              bridgeCue.test(input.correction ?? "")),
+        )
+      )
+        break;
+      try {
+        const expanded = await model.expandSearch(
+          owner,
+          {
+            question,
+            context: priorQuestion || undefined,
+            hop1Notes: currentInputs,
+          },
+          {
+            signal: signal
+              ? AbortSignal.any([
+                  signal,
+                  AbortSignal.timeout(EXPAND_TIMEOUT_MS),
+                ])
+              : AbortSignal.timeout(EXPAND_TIMEOUT_MS),
+          },
+        );
+        if (!expanded.result.needsMore || !expanded.result.queries.length)
+          break;
+        // A query can repeat private text from an input that changed while the planner ran.
+        const used = currentInputs.map(({ index }) => rows[index - 1]!);
+        const current = await noteSearch.readRows(
+          pool,
+          owner,
+          used.map(({ id }) => id),
+        );
+        const reviewState = (row: NoteRow) =>
+          JSON.stringify([
+            row.id,
+            row.note_version,
+            row.correction_id,
+            row.rejected,
+            row.superseded,
+          ]);
+        if (
+          used.length !== current.length ||
+          used.some(
+            (row, index) => reviewState(row) !== reviewState(current[index]!),
+          )
+        )
+          break;
+        signal?.throwIfAborted();
+        searchTerms.push(...expanded.result.queries);
+        const bridge = await noteSearch.rankingBatch(
+          owner,
+          expanded.result.queries,
+          embed,
+        );
+        const freshIds = bridge.ids
+          .filter((id) => !candidateIds.has(id))
+          .slice(
+            0,
+            Math.min(HOP2_EXTRA_LIMIT, MAX_SYNTHESIS_NOTES - candidateIds.size),
+          );
+        if (!freshIds.length) break;
+        hop2Ids.push(...freshIds);
+        for (const id of freshIds) candidateIds.add(id);
+      } catch {
+        // Bridge expansion is best-effort; already-retrieved notes still answer.
+        break;
+      }
+    }
+  }
+
+  return { hop2Ids, searchTerms };
+}
+
 /**
  * Execute passage-grounded recall with 2-hop expansion and atomic zero-trust citation verification.
  */
@@ -331,66 +442,17 @@ export async function answerFromNotes(
   const readCandidates = () =>
     noteSearch.readRows(pool, owner, [...candidateIds], primaryRanking.vector);
 
-  // Step 2: Iterative Hop-2 (and bounded Hop-3 when Hop-2 uncovers a rename/swap/link) bridge retrieval
-  const hop2Ids: string[] = [];
-  const searchTerms = [primaryRanking.text];
-  if (model.expandSearch) {
-    const bridgeCue =
-      /\b(?:renamed|no longer the name|from now on|used to be|formerly|previously called|switched over|replaced|swapped|signed off|approved|picked|selected|went with|going w\/|rescheduled|moved to|pushed to|shifted to|postponed|reassigned|handed off|covering for|took over)\b/iu;
-    for (
-      let hop = 0;
-      hop < 2 && candidateIds.size < MAX_SYNTHESIS_NOTES;
-      hop++
-    ) {
-      const rows = await readCandidates();
-      const currentInputs = rows.flatMap(
-        (row, idx) => passageInput(row, searchTerms.join(" "), idx + 1) ?? [],
-      );
-      if (!currentInputs.length) break;
-      // Only run a second bridge round if the newly found permitted text reveals a chain.
-      if (
-        hop &&
-        !currentInputs.some(
-          (input) =>
-            hop2Ids.includes(rows[input.index - 1]!.id) &&
-            (bridgeCue.test(input.text) ||
-              bridgeCue.test(input.correction ?? "")),
-        )
-      )
-        break;
-      try {
-        const expanded = await model.expandSearch(
-          owner,
-          {
-            question,
-            context: priorQuestion || undefined,
-            hop1Notes: currentInputs,
-          },
-          { signal: AbortSignal.timeout(EXPAND_TIMEOUT_MS) },
-        );
-        if (!expanded.result.needsMore || !expanded.result.queries.length)
-          break;
-        searchTerms.push(...expanded.result.queries);
-        const bridge = await noteSearch.rankingBatch(
-          owner,
-          expanded.result.queries,
-          embed,
-        );
-        const freshIds = bridge.ids
-          .filter((id) => !candidateIds.has(id))
-          .slice(
-            0,
-            Math.min(HOP2_EXTRA_LIMIT, MAX_SYNTHESIS_NOTES - candidateIds.size),
-          );
-        if (!freshIds.length) break;
-        hop2Ids.push(...freshIds);
-        for (const id of freshIds) candidateIds.add(id);
-      } catch {
-        // Bridge expansion is best-effort; already-retrieved notes still answer.
-        break;
-      }
-    }
-  }
+  const { hop2Ids, searchTerms } = await expandNoteCandidates(
+    pool,
+    noteSearch,
+    model,
+    owner,
+    question,
+    priorQuestion,
+    primaryRanking,
+    candidateIds,
+    embed,
+  );
 
   // Sort candidate notes chronologically (oldest -> newest) for accurate temporal & supersession reasoning
   const orderedRows = (await readCandidates()).sort(

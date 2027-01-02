@@ -1,0 +1,258 @@
+{
+  "seed": 290317,
+  "train": 800,
+  "dev": 400,
+  "trainHash": "0f52ae086e5514236a6ddef38d084b660885a1c9b31cc09e3d8c811ed04f4cf4",
+  "devHash": "9ddfe42b90e448d5ebd4f86150c99e6f78b2016adb97fc79f23f40049f2c57a9",
+  "uniqueTrainPrompts": 96,
+  "uniqueDevPrompts": 95,
+  "weights": [
+    -10.431102583365737,
+    -0.9175203471207293,
+    -1.1134821315113446,
+    0.06673721350985351,
+    -0.42887771705323624,
+    -2.9988399447734335,
+    8.701597750035194,
+    -0.8184253971325683,
+    3.8419938675178558,
+    10.22357901592126,
+    -3.338238732691055
+  ],
+  "history": [
+    {
+      "mode": "extract",
+      "exact": 151,
+      "grounded": 147,
+      "paired": null,
+      "retained": "extract",
+      "failures": {
+        "wrong revision": 65,
+        "failed join": 46,
+        "unsupported answer": 100,
+        "wrong value": 38,
+        "wrong support": 4
+      },
+      "categories": {
+        "entity": {
+          "n": 50,
+          "exact": 12,
+          "grounded": 12
+        },
+        "earliest": {
+          "n": 50,
+          "exact": 21,
+          "grounded": 21
+        },
+        "update": {
+          "n": 50,
+          "exact": 14,
+          "grounded": 14
+        },
+        "money": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "hour": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "bridge": {
+          "n": 50,
+          "exact": 4,
+          "grounded": 0
+        },
+        "missing": {
+          "n": 50,
+          "exact": 0,
+          "grounded": 0
+        },
+        "uncertain": {
+          "n": 50,
+          "exact": 0,
+          "grounded": 0
+        }
+      },
+      "predictionsSha256": "9003c92a530481807b2ed28f1da4dc80b30cc53a39371c5155485f806d556097"
+    },
+    {
+      "mode": "structured",
+      "exact": 390,
+      "grounded": 390,
+      "paired": {
+        "against": "extract",
+        "gains": 243,
+        "losses": 0
+      },
+      "retained": "structured",
+      "failures": {
+        "wrong revision": 10
+      },
+      "categories": {
+        "entity": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "earliest": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "update": {
+          "n": 50,
+          "exact": 40,
+          "grounded": 40
+        },
+        "money": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "hour": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "bridge": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "missing": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "uncertain": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        }
+      },
+      "predictionsSha256": "61b91104c46ff4458dc4cb1cba10e7c5d473f7d8bf26e972174ca7b2a5f34257"
+    },
+    {
+      "mode": "learned",
+      "exact": 390,
+      "grounded": 390,
+      "paired": {
+        "against": "structured",
+        "gains": 0,
+        "losses": 0
+      },
+      "retained": "structured",
+      "failures": {
+        "missed answer": 10
+      },
+      "categories": {
+        "entity": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "earliest": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "update": {
+          "n": 50,
+          "exact": 40,
+          "grounded": 40
+        },
+        "money": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "hour": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "bridge": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "missing": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "uncertain": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        }
+      },
+      "predictionsSha256": "0b2c87226dc6b4159310d2c61dbbbc562e5d0abdf6b11374ece5c1f70f76b244"
+    },
+    {
+      "mode": "hybrid",
+      "exact": 390,
+      "grounded": 390,
+      "paired": {
+        "against": "structured",
+        "gains": 0,
+        "losses": 0
+      },
+      "retained": "structured",
+      "failures": {
+        "wrong revision": 10
+      },
+      "categories": {
+        "entity": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "earliest": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "update": {
+          "n": 50,
+          "exact": 40,
+          "grounded": 40
+        },
+        "money": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "hour": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "bridge": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "missing": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        },
+        "uncertain": {
+          "n": 50,
+          "exact": 50,
+          "grounded": 50
+        }
+      },
+      "predictionsSha256": "61b91104c46ff4458dc4cb1cba10e7c5d473f7d8bf26e972174ca7b2a5f34257"
+    }
+  ],
+  "retained": "structured",
+  "sources": {
+    "cases.ts": "5c5cd445239fd28b7f89fe5a17e93b803708032ec1a614ed2fc4d43514f9c2fb",
+    "reader.ts": "dfc180450b6f8a3195049c593e985d81e4dfba919815cf4803d9a6de1a256208",
+    "run.ts": "6b9704f2b2cdec15854797913ffddc22a3cfe29543514614b971f5b8242d2861"
+  }
+}

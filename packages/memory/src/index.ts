@@ -49,6 +49,7 @@ export type {
 } from "./note-relationships";
 export {
   judgeNoteAnswer,
+  evidenceItemMeasurement,
   noteAnswerMessage,
   itemText,
   noteAnswerPrompt,
