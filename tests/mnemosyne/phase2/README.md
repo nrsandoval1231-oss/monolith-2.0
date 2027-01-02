@@ -270,3 +270,25 @@ At add7438 Linux verification passed all 960 tests, typecheck and build with the
 ### Request count controls
 
 At 4affb9e, coordination.py and coordination_baseline.py under tests/mnemosyne expose predicts_pair(question). Compare against segment and partition on coordination_controls.json. Each new detector and the 32 controls were written separately. The lexical heuristic detected eight of 16 dual requests, the head list zero. Neither split any of the 16 single requests. Both missed all seven one-claim errors on the two qualifier banks. Neither is connected to production. Run python -m unittest discover -s tests/mnemosyne for the 84 passing Python checks, including the new components.
+
+## Counting before evidence selection
+
+At 1633bb7 use the same isolated setup and previous rolebind.json, bound.json and original.json. The count is estimated from the question only. A prediction of one delegates to the role-aware reader. A prediction of two constrains the decoder and rejects duplicate affirmative line IDs. Count traces are recorded per writer attempt.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/count_cases.py --seed 59121 --labels "$OUT/count.labels" > "$OUT/count.json"
+for b in count rolebind bound original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-count" "$MODEL" stock-rolebind stock-countsyntax stock-countmodel
+done
+python "$P/count_controls.py" > "$OUT/count-single.jsonl"
+python "$P/count_controls.py" --questions > "$OUT/count-questions.jsonl"
+~~~
+
+At 10a743f run python tests/mnemosyne/count_shared_probe.py to check supplied source choices without live inference. The probe supplies count two for the model path and uses simulated usage metadata. Do not add it to application accuracy or inference totals.
+
+Counting requests with a separate model call corrected four of the seven previous one-claim failures. Two became invalid responses and one remained incorrect. Across four exposed development banks the model gained ten correct answers and lost five against the current control, using 20.3% more route tokens. The syntax rule corrected none of the seven.
+
+On the fresh 48 questions the control, syntax and model scored 36, 37 and 38 respectively. All three retained 40/40 on the original questions. Both new methods rejected valid proposals that used the same line twice in three separate offline probes. Neither advances. No independent acceptance, production change, merge or deployment.
+
+Linux typecheck, 961 tests and build passed at 1633bb7 using a disposable UTC verification database. Monolith Python passed 86 and 179 tests.
