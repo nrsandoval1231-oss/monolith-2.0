@@ -36,6 +36,8 @@ if __name__ == "__main__":
         modes = ("verblex", "rivalanchor", "rivalvalue", "rivalboth")
     if "--evidence" in sys.argv:
         modes = ("verblex", "evtail", "evpolarity", "evboth")
+    if "--source" in sys.argv:
+        modes = ("sourcebase", "sourcecontext", "sourceguard", "sourceboth")
     if "--extra" in sys.argv:
         from focus_probes import cases
     if "--granularity" in sys.argv:

@@ -51,7 +51,7 @@ export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
 export const cacheModes = ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
-export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "calposition", "calformat", "calboth", "measnarrow", "measbroad", "measguard", "swcontrol", "swroute", "swverify", "fusefill", "fuseguard", "fuseparse", "focusclean", "focuscheck", "focusboth", "venuescope", "venueintro", "venueboth", "prefixrule", "prefixnb", "prefixsafe", "recordsource", "recorddate", "recordboth", "disputeveto", "disputescope", "disputegraph", "linecontrol", "linedate", "lineturn", "linestrict", "pairlex", "pairframe", "pairagree", "verblex", "verbframe", "verbagree", "refutescope", "refutecheck", "refuteboth", "rivalanchor", "rivalvalue", "rivalboth", "evtail", "evpolarity", "evboth", "refguard", "refread", "refboth"] as const;
+export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "calposition", "calformat", "calboth", "measnarrow", "measbroad", "measguard", "swcontrol", "swroute", "swverify", "fusefill", "fuseguard", "fuseparse", "focusclean", "focuscheck", "focusboth", "venuescope", "venueintro", "venueboth", "prefixrule", "prefixnb", "prefixsafe", "recordsource", "recorddate", "recordboth", "disputeveto", "disputescope", "disputegraph", "linecontrol", "linedate", "lineturn", "linestrict", "pairlex", "pairframe", "pairagree", "verblex", "verbframe", "verbagree", "refutescope", "refutecheck", "refuteboth", "rivalanchor", "rivalvalue", "rivalboth", "evtail", "evpolarity", "evboth", "sourcebase", "sourcecontext", "sourceguard", "sourceboth", "refguard", "refread", "refboth"] as const;
 function indexMode(mode: string | undefined) {
   return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...cacheModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
 }
@@ -659,8 +659,9 @@ async function main() {
     let probes: ReaderLine[][] = [];
     let probeCount = 0;
     let readerLines = 0;
-    const turnLabels = ["linecontrol", "linedate", "lineturn", "linestrict"].includes(mode ?? "");
+    const turnLabels = ["linecontrol", "linedate", "lineturn", "linestrict", "sourcebase", "sourcecontext", "sourceguard", "sourceboth"].includes(mode ?? "");
     const plainInputHashes: string[] = [];
+    const plainProposalHashes: string[] = [];
     let finalInputHashes: string[] = [];
     let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
@@ -728,6 +729,11 @@ async function main() {
           // grouping under test and timing, and preserve every retry separately.
           if (pairedSource || mode === "atomic" || mode === "extractive") {
             const prediction = raw as Prediction;
+            if (turnLabels) {
+              plainProposalHashes.push(createHash("sha256").update(JSON.stringify([
+                input.payload, input.items, prediction.answer, prediction.evidence, reply.invalid,
+              ])).digest("hex"));
+            }
             proposalHashes.push(
               createHash("sha256")
                 .update(
@@ -804,6 +810,7 @@ async function main() {
       readerLines = 0;
       finalInputHashes = [];
       plainInputHashes.length = 0;
+      plainProposalHashes.length = 0;
       replay = [];
       readerError = undefined;
       const start = performance.now();
@@ -900,7 +907,7 @@ async function main() {
         disposition: response.disposition ?? null,
         fallback: response.fallback ?? null,
         attempts,
-        ...(turnLabels ? { plainInputHashes } : {}),
+        ...(turnLabels ? { plainInputHashes, plainProposalHashes } : {}),
         ...(countTraces.length ? { countTraces } : {}),
         ...(cacheTraces.length ? { cacheTraces } : {}),
         ...(gatedMode(mode) ? { protocolRetries } : {}),
