@@ -38,9 +38,14 @@ type Case = {
 };
 type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
 
-/** Span and slot change the reader only. Their layout is the provenance control. */
+/** Reader-only challengers share the provenance control layout. */
+export const segmentModes = ["segment", "modelsplit", "blend", "isolated"] as const;
 export function sourceLayout(mode: string) {
-  return mode === "span" || mode === "slot" ? "provenance" : mode;
+  return mode === "span" ||
+    mode === "slot" ||
+    segmentModes.some((candidate) => candidate === mode)
+    ? "provenance"
+    : mode;
 }
 type Prediction = {
   answer: string | null;
@@ -503,6 +508,7 @@ async function main() {
         "provenance",
         "span",
         "slot",
+        ...segmentModes,
         "capture",
         "replay",
       ].includes(mode) &&
@@ -572,7 +578,7 @@ async function main() {
       "Source comparisons require the stock judge",
     );
     reader = new Reader(
-      mode === "span" || mode === "slot"
+      mode === "span" || mode === "slot" || segmentModes.some((candidate) => candidate === mode)
         ? mode
         : pairedSource
           ? "atomic"

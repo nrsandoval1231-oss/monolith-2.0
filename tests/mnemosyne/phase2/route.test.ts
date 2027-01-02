@@ -30,6 +30,11 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("uses the provenance layout for reader-only challengers", () => {
+    for (const mode of ["segment", "modelsplit", "blend", "isolated"])
+      expect(sourceLayout(mode)).toBe("provenance");
+  });
+
   it("uses the provenance layout for span and slot without changing controls", () => {
     expect(sourceLayout("span")).toBe("provenance");
     expect(sourceLayout("slot")).toBe("provenance");

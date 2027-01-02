@@ -4,11 +4,16 @@ import sys
 from reason import symbolic
 from reason_rank import retrieve
 
-MODES = ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated")
+
+MODES = SEGMENT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
     if mode not in MODES:
         raise ValueError("unknown reader mode")
+    if mode in SEGMENT_MODES:
+        from segment_reader import read_parts
+        return read_parts(mode, question, lines)
     if mode == "slot":
         from slot_reader import slot_reader
         return slot_reader(question, lines)

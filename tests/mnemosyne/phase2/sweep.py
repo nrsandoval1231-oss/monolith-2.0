@@ -10,7 +10,8 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MODES = ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
+SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated")
+MODES = SEGMENT_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
 
@@ -61,6 +62,8 @@ def run(bank, out, model_hash, arms):
         name,sep,mode=arm.partition("-")
         if not sep or name not in ("stock","retain","span") or mode not in MODES:
             raise ValueError("Unknown configuration")
+        if mode in SEGMENT_MODES and name != "stock":
+            raise ValueError("Segment comparisons require the stock judge")
         retain=name in ("retain","span")
         result=out/(arm+".jsonl")
         receipt=out/(arm+".json")
