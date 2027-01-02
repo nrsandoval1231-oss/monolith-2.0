@@ -24,6 +24,8 @@ if __name__ == "__main__":
         modes = ("venuescope", "recordsource", "recorddate", "recordboth")
     if "--dispute" in sys.argv:
         modes = ("recordboth", "disputeveto", "disputescope", "disputegraph")
+    if "--lineage" in sys.argv:
+        modes = ("linecontrol", "linedate", "lineturn", "linestrict")
     if "--extra" in sys.argv:
         from focus_probes import cases
     if "--granularity" in sys.argv:

@@ -75,3 +75,15 @@ def test_dispute_dispatch(monkeypatch):
     monkeypatch.setattr(dispute_reader, "read_dispute", lambda q, lines, scoped: {"answer": str(scoped)})
     for mode, expected in [("disputeveto", "False"), ("disputescope", "True"), ("disputegraph", "graph")]:
         assert reader.run(mode, "?", [])["answer"] == expected
+
+
+def test_lineage_dispatch(monkeypatch):
+    import reader
+    import dispute_reader
+    import lineage_reader
+
+    monkeypatch.setattr(dispute_reader, "read_dispute", lambda q, lines: {"answer": None, "lines": lines})
+    monkeypatch.setattr(lineage_reader, "read_lineage", lambda q, lines, **kw: {"answer": None, **kw})
+    assert reader.run("linecontrol", "?", [{"text": "x", "turn": 4}])["lines"] == [{"text": "x"}]
+    for mode, grouped, strict in [("linedate", False, False), ("lineturn", True, False), ("linestrict", True, True)]:
+        assert reader.run(mode, "?", []) == {"answer": None, "grouped": grouped, "strict": strict}

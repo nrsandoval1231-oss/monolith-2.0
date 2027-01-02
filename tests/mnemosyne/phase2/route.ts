@@ -51,7 +51,7 @@ export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
 export const cacheModes = ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
-export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "calposition", "calformat", "calboth", "measnarrow", "measbroad", "measguard", "swcontrol", "swroute", "swverify", "fusefill", "fuseguard", "fuseparse", "focusclean", "focuscheck", "focusboth", "venuescope", "venueintro", "venueboth", "prefixrule", "prefixnb", "prefixsafe", "recordsource", "recorddate", "recordboth", "disputeveto", "disputescope", "disputegraph", "refguard", "refread", "refboth"] as const;
+export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "calposition", "calformat", "calboth", "measnarrow", "measbroad", "measguard", "swcontrol", "swroute", "swverify", "fusefill", "fuseguard", "fuseparse", "focusclean", "focuscheck", "focusboth", "venuescope", "venueintro", "venueboth", "prefixrule", "prefixnb", "prefixsafe", "recordsource", "recorddate", "recordboth", "disputeveto", "disputescope", "disputegraph", "linecontrol", "linedate", "lineturn", "linestrict", "refguard", "refread", "refboth"] as const;
 function indexMode(mode: string | undefined) {
   return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...cacheModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
 }
@@ -659,6 +659,8 @@ async function main() {
     let probes: ReaderLine[][] = [];
     let probeCount = 0;
     let readerLines = 0;
+    const turnLabels = ["linecontrol", "linedate", "lineturn", "linestrict"].includes(mode ?? "");
+    const plainInputHashes: string[] = [];
     let finalInputHashes: string[] = [];
     let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
@@ -686,6 +688,17 @@ async function main() {
               : mode === "eligible"
                 ? eligiblePositions(record)
                 : input.lines.map((_, i) => i);
+          if (turnLabels) {
+            assert(multiple && pairedSource && layout === "provenance");
+            const annotated = multiInput(record, true, undefined, true);
+            assert.deepEqual(annotated.items, input.items);
+            assert.deepEqual(annotated.lines.map(({ turn, ...line }) => {
+              assert(Number.isInteger(turn));
+              return line;
+            }), input.lines);
+            plainInputHashes.push(createHash("sha256").update(JSON.stringify(input.payload)).digest("hex"));
+            input.lines = annotated.lines;
+          }
           const payload = {
             question: input.payload.question,
             lines: positions.map((i) => input.lines[i]!),
@@ -790,6 +803,7 @@ async function main() {
       probeCount = 0;
       readerLines = 0;
       finalInputHashes = [];
+      plainInputHashes.length = 0;
       replay = [];
       readerError = undefined;
       const start = performance.now();
@@ -886,6 +900,7 @@ async function main() {
         disposition: response.disposition ?? null,
         fallback: response.fallback ?? null,
         attempts,
+        ...(turnLabels ? { plainInputHashes } : {}),
         ...(countTraces.length ? { countTraces } : {}),
         ...(cacheTraces.length ? { cacheTraces } : {}),
         ...(gatedMode(mode) ? { protocolRetries } : {}),
