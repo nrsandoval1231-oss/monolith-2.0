@@ -1,5 +1,7 @@
 # Monolith state
 
+**Contradiction checks · HOLD.** A scoped denial check improved reviewed correctness from 18/32 to 23/32 on synthetic development questions. Five unresolved contradictions became correct abstentions with zero paired losses. Supported affirmative answers stayed at 15/24. The director rejected the candidate because affirmative correctness did not improve. [Reproduce](tests/mnemosyne/phase2/README.md#predicate-alignment-and-contradictions). Next test verified model proposals on missing relations.
+
 **Shared sources · HOLD.** Clause splitting produced no reviewed gains over the matched line controls. Exact lexical matching scored 73/136 and graded matching 71/136 on the same exposed questions. Each supplied just six supported affirmative answers out of 68 answerable cases. Graded matching gained one and lost three. Both are rejected. [Reproduce](tests/mnemosyne/phase2/README.md#shared-passages-and-duplicate-facts). Next verify predicate coverage independently of clause boundaries.
 
 **Independent counting · HOLD.** Counting requests with a separate model call corrected four of the seven previous one-claim failures. Two became invalid responses and one remained incorrect. Across four exposed development banks the model gained ten correct answers and lost five against the current control, using 20.3% more route tokens. The syntax rule corrected none of the seven. [Reproduction](tests/mnemosyne/phase2/README.md#counting-before-evidence-selection). Next compare separate claims supported by one passage against duplicate use of one fact.

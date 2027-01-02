@@ -313,3 +313,27 @@ Clause splitting produced no reviewed gains over the matched line controls. Exac
 In isolated literal checks both clause readers recovered three shared-source pairs that the line controls rejected. But the clause validator accepted all six supplied paraphrases of the same fact as two distinct facts. The selector masked this defect in the application run. Next isolate semantic predicate matching and verify that each requested relation is independently supported.
 
 The repeat runs the same selector again. The optional fact and repeat model routes were not benchmarked. CPU arms never call inference. The fresh bank varies the number of sources and facts, including restatements, missing facts and single questions. The supplied probe deliberately proposes unsupported pairs. It is a contract diagnostic only.
+
+## Predicate alignment and contradictions
+
+Use the isolated setup and existing fact, count and original banks. Reproduce finite matching at 310e0ec, open alignment at 6bbbc9e and the denial check at 68e9ab3. Use the corresponding Git blob bytes for source hashes. The fingerprint argument identifies the CPU selector. Run each comparison from the matching checkout.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python "$P/relation_bank.py" --seed 60219 --labels "$OUT/rel.labels" > "$OUT/rel.json"
+for b in rel fact count original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-rel" "$(sha256sum "$P/relation_reader.py" | cut -d' ' -f1)" stock-softfact stock-relfixed stock-relation
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-open" "$(sha256sum "$P/open_frames.py" | cut -d' ' -f1)" stock-softfact stock-openfixed stock-openframe
+done
+python tests/mnemosyne/relation_probe.py
+python "$P/polarity_bank.py" "$OUT/polar.labels" > "$OUT/polar.json"
+for b in polar original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-polar" "$(sha256sum "$P/polarity.py" | cut -d' ' -f1)" stock-openframe stock-polarity
+done
+~~~
+
+A scoped denial check improved reviewed correctness from 18/32 to 23/32 on synthetic development questions. Five unresolved contradictions became correct abstentions with zero paired losses. Supported affirmative answers stayed at 15/24. The director rejected the candidate because affirmative correctness did not improve.
+
+Both the open reader and guarded variant scored 13/40 on earlier segmentation questions, losing 27 cases against each of two frozen 40/40 readers. The finite grammar abstained throughout. Next test verified model proposals for missing relations. No independent acceptance or promotion.
+
+The probe uses supplied lines outside the application. Three attempts at 7014f7f produced no rows. A single claim had been sent using the two-binding protocol. At 68e9ab3 exact singleton bindings use the standard answer envelope after verification. Two-binding validation remains unchanged.
