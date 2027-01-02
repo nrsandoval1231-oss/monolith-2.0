@@ -19,7 +19,7 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "refguard", "refread", "refboth", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "interspan", "intercheck", "interboth", "eventframe", "answergap", "eventagree", "adjunctgap", "eventbound", "refguard", "refread", "refboth", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def writer_shape(result):
     """Use the existing single-answer envelope only for an identical singleton."""
@@ -48,6 +48,12 @@ def run(mode, question, lines):
         if mode != "idedges":
             result = validate_proof(question, lines, result)
         return writer_shape(result)
+    if mode == "adjunctgap":
+        from adjunct_gap import read_adjunct
+        return writer_shape(read_adjunct(question, lines))
+    if mode == "eventbound":
+        from event_boundary import read_boundary
+        return writer_shape(read_boundary(question, lines))
     if mode in ("eventframe", "answergap", "eventagree"):
         from event_slots import read_events
         from answer_gap import read_gap

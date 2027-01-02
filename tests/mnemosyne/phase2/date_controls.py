@@ -46,5 +46,7 @@ if __name__ == "__main__":
         modes = ("slotalign", "interspan", "intercheck", "interboth")
     if "--events" in sys.argv:
         modes = ("interspan", "eventframe", "answergap", "eventagree")
+    if "--adjunct" in sys.argv:
+        modes = ("answergap", "eventframe", "adjunctgap", "eventbound")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))

@@ -26,4 +26,6 @@ def probes(modes=MODES):
 if __name__ == "__main__":
     import sys
     modes = ("interspan", "eventframe", "answergap", "eventagree") if "--events" in sys.argv else MODES
+    if "--adjunct" in sys.argv:
+        modes = ("answergap", "eventframe", "adjunctgap", "eventbound")
     print(json.dumps(list(probes(modes)), sort_keys=True))
