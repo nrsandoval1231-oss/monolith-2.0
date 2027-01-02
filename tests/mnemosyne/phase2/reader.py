@@ -8,10 +8,14 @@ SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated", "joined", "preser
 PLAN_MODES = ("planner", "cascade", "partition")
 JOINT_MODES = ("joint", "probed")
 GATED_MODES = ("gated", "repair")
+INDEX_MODES = ("indexed", "indexedgate")
 
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
+    if mode in INDEX_MODES:
+        from index_reader import read_index
+        return read_index(mode, question, lines)
     if mode not in MODES:
         raise ValueError("unknown reader mode")
     if mode in GATED_MODES:

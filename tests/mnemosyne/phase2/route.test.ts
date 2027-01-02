@@ -72,6 +72,24 @@ for mode in ("gated", "repair"):
     });
   });
 
+  it("dispatches indexed modes without invoking the gated reader", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+indexed = Mock(return_value={"answer": "blue"})
+sys.modules["index_reader"] = types.SimpleNamespace(read_index=indexed)
+lines = [{"text": "The gate is blue."}]
+for mode in ("indexed", "indexedgate"):
+    assert reader.run(mode, "What color?", lines) == {"answer": "blue"}
+    indexed.assert_called_once_with(mode, "What color?", lines)
+    indexed.reset_mock()
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+  });
+
   it("keeps gated provenance and validates protocol retries per prediction", () => {
     const prediction = { answer: "Blue", evidence: [0], tokens: 1 };
     for (const mode of ["gated", "repair"]) {
@@ -86,6 +104,21 @@ for mode in ("gated", "repair"):
       }, [7, 8], mode).output.claims).toHaveLength(2);
     }
     expect(writerReply({ ...prediction, retries: 2 }, [7], "atomic")).not.toHaveProperty("retries");
+  });
+
+  it("uses provenance and atomic bindings for indexed modes", () => {
+    for (const mode of ["indexed", "indexedgate"]) {
+      expect(sourceLayout(mode)).toBe("provenance");
+      const result = writerReply({
+        answer: "Blue; Green", evidence: [0, 1], tokens: 1,
+        bindings: [{ text: "Blue", evidence: [0] }, { text: "Green", evidence: [1] }],
+      }, [7, 8], mode);
+      expect(result.output.claims).toEqual([
+        { text: "Blue", cites: [7], calc: "" },
+        { text: "Green", cites: [8], calc: "" },
+      ]);
+      expect(result).not.toHaveProperty("retries");
+    }
   });
 
   it("uses the provenance layout for reader-only challengers", () => {

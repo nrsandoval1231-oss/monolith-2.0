@@ -44,6 +44,10 @@ export const segmentModes = ["segment", "modelsplit", "blend", "isolated", "join
 export const planModes = ["planner", "cascade", "partition"] as const;
 export const jointModes = ["joint", "probed"] as const;
 export const gatedModes = ["gated", "repair"] as const;
+export const indexModes = ["indexed", "indexedgate"] as const;
+function indexMode(mode: string | undefined) {
+  return indexModes.some((candidate) => candidate === mode);
+}
 function gatedMode(mode: string | undefined) {
   return gatedModes.some((candidate) => candidate === mode);
 }
@@ -51,7 +55,7 @@ function sourceReaderMode(mode: string) {
   return (
     mode === "span" ||
     mode === "slot" ||
-    [...segmentModes, ...planModes, ...jointModes, ...gatedModes].some(
+    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes].some(
       (candidate) => candidate === mode,
     )
   );
@@ -186,7 +190,7 @@ export function writerReply(raw: unknown, items: number[], mode?: string) {
     );
   }
   if ("bindings" in p) {
-    assert(mode === "atomic" || gatedMode(mode), "Bindings require atomic mode");
+    assert(mode === "atomic" || gatedMode(mode) || indexMode(mode), "Bindings require atomic mode");
     assert(
       p.answer !== null &&
         !p.calc &&
@@ -533,6 +537,7 @@ async function main() {
         ...planModes,
         ...jointModes,
         ...gatedModes,
+        ...indexModes,
         "capture",
         "replay",
       ].includes(mode) &&
@@ -663,7 +668,7 @@ async function main() {
             question: input.payload.question,
             lines: positions.map((i) => input.lines[i]!),
           };
-          if (mode === "probed" || mode === "joint" || gatedMode(mode)) {
+          if (mode === "probed" || mode === "joint" || gatedMode(mode) || indexMode(mode)) {
             readerLines += payload.lines.length;
             finalInputHashes.push(
               createHash("sha256").update(JSON.stringify(payload)).digest("hex"),
@@ -673,7 +678,7 @@ async function main() {
           const reply = writerReply(
             raw,
             positions.map((i) => input.items[i]!),
-            gatedMode(mode) ? mode : pairedSource ? "atomic" : mode,
+            gatedMode(mode) || indexMode(mode) ? mode : pairedSource ? "atomic" : mode,
           );
           if (
             retain &&
@@ -831,7 +836,7 @@ async function main() {
         fallback: response.fallback ?? null,
         attempts,
         ...(gatedMode(mode) ? { protocolRetries } : {}),
-        ...(mode === "probed" || mode === "joint" || gatedMode(mode)
+        ...(mode === "probed" || mode === "joint" || gatedMode(mode) || indexMode(mode)
           ? { probeCount, readerLines, finalInputHashes }
           : {}),
         abstained,
