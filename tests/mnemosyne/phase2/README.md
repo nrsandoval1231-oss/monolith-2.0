@@ -382,3 +382,28 @@ python "$P/variation_bank.py" --seed 61717 --labels "$OUT/variation-labels.json"
 | 1dfc6a5 | evidence_graph.py | stock-contrastive stock-graphloose stock-graphstrict |
 
 Run date, count-new and plan-original on all three, adding variation for the last two. Each new bank crosses eight scenarios with six conditions. These correlated development probes cannot certify accuracy. The graph parser returned three roles for six paired inputs, all retained as over-splits. The frozen graphstrict characterization in test_evidence_graph.py records an unsafe response when the requested trial is absent. Do not promote these readers.
+
+## Identity paths
+
+Use disposable PostgreSQL, the CPU sweep command above and separate output folders. The third sweep argument is the SHA256 of the indicated file at that commit. Generate synthetic inputs locally from the phase2 folder and keep labels outside reader access.
+
+~~~sh
+python entity_bank.py --seed 66103 --labels "$OUT/entity-labels.json" > "$OUT/entity.json"
+python bridge_bank.py --seed 67113 --labels "$OUT/bridge-labels.json" > "$OUT/bridge.json"
+python classes_bank.py --seed 68491 --labels "$OUT/classes-labels.json" > "$OUT/classes.json"
+python link_check.py > "$OUT/links.json"
+python withdrawal_check.py > "$OUT/withdrawal.json"
+~~~
+
+Use the current checkout for the generators and component probes. Use the frozen commits for route runs.
+
+| Commit | Source | First three banks | Arms |
+| --- | --- | --- | --- |
+| 39a34a5 | entity_reader.py | entity, date, variation | stock-graphstrict stock-nameguard stock-entityfirst |
+| 0a2176b | path_reader.py | bridge, entity, variation | stock-graphstrict stock-entityfirst stock-pathreader |
+| 852baf1 | typed_paths.py | classes, bridge, entity | stock-pathreader stock-typedpath stock-parsedpath |
+| dff0521 | scope_parser.py | classes, bridge, entity | stock-pathreader stock-parseonly stock-parsedpath |
+
+Append count-new and plan-original to each run. The last two runs share two controls and close the four-cell comparison. For forward and inverse alias cases each answer claim needs its fact and the separate identity declaration. Count all three required sources. A recognized name alone does not verify identity.
+
+On the repeated identity bank, request parsing and class-aware identity checks together raised supported answers from 7/24 to 21/24. Each change alone stayed at 7/24. On new phrasing, the parser improved direct answers but the combination solved 0/16 cross-session aliases. Both typed readers still answered after a valid identity link was withdrawn in all three component probes. The combination scored 150/232 reviewed development answers, including 56/116 supported affirmative answers. It lost 27 original questions against each prior 40/40 reader. All candidates remain rejected. No independent acceptance or production change.
