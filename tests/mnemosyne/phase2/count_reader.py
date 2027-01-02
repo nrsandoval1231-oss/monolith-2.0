@@ -127,6 +127,11 @@ def _infer_two(question, lines):
 
 def read_count(mode, question, lines, infer_fn=None, count_fn=None):
     prediction = predict_count(mode, question, count_fn)
+    result = _select(prediction, question, lines, infer_fn)
+    return {**result, "countTrace": prediction}
+
+
+def _select(prediction, question, lines, infer_fn):
     if prediction["invalid"]:
         return {"answer": None, "evidence": [], "tokens": prediction["tokens"], "invalid": True}
     if prediction["count"] == 1:

@@ -53,6 +53,7 @@ class CountReaderTests(unittest.TestCase):
         predict = Mock(return_value=response({"count": 3}))
         infer = Mock()
         result = read_count("countmodel", "q", self.lines, infer, predict)
+        self.assertEqual(result.pop("countTrace"), {"count": None, "tokens": 7, "invalid": True})
         self.assertEqual(result, {"answer": None, "evidence": [], "tokens": 7, "invalid": True})
         infer.assert_not_called()
         predict.assert_called_once_with("q")
@@ -80,6 +81,7 @@ class CountReaderTests(unittest.TestCase):
     def test_single_preserves_rolebind_abstention(self):
         infer = Mock(return_value={"count": 1, "slots": [{"status": "absent", "id": None}], "tokens": 6})
         result = read_count("countmodel", "q", self.lines, infer, lambda _: response({"count": 1}))
+        self.assertEqual(result.pop("countTrace"), {"count": 1, "tokens": 7, "invalid": False})
         self.assertEqual(result, {"answer": None, "evidence": [], "tokens": 13})
         infer.assert_called_once()
 

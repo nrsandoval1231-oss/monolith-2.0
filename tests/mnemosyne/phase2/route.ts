@@ -638,6 +638,7 @@ async function main() {
       );
     let tokens = 0;
     let attempts = 0;
+    const countTraces: unknown[] = [];
     let protocolRetries = 0;
     let proposalHashes: string[] = [];
     let omittedItems = 0;
@@ -720,6 +721,11 @@ async function main() {
             assert(reply.replay);
             replay.push(reply.replay);
           }
+          if (countModes.some((candidate) => candidate === mode)) {
+            const trace = (raw as { countTrace?: unknown }).countTrace;
+            assert(trace && typeof trace === "object", "Missing request count trace");
+            countTraces.push(trace);
+          }
           tokens += reply.tokens;
           if (gatedMode(mode)) protocolRetries += reply.retries ?? 0;
           attempts++;
@@ -758,6 +764,7 @@ async function main() {
       excluded = false;
       tokens = 0;
       attempts = 0;
+      countTraces.length = 0;
       protocolRetries = 0;
       proposalHashes = [];
       omittedItems = 0;
@@ -843,6 +850,7 @@ async function main() {
         disposition: response.disposition ?? null,
         fallback: response.fallback ?? null,
         attempts,
+        ...(countTraces.length ? { countTraces } : {}),
         ...(gatedMode(mode) ? { protocolRetries } : {}),
         ...(mode === "probed" || mode === "joint" || gatedMode(mode) || indexMode(mode)
           ? { probeCount, readerLines, finalInputHashes }

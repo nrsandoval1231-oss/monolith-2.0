@@ -16,7 +16,10 @@ def main(modes=("joint", "yearcheck", "bound")):
         if type(target) is not int or not 0 <= target < len(lines):
             raise ValueError("Invalid reference")
         for mode in modes:
-            if mode == "rolebind":
+            if mode in ("countsyntax", "countmodel"):
+                from count_reader import read_count
+                result = read_count(mode, question, lines)
+            elif mode == "rolebind":
                 from rolebind_reader import read_rolebind
                 result = read_rolebind(question, lines)
             else:
