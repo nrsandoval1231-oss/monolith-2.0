@@ -47,7 +47,7 @@ def generate(seed):
         history, refs, sources = [], [None, None], [None, None]
         for session, k in enumerate(session_order):
             _, _, _, source, value, old = facts[k]
-            role = "user" if (scenario + k + (scenario == 2)) % 2 == 0 else "assistant"
+            role = "user" if (scenario + k) % 2 == 0 else "assistant"
             turns = [
                 {"role": "user", "content": f"Open the record for {entity}."},
                 {"role": "assistant", "content": "I have the record open."},
