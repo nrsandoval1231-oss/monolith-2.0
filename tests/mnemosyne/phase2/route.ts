@@ -48,9 +48,9 @@ export const indexModes = ["indexed", "indexedgate"] as const;
 export const scopeModes = ["contrast", "scope"] as const;
 export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
-export const cacheModes = ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"] as const;
+export const cacheModes = ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
-export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity"] as const;
+export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware"] as const;
 function indexMode(mode: string | undefined) {
   return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...cacheModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
 }

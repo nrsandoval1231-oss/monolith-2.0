@@ -8,7 +8,7 @@ from segment_reader import render_parts
 
 
 def read_conditional(mode, question, lines):
-    if mode not in ("condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"):
+    if mode not in ("timeverify", "timealign", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"):
         raise ValueError("unknown conditional cache mode")
     key = hashlib.sha256(json.dumps(
         {"question": question, "lines": lines}, ensure_ascii=False,
@@ -45,7 +45,7 @@ def read_conditional(mode, question, lines):
                 from learned_requests import predict_pair
             if predict_pair(question):
                 return finish("veto")
-        if mode in ("condcount", "scopeyear", "scopeorder"):
+        if mode in ("condcount", "scopeyear", "scopeorder", "timeverify", "timealign"):
             consulted = True
             count = entry["count"]
             if type(count) is not int or count not in (1, 2):
@@ -58,6 +58,14 @@ def read_conditional(mode, question, lines):
             return finish("scope_veto")
         if mode == "scopeorder" and len(primary) == 2:
             from claim_order import should_reverse
+            if should_reverse(question, entry["primary"]):
+                return finish("reorder", primary[::-1])
+    if mode in ("timeverify", "timealign"):
+        from date_roles import conflicts
+        if any(conflicts(question, text) for text in entry["primary"]):
+            return finish("date_veto")
+        if mode == "timealign" and len(primary) == 2:
+            from role_assignment import should_reverse
             if should_reverse(question, entry["primary"]):
                 return finish("reorder", primary[::-1])
     return finish("answer", primary)

@@ -42,7 +42,7 @@ read = Mock(return_value={"answer": "Blue", "evidence": [0], "bindings": [{"text
 sys.modules["cache_reader"] = types.SimpleNamespace(read_cache=read)
 sys.modules["conditional_cache"] = types.SimpleNamespace(read_conditional=read)
 lines = [{"text": "The gate is blue."}]
-for mode in ("cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"):
+for mode in ("cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign"):
     result = reader.run(mode, "What color?", lines)
     assert "bindings" not in result and result["cacheTrace"]["test"]
     read.assert_called_once_with(mode, "What color?", lines)
@@ -51,7 +51,7 @@ for mode in ("cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "con
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"]) {
+    for (const mode of ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder", "timeverify", "timealign"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const raw = {
         answer: "Blue; Green", evidence: [0, 1], tokens: 1,
@@ -133,7 +133,7 @@ for mode in ("openfixed", "openframe"):
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity"]) {
+    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const result = writerReply({
         answer: "The gate is blue.; It is open.", evidence: [0], tokens: 1,

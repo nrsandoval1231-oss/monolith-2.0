@@ -16,7 +16,7 @@ def key(case):
     return sha256(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
-def controls(singles, questions, extra=False, scope=False):
+def controls(singles, questions, extra=False, scope=False, timed=False):
     cases = {}
     for row in singles:
         case = row["case"]
@@ -38,6 +38,8 @@ def controls(singles, questions, extra=False, scope=False):
             modes += ('condrule', 'condlearn')
         if scope and conditional:
             modes += ('scopeyear', 'scopeorder')
+        if timed and conditional:
+            modes += ('timeverify', 'timealign')
         with TemporaryDirectory() as temp:
             path = Path(temp) / "controls.json"
             raw = json.dumps(cache).encode()
