@@ -8,11 +8,11 @@ import re
 from interrogative import extract_requests
 from slot_align import _requests
 
-_TOKEN = re.compile(r"[\w]+(?:['ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢][\w]+)?", re.UNICODE)
+_TOKEN = re.compile(r"[\w]+(?:['\u2019][\w]+)?", re.UNICODE)
 _MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
 _DATE = re.compile(r"\b(?:" + _MONTH + r"\s+(?:\d{1,2}(?:,?\s+\d{4})?|\d{4})|\d{4}-\d{2}-\d{2}|\d{4})\b", re.I)
 _TEMP = re.compile(r"\s+(?:in|on|during|by|at|since|before|after)\s+(?:" + _MONTH + r"\s+(?:\d{1,2}(?:,?\s+\d{4})?|\d{4})|\d{4}-\d{2}-\d{2}|\d{4})\b.*$", re.I)
-_UNSAFE = re.compile(r"\b(?:if|unless|might|could|would|should|may|perhaps|allegedly|not|never|no|false|retracted|withdrawn|or|either|formerly|hypothetically|pending)\b|n['ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢]t\b", re.I)
+_UNSAFE = re.compile(r"\b(?:if|unless|might|could|would|should|may|perhaps|allegedly|not|never|no|false|retracted|withdrawn|or|either|formerly|hypothetically|pending)\b|n['\u2019]t\b", re.I)
 _AUX = {"did", "does", "do", "has", "have", "had", "will", "can", "was", "were", "is", "are"}
 _PREP = {"in", "on", "at", "during", "by", "since", "before", "after", "for", "from", "with", "to"}
 _NUMBER = re.compile(r"^\d+$")
