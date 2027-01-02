@@ -42,7 +42,7 @@ read = Mock(return_value={"answer": "Blue", "evidence": [0], "bindings": [{"text
 sys.modules["cache_reader"] = types.SimpleNamespace(read_cache=read)
 sys.modules["conditional_cache"] = types.SimpleNamespace(read_conditional=read)
 lines = [{"text": "The gate is blue."}]
-for mode in ("cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn"):
+for mode in ("cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"):
     result = reader.run(mode, "What color?", lines)
     assert "bindings" not in result and result["cacheTrace"]["test"]
     read.assert_called_once_with(mode, "What color?", lines)
@@ -51,7 +51,7 @@ for mode in ("cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "con
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn"]) {
+    for (const mode of ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const raw = {
         answer: "Blue; Green", evidence: [0, 1], tokens: 1,

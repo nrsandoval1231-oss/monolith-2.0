@@ -8,7 +8,7 @@ from segment_reader import render_parts
 
 
 def read_conditional(mode, question, lines):
-    if mode not in ("condraw", "condsplit", "condcount", "condrule", "condlearn"):
+    if mode not in ("condraw", "condsplit", "condcount", "condrule", "condlearn", "scopeyear", "scopeorder"):
         raise ValueError("unknown conditional cache mode")
     key = hashlib.sha256(json.dumps(
         {"question": question, "lines": lines}, ensure_ascii=False,
@@ -38,18 +38,26 @@ def read_conditional(mode, question, lines):
     if len(primary) == 1:
         if mode == "condsplit" and len(split_requests(question)) == 2:
             return finish("veto")
-        if mode in ("condrule", "condlearn"):
+        if mode in ('condrule', 'condlearn'):
             if mode == "condrule":
                 from request_features import predict_pair
             else:
                 from learned_requests import predict_pair
             if predict_pair(question):
                 return finish("veto")
-        if mode == "condcount":
+        if mode in ("condcount", "scopeyear", "scopeorder"):
             consulted = True
             count = entry["count"]
             if type(count) is not int or count not in (1, 2):
                 return finish("count_invalid", invalid=True)
             if count == 2:
                 return finish("veto")
+    if mode in ("scopeyear", "scopeorder"):
+        from event_scope import conflict
+        if any(conflict(question, text) for text in entry["primary"]):
+            return finish("scope_veto")
+        if mode == "scopeorder" and len(primary) == 2:
+            from claim_order import should_reverse
+            if should_reverse(question, entry["primary"]):
+                return finish("reorder", primary[::-1])
     return finish("answer", primary)
