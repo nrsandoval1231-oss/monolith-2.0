@@ -6,12 +6,16 @@ from reason_rank import retrieve
 
 SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated", "joined", "preserved")
 PLAN_MODES = ("planner", "cascade", "partition")
+JOINT_MODES = ("joint", "probed")
 
-MODES = SEGMENT_MODES + PLAN_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
     if mode not in MODES:
         raise ValueError("unknown reader mode")
+    if mode in JOINT_MODES:
+        from joint_plan import joint_plan
+        return joint_plan(question, lines)
     if mode in SEGMENT_MODES:
         from segment_reader import read_parts
         return read_parts(mode, question, lines)

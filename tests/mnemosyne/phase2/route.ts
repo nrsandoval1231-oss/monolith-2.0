@@ -25,6 +25,7 @@ import { auditCase } from "./eligibility";
 import { multiCaptures } from "./multi-source";
 import { multiInput } from "./multi-input";
 import { provenanceCaptures } from "./provenance";
+import { queryParts, fusePositions } from "./query-parts";
 import { instruction } from "../../../packages/memory/src/text";
 import { databaseUrl } from "../application";
 
@@ -41,11 +42,14 @@ type ReaderLine = { text: string; date: string; speaker: "user" | "assistant" };
 /** Reader-only challengers share the provenance control layout. */
 export const segmentModes = ["segment", "modelsplit", "blend", "isolated", "joined", "preserved"] as const;
 export const planModes = ["planner", "cascade", "partition"] as const;
+export const jointModes = ["joint", "probed"] as const;
 function sourceReaderMode(mode: string) {
   return (
     mode === "span" ||
     mode === "slot" ||
-    [...segmentModes, ...planModes].some((candidate) => candidate === mode)
+    [...segmentModes, ...planModes, ...jointModes].some(
+      (candidate) => candidate === mode,
+    )
   );
 }
 export function sourceLayout(mode: string) {
@@ -514,6 +518,7 @@ async function main() {
         "slot",
         ...segmentModes,
         ...planModes,
+        ...jointModes,
         "capture",
         "replay",
       ].includes(mode) &&
@@ -609,6 +614,9 @@ async function main() {
     let proposalHashes: string[] = [];
     let omittedItems = 0;
     let projectedHashes: string[] = [];
+    let probes: ReaderLine[][] = [];
+    let probeCount = 0;
+    let readerLines = 0;
     let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
       ...deterministicReader(),
@@ -630,13 +638,17 @@ async function main() {
             );
           }
           const positions =
-            mode === "eligible"
-              ? eligiblePositions(record)
-              : input.lines.map((_, i) => i);
+            mode === "probed" && probes.length === 2
+              ? fusePositions(input.lines, probes)
+              : mode === "eligible"
+                ? eligiblePositions(record)
+                : input.lines.map((_, i) => i);
           const payload = {
             question: input.payload.question,
             lines: positions.map((i) => input.lines[i]!),
           };
+          if (mode === "probed" || mode === "joint")
+            readerLines += payload.lines.length;
           const raw = await activeReader.ask(payload);
           const reply = writerReply(
             raw,
@@ -715,9 +727,26 @@ async function main() {
       proposalHashes = [];
       omittedItems = 0;
       projectedHashes = [];
+      probes = [];
+      probeCount = 0;
+      readerLines = 0;
       replay = [];
       readerError = undefined;
       const start = performance.now();
+      if (mode === "probed") {
+        const parts = queryParts(c.question);
+        if (parts.length === 2) {
+          for (const part of parts) {
+            const probeApp = application(pool, deterministicReader(), "E", false);
+            const probe = await probeApp(part);
+            const record = probe.calls[0]?.record;
+            probes.push(
+              record ? (multiple ? multiInput : sourceInput)(record, true).lines : [],
+            );
+            probeCount++;
+          }
+        }
+      }
       const { response, calls } = await app(c.question);
       if (readerError)
         throw new Error("Reader failed; partial output is not a complete run", {
@@ -778,6 +807,9 @@ async function main() {
         disposition: response.disposition ?? null,
         fallback: response.fallback ?? null,
         attempts,
+        ...(mode === "probed" || mode === "joint"
+          ? { probeCount, readerLines }
+          : {}),
         abstained,
         coveredRequired,
         claimLinks: claimLinks(response, source),

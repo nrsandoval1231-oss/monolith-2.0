@@ -12,7 +12,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SEGMENT_MODES = ("segment", "modelsplit", "blend", "isolated", "joined", "preserved")
 PLAN_MODES = ("planner", "cascade", "partition")
-MODES = SEGMENT_MODES + PLAN_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
+JOINT_MODES = ("joint", "probed")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
 
@@ -63,7 +64,7 @@ def run(bank, out, model_hash, arms):
         name,sep,mode=arm.partition("-")
         if not sep or name not in ("stock","retain","span") or mode not in MODES:
             raise ValueError("Unknown configuration")
-        if mode in SEGMENT_MODES + PLAN_MODES and name != "stock":
+        if mode in SEGMENT_MODES + PLAN_MODES + JOINT_MODES and name != "stock":
             raise ValueError("Reader comparisons require the stock judge")
         retain=name in ("retain","span")
         result=out/(arm+".jsonl")
