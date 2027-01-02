@@ -17,9 +17,12 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("relfixed", "relation") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
+    if mode in ("relfixed", "relation"):
+        from relation_reader import read_relation
+        return read_relation(mode, question, lines)
     if mode in SOFT_MODES:
         from soft_binding import read_soft
         return read_soft(mode, question, lines)

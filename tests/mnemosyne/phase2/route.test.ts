@@ -84,11 +84,17 @@ for mode in ("softline", "softrepeat", "softfact"):
     reader.run(mode, "What color and state?", lines)
     soft.assert_called_once_with(mode, "What color and state?", lines)
     soft.reset_mock()
+relation = Mock(return_value={"countTrace": {"count": 2}})
+sys.modules["relation_reader"] = types.SimpleNamespace(read_relation=relation)
+for mode in ("relfixed", "relation"):
+    reader.run(mode, "What color and state?", lines)
+    relation.assert_called_once_with(mode, "What color and state?", lines)
+    relation.reset_mock()
 `;
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact"]) {
+    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const result = writerReply({
         answer: "The gate is blue.; It is open.", evidence: [0], tokens: 1,
