@@ -183,8 +183,7 @@ def generate(seed, count):
             refs = refs[1:]
         elif kind == "scope":
             refs = refs[:1]
-        if expected is None:
-            refs = []
+        # Missing and ambiguous cases still require both relevant evidence turns.
         result.append({"id": f"challenge-{seed}-{i:04d}", "category": kind,
                        "question": question, "history": history,
                        "expected": expected, "required": refs})

@@ -23,8 +23,7 @@ class ChallengeTests(unittest.TestCase):
             self.assertGreaterEqual(len(c["history"]), 2)
             refs = [(r["session"], r["turn"]) for r in c["required"]]
             self.assertEqual(len(refs), len(set(refs)))
-            if c["expected"] is not None:
-                self.assertTrue(refs)
+            self.assertTrue(refs)
             for s, t in refs:
                 self.assertTrue(c["history"][s]["turns"][t]["content"])
             for session in c["history"]:

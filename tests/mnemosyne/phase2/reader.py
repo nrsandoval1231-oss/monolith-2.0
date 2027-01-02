@@ -4,11 +4,30 @@ import sys
 from reason import symbolic
 from reason_rank import retrieve
 
-MODES = ("symbolic","statistical","neural","local","hybrid","grounded","minimal")
+MODES = ("symbolic","statistical","neural","local","hybrid","grounded","minimal","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
     if mode not in MODES:
         raise ValueError("unknown reader mode")
+    if mode in ("capture", "replay"):
+        from offline import exchange
+        return exchange(mode,question,lines)
+    if mode == "proofreader":
+        from proofreader import proofreader
+        return proofreader(question,lines)
+    if mode == "checker":
+        from checker import checker
+        return checker(question,lines)
+    if mode in ("timegraph","compose"):
+        from timegraph import timegraph
+        from grounded import result
+        decision = timegraph(question,lines)
+        if mode == "timegraph":
+            return decision if decision is not None else symbolic(question,lines)
+        if decision is not None:
+            return decision
+        from compose import compose
+        return compose(question,lines)
     if mode == "symbolic":
         return symbolic(question, lines)
     if mode in ("statistical","neural"):

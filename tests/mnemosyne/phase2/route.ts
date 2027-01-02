@@ -351,6 +351,12 @@ async function main() {
         "grounded",
         "minimal",
         "arithmetic",
+        "timegraph",
+        "proofreader",
+        "checker",
+        "compose",
+        "capture",
+        "replay",
       ].includes(mode) &&
       !extra.length,
     "Usage: route.ts bank.json predictions.jsonl mode",
