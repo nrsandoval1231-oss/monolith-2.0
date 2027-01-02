@@ -25,7 +25,7 @@ class ClaimReviewTests(unittest.TestCase):
                          (2, 1, 1, 1))
         self.assertEqual(group['both_cited'], 4)
         self.assertEqual(group['unexpected_null'], 1)
-        self.assertEqual(group['failures'], 4)
+        self.assertEqual(group['failures'], 5)
 
     def test_unknown_invalid_and_literal_target(self):
         inputs = fixture([[None, 'x'], [None, None], ['null', 'x'], ['a', 'b']],

@@ -29,6 +29,10 @@ class DecomposeTests(unittest.TestCase):
         self.assertEqual([c.args[0] for c in infer.call_args_list],
                          ["Who owns Atlas?", "where does Atlas meet?"])
 
+    def test_carry_topic_into_both_questions(self):
+        self.assertEqual(clauses("Regarding my car, who fixed it and when was it sold?"),
+                         ["Regarding my car, who fixed it?", "Regarding my car, when was it sold?"])
+
     def test_abstains_if_either_answer_missing(self):
         infer = Mock(side_effect=[reply("Mira", [0]), reply(None, [], 9)])
         self.assertEqual(decompose("Who owns Atlas and where is Atlas?",

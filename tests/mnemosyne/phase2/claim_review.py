@@ -31,7 +31,7 @@ def review(bank, labels, rows):
         if any(v is not None and (not isinstance(v, str) or not v.strip()) for v in values):
             raise ValueError(f'invalid value for {key}')
         if len(claims) != 2:
-            continue
+            raise ValueError("Expected exactly two claims")
         known = all(v is not None for v in values)
         group = groups['fully_answerable' if known else 'unknown']
         group['cases'] += 1

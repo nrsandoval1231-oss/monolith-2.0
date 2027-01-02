@@ -12,12 +12,16 @@ _CLAUSE = re.compile(
 
 def clauses(question):
     """Split explicit interrogatives only. Shared subjects and lists stay intact."""
-    parts = _CLAUSE.split(question.strip().rstrip("?"))
+    text = question.strip().rstrip("?")
+    # Preserve the shared topic on both subqueries, including indirect questions.
+    scope = re.match(r"^([^?!.]*?,\s+)(?=(?:who|what|when|where|which|why|how)\b)", text, re.I)
+    prefix = scope.group(1) if scope else ""
+    parts = _CLAUSE.split(text[len(prefix):])
     if len(parts) != 2 or not all(re.match(
         r"^(?:who|what|when|where|which|why|how)\b\s+\S", p.strip(), re.I
     ) for p in parts):
         return []
-    return [p.strip().rstrip("?.!") + "?" for p in parts]
+    return [prefix + p.strip().rstrip("?.!") + "?" for p in parts]
 
 
 def decompose(question, lines, infer_fn=None):

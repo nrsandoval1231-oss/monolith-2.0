@@ -103,7 +103,7 @@ def generate(seed):
         values = [first[2], None if unknown else second[2]]
         # Full sentences preserve the requested order in the reference answer.
         sentences = [facts[k][1] for k in question_order]
-        bank.append({"id": ident, "category": "multi_claim", "question": question,
+        bank.append({"id": ident, "category": "multi_claim_" + domain, "question": question,
                      "history": history, "expected": None if unknown else " ".join(sentences),
                      "required": [refs[k] for k in question_order]})
         labels.append({"id": ident, "claims": [

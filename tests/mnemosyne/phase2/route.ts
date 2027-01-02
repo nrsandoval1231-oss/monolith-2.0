@@ -376,6 +376,7 @@ async function main() {
         "eligible",
         "compose",
         "decompose",
+        "extractive",
         "capture",
         "replay",
       ].includes(mode) &&
