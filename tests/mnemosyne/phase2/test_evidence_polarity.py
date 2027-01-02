@@ -1,7 +1,7 @@
 from evidence_polarity import conflicts
 
 def check(claim, *following):
-    lines = [{"text": s} for s in (claim, *following)]
+    lines = [{"text": s, "turn": 0, "date": "2026-09-02", "speaker": "user"} for s in (claim, *following)]
     result = {"answer": claim, "bindings": [{"text": claim, "evidence": [0]}]}
     return conflicts("What material?", lines, result)
 
@@ -34,3 +34,14 @@ def test_pronominal_denial():
     assert check("The bowl was copper.", "It was not copper.")
     assert check("The bowl was copper.", "That is not true.")
     assert not check("The bowl was copper.", "It was not silver.")
+
+def test_source_boundary_and_curly_negation():
+    assert check("The bowl wasn\u2019t copper.")
+    claim = "The bowl was copper."
+    first = dict(text=claim, speaker="user", date="2026-09-02", turn=5)
+    next_line = dict(first, text="That report was mistaken.")
+    result = dict(answer=claim, bindings=[dict(text=claim, evidence=[0])])
+    assert conflicts("What material?", [first, next_line], result)
+    for changes in (dict(turn=6), dict(speaker="assistant"), dict(date="2026-09-03"), dict(turn=None)):
+        assert not conflicts("What material?", [first, dict(next_line, **changes)], result)
+    assert not conflicts("What material?", [dict(text=claim), dict(text=next_line["text"])], result)

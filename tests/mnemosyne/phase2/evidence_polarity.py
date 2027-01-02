@@ -3,7 +3,7 @@ import re
 
 _NEGATED = re.compile(
     r"\b(?:was|were|is|are|did|does|do|has|have|had|could|would)\s+"
-    r"(?:not|never)\b(?!\s+only\b)|\b(?:never|neither)\b|n['â€™]t\b", re.I)
+    r"(?:not|never)\b(?!\s+only\b)|\b(?:never|neither)\b|n['\u2019]t\b", re.I)
 _REPORT_ERROR = re.compile(
     r"\b(?:report|claim|account|statement|identification|figure|record|entry|"
     r"assertion|description|attribution)\b.*?\b(?:was|were|is|are|proved|"
@@ -17,7 +17,7 @@ _REFERENCE = re.compile(
     r"(?:report|claim|account|statement|identification|figure|record|entry|assertion|detail)"
     r"|it|this|that)\b", re.I)
 _CORRECTION = re.compile(r"^\s*(?:correction|clarification|actually|in fact)\s*[:,]", re.I)
-_WORD = re.compile(r"[\w]+(?:['â€™][\w]+)?")
+_WORD = re.compile(r"[\w]+(?:['\u2019][\w]+)?")
 _STOP = set("the a an it that this was were is are of for in on at by to actually "
             "correction clarification fact instead not but and rather earlier previous "
             "preceding original report claim account statement detail".split())
@@ -104,6 +104,17 @@ def conflicts(question, lines, result):
                     continue
                 if _negative_assertion(sentence):
                     return True
-                if n + 1 < len(atoms) and _overturned(atoms[n + 1][1], sentence):
+                if n + 1 >= len(atoms):
+                    continue
+                other, following = atoms[n + 1]
+                if other != index:
+                    # Adjacent delivered lines can cross a gap or a source boundary.
+                    origin, target = lines[index], lines[other]
+                    if (other != index + 1 or type(origin.get("turn")) is not int
+                            or type(target.get("turn")) is not int
+                            or not origin.get("date") or not origin.get("speaker")
+                            or any(origin.get(k) != target.get(k) for k in ("turn", "speaker", "date"))):
+                        continue
+                if _overturned(following, sentence):
                     return True
     return False
