@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import type { EvidenceRecord, RecallResponse } from "@monolith/contracts";
 import { captures } from "../../longmemeval/corpus";
 import {
+  cacheTrace,
   citationCheck,
   claimLinks,
   eligiblePositions,
@@ -32,6 +33,37 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("dispatches cache readers with provenance and records their traces", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+read = Mock(return_value={"answer": "Blue", "evidence": [0], "bindings": [{"text": "Blue", "evidence": [0]}], "cacheTrace": {"test": True}})
+sys.modules["cache_reader"] = types.SimpleNamespace(read_cache=read)
+lines = [{"text": "The gate is blue."}]
+for mode in ("cacheraw", "cachevote", "cachecheck"):
+    result = reader.run(mode, "What color?", lines)
+    assert "bindings" not in result and result["cacheTrace"]["test"]
+    read.assert_called_once_with(mode, "What color?", lines)
+    read.reset_mock()
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+    for (const mode of ["cacheraw", "cachevote", "cachecheck"]) {
+      expect(sourceLayout(mode)).toBe("provenance");
+      const raw = {
+        answer: "Blue; Green", evidence: [0, 1], tokens: 1,
+        bindings: [{ text: "Blue", evidence: [0] }, { text: "Green", evidence: [1] }],
+        cacheTrace: { test: true },
+      };
+      expect(writerReply(raw, [7, 8], mode).output.claims).toHaveLength(2);
+      expect(cacheTrace(raw)).toEqual({ test: true });
+    }
+    for (const raw of [null, {}, { cacheTrace: null }, { cacheTrace: [] }, { cacheTrace: "bad" }])
+      expect(() => cacheTrace(raw)).toThrow();
+  });
+
   it("dispatches count readers with provenance and atomic bindings", () => {
     const script = `
 import sys, types

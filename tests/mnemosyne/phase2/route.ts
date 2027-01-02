@@ -48,10 +48,11 @@ export const indexModes = ["indexed", "indexedgate"] as const;
 export const scopeModes = ["contrast", "scope"] as const;
 export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
+export const cacheModes = ["cacheraw", "cachevote", "cachecheck"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
 export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity"] as const;
 function indexMode(mode: string | undefined) {
-  return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
+  return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...cacheModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
 }
 function gatedMode(mode: string | undefined) {
   return gatedModes.some((candidate) => candidate === mode);
@@ -60,7 +61,7 @@ function sourceReaderMode(mode: string) {
   return (
     mode === "span" ||
     mode === "slot" ||
-    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...countModes, ...factModes].some(
+    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...cacheModes, ...countModes, ...factModes].some(
       (candidate) => candidate === mode,
     )
   );
@@ -158,6 +159,13 @@ export function eligiblePositions(record: EvidenceRecord) {
         ? [i]
         : [],
     );
+}
+
+export function cacheTrace(raw: unknown) {
+  assert(raw && typeof raw === "object", "Missing cache response");
+  const trace = (raw as { cacheTrace?: unknown }).cacheTrace;
+  assert(trace && typeof trace === "object" && !Array.isArray(trace), "Missing cache trace");
+  return trace;
 }
 
 export function writerReply(raw: unknown, items: number[], mode?: string) {
@@ -546,6 +554,7 @@ async function main() {
         ...scopeModes,
         ...boundModes,
         ...rolebindModes,
+        ...cacheModes,
         ...countModes,
         ...factModes,
         "capture",
@@ -641,6 +650,7 @@ async function main() {
     let tokens = 0;
     let attempts = 0;
     const countTraces: unknown[] = [];
+    const cacheTraces: unknown[] = [];
     let protocolRetries = 0;
     let proposalHashes: string[] = [];
     let omittedItems = 0;
@@ -728,6 +738,9 @@ async function main() {
             assert(trace && typeof trace === "object", "Missing request count trace");
             countTraces.push(trace);
           }
+          if (cacheModes.some((m) => m === mode)) {
+            cacheTraces.push(cacheTrace(raw));
+          }
           tokens += reply.tokens;
           if (gatedMode(mode)) protocolRetries += reply.retries ?? 0;
           attempts++;
@@ -767,6 +780,7 @@ async function main() {
       tokens = 0;
       attempts = 0;
       countTraces.length = 0;
+      cacheTraces.length = 0;
       protocolRetries = 0;
       proposalHashes = [];
       omittedItems = 0;
@@ -853,6 +867,7 @@ async function main() {
         fallback: response.fallback ?? null,
         attempts,
         ...(countTraces.length ? { countTraces } : {}),
+        ...(cacheTraces.length ? { cacheTraces } : {}),
         ...(gatedMode(mode) ? { protocolRetries } : {}),
         ...(mode === "probed" || mode === "joint" || gatedMode(mode) || indexMode(mode)
           ? { probeCount, readerLines, finalInputHashes }

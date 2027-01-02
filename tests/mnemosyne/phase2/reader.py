@@ -12,12 +12,13 @@ INDEX_MODES = ("indexed", "indexedgate")
 SCOPE_MODES = ("contrast", "scope")
 BOUND_MODES = ("yearcheck", "bound")
 ROLEBIND_MODES = ("rolebind",)
+CACHE_MODES = ("cacheraw", "cachevote", "cachecheck")
 COUNT_MODES = ("countsyntax", "countmodel")
 FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def writer_shape(result):
     """Use the existing single-answer envelope only for an identical singleton."""
@@ -53,6 +54,9 @@ def run(mode, question, lines):
     if mode in COUNT_MODES:
         from count_reader import read_count
         return read_count(mode, question, lines)
+    if mode in CACHE_MODES:
+        from cache_reader import read_cache
+        return writer_shape(read_cache(mode, question, lines))
     if mode in ROLEBIND_MODES:
         from rolebind_reader import read_rolebind
         return read_rolebind(question, lines)
