@@ -20,5 +20,7 @@ if __name__ == "__main__":
         modes = ("contrastive", "graphloose", "graphstrict")
     if "--entity" in sys.argv:
         modes = ("graphstrict", "nameguard", "entityfirst")
+    if "--bridge" in sys.argv:
+        modes = ("graphstrict", "entityfirst", "pathreader")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
