@@ -508,3 +508,24 @@ Extraction gained six affirmative answers. It can still force an ambiguous prono
 Run event_components.py on the event bank with all turns available. The original gap reader linked 48/48 first facts but issued zero second answers. The directed reader linked 42/48 first facts and also issued zero second answers. Moving the gap before the trailing phrase recovered eight supported answers on the new bank, 16 on the event bank and eight on the interrogative bank. There was no gain on the original 40. The next comparison should separate time constraints from word order and test whether other entities or reversed roles trigger unsafe claims.
 
 Linux npm run verify passed at all three application commits with 970 tests and a build each. The final adapter suite passed 565 tests and 158 subtests. No inference tokens or rentals were used.
+
+### Phase III · Calendar and quantity comparisons
+
+Aligning date position and format raised reviewed correctness from 171 to 227 of 376 exposed questions. All 56 gains were supported answers with zero paired losses against the frozen date control. On the next 424-question comparison, narrow quantity matching improved 251 to 273 with 22 gains and no paired losses against the combined calendar reader.
+
+Broad matching reached 334/424 but treated five forecasts as recorded facts. A qualification check removed the conditional error in separate probes and lost 24 correct application answers. The narrow reader still scored 11/40 on the original bank, losing 29 against each earlier 40/40 reader. All candidates remain rejected. No independent acceptance, production change, merge or deployment.
+
+Run each generator with --seed and --labels PATH. Redirect stdout to a separate development bank. Use the corresponding flag with date_controls.py and run calendar_controls.py without a flag for the first study and with --measure for the second.
+
+| Application commit | Generator and seed | Stock readers | Reviewed correct |
+| --- | --- | --- | --- |
+| 3d7143d | calendar_bank.py 78241 | adjunctgap, calposition, calformat, calboth | 171, 195, 187, 227 of 376 |
+| 3a4b386 | measure_bank.py 79531 | calboth, measnarrow, measbroad, measguard | 251, 273, 334, 227 of 424 |
+
+The first run includes 192 calendar variants and 184 previous questions from the adjunct, event, interrogative and original banks. The second adds 48 questions about actions and official recorded quantities. Fingerprints use calendar_projection.py and measure_reader.py. Both comparisons ran through the application on disposable databases with zero inference tokens.
+
+The calendar comparison varied question format, source format and date position independently. Correct counts on the 192 variants were 80, 96, 96 and 128. The combined reader got all 64 person variants and 64 missing cases right but missed all 64 answerable quantity variants. Eight scenarios underlie the 24 families. Repeated wordings are dependent.
+
+The new action comparison returned 24, 28, 35 and 23 reviewed correct out of 48. The strict reference check scored only 16, 16, 11 and 16 because returning the supporting action sentence can omit a follow-up in the reference. Preserve both measures. Broad matching reached 192/192 on the repeated calendar bank yet answered five missing requests on the action bank with projected or anticipated quantities. The guard vetoed a completed scheduling action. Run measure_counterexamples.py to reproduce this, the forecast error and a shared false abstention when an unrelated sentence contains a date range. These are component diagnostics.
+
+Linux npm run verify passed at both application commits with 970 tests and a build each. The final adapter suite passed 592 tests and 158 subtests.

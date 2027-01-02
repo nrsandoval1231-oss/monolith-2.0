@@ -1,5 +1,11 @@
 # Monolith state
 
+### Phase III · Calendar and quantity comparisons
+
+Aligning date position and format raised reviewed correctness from 171 to 227 of 376 exposed questions. All 56 gains were supported answers with zero paired losses against the frozen date control. On the next 424-question comparison, narrow quantity matching improved 251 to 273 with 22 gains and no paired losses against the combined calendar reader.
+
+Broad matching reached 334/424 but treated five forecasts as recorded facts. A qualification check removed the conditional error in separate probes and lost 24 correct application answers. The narrow reader still scored 11/40 on the original bank, losing 29 against each earlier 40/40 reader. All candidates remain rejected. No independent acceptance, production change, merge or deployment. See tests/mnemosyne/phase2/README.md for reproduction.
+
 ### Phase III · Date placement and affirmative answers
 
 Placing the answer gap before a trailing time phrase improved reviewed correctness from 59 to 91 of 184 exposed development questions. All 32 gains were supported affirmative answers, rising from 3 to 35 of 128 answerable questions with no paired losses against the gap control. This is a different bank from the earlier 184-question model comparison.
