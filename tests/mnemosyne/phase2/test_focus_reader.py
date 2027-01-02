@@ -49,3 +49,11 @@ def test_scheduling_is_a_completed_action():
     lines = [{"text": "Ada scheduled the opening."}, {"text": "This schedule may change."}]
     assert focus.read_focus("Who scheduled the opening?", lines)["answer"] == lines[0]["text"]
     assert focus.read_focus("Who opened the opening?", lines)["answer"] is None
+
+
+def test_auxiliary_inversion_preserves_context():
+    assert focus._clean("Where did the designer actually work in March?") == (
+        "Where did the designer work in March?")
+    assert focus._clean("What did Sam actually not sign?") == "What did Sam not sign?"
+    for question in ('What did Alex say about "actually true"?', "If approved, what did Sam actually sign?"):
+        assert focus._clean(question) == question

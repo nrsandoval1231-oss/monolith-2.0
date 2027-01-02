@@ -18,3 +18,15 @@ def test_fusion_dispatch(monkeypatch):
     monkeypatch.setattr(fusion_reader, "read_fusion", lambda q, lines, guard: {"answer": str(guard)})
     for mode, expected in [("fusefill", "False"), ("fuseguard", "True"), ("fuseparse", "parse")]:
         assert reader.run(mode, "?", [])["answer"] == expected
+
+
+def test_focus_dispatch(monkeypatch):
+    import reader
+    import focus_reader
+
+    def record(q, lines, **kwargs):
+        return {"answer": None, "bindings": [], **kwargs}
+
+    monkeypatch.setattr(focus_reader, "read_focus", record)
+    for mode, clean, check in [("focusclean", True, False), ("focuscheck", False, True), ("focusboth", True, True)]:
+        assert reader.run(mode, "?", []) == {"answer": None, "clean": clean, "check": check}

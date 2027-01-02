@@ -25,7 +25,7 @@ _SENTENCES = re.compile(r"(?<=[.!?])\s+")
 
 def _clean(question):
     # Only remove a request wrapper at the beginning of a question or
-    # emphasis immediately after the interrogative. Keep all other words.
+    # emphasis within a direct interrogative. Preserve scope and negation.
     parts = re.split(r"(?<=\?)\s+", question.strip())
     out = []
     for part in parts:
@@ -33,6 +33,12 @@ def _clean(question):
         part = re.sub(r"^(?:please|kindly)[,\s]+(?=(?:who|what|when|where|which|how)\b)",
                       "", part, count=1, flags=re.I)
         part = _EMPHASIS.sub(lambda m: m["head"] + " ", part, count=1)
+        # Auxiliary inversion can place the adverb after the subject.
+        # Stop at punctuation or quotation boundaries. Keep modifiers of
+        # noun phrases and quoted uses of the word intact.
+        part = re.sub(r"^((?:who|whom|what|where|when|which|how)\b[\w -]*?\b"
+                      r"(?:did|does|do)\s+[\w -]+?\s+)actually\s+(?=[a-z])",
+                      r"\1", part, count=1, flags=re.I)
         out.append(part)
     return " ".join(out)
 

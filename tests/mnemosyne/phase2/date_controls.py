@@ -56,5 +56,7 @@ if __name__ == "__main__":
         modes = ("measnarrow", "swcontrol", "swroute", "swverify")
     if "--fusion" in sys.argv:
         modes = ("measnarrow", "fusefill", "fuseguard", "fuseparse")
+    if "--focus" in sys.argv:
+        modes = ("measnarrow", "focusclean", "focuscheck", "focusboth")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))

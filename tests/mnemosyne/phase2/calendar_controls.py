@@ -14,5 +14,9 @@ if __name__ == "__main__":
         modes = ("measnarrow", "swcontrol", "swroute", "swverify")
     if "--fusion" in sys.argv:
         modes = ("measnarrow", "fusefill", "fuseguard", "fuseparse")
+    if "--focus" in sys.argv:
+        modes = ("measnarrow", "focusclean", "focuscheck", "focusboth")
+    if "--extra" in sys.argv:
+        from focus_probes import cases
     print(json.dumps([dict(case, replies={mode: run(mode, case["question"], case["lines"])
                                          for mode in modes}) for case in cases()], sort_keys=True))
