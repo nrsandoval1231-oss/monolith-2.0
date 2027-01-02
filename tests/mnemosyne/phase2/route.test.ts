@@ -58,6 +58,43 @@ for mode in ("countsyntax", "countmodel"):
       expect(result).not.toHaveProperty("retries");
     }
   });
+  it("dispatches fact and CPU readers and accepts shared evidence", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+fact = Mock(return_value={"countTrace": {"count": 2}})
+count = Mock(return_value={"countTrace": {"count": 2}})
+cpu = Mock(return_value={"countTrace": {"count": 2}})
+sys.modules["fact_reader"] = types.SimpleNamespace(read_fact=fact)
+sys.modules["count_reader"] = types.SimpleNamespace(read_count=count)
+sys.modules["cpu_binding"] = types.SimpleNamespace(read_cpu=cpu)
+lines = [{"text": "The gate is blue. It is open."}]
+reader.run("fact", "What color and state?", lines)
+fact.assert_called_once_with("What color and state?", lines)
+reader.run("repeat", "What color and state?", lines)
+count.assert_called_once_with("countmodel", "What color and state?", lines)
+for mode in ("linecpu", "repeatcpu", "factcpu"):
+    reader.run(mode, "What color and state?", lines)
+    cpu.assert_called_once_with(mode, "What color and state?", lines)
+    cpu.reset_mock()
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu"]) {
+      expect(sourceLayout(mode)).toBe("provenance");
+      const result = writerReply({
+        answer: "The gate is blue.; It is open.", evidence: [0], tokens: 1,
+        bindings: [
+          { text: "The gate is blue.", evidence: [0] },
+          { text: "It is open.", evidence: [0] },
+        ],
+      }, [7], mode);
+      expect(result.output.claims).toHaveLength(2);
+      expect(result.output.claims.map((claim) => claim.cites)).toEqual([[7], [7]]);
+    }
+  });
   it("dispatches rolebind without a mode argument", () => {
     const script = `
 import sys, types
