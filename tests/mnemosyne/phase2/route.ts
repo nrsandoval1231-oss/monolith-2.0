@@ -49,7 +49,7 @@ export const scopeModes = ["contrast", "scope"] as const;
 export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
-export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation"] as const;
+export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe"] as const;
 function indexMode(mode: string | undefined) {
   return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...countModes, ...factModes].some((candidate) => candidate === mode);
 }

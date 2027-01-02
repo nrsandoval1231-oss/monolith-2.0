@@ -90,11 +90,17 @@ for mode in ("relfixed", "relation"):
     reader.run(mode, "What color and state?", lines)
     relation.assert_called_once_with(mode, "What color and state?", lines)
     relation.reset_mock()
+alignment = Mock(return_value={"countTrace": {"count": 2}})
+sys.modules["open_frames"] = types.SimpleNamespace(read_open=alignment)
+for mode in ("openfixed", "openframe"):
+    reader.run(mode, "What color and state?", lines)
+    alignment.assert_called_once_with(mode, "What color and state?", lines)
+    alignment.reset_mock()
 `;
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation"]) {
+    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const result = writerReply({
         answer: "The gate is blue.; It is open.", evidence: [0], tokens: 1,
