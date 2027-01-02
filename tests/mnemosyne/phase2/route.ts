@@ -48,7 +48,7 @@ export const indexModes = ["indexed", "indexedgate"] as const;
 export const scopeModes = ["contrast", "scope"] as const;
 export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
-export const cacheModes = ["cacheraw", "cachevote", "cachecheck"] as const;
+export const cacheModes = ["cacheraw", "cachevote", "cachecheck", "condraw", "condsplit", "condcount"] as const;
 export const countModes = ["countsyntax", "countmodel"] as const;
 export const factModes = ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity"] as const;
 function indexMode(mode: string | undefined) {
