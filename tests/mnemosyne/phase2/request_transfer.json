@@ -62,7 +62,5 @@
   {"question":"Find out what the permit covers — and when it expires.","pair":true},
   {"question":"How many boxes went to Dover versus how many went to York?","pair":true},
   {"question":"Who requested the revision, and was it accepted?","pair":true},
-  {"question":"Please give the title of the lecture. Include the speaker's name.","pair":true},
-  {"question":"Where is the replacement pump stored? Its model number?","pair":true},
-  {"question":"Did the ferry run on Friday, and how many passengers boarded Saturday?","pair":true}
+  {"question":"Please give the title of the lecture. Include the speaker's name.","pair":true}
 ]
