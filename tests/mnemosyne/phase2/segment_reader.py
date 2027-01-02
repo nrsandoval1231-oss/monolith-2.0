@@ -56,14 +56,34 @@ def retrieve_indices(question, lines, limit=6):
     return sorted(i for i in ranked if len(query & terms(lines[i]["text"])) >= cutoff) if any(query & terms(lines[i]["text"]) for i in ranked) else list(range(len(lines)))
 
 
+def counterfactual_parts(mode, question):
+    from segment import segment
+    from slot_split import slots
+
+    original = slots(question)
+    if len(original) != 1:
+        return original
+    proposed = segment(question)
+    if not isinstance(proposed, list) or len(proposed) != 2 or any(
+            not isinstance(p, str) or not p.strip() for p in proposed):
+        return original
+    joined = " ".join(proposed)
+    if not question.endswith(joined):
+        return original
+    if mode == "joined":
+        return [joined]
+    prefix = question[:-len(joined)]
+    return [prefix + proposed[0], proposed[1]]
+
+
 def read_parts(mode, question, lines, infer_fn=None):
     from segment import segment
     from segment_model import model_parts
 
-    if mode not in ("segment", "modelsplit", "blend", "isolated"):
+    if mode not in ("segment", "modelsplit", "blend", "isolated", "joined", "preserved"):
         raise ValueError("unknown segment reader mode")
     tokens = 0
-    parts = segment(question)
+    parts = counterfactual_parts(mode, question) if mode in ("joined", "preserved") else segment(question)
     if mode == "modelsplit" or (mode == "blend" and len(parts) == 1):
         parts, tokens, invalid = model_parts(question)
         if invalid:

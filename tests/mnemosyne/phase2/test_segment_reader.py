@@ -5,7 +5,7 @@ import types
 import unittest
 from unittest.mock import Mock, patch
 
-from segment_reader import infer_joint, read_parts, retrieve_indices
+from segment_reader import counterfactual_parts, infer_joint, read_parts, retrieve_indices
 
 
 def line(text):
@@ -80,6 +80,30 @@ class SegmentReaderTests(unittest.TestCase):
         self.assertEqual(result["evidence"], [8, 9])
         self.assertEqual([c.args[1] for c in infer.call_args_list],
                          [[self.lines[8]], [self.lines[9]]])
+
+    @patch("slot_split.slots")
+    def test_counterfactual_modes_preserve_exact_prefix(self, slots):
+        question = "Please help. Who owns Atlas? When did Birch open?"
+        slots.return_value = [question]
+        self.segment.return_value = ["Who owns Atlas?", "When did Birch open?"]
+        self.assertEqual(counterfactual_parts("joined", question),
+                         ["Who owns Atlas? When did Birch open?"])
+        self.assertEqual(counterfactual_parts("preserved", question),
+                         ["Please help. Who owns Atlas?", "When did Birch open?"])
+        infer = Mock(return_value={"slots": [supported(0)["slots"][0]] * 2, "tokens": 8})
+        read_parts("preserved", question, self.lines, infer)
+        infer.assert_called_once_with(["Please help. Who owns Atlas?", "When did Birch open?"], self.lines)
+
+    @patch("slot_split.slots")
+    def test_counterfactual_falls_back_when_not_exact_suffix(self, slots):
+        question = "Please help. Who owns Atlas? When did Birch open?"
+        slots.return_value = [question]
+        self.segment.return_value = ["Who owns Atlas?", "When did Birch close?"]
+        for mode in ("joined", "preserved"):
+            self.assertEqual(counterfactual_parts(mode, question), [question])
+        slots.return_value = ["First?", "Second?"]
+        for mode in ("joined", "preserved"):
+            self.assertEqual(counterfactual_parts(mode, question), ["First?", "Second?"])
 
     @patch("segment_reader.http.client.HTTPConnection")
     def test_request_uses_joint_slot_schema(self, connection):
