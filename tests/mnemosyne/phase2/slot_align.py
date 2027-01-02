@@ -69,7 +69,7 @@ def read_align(question, lines):
     """Return full cited source sentences with no model tokens consumed."""
     context, parts = _requests(question)
     trace = {"count": max(1, min(3, len(parts))), "tokens": 0, "invalid": False}
-    empty = {"answer": None, "evidence": [], "bindings": [], "tokens": 0, "countTrace": trace}
+    empty = {"answer": None, "evidence": [], "tokens": 0, "countTrace": trace}
     if not 1 <= len(parts) <= 2:
         return empty
     atoms = []
