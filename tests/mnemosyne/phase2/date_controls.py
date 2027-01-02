@@ -28,5 +28,7 @@ if __name__ == "__main__":
         modes = ("pathreader", "parseonly", "parsedpath")
     if "--state" in sys.argv:
         modes = ("parsedpath", "idveto", "idstate")
+    if "--revision" in sys.argv:
+        modes = ("idstate", "idveto", "idrelation")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
