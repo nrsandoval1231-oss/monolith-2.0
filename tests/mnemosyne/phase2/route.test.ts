@@ -133,7 +133,7 @@ for mode in ("openfixed", "openframe"):
     execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
-    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly"]) {
+    for (const mode of ["fact", "repeat", "linecpu", "repeatcpu", "factcpu", "softline", "softrepeat", "softfact", "relfixed", "relation", "openfixed", "openframe", "polarity", "dateblind", "dateaware", "parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate"]) {
       expect(sourceLayout(mode)).toBe("provenance");
       const result = writerReply({
         answer: "The gate is blue.; It is open.", evidence: [0], tokens: 1,

@@ -19,7 +19,7 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def writer_shape(result):
     """Use the existing single-answer envelope only for an identical singleton."""
@@ -38,6 +38,12 @@ def run(mode, question, lines):
         from typed_paths import read_typed
         from scope_parser import parse_scopes
         return writer_shape(read_typed(question, lines, parser=parse_scopes if mode == "parsedpath" else None))
+    if mode == "idveto":
+        from identity_veto import read_veto
+        return writer_shape(read_veto(question, lines))
+    if mode == "idstate":
+        from identity_state import read_state
+        return writer_shape(read_state(question, lines))
     if mode == "parseonly":
         from path_reader import read_path
         from scope_parser import parse_scopes
