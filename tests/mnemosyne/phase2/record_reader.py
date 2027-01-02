@@ -15,8 +15,9 @@ from switch_reader import _refused
 from venue_reader import _unrelated, read_venue
 
 _NAME = r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*"
+_DOCUMENT = r"The (?:(?:[A-Z][a-z]+|official|event|desk|public|meeting|project|audit|office) ){0,3}(?:account|report|record|minutes|register|ledger)"
 _REPORT = re.compile(
-    r"^(?P<name>" + _NAME + r")\s+(?P<verb>confirmed|confirms|verified|verifies)"
+    r"^(?P<name>" + _NAME + "|" + _DOCUMENT + r")\s+(?P<verb>confirmed|confirms|verified|verifies)"
     r"(?::\s*|\s+that\s+)(?P<body>.+[.!])$")
 _REPORT_CUE = re.compile(
     r"^(?:" + _NAME + r")\s+(?:(?:did|does|do|has|have|had|might|may|could|would|not|never)\s+)*"
@@ -47,7 +48,7 @@ def _report_body(text):
         safe = _project_sentence(body, False, True)
     except ValueError:
         return None
-    if _MODAL.search(safe) or re.search(r"\b(?:if|unless|but|although|allegedly|supposedly)\b", safe, re.I):
+    if _MODAL.search(safe) or re.search(r"\b(?:if|unless|and|or|either|whether|but|although|allegedly|supposedly)\b", safe, re.I):
         return None
     return body
 

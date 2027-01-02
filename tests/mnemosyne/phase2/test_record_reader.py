@@ -53,3 +53,10 @@ def test_report_request_is_not_rewritten_as_an_event_request():
     lines = [{"text": "Mara confirmed: Birch hired Ada."}]
     result = read_record("Who confirmed that Birch hired Ada?", lines)
     assert result.get("answer") in (None, lines[0]["text"])
+
+
+def test_explicit_document_attribution_preserved():
+    from record_reader import _report_body
+    assert _report_body("The official ledger confirms: Ada joined Birch.") == "Ada joined Birch."
+    assert _report_body("The unverified ledger confirms: Ada joined Birch.") is None
+    assert _report_body("The official ledger confirms: Ada joined Birch or Cedar.") is None

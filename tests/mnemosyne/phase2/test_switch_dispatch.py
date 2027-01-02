@@ -55,3 +55,12 @@ def test_prefix_dispatch(monkeypatch):
     monkeypatch.setattr(venue_reader, "read_venue", lambda q, lines: {"answer": q})
     for mode, expected in [("prefixrule", "structure"), ("prefixnb", "False"), ("prefixsafe", "True")]:
         assert reader.run(mode, "raw", [])["answer"] == expected
+
+
+def test_record_dispatch(monkeypatch):
+    import reader
+    import record_reader
+
+    monkeypatch.setattr(record_reader, "read_record", lambda q, lines, **kw: {"answer": None, **kw})
+    for mode, reports, calendar in [("recordsource", True, False), ("recorddate", False, True), ("recordboth", True, True)]:
+        assert reader.run(mode, "?", []) == {"answer": None, "reports": reports, "calendar": calendar}
