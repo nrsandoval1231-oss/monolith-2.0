@@ -54,5 +54,7 @@ if __name__ == "__main__":
         modes = ("calboth", "measnarrow", "measbroad", "measguard")
     if "--switch" in sys.argv:
         modes = ("measnarrow", "swcontrol", "swroute", "swverify")
+    if "--fusion" in sys.argv:
+        modes = ("measnarrow", "fusefill", "fuseguard", "fuseparse")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))

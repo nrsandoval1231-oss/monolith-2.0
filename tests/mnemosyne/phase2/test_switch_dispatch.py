@@ -7,3 +7,14 @@ def test_switch_dispatch(monkeypatch):
     monkeypatch.setattr(switch_reader, "read_switch", lambda q, lines, verify: {"answer": str(verify)})
     for mode, expected in [("swcontrol", "control"), ("swroute", "False"), ("swverify", "True")]:
         assert reader.run(mode, "?", [])["answer"] == expected
+
+
+def test_fusion_dispatch(monkeypatch):
+    import reader
+    import fusion_reader
+    import fusion_parse
+
+    monkeypatch.setattr(fusion_parse, "read_parse", lambda q, lines: {"answer": "parse"})
+    monkeypatch.setattr(fusion_reader, "read_fusion", lambda q, lines, guard: {"answer": str(guard)})
+    for mode, expected in [("fusefill", "False"), ("fuseguard", "True"), ("fuseparse", "parse")]:
+        assert reader.run(mode, "?", [])["answer"] == expected
