@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import type { EvidenceRecord } from "@monolith/contracts";
 import { multiInput } from "./multi-input";
 
@@ -17,6 +18,64 @@ function record(
 }
 
 describe("mixed delivered speaker input", () => {
+  it.each([true, false])(
+    "labels only contiguous marked turns (structured=%s)",
+    (structured) => {
+      const user = structured ? "Recorded speaker = user." : "You:";
+      const input = record([
+        [
+          { text: "Unknown." },
+          { text: structured ? user : "You: First." },
+          ...(structured ? [{ text: "First." }] : []),
+          { text: "Continuation." },
+          { text: structured ? user : "You: Again." },
+          ...(structured ? [{ text: "Again." }] : []),
+          { text: "After same voice." },
+          { text: "Unknown after gap.", separated: true },
+          { text: "Still unknown." },
+          { text: structured ? user : "You: Resumed." },
+          ...(structured ? [{ text: "Resumed." }] : []),
+        ],
+        [
+          { text: "Unknown in next item." },
+          { text: structured ? user : "You: New item." },
+          ...(structured ? [{ text: "New item." }] : []),
+        ],
+      ]);
+      const delivered: string[] = [];
+      const labeled = multiInput(
+        input,
+        structured,
+        (line) => delivered.push(line.text),
+        true,
+      );
+      expect(labeled.lines.map((line) => line.text)).toEqual([
+        "First.",
+        "Continuation.",
+        "Again.",
+        "After same voice.",
+        "Resumed.",
+        "New item.",
+      ]);
+      const turns = labeled.lines.map((line) => line.turn);
+      expect(turns.every((turn) => Number.isInteger(turn))).toBe(true);
+      expect(turns[0]).toBe(turns[1]);
+      expect(turns[2]).toBe(turns[3]);
+      expect(new Set([turns[0], turns[2], turns[4], turns[5]]).size).toBe(4);
+      expect(labeled.omitted).toBe(2);
+      expect(delivered).toHaveLength(6);
+      const plain = multiInput(input, structured);
+      const stripped = labeled.lines.map(({ turn: _turn, ...line }) => line);
+      expect(stripped).toEqual(plain.lines);
+      expect(labeled.items).toEqual(plain.items);
+      const hash = (value: unknown) =>
+        createHash("sha256").update(JSON.stringify(value)).digest("hex");
+      expect(
+        hash(multiInput(input, structured, undefined, false).payload),
+      ).toBe(hash(plain.payload));
+      expect(plain.lines.every((line) => !("turn" in line))).toBe(true);
+    },
+  );
   it("switches structured voices within an item and preserves source text and numbering", () => {
     const input = multiInput(
       record([
