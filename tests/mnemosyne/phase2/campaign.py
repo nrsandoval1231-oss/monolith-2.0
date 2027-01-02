@@ -70,7 +70,7 @@ def prepare(bank,folder):
         if digest(path)!=receipt["sha256"]:
             raise ValueError("Receipt mismatch")
         raw=[json.loads(x) for x in path.read_bytes().splitlines()]
-        validate(raw,cases,arm.startswith("retain-"))
+        validate(raw,cases,arm.startswith(("retain-","span-")))
         if receipt["tokens"]!=sum(r["tokens"] for r in raw):
             raise ValueError("Token mismatch")
         receipts[arm]=receipt

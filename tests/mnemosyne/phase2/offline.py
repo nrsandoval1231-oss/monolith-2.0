@@ -26,4 +26,3 @@ def exchange(mode, question, lines):
         return decode(row["body"],len(lines))
     except (ValueError, RuntimeError, TypeError, KeyError):
         return {"answer":None,"evidence":[],"tokens":row["body"]["usage"]["total_tokens"],"invalid":True}
-

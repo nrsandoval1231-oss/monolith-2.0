@@ -10,7 +10,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MODES = ("timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
+MODES = ("compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
 
@@ -59,9 +59,9 @@ def run(bank, out, model_hash, arms):
         atomic(manifest,spec)
     for arm in arms:
         name,sep,mode=arm.partition("-")
-        if not sep or name not in ("stock","retain") or mode not in MODES:
+        if not sep or name not in ("stock","retain","span") or mode not in MODES:
             raise ValueError("Unknown configuration")
-        retain=name=="retain"
+        retain=name in ("retain","span")
         result=out/(arm+".jsonl")
         receipt=out/(arm+".json")
         if receipt.exists():
@@ -72,7 +72,7 @@ def run(bank, out, model_hash, arms):
             result.rename(out/f"{arm}.interrupted-{time.time_ns()}.jsonl")
         cmd=["node","--import","tsx"]
         if retain:
-            cmd.extend(["--import","./tests/mnemosyne/phase2/retain-hook.ts"])
+            cmd.extend(["--import",f"./tests/mnemosyne/phase2/{name}-hook.ts"])
         cmd.extend(["tests/mnemosyne/phase2/route.ts",str(bank.resolve()),str(result.resolve()),mode])
         begin=time.monotonic()
         env=dict(os.environ,PYTHONUTF8="1")

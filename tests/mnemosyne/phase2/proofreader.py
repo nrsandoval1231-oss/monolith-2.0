@@ -15,6 +15,7 @@ might may not but because if unless currently correction corrected revised inste
 changed wrong said says told new old still just there here an to is in on at of by it as
 or be a i me my we us he she so no do am from out""".split())
 CUE = re.compile(r"\b(?:if|unless|only after|provided|because|due to|therefore|as a result|correction|corrected|revised|instead|wrong|moved|changed|replaced|no longer|rather than|not)\b", re.I)
+ANAPHOR = re.compile(r"^(?:it|he|she|they|that|this|these|those|because|therefore|otherwise|then)\b", re.I)
 DEPENDENT = re.compile(r"^(?:it|he|she|they|that|this|these|those|because|therefore|however|instead|correction|otherwise|then|if|unless|only after)\b", re.I)
 REVISION = re.compile(r"\b(?:correction|corrected|revised|instead|wrong|moved|changed|replaced|no longer)\b", re.I)
 QUAL = re.compile(r"\b(?:if|unless|only after|provided|because|due to|therefore|as a result)\b", re.I)
@@ -99,7 +100,8 @@ def proofreader(question, lines):
             if j < i and DEPENDENT.search(current) and (linked(i, j) or bool(vocabulary[j] & (q | a))):
                 selected.add(j)
             elif j > i and (DEPENDENT.search(text) or QUAL.search(text) or REVISION.search(text)) and linked(i, j):
-                selected.add(j)
+                if len(vocabulary[i] & vocabulary[j]) >= 2 or ANAPHOR.search(text):
+                    selected.add(j)
 
     # Check explicit revisions and conditions the reader may have omitted.
     # Require a strong textual link to the selected proof. An explicit
@@ -113,7 +115,7 @@ def proofreader(question, lines):
         related = [i for i in selected if i != j and linked(i, j) and (
             len(vocabulary[i] & vocabulary[j]) >= 2
             or bool((vocabulary[i] & vocabulary[j]) & a)
-            or (same_turn(lines[i], line) and bool(DEPENDENT.search(text.strip())))
+            or (same_turn(lines[i], line) and bool(ANAPHOR.search(text.strip())))
         )]
         if not related:
             continue

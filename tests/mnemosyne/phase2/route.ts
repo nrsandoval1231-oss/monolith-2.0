@@ -354,6 +354,7 @@ async function main() {
         "timegraph",
         "proofreader",
         "checker",
+        "compact",
         "compose",
         "capture",
         "replay",
