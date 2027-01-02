@@ -38,6 +38,7 @@ type Prediction = {
   evidence: number[];
   tokens: number;
   invalid?: boolean;
+  replay?: { request: string; reply: string; spec: string };
   calc?: string;
 };
 
@@ -117,6 +118,7 @@ export function writerReply(raw: unknown, items: number[]) {
             missing: [],
           },
     invalid: p.invalid === true,
+    replay: p.replay,
     tokens: p.tokens,
     evidence: p.evidence,
   };
@@ -449,6 +451,7 @@ async function main() {
       );
     let tokens = 0;
     let attempts = 0;
+    let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
       ...deterministicReader(),
       async answerFromNotes(_owner, record) {
@@ -476,6 +479,10 @@ async function main() {
               reply.evidence.map((i) => positions[i]! + 1),
             );
           invalid ||= reply.invalid;
+          if (mode === "replay") {
+            assert(reply.replay);
+            replay.push(reply.replay);
+          }
           tokens += reply.tokens;
           attempts++;
           return {
@@ -510,6 +517,7 @@ async function main() {
       excluded = false;
       tokens = 0;
       attempts = 0;
+      replay = [];
       readerError = undefined;
       const start = performance.now();
       const { response, calls } = await app(c.question);
@@ -574,6 +582,7 @@ async function main() {
         abstained,
         coveredRequired,
         checks,
+        ...(replay.length ? { replay } : {}),
         writerHashes: writes.map((w) => w.sha256),
       };
       writeSync(fd, JSON.stringify(row) + "\n");
