@@ -30,6 +30,9 @@ def test_interrogative_pairs_and_evidence():
         assert len(row["required"]) == len(label["claims"]) == 2
         assert row["required"] == [{k: c[k] for k in ("session", "turn")} for c in label["claims"]]
         values = [c["value"] for c in label["claims"]]
+        assert label["fact_order"] == [0, 1]
+        assert values[0] == chair
+        assert source(row, row["required"][0]) == f"{chair} chaired the {event} on {d1}."
         if label["condition"] == "missing_or_reversed":
             assert sum(v is None for v in values) == 1
             assert row["expected"] is None

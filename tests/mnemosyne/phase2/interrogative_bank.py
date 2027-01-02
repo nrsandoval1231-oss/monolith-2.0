@@ -53,8 +53,10 @@ def generate(seed):
                 # Reversing the grammatical roles does not answer the question.
                 verb = ("briefed", "advised", "interviewed", "consulted")[scenario - 4]
                 texts[1] = f"{alternate} {verb} {actor} about the {event} on {d2}."
-        order = (0, 1) if scenario % 2 == 0 else (1, 0)
-        source_order = order[::-1] if scenario % 3 == 0 else order
+        order = (0, 1)  # Question 1 always asks for the chair.
+        source_order = (0, 1) if scenario % 2 == 0 else (1, 0)
+        if scenario % 3 == 0:
+            source_order = source_order[::-1]
         history, refs = [], {}
         for session, k in enumerate(source_order):
             turns = [dict(role="user", content="Keep the event record."),
