@@ -90,7 +90,3 @@ def accepts(question, lines, result):
                     continue
                 return False
     return True
-
-
-
-

@@ -30,6 +30,8 @@ if __name__ == "__main__":
         modes = ("disputescope", "pairlex", "pairframe", "pairagree")
     if "--verb" in sys.argv:
         modes = ("disputescope", "verblex", "verbframe", "verbagree")
+    if "--refute" in sys.argv:
+        modes = ("verblex", "refutescope", "refutecheck", "refuteboth")
     if "--extra" in sys.argv:
         from focus_probes import cases
     if "--granularity" in sys.argv:

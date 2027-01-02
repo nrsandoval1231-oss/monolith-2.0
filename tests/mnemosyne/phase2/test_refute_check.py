@@ -42,4 +42,3 @@ def test_citation_and_answer_tampering():
     r["bindings"][0]["evidence"] = [0]
     r["answer"] = "Bea painted the Amber bowl."
     assert not accepts(q, lines, r)
-
