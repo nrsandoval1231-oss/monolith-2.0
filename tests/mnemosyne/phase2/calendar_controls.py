@@ -10,5 +10,7 @@ if __name__ == "__main__":
     import sys
     if "--measure" in sys.argv:
         modes = ("calboth", "measnarrow", "measbroad", "measguard")
+    if "--switch" in sys.argv:
+        modes = ("measnarrow", "swcontrol", "swroute", "swverify")
     print(json.dumps([dict(case, replies={mode: run(mode, case["question"], case["lines"])
                                          for mode in modes}) for case in cases()], sort_keys=True))

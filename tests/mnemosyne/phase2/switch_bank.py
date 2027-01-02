@@ -35,7 +35,7 @@ def generate(seed):
         if condition in ("direct", "unrelated_range"):
             b = f"The {office} scheduled {obj}{tail} on {day}."
             if condition == "unrelated_range":
-                b += " The weather forecast included a range. That range concerned the weather forecast only."
+                b += " The weather forecast ran from 2015-02-01 to 2015-02-05. That range concerned the weather forecast only."
         elif condition == "scheduled":
             b = f"The {office} booked {obj}{tail} on {day}. That booking was completed and entered as the scheduling action."
         elif condition == "withdrawn":

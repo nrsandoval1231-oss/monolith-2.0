@@ -36,6 +36,8 @@ def test_switch_balance_and_sources():
                    "withdrawn": "That proposal was withdrawn before any scheduling occurred.",
                    "conditional": "That proposal required approval, which never came.",
                    "forecast": "That was only a forecast; the actual "}
+        if c == "unrelated_range":
+            assert "from 2015-02-01 to 2015-02-05" in b
         if c in markers:
             assert markers[c] in b
 
