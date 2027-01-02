@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE / "phase2"))
 from bound_reader import read_bound
 
 
-def probe():
+def probe(modes=("yearcheck", "bound")):
     raw = (HERE / "bound_positive.json").read_bytes()
     cases = json.loads(raw)
     assert len({c["question"] for c in cases}) == len(cases) == 24
@@ -30,8 +30,12 @@ def probe():
             assert question == case["question"] and delivered == lines
             return {"count": 1, "slots": [{"status": "supported", "id": index}], "tokens": 0}
 
-        for mode in ("yearcheck", "bound"):
-            result = read_bound(mode, case["question"], lines, supplied)
+        for mode in modes:
+            if mode == "rolebind":
+                from rolebind_reader import read_rolebind
+                result = read_rolebind(case["question"], lines, supplied)
+            else:
+                result = read_bound(mode, case["question"], lines, supplied)
             assert result["tokens"] == 0 and not result.get("invalid")
             retained = result["answer"] is not None
             assert result["evidence"] == ([index] if retained else [])
@@ -42,4 +46,5 @@ def probe():
 
 
 if __name__ == "__main__":
-    print(json.dumps(probe(), sort_keys=True))
+    modes = ("bound", "rolebind") if sys.argv[1:] == ["--rolebind"] else ("yearcheck", "bound")
+    print(json.dumps(probe(modes), sort_keys=True))
