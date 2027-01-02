@@ -60,7 +60,7 @@ def _subject_frames(text):
         else:
             start, end = m.span()
             name = _clean_name(m.group())
-        if name in _IGNORE or name in _FUNCTION:
+        if not name or name in _IGNORE or name in _FUNCTION:
             continue
         following = re.match(r"\s+([\w]+)\s+([\w]+)", text[end:])
         if not following:
