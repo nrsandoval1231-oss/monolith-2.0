@@ -46,3 +46,10 @@ def test_unrelated_conditional_sentence_does_not_remove_valid_evidence():
     r = read_align("What was Cedar's budget?",
                    lines("Cedar budget was 42. Birch might have a budget of 30."))
     assert r["answer"] == "Cedar budget was 42."
+
+
+def test_oversplit_reports_three_without_attempting_assignment():
+    r = read_align("What was Cedar's budget? What was its capacity? When did it start?",
+                   lines("Cedar budget was 42."))
+    assert r["answer"] is None
+    assert r["countTrace"] == {"count": 3, "tokens": 0, "invalid": False}
