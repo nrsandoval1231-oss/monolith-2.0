@@ -38,7 +38,7 @@ def run(mode, question, lines):
         from typed_paths import read_typed
         from scope_parser import parse_scopes
         return writer_shape(read_typed(question, lines, parser=parse_scopes if mode == "parsedpath" else None))
-    if mode in ("idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof"):
+    if mode in ("idproof", "idedges", "edgeproof"):
         from relation_state import read_relation_state
         from edge_history import read_edges
         from proof_veto import validate_proof

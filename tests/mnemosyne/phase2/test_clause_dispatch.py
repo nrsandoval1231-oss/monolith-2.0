@@ -1,0 +1,24 @@
+"""Dispatch tests distinguish readers even when all abstain."""
+import pytest
+
+from reader import run
+
+
+@pytest.mark.parametrize("mode,expected", [
+    ("idedges", ["edges"]), ("edgeproof", ["edges", "old"]),
+    ("edgeclause", ["edges", "clauses"]), ("discourse", ["discourse"]),
+    ("discproof", ["discourse", "clauses"]),
+])
+def test_clause_dispatch(monkeypatch, mode, expected):
+    calls = []
+    def trace(name):
+        def call(*args):
+            calls.append(name)
+            return {"answer": None, "evidence": [], "tokens": 0}
+        return call
+    monkeypatch.setattr("edge_history.read_edges", trace("edges"))
+    monkeypatch.setattr("discourse_reader.read_discourse", trace("discourse"))
+    monkeypatch.setattr("proof_veto.validate_proof", trace("old"))
+    monkeypatch.setattr("clause_verifier.validate_clauses", trace("clauses"))
+    run(mode, "Who?", [])
+    assert calls == expected
