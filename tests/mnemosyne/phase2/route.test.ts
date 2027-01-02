@@ -32,6 +32,32 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("dispatches count readers with provenance and atomic bindings", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+read = Mock(return_value={"answer": "blue"})
+sys.modules["count_reader"] = types.SimpleNamespace(read_count=read)
+lines = [{"text": "The gate is blue."}]
+for mode in ("countsyntax", "countmodel"):
+    assert reader.run(mode, "What color?", lines) == {"answer": "blue"}
+    read.assert_called_once_with(mode, "What color?", lines)
+    read.reset_mock()
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+    for (const mode of ["countsyntax", "countmodel"]) {
+      expect(sourceLayout(mode)).toBe("provenance");
+      const result = writerReply({
+        answer: "Blue; Green", evidence: [0, 1], tokens: 1,
+        bindings: [{ text: "Blue", evidence: [0] }, { text: "Green", evidence: [1] }],
+      }, [7, 8], mode);
+      expect(result.output.claims).toHaveLength(2);
+      expect(result).not.toHaveProperty("retries");
+    }
+  });
   it("dispatches rolebind without a mode argument", () => {
     const script = `
 import sys, types

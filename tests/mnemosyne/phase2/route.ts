@@ -48,8 +48,9 @@ export const indexModes = ["indexed", "indexedgate"] as const;
 export const scopeModes = ["contrast", "scope"] as const;
 export const boundModes = ["yearcheck", "bound"] as const;
 export const rolebindModes = ["rolebind"] as const;
+export const countModes = ["countsyntax", "countmodel"] as const;
 function indexMode(mode: string | undefined) {
-  return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes].some((candidate) => candidate === mode);
+  return [...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...countModes].some((candidate) => candidate === mode);
 }
 function gatedMode(mode: string | undefined) {
   return gatedModes.some((candidate) => candidate === mode);
@@ -58,7 +59,7 @@ function sourceReaderMode(mode: string) {
   return (
     mode === "span" ||
     mode === "slot" ||
-    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes, ...scopeModes, ...boundModes, ...rolebindModes].some(
+    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes, ...scopeModes, ...boundModes, ...rolebindModes, ...countModes].some(
       (candidate) => candidate === mode,
     )
   );
@@ -544,6 +545,7 @@ async function main() {
         ...scopeModes,
         ...boundModes,
         ...rolebindModes,
+        ...countModes,
         "capture",
         "replay",
       ].includes(mode) &&
