@@ -79,7 +79,7 @@ def audit(bank, labels, rows):
         delta['unrelated_citations'] = len(cited - required)
         delta['cases_with_unrelated'] = int(bool(cited - required))
         known = [claim for claim in claims if claim['value'] is not None]
-        if not known:
+        if not known or len(known) != len(claims):
             delta['unknown_cases'] = 1
             delta['unknown_abstained' if abstained else 'unknown_answered'] = 1
         elif abstained:

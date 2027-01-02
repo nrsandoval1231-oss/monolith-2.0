@@ -6,7 +6,7 @@ from local_llm import infer
 
 
 _CLAUSE = re.compile(
-    r"\s+(?:and|also)\s+(?=(?:who|what|when|where|which|why|how)\b)", re.I
+    r"(?:\?\s+|\s+(?:and|also)\s+)(?=(?:who|what|when|where|which|why|how)\b)", re.I
 )
 
 

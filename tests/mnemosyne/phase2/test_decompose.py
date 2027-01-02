@@ -16,6 +16,11 @@ def reply(answer, ids, tokens=7):
 
 
 class DecomposeTests(unittest.TestCase):
+    def test_separate_sentences_require_complete_interrogatives(self):
+        self.assertEqual(clauses("When is pickup? Where is dropoff?"),
+                         ["When is pickup?", "Where is dropoff?"])
+        self.assertEqual(clauses("When is pickup? Think carefully."), [])
+
     def test_coordinated_questions_keep_original_indices_and_usage(self):
         history = lines("ChatGPT · Imported chat", "Mira owns Atlas.", "Atlas meets in Rome.")
         infer = Mock(side_effect=[reply("Mira", [0]), reply("Rome", [1], 11)])

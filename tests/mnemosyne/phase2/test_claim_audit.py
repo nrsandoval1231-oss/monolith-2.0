@@ -42,6 +42,7 @@ class ClaimAuditTests(unittest.TestCase):
 
     def test_unknown_value_and_duplicate_citation(self):
         self.labels[0]['claims'][0]['value'] = None
+        self.assertEqual(audit(self.bank, self.labels, self.rows)['overall']['unknown_answered'], 1)
         self.assertEqual(audit(self.bank, self.labels, self.rows)['overall']['known_claims'], 1)
         self.rows[0]['coveredRequired']['complete'].append('0:1')
         with self.assertRaises(ValueError):

@@ -4,7 +4,7 @@ import sys
 from reason import symbolic
 from reason_rank import retrieve
 
-MODES = ("symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
     if mode not in MODES:
@@ -12,6 +12,9 @@ def run(mode, question, lines):
     if mode in ("capture", "replay"):
         from offline import exchange
         return exchange(mode,question,lines)
+    if mode == "decompose":
+        from decompose import decompose
+        return decompose(question, lines)
     if mode == "router":
         from router import router
         return router(question,lines)

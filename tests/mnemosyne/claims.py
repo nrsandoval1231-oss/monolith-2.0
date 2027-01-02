@@ -106,7 +106,7 @@ def generate(seed):
         question = q1.format(e=entity) + " " + q2.format(e=entity)
         values = [v1, None if missing else v2]
         expected = None if missing else f"{v1}; {v2}."
-        bank.append({"id": ident, "category": "multi_claim", "question": question,
+        bank.append({"id": ident, "category": "multi_claim_" + domain, "question": question,
                      "history": history, "expected": expected, "required": refs})
         labels.append({"id": ident, "claims": [
             {"value": value, **ref} for value, ref in zip(values, refs)

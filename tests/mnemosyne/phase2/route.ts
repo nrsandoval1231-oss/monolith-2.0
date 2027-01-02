@@ -375,6 +375,7 @@ async function main() {
         "router",
         "eligible",
         "compose",
+        "decompose",
         "capture",
         "replay",
       ].includes(mode) &&
