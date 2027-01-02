@@ -6,8 +6,8 @@ import re
 from slot_reader import SYSTEM, decode_slots, schema_for, validate_slots
 
 
-def infer_part(question, lines):
-    data = {"questions": [question], "excerpts": [
+def infer_joint(parts, lines):
+    data = {"questions": parts, "excerpts": [
         {"id": i, "text": line["text"], "date": line["date"], "speaker": line["speaker"]}
         for i, line in enumerate(lines)
     ]}
@@ -18,7 +18,7 @@ def infer_part(question, lines):
         ],
         "seed": 217, "temperature": 0, "max_tokens": 160,
         "response_format": {"type": "json_schema", "json_schema": {
-            "name": "slot_decisions", "schema": schema_for(1, len(lines)),
+            "name": "slot_decisions", "schema": schema_for(len(parts), len(lines)),
         }},
     }
     connection = http.client.HTTPConnection("127.0.0.1", 18764, timeout=65)
@@ -28,9 +28,13 @@ def infer_part(question, lines):
         response = connection.getresponse()
         if response.status != 200:
             raise RuntimeError(f"Local segment reader HTTP {response.status}")
-        return decode_slots(json.loads(response.read()), 1, len(lines))
+        return decode_slots(json.loads(response.read()), len(parts), len(lines))
     finally:
         connection.close()
+
+
+def infer_part(question, lines):
+    return infer_joint([question], lines)
 
 
 _STOP = frozenset("a an the who what when where why how which is are was were do does did "
@@ -69,6 +73,27 @@ def read_parts(mode, question, lines, infer_fn=None):
             not isinstance(p, str) or not p.strip() for p in parts):
         return {**empty, "invalid": True}
     ids = []
+    if mode != "isolated":
+        output = (infer_fn or infer_joint)(parts, lines)
+        usage = output.get("tokens") if isinstance(output, dict) else None
+        if type(usage) is int and usage >= 0:
+            tokens += usage
+        empty["tokens"] = tokens
+        if not isinstance(output, dict) or type(usage) is not int or usage < 0 or output.get("invalid"):
+            return {**empty, "invalid": True}
+        decisions = output.get("slots")
+        if not isinstance(decisions, list) or len(decisions) != len(parts):
+            return {**empty, "invalid": True}
+        checked = validate_slots({f"slot{i}": item for i, item in enumerate(decisions)},
+                                 len(parts), len(lines))
+        if checked is None:
+            return {**empty, "invalid": True}
+        if any(item["status"] != "supported" for item in checked):
+            return empty
+        ids = [item["id"] for item in checked]
+        if any(not isinstance(lines[i].get("text"), str) or not lines[i]["text"].strip() for i in ids):
+            return {**empty, "invalid": True}
+        return render_parts(ids, lines, tokens)
     missing = False
     invalid = False
     for part in parts:
@@ -101,8 +126,12 @@ def read_parts(mode, question, lines, infer_fn=None):
         return {**empty, "invalid": True}
     if missing:
         return empty
+    return render_parts(ids, lines, tokens)
+
+
+def render_parts(ids, lines, tokens):
     texts = [lines[i]["text"] for i in ids]
     result = {"answer": "; ".join(texts), "evidence": sorted(set(ids)), "tokens": tokens}
-    if len(parts) == 2:
+    if len(ids) == 2:
         result["bindings"] = [{"text": text, "evidence": [i]} for text, i in zip(texts, ids)]
     return result
