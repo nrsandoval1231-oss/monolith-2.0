@@ -94,3 +94,20 @@ done
 Both readers use the same subqueries and extractive answers. The second binds each answer to the corresponding evidence item. The route validates the binding union and records the final claim texts, support flags, passage numbers and covered source turns. Compare proposalHashes in order across all attempts to detect differences before application judgment. The hash excludes the grouping being tested and token timing. A difference prevents attributing a change solely to separate citations. Keep every row in the scoring denominator.
 
 At 2aeade9, all 112 routes delivered intact evidence. Of 56 pairs, 55 matched on every proposal. The sole strict improvement came from an unmatched abstention. Two masked AI reviews found no gain in fully supported answers. Unrelated cited turns increased from 16 to 33. All 16 new cases required both speakers, and none of the 12 answerable ones had complete required citations. Reject the candidate. No production changes. Linux verification passed 929 tests and the build. Python discovery passed 59 and 94 tests.
+
+## Speaker layout comparison
+
+Use only synthetic fixtures and the existing isolated database and verified local 4B server. Run the preceding separately cited claims generators for initial, transfer and fresh. Keep labels outside inference. Add the balanced set, then use a distinct output directory for each pair.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/provenance_cases.py --seed 48291 --labels "$OUT/balanced.labels" > "$OUT/balanced.json"
+for b in balanced fresh initial transfer; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-layout" "$MODEL" stock-transcript stock-provenance
+done
+node --import tsx "$P/provenance-report.ts"
+~~~
+
+The last command deliberately exits 1 if any control fails. The final guard caught 36 unsafe fixtures and blocked seven benign ones. The earlier version missed a split directive. Both arms preflight the complete synthetic cohort and fail closed on rejected input. Never use the constructed headers as trusted identity or a reason to relax production filtering.
+
+At 380efab the first two banks used one turn per source. At d2915e1 the other two retained mixed-turn sessions. Both arms project only delivered content for the same reader, and the stock application judges the resulting claims. Check projectedHashes and proposalHashes on every attempt, omittedItems, citation spans and unrelated turns. Across all 80 pairs, every hash sequence matched, no items were omitted and all evidence was delivered. Two masked AI reviews agreed on 12 → 47 fully supported responses among 60 answerable cases. Correctness stayed 64/80 and strict passes stayed 17/80, all abstentions. Formatting changes citation boundaries as well as speaker labels. The exposed cases do not establish transfer or safety. All four comparisons remain on hold.

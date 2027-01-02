@@ -1,5 +1,7 @@
 # Monolith state
 
+**Mnemosyne · speaker layouts · HOLD.** At d2915e1, [paired synthetic replay](tests/mnemosyne/phase2/README.md) improved reviewed citation support on 35 of 60 answerable questions with no paired losses. Answer correctness and strict passes stayed flat. Seven benign controls failed. Next test source-bound extraction under distractors. No production change.
+
 **Mnemosyne · separate citations · HOLD.** [Application comparison](tests/mnemosyne/phase2/README.md) at 2aeade9. Of 56 exposed pairs, 55 shared all proposal fingerprints. None gained a fully supported answer. The only strict gain was an unmatched abstention. Unrelated citations increased. Next isolate source representation and speaker provenance with fresh controls. Preserve the stock instruction filter and production defaults.
 
 **Mnemosyne Phase III · multi-claim follow-up.** At ec89ca0, three experiments have measured 216 synthetic routes, including a repeated baseline and an exposed 16-case transfer set. Answer decomposition helped literal value recovery on the first bank but lost ground on transfer. The phrase verifier's strict gains were all abstentions and it failed safeguards. Keep production unchanged. Next test evidence binding for individual claims and distinguish missing facts from literal values. [Commands and limitations](tests/mnemosyne/phase2/README.md).
