@@ -39,7 +39,11 @@ export function expandTurnQuotes(
     );
     if (matches.length !== 1) return passage;
     const capture = matches[0]!;
-    if (capture.capturedAt !== passage.capturedAt) return passage;
+    // PostgreSQL serializes integral UTC seconds with a zero millisecond field.
+    // Keep all other strings distinct, including nonzero fractional seconds.
+    const instant = (stamp: string) =>
+      stamp.replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.000Z$/u, "$1Z");
+    if (instant(capture.capturedAt) !== instant(passage.capturedAt)) return passage;
     const points = Array.from(capture.text);
     const valid = (start: number, end: number) =>
       Number.isSafeInteger(start) &&

@@ -150,3 +150,11 @@ describe("turn quote expansion", () => {
     );
   });
 });
+
+it("matches equivalent UTC seconds but never expands across different instants", () => {
+  const f = fixture();
+  f.capture.capturedAt = "2025-01-01T00:00:00Z";
+  expect(expandTurnQuotes(f.response, [f.capture], f.delivered).directPassages?.[0]?.quote).toBe(f.text);
+  f.capture.capturedAt = "2025-01-01T00:00:00.001Z";
+  expect(expandTurnQuotes(f.response, [f.capture], f.delivered)).toEqual(f.response);
+});
