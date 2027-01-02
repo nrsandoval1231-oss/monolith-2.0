@@ -32,5 +32,7 @@ if __name__ == "__main__":
         modes = ("idstate", "idveto", "idrelation")
     if "--notice" in sys.argv:
         modes = ("idrelation", "idproof", "idedges", "edgeproof")
+    if "--clause" in sys.argv:
+        modes = ("idedges", "edgeclause", "discourse", "discproof")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))

@@ -41,7 +41,10 @@ def run():
     from copy import deepcopy
     from proof_veto import validate_proof
 
-    return [{**case, "result": validate_proof(case["question"], case["lines"],
+    import sys
+    from clause_verifier import validate_clauses
+    verifier = validate_clauses if "--clauses" in sys.argv else validate_proof
+    return [{**case, "result": verifier(case["question"], case["lines"],
                                                deepcopy(case["proposal"]))}
             for case in cases()]
 
