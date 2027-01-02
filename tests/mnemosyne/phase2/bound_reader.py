@@ -10,6 +10,7 @@ _UNCERTAIN = re.compile(r"\b(?:before|after|between|since|until|earlier|later|"
 _NAME = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b")
 _NON_NAMES = frozenset("Who What When Where Which Why How Is Are Was Were Do Does Did "
                        "Can Could Will Would Has Have Had Should The A An In On "
+                       "Please Tell Explain Describe Identify Find Give Show List "
                        "For At From By To Of And Or Correction Monday Tuesday Wednesday "
                        "Thursday Friday Saturday Sunday January February March April "
                        "May June July August September October November December".split())
@@ -44,7 +45,26 @@ def _entity_conflict(question, selected, lines):
     if not any(_contains(line["text"], target) for line in lines):
         return False
     competitors = set().union(*(_names(line["text"]) for line in lines)) - targets
-    return any(_contains(selected, name) for name in competitors)
+    # Require the same neighboring word around the names in a target-bearing
+    # source or question and the selected source. A capitalized answer alone
+    # is insufficient evidence of a competing subject.
+    def contexts(text, name):
+        pattern = r"(?<!\w)" + re.escape(name) + r"(?!\w)"
+        found = set()
+        for match in re.finditer(pattern, text, re.I):
+            before = re.findall(r"\w+", text[:match.start()].casefold())
+            after = re.findall(r"\w+", text[match.end():].casefold())
+            if before and text[:match.start()].rstrip()[-1:] not in ".?!:;":
+                found.add(("before", before[-1]))
+            if after and text[match.end():].lstrip()[:1] not in ".?!:;":
+                found.add(("after", after[0]))
+        return found
+
+    target_context = contexts(question, target)
+    for line in lines:
+        target_context.update(contexts(line["text"], target))
+    return any(_contains(selected, name) and bool(target_context & contexts(selected, name))
+               for name in competitors)
 
 
 def read_bound(mode, question, lines, infer_fn=None):

@@ -40,6 +40,16 @@ class BoundReaderTests(unittest.TestCase):
         self.assertEqual(len(result["bindings"]), 2)
         infer.assert_called_once()
 
+    def test_entity_guard_ignores_answer_values_and_politeness(self):
+        lines = [
+            {"text": "Atlas has an owner.", "date": "", "speaker": ""},
+            {"text": "Mira.", "date": "", "speaker": ""},
+        ]
+        result = read_bound("bound", "Please tell me who owns Atlas.", lines, self.infer(1))
+        self.assertEqual(result["answer"], "Mira.")
+        self.assertEqual(read_bound("bound", "Please tell me when Atlas launched.",
+                                    self.lines, self.infer(1))["evidence"], [])
+
     def test_invalid_and_abstention_unchanged(self):
         infer = Mock(return_value={"count": 1, "slots": [{"status": "absent", "id": None}], "tokens": 4})
         self.assertEqual(read_bound("bound", "q", self.lines, infer),
