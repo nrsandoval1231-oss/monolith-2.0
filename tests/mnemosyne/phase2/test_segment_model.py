@@ -20,6 +20,11 @@ class SegmentModelTests(unittest.TestCase):
         self.assertEqual(candidates("Who owns Atlas and where does Atlas meet?"),
                          [("Who owns Atlas", "where does Atlas meet?")])
 
+    def test_introductory_context_is_preserved(self):
+        q = "A few logistics. Who signed the lease? When was the deposit paid?"
+        self.assertEqual(candidates(q), [("A few logistics. Who signed the lease?",
+                                          "When was the deposit paid?")])
+
     def test_unsafe_or_uncertain_boundaries_stay_intact(self):
         for question in ("For Atlas, who owns it and where does it meet?",
                          "Who owns Atlas? Where does it meet?",

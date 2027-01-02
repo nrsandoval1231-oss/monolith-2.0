@@ -27,7 +27,7 @@ Return only the required JSON. Never answer the question."""
 def candidates(question):
     """Return exact source slices at explicit, unambiguous separators."""
     text = question.strip()
-    if (not _START.match(text) or re.search(r'["“”\[\]{}()!]', text)
+    if (re.search(r'["“”\[\]{}()!]', text)
             or re.search(r"\?\S|\.{2,}", text)):
         return []
     matches = list(_BOUNDARY.finditer(text))
@@ -37,9 +37,12 @@ def candidates(question):
     # Keep the question mark when it is the separator.
     end = match.start() + (1 if text[match.start()] == "?" else 0)
     left, right = text[:end].strip(), text[match.end():].strip()
-    if (not _START.match(left) or not _START.match(right)
+    # A request may have introductory context. Keep it verbatim with the first
+    # fragment so the decision can attend to it without rewriting the subject.
+    first = re.split(r"[.:]\s+", left)[-1]
+    if (not _START.match(first) or not _START.match(right)
             or _DEPENDENT.match(right) or "?" in left.rstrip("?")
-            or "?" in right.rstrip("?") or "." in left or "." in right):
+            or "?" in right.rstrip("?") or "." in first or "." in right):
         return []
     return [(left, right)]
 
