@@ -202,3 +202,24 @@ python "$P/index_controls.py" > "$OUT/index-single.jsonl"
 On the earlier crossed questions, retrying malformed outputs reached 43/48 reviewed correct versus 37/48 for joint selection. On fresh scenarios both scored 39/48, with four gains and four losses. Fully supported answers fell from 18 to 17 of 24 there. Both preserved 40/40 on the original questions. Forcing source numbers eliminated invalid outputs but the gated variant fell to 13/40 with 25 false abstentions. All challengers rejected.
 
 These are exposed synthetic development results. Each 48-row bank has only six distinct scenarios. No independent certification, promotion, merge or deployment. The full Linux checks passed at both experiment revisions (955 and 957 tests plus typecheck and build). Monolith Python passed 73 and 161 tests.
+
+## Qualifier sensitivity
+
+At b7b3d55 use the same isolated database and pinned local reader as above. Reuse gate.json and original.json. The scope reader adds deterministic name, date, speaker and correction hints and changes instructions. The comparison tests both changes together. No excerpts are dropped by the annotation step.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/scope_cases.py --seed 27411 --labels "$OUT/scope.labels" > "$OUT/scope.json"
+for b in scope gate original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-scope" "$MODEL" stock-joint stock-contrast stock-scope
+done
+python "$P/scope_controls.py" > "$OUT/scope-single.jsonl"
+~~~
+
+Across 24 matched pairs the joint reader, contrastive prompt and lexical hybrid got both endpoints right on 8, 2 and 2 pairs respectively. All three failed on 13 of the same 48 questions. Next test independent verification of each proposed claim against the requested entity and time.
+
+Each reader missed all 12 unknowns after a year change. The 12 rows cover only three scenarios, and question order differs from the entity group. This finding warrants a controlled follow-up.
+
+On the 48 new questions the three readers scored 29, 26, 24. On the earlier 48 correction questions the scores were 39, 24, 17, and on the original 40 they were 40, 40, 34. Both alternatives were rejected. Results are exposed development diagnostics with six scenarios per crossed bank. No independent certification, merge or deployment.
+
+Linux typecheck, 958 tests and build passed. Monolith Python passed 75 and 165 tests. No production defaults changed.

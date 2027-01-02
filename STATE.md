@@ -1,5 +1,7 @@
 # Monolith state
 
+**Qualifier sensitivity · HOLD.** Across 24 matched pairs the joint reader, contrastive prompt and lexical hybrid got both endpoints right on 8, 2 and 2 pairs respectively. All three failed on 13 of the same 48 questions. Next test independent verification of each proposed claim against the requested entity and time. [Reproduce at b7b3d55](tests/mnemosyne/phase2/README.md#qualifier-sensitivity).
+
 **Selective retry · HOLD.** The reader preserved 40/40 on the original exposed questions and improved 37 to 43 of 48 on earlier scenarios. It exchanged four wins for four losses on new scenarios, remaining at 39/48. Enforcing source numbers eliminated invalid output but increased false abstentions. Next isolate source relevance per request, including time, entity and speaker mismatches, before recomposition. [Reproduction](tests/mnemosyne/phase2/README.md). Production defaults unchanged.
 
 **Mnemosyne · request planning · HOLD.** [Synthetic route studies](tests/mnemosyne/phase2/README.md) at 426c203 and d79afae. Joint planning improved 21/48 to 36/48 with six losses. Independent database probes did not improve reviewed scores. At 6983f7c future rows distinguish pre-filter projection and final reader input. Next compare a guarded route against the original 40 and new unseen requests, preserving all losses. No production change.
