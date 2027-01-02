@@ -1,6 +1,7 @@
 """Single-call contrast and scope variants of the joint reader."""
 import http.client
 import json
+import re
 
 from joint_plan import decode_joint, joint_plan, joint_schema
 
@@ -28,14 +29,57 @@ remains.""",
 }
 
 
+_WORDS = re.compile(r"\b[\w]+(?:[-/]\w+)*\b")
+_DATES = frozenset("monday tuesday wednesday thursday friday saturday sunday "
+                   "january february march april may june july august september "
+                   "october november december today yesterday tomorrow".split())
+_COMMON = frozenset("who what when where which why how is are was were do does did "
+                    "can could will would has have had should the a an for of in on "
+                    "at to and or it its their this that about".split())
+_CORRECTION = re.compile(r"\b(?:correction|corrected|actually|instead|supersedes|"
+                         r"updated|revised|replaces|no longer)\b", re.I)
+
+
+def scope_annotations(question, lines):
+    """Provide lexical cues for comparison without ranking or removing sources."""
+    question_words = _WORDS.findall(question)
+    anchors = {word.casefold() for word in question_words
+               if word.casefold() not in _COMMON and
+               (word[0].isupper() or any(c.isdigit() for c in word)
+                or word.casefold() in _DATES)}
+    words = [{word.casefold() for word in _WORDS.findall(line["text"])} for line in lines]
+    # Compare only candidate names and dates that occur in the question.
+    # Other names and dates are possible competing qualifiers, not proof.
+    qualifiers = []
+    for line in lines:
+        qualifiers.append({word.casefold() for word in _WORDS.findall(line["text"])
+                           if word.casefold() not in _COMMON and
+                           (word[0].isupper() or any(c.isdigit() for c in word)
+                            or word.casefold() in _DATES)})
+    shared = set.intersection(*qualifiers) if qualifiers else set()
+    return [{
+        "question_matches": sorted(anchors & words[i]),
+        "question_anchors_missing": sorted(anchors - words[i]),
+        "other_qualifiers": sorted(qualifiers[i] - anchors - shared),
+        "correction_cue": bool(_CORRECTION.search(line["text"])),
+        "speaker_in_question": bool(line.get("speaker") and
+            str(line["speaker"]).casefold() in {w.casefold() for w in question_words}),
+    } for i, line in enumerate(lines)]
+
+
 def infer_scope(mode, question, lines):
     data = {"question": question, "excerpts": [
         {"id": i, "text": line["text"], "date": line["date"], "speaker": line["speaker"]}
         for i, line in enumerate(lines)
     ]}
+    if mode == "scope":
+        for excerpt, annotation in zip(data["excerpts"], scope_annotations(question, lines)):
+            excerpt["lexical_cues"] = annotation
     request = {
         "model": "local", "messages": [
-            {"role": "system", "content": COMMON + "\n" + METHODS[mode]},
+            {"role": "system", "content": COMMON + "\n" + METHODS[mode] +
+             ("\nLexical cues are fallible hints. Inspect every excerpt and its original text."
+              if mode == "scope" else "")},
             {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
         ],
         "seed": 217, "temperature": 0, "max_tokens": 180,
