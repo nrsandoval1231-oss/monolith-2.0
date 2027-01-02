@@ -617,6 +617,7 @@ async function main() {
     let probes: ReaderLine[][] = [];
     let probeCount = 0;
     let readerLines = 0;
+    let finalInputHashes: string[] = [];
     let replay: NonNullable<Prediction["replay"]>[] = [];
     const model: OwnerModel = {
       ...deterministicReader(),
@@ -647,8 +648,12 @@ async function main() {
             question: input.payload.question,
             lines: positions.map((i) => input.lines[i]!),
           };
-          if (mode === "probed" || mode === "joint")
+          if (mode === "probed" || mode === "joint") {
             readerLines += payload.lines.length;
+            finalInputHashes.push(
+              createHash("sha256").update(JSON.stringify(payload)).digest("hex"),
+            );
+          }
           const raw = await activeReader.ask(payload);
           const reply = writerReply(
             raw,
@@ -730,6 +735,7 @@ async function main() {
       probes = [];
       probeCount = 0;
       readerLines = 0;
+      finalInputHashes = [];
       replay = [];
       readerError = undefined;
       const start = performance.now();
@@ -808,7 +814,7 @@ async function main() {
         fallback: response.fallback ?? null,
         attempts,
         ...(mode === "probed" || mode === "joint"
-          ? { probeCount, readerLines }
+          ? { probeCount, readerLines, finalInputHashes }
           : {}),
         abstained,
         coveredRequired,

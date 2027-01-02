@@ -121,7 +121,3 @@ export function fusePositions(original: Line[], probes: Line[][]): number[] {
   }
   return result;
 }
-
-
-
-

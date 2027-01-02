@@ -42,4 +42,3 @@ describe("fusePositions", () => {
     expect(fusePositions([a,line("a", "assistant")], [[line("a", "assistant")]])).toEqual([1]);
   });
 });
-

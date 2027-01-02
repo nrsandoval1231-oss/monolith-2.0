@@ -49,13 +49,13 @@ for mode in ("planner", "cascade", "partition"):
 assert reader.run("blend", "What color?", lines) == {"answer": "blend"}
 blend.assert_called_once_with("blend", "What color?", lines)
 `;
-    execFileSync(process.env.MNEMOSYNE_PYTHON ?? "python", ["-B", "-c", script], {
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
       cwd: resolve("tests/mnemosyne/phase2"),
     });
   });
 
   it("uses the provenance layout for reader-only challengers", () => {
-    for (const mode of ["segment", "modelsplit", "blend", "isolated", "joined", "preserved", "planner", "cascade", "partition"])
+    for (const mode of ["segment", "modelsplit", "blend", "isolated", "joined", "preserved", "planner", "cascade", "partition", "joint", "probed"])
       expect(sourceLayout(mode)).toBe("provenance");
   });
 
