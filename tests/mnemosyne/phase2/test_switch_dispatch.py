@@ -30,3 +30,16 @@ def test_focus_dispatch(monkeypatch):
     monkeypatch.setattr(focus_reader, "read_focus", record)
     for mode, clean, check in [("focusclean", True, False), ("focuscheck", False, True), ("focusboth", True, True)]:
         assert reader.run(mode, "?", []) == {"answer": None, "clean": clean, "check": check}
+
+
+def test_venue_dispatch(monkeypatch):
+    import reader
+    import focus_reader
+    import venue_intro
+    import venue_reader
+
+    monkeypatch.setattr(venue_intro, "strip_intro", lambda q: "clean")
+    monkeypatch.setattr(focus_reader, "read_focus", lambda q, lines: {"answer": "old " + q})
+    monkeypatch.setattr(venue_reader, "read_venue", lambda q, lines: {"answer": "new " + q})
+    for mode, expected in [("venuescope", "new raw"), ("venueintro", "old clean"), ("venueboth", "new clean")]:
+        assert reader.run(mode, "raw", [])["answer"] == expected
