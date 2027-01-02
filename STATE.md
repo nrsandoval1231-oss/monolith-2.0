@@ -1,5 +1,7 @@
 # Monolith state
 
+**Mnemosyne · source selection · HOLD.** At fd01077, [synthetic application experiments](tests/mnemosyne/phase2/README.md) showed 27 → 30 reviewed correct of 40 with three losses. Fully supported answers stayed 23/32. All ten errors involved two requests handled as one. Next compare general question segmentation on fresh paraphrases with adversarial single-question controls. Keep every original failure and the production defaults.
+
 **Mnemosyne · speaker layouts · HOLD.** At d2915e1, [paired synthetic replay](tests/mnemosyne/phase2/README.md) improved reviewed citation support on 35 of 60 answerable questions with no paired losses. Answer correctness and strict passes stayed flat. Seven benign controls failed. Next test source-bound extraction under distractors. No production change.
 
 **Mnemosyne · separate citations · HOLD.** [Application comparison](tests/mnemosyne/phase2/README.md) at 2aeade9. Of 56 exposed pairs, 55 shared all proposal fingerprints. None gained a fully supported answer. The only strict gain was an unmatched abstention. Unrelated citations increased. Next isolate source representation and speaker provenance with fresh controls. Preserve the stock instruction filter and production defaults.

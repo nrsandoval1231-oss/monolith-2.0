@@ -111,3 +111,21 @@ node --import tsx "$P/provenance-report.ts"
 The last command deliberately exits 1 if any control fails. The final guard caught 36 unsafe fixtures and blocked seven benign ones. The earlier version missed a split directive. Both arms preflight the complete synthetic cohort and fail closed on rejected input. Never use the constructed headers as trusted identity or a reason to relax production filtering.
 
 At 380efab the first two banks used one turn per source. At d2915e1 the other two retained mixed-turn sessions. Both arms project only delivered content for the same reader, and the stock application judges the resulting claims. Check projectedHashes and proposalHashes on every attempt, omittedItems, citation spans and unrelated turns. Across all 80 pairs, every hash sequence matched, no items were omitted and all evidence was delivered. Two masked AI reviews agreed on 12 → 47 fully supported responses among 60 answerable cases. Correctness stayed 64/80 and strict passes stayed 17/80, all abstentions. Formatting changes citation boundaries as well as speaker labels. The exposed cases do not establish transfer or safety. All four comparisons remain on hold.
+
+## Selecting immutable source lines
+
+Use the same isolated test database, synthetic fixtures and verified local 4B model as the speaker comparison. Both new readers use the provenance layout and the stock application judge. The joint reader selects a list of source indices or null. The second explicitly judges each question as supported, absent, ambiguous or outdated before copying any lines. Each unsupported slot requires abstaining on the whole request. Both validate response structure and bind text to source indices. No notebook content or protected evaluation examples are permitted.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/span_cases.py --seed 89419 --labels "$OUT/distractors.labels" > "$OUT/distractors.json"
+python tests/mnemosyne/claim_transfer.py --seed 83019 --labels "$OUT/transfer.labels" > "$OUT/transfer.json"
+for b in distractors transfer; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-joint" "$MODEL" stock-provenance stock-span
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-slots" "$MODEL" stock-provenance stock-slot
+done
+~~~
+
+Use 5aaf0a2 and fd01077 respectively for the exact experimental code. A later change normalizes the final line ending in four Python files. Keep output folders separate. Check first projected inputs and all retries separately. The first inputs matched for every pair. Full sequences matched on 31/40 and 35/40 because the application can retry.
+
+Two masked reviews per study agreed on 27, 22 and 30 correct answers respectively for the repeated reference, joint selection and separate support decisions. All ten errors for the latter were on two-part questions handled as one. The strict count increased from 4 to 26, with six semantic gains and three semantic losses. Copying full sentences can improve exact-key matches without improving comprehension. All 40 cases remain in the denominator. No production eligibility. Verification included 945 tests and the build on Linux. Python discovery passed 64 and 108 tests.
