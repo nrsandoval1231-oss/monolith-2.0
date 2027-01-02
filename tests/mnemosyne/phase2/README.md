@@ -129,3 +129,23 @@ done
 Use 5aaf0a2 and fd01077 respectively for the exact experimental code. A later change normalizes the final line ending in four Python files. Keep output folders separate. Check first projected inputs and all retries separately. The first inputs matched for every pair. Full sequences matched on 31/40 and 35/40 because the application can retry.
 
 Two masked reviews per study agreed on 27, 22 and 30 correct answers respectively for the repeated reference, joint selection and separate support decisions. All ten errors for the latter were on two-part questions handled as one. The strict count increased from 4 to 26, with six semantic gains and three semantic losses. Copying full sentences can improve exact-key matches without improving comprehension. All 40 cases remain in the denominator. No production eligibility. Verification included 945 tests and the build on Linux. Python discovery passed 64 and 108 tests.
+
+## Segmentation and introduction controls
+
+Keep the slot reader frozen. Use only the synthetic data and disposable database described above. Generate distractors and transfer as in the preceding section. Use dfce186 for the first comparison and 5083359 for the second. Start each sweep in a new output directory with the verified local 4B model.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/segment_cases.py --seed 731903 --labels "$OUT/new.labels" > "$OUT/new.json"
+for b in distractors transfer new; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-segments" "$MODEL" stock-slot stock-segment stock-modelsplit stock-blend stock-isolated
+done
+python "$P/segment_controls.py" > "$OUT/single.jsonl"
+for b in distractors transfer; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-boundary" "$MODEL" stock-slot stock-joined stock-preserved stock-segment
+done
+~~~
+
+The joint reader uses the same schema and evidence. Deterministic segmentation parses question boundaries, modelsplit asks the local model to select a proposed boundary and blend consults it only when deterministic splitting fails. Isolated reranks the already delivered evidence lexically per question, runs each decision separately and remaps indices to the original passages. It does not perform separate database retrieval. All affirmative answers copy source lines with individual citations. Joined removes the introductory sentence but presents one request. Preserved splits without dropping the prefix. Both counterfactuals require exact suffix alignment.
+
+Masked review found 30/40 for the original control, 30 joined, 39 preserved and 40 for deterministic splitting. Full citation support improved from 23/32 to 32/32. On the 20 new cases, the hybrid reached 9/20. The generator confounds style and missingness. The 16 single-question controls did not reach model inference, so they test preliminary screening only. Preserve all errors. The original concurrent run timed out in the hosted budget migration test. Final isolated Linux verification passed 946 tests and the build with unchanged timeouts. No production activation.
