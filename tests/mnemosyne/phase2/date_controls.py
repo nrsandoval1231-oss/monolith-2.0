@@ -74,5 +74,7 @@ if __name__ == "__main__":
         modes = ("disputescope", "verblex", "verbframe", "verbagree")
     if "--refute" in sys.argv:
         modes = ("verblex", "refutescope", "refutecheck", "refuteboth")
+    if "--rival" in sys.argv:
+        modes = ("verblex", "rivalanchor", "rivalvalue", "rivalboth")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
