@@ -37,3 +37,21 @@ A strict pass requires intact delivery, valid generation and either a correct un
 | Keep calculation premises | 61/102 | 21/51 |
 
 Calculation retention gained 36 with zero losses on development. On transfer it gained seven and lost one. This fails the paired regression gate. Broad retention added unrelated evidence. The shortest-path alternative missed important conditions and had one invalid development response. Next test independently justified premise selection on newly authored development conversations. Do not treat reused banks as holdouts.
+
+## Phase III · exposed speaker comparisons
+
+The test harness adds temporal graphs, composition, verification, compact and statistical routing, and offline generation replay. The first-stage router uses separate synthetic training examples. Keep the loopback and disposable database restrictions above. On the exposed film set the 4B router scored 22/51 against 21/51 for calculation retention. The 23/51 eligibility alternative raised invalid outputs. New dialogues exposed false abstentions. No change qualified for promotion.
+
+From the repository root, use a fresh OUT directory and the verified 4B MODEL from above. The first two commands create exposed development banks. The source audit reads synthetic input from stdin and does not rewrite application input.
+
+~~~sh
+python tests/mnemosyne/challenge.py --seed 43357 --count 51 > "$OUT/dialogue.json"
+python tests/mnemosyne/role_pairs.py --seed 73129 --count 24 > "$OUT/pairs.json"
+node --import tsx tests/mnemosyne/phase2/role-audit.ts < "$OUT/pairs.json"
+python tests/mnemosyne/phase2/sweep.py "$OUT/pairs.json" "$OUT/paired" "$MODEL" retain-arithmetic retain-router retain-eligible
+node --import tsx tests/mnemosyne/phase2/control-report.ts
+~~~
+
+The last command deliberately returns 1 when any control fails. The rejected source-only rule missed an instruction and rejected three benign examples among 21 controls. The stock source filter flagged all overlapping sentences for 44/48 assistant turns and 0/48 user turns. The matched route study at e4eee9e kept content fixed and switched required roles. For each of three readers all 48 inputs delivered intact evidence, yet complete required citations occurred on 19/24 user cases and 0/24 assistant cases. Strict passes were 5/24 and 0/24. Other role-dependent stages could contribute. Keep this separate from the source diagnostic and from any independent acceptance claim.
+
+Linux npm run verify passed 928 tests and the build at efd8069. The two Python discovery commands passed 51 and 74 tests. The isolated development verdict is HOLD.
