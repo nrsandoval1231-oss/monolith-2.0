@@ -16,7 +16,8 @@ JOINT_MODES = ("joint", "probed")
 GATED_MODES = ("gated", "repair")
 INDEX_MODES = ("indexed", "indexedgate")
 SCOPE_MODES = ("contrast", "scope")
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
+BOUND_MODES = ("yearcheck", "bound")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ("slot","span","transcript","provenance","atomic","extractive","decompose","router","eligible","compact","timegraph","proofreader","checker","compose","replay","arithmetic","minimal","grounded","local","hybrid","symbolic","statistical","neural")
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
 
@@ -72,7 +73,7 @@ def run(bank, out, model_hash, arms):
         name,sep,mode=arm.partition("-")
         if not sep or name not in ("stock","retain","span") or mode not in MODES:
             raise ValueError("Unknown configuration")
-        if mode in SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES and name != "stock":
+        if mode in SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES and name != "stock":
             raise ValueError("Reader comparisons require the stock judge")
         retain=name in ("retain","span")
         result=out/(arm+".jsonl")

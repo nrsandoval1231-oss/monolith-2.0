@@ -10,10 +10,14 @@ JOINT_MODES = ("joint", "probed")
 GATED_MODES = ("gated", "repair")
 INDEX_MODES = ("indexed", "indexedgate")
 SCOPE_MODES = ("contrast", "scope")
+BOUND_MODES = ("yearcheck", "bound")
 
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
+    if mode in BOUND_MODES:
+        from bound_reader import read_bound
+        return read_bound(mode, question, lines)
     if mode in SCOPE_MODES:
         from scope_reader import read_scope
         return read_scope(mode, question, lines)

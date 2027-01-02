@@ -46,8 +46,9 @@ export const jointModes = ["joint", "probed"] as const;
 export const gatedModes = ["gated", "repair"] as const;
 export const indexModes = ["indexed", "indexedgate"] as const;
 export const scopeModes = ["contrast", "scope"] as const;
+export const boundModes = ["yearcheck", "bound"] as const;
 function indexMode(mode: string | undefined) {
-  return [...indexModes, ...scopeModes].some((candidate) => candidate === mode);
+  return [...indexModes, ...scopeModes, ...boundModes].some((candidate) => candidate === mode);
 }
 function gatedMode(mode: string | undefined) {
   return gatedModes.some((candidate) => candidate === mode);
@@ -56,7 +57,7 @@ function sourceReaderMode(mode: string) {
   return (
     mode === "span" ||
     mode === "slot" ||
-    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes, ...scopeModes].some(
+    [...segmentModes, ...planModes, ...jointModes, ...gatedModes, ...indexModes, ...scopeModes, ...boundModes].some(
       (candidate) => candidate === mode,
     )
   );
@@ -540,6 +541,7 @@ async function main() {
         ...gatedModes,
         ...indexModes,
         ...scopeModes,
+        ...boundModes,
         "capture",
         "replay",
       ].includes(mode) &&

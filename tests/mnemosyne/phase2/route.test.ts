@@ -32,6 +32,30 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("dispatches bound readers with provenance and atomic bindings", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+read = Mock(return_value={"answer": "blue"})
+sys.modules["bound_reader"] = types.SimpleNamespace(read_bound=read)
+lines = [{"text": "The gate is blue."}]
+for mode in ("yearcheck", "bound"):
+    assert reader.run(mode, "What color?", lines) == {"answer": "blue"}
+    read.assert_called_once_with(mode, "What color?", lines)
+    read.reset_mock()
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+    for (const mode of ["yearcheck", "bound"]) {
+      expect(sourceLayout(mode)).toBe("provenance");
+      expect(writerReply({
+        answer: "Blue; Green", evidence: [0, 1], tokens: 1,
+        bindings: [{ text: "Blue", evidence: [0] }, { text: "Green", evidence: [1] }],
+      }, [7, 8], mode).output.claims).toHaveLength(2);
+    }
+  });
   it("dispatches scope readers with provenance and atomic bindings", () => {
     const script = `
 import sys, types
