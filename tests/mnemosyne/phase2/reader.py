@@ -11,10 +11,14 @@ GATED_MODES = ("gated", "repair")
 INDEX_MODES = ("indexed", "indexedgate")
 SCOPE_MODES = ("contrast", "scope")
 BOUND_MODES = ("yearcheck", "bound")
+ROLEBIND_MODES = ("rolebind",)
 
-MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def run(mode, question, lines):
+    if mode in ROLEBIND_MODES:
+        from rolebind_reader import read_rolebind
+        return read_rolebind(question, lines)
     if mode in BOUND_MODES:
         from bound_reader import read_bound
         return read_bound(mode, question, lines)

@@ -32,6 +32,28 @@ const bank = [
 ];
 
 describe("synthetic application route", () => {
+  it("dispatches rolebind without a mode argument", () => {
+    const script = `
+import sys, types
+from unittest.mock import Mock
+import reader
+read = Mock(return_value={"answer": "blue"})
+sys.modules["rolebind_reader"] = types.SimpleNamespace(read_rolebind=read)
+lines = [{"text": "The gate is blue."}]
+assert reader.run("rolebind", "What color?", lines) == {"answer": "blue"}
+read.assert_called_once_with("What color?", lines)
+`;
+    execFileSync(process.env.MNEMOSYNE_PYTHON ?? (process.platform === "win32" ? "python" : "python3"), ["-B", "-c", script], {
+      cwd: resolve("tests/mnemosyne/phase2"),
+    });
+    expect(sourceLayout("rolebind")).toBe("provenance");
+    const result = writerReply({
+      answer: "Blue; Green", evidence: [0, 1], tokens: 1,
+      bindings: [{ text: "Blue", evidence: [0] }, { text: "Green", evidence: [1] }],
+    }, [7, 8], "rolebind");
+    expect(result.output.claims).toHaveLength(2);
+    expect(result).not.toHaveProperty("retries");
+  });
   it("dispatches bound readers with provenance and atomic bindings", () => {
     const script = `
 import sys, types
