@@ -24,7 +24,7 @@ def _classes(text):
             and name.casefold() not in {"the", "for", "what", "who", "when", "where", "how"}]
 
 
-def read_typed(question, lines):
+def read_typed(question, lines, *, parser=None):
     """Resolve typed aliases while keeping all original evidence positions."""
     declared = defaultdict(set)
     requested = dict(_classes(question))
@@ -52,7 +52,7 @@ def read_typed(question, lines):
                 if name in conflicts:
                     shadow[i] = {**line, "text": f"{name.capitalize()} is not {name.capitalize()}."}
                     break
-    result = read_path(question, shadow)
+    result = read_path(question, shadow, parser=parser)
     for binding in result.get("bindings", ()):
         for name, cls in _classes(binding["text"]):
             expected = declared.get(name, set()) | ({requested[name]} if name in requested else set())

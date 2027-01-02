@@ -107,10 +107,10 @@ def _proof(names, text, graph):
     return proof
 
 
-def read_path(question, lines):
+def read_path(question, lines, *, parser=None):
     """Bind requested attributes to distinct claims with explicit identity proofs."""
     names = _anchors(question)
-    requested = _requests(question)
+    requested = (parser or _requests)(question)
     count = len(requested)
     empty = {"answer": None, "evidence": [], "tokens": 0,
              "countTrace": {"count": count or 1, "tokens": 0, "invalid": False}}
