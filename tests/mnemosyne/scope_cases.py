@@ -39,7 +39,7 @@ def generate(seed):
         target = (0, 0, 1, 1, 0, 0)[scenario]
         history, refs, sources = [], [None, None], [None, None]
         for session, k in enumerate((1, 0) if scenario in (0, 3, 4) else (0, 1)):
-            role = ("user", "assistant")[scenario % 2] if k == target else ("assistant", "user")[scenario % 2]
+            role = ("user", "assistant")[(scenario in (1, 2, 5)) ^ (k != target)]
             frame, value = facts[k][3:5]
             turns = [
                 {"role": "user", "content": f"Record the notes for {entity}."},
