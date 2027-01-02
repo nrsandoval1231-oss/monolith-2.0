@@ -19,16 +19,25 @@ SOFT_MODES = ("softline", "softrepeat", "softfact")
 
 MODES = ("polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
+def writer_shape(result):
+    """Use the existing single-answer envelope only for an identical singleton."""
+    bindings = result.get("bindings")
+    if isinstance(bindings, list) and len(bindings) == 1 and bindings[0] == {
+            "text": result.get("answer"), "evidence": result.get("evidence")}:
+        return {k: v for k, v in result.items() if k != "bindings"}
+    return result
+
+
 def run(mode, question, lines):
     if mode in ("relfixed", "relation"):
         from relation_reader import read_relation
-        return read_relation(mode, question, lines)
+        return writer_shape(read_relation(mode, question, lines))
     if mode in ("openfixed", "openframe"):
         from open_frames import read_open
-        return read_open(mode, question, lines)
+        return writer_shape(read_open(mode, question, lines))
     if mode == "polarity":
         from polarity import read_guarded
-        return read_guarded(question, lines)
+        return writer_shape(read_guarded(question, lines))
     if mode in SOFT_MODES:
         from soft_binding import read_soft
         return read_soft(mode, question, lines)
