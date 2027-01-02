@@ -16,5 +16,7 @@ def evaluate(rows, modes):
 if __name__ == "__main__":
     modes = (("dateaware", "parallel", "contrastive") if "--parallel" in sys.argv
              else ("openframe", "dateblind", "dateaware"))
+    if "--graph" in sys.argv:
+        modes = ("contrastive", "graphloose", "graphstrict")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
