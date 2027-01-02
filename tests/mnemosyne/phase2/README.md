@@ -444,3 +444,22 @@ The first 1,120 rows at c7552e4 used the wrong implementation for three labels. 
 The 1,312 rows at 4f5a8ca had no expansions because UTC timestamps used different fractional precision. The repeat at 2267fc5 recognizes equivalent integral UTC seconds. It preserves version checks, claim membership, answers and writer inputs. Only explicitly delivered text can extend the quotation. The 42 expansions across two readers are paired outcomes on overlapping inputs. On the new qualifier bank discourse scored 33/48 with 10/24 supported and complete claim links rose from 8 to 10. Whole-response coverage is a different metric and includes unsafe answers.
 
 From tests/mnemosyne/phase2 generate clause_bank.py with --seed 73517 and qualifier_bank.py with --seed 74023, each with --labels pointing to a separate JSON file and stdout redirected to its bank. Use the existing application sweep with stock-idedges, stock-edgeclause, stock-discourse and stock-discproof on clause, revision, state, classes, count-new and plan-original. For the citation comparison prepend qualifier and use stock-idedges, stock-turnedge, stock-discourse and stock-turndisc. Run python proof_challenges.py --clauses and python anaphora_probe.py with and without --explicit separately. These last two matched sets vary both question and quantity wording. The readers abstained on every compact probe and accepted four valid and four unsafe proposals each on the explicit set. These are development counterexamples, not application scores.
+
+### Phase III · Dated references and matched wording controls
+
+A dated reference reader improved reviewed correctness from 210 to 216 of 328 exposed development questions. All six gains were appropriate abstentions, with no losses against the discourse control. Supported answers stayed at 86/164. The reader still lost 27 of 40 against both earlier 40/40 readers and passed only 2/16 single controls. These banks differ from the previous citation study.
+
+All attempts on the adverse identity questions received every turn. Removing only phrases naming both projects made the guard issue four unsafe answers where it previously issued none. The standalone reader went from three to zero on that same control but still missed broader paraphrases. All candidates remain rejected. No new inference, rental, production change, merge or deployment. Independent acceptance remains unproven.
+
+At f2c1a8c, run implicit_bank.py and reference_bank.py from tests/mnemosyne/phase2 with --seed 74139 --labels PATH, saving each stdout as a separate JSON bank. Use the same application sweep for both, revision, state, classes, count-new and plan-original. Supply stock-discourse, stock-refguard, stock-refread and stock-refboth in that order with the reference_reader.py fingerprint. Use date_controls.py --reference with the existing single fixtures, then state_controls.py on the implicit bank and challenge_results.py with all four modes. At fbb462c run deletion_bank.py with the same seed, repeat the four-arm application sweep and compare against the named bank. The only intervening changes are this generator and its tests.
+
+| Reader | Reviewed correct /328 | Supported /164 | Gains / losses vs discourse | Unsafe implicit /24 | Unsafe named /24 | Unsafe after deletion /24 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Discourse | 210 | 86 | — | 5 | 7 | 4 |
+| Guard | 190 | 57 | 9 / 29 | 5 | 0 | 4 |
+| Reader | 216 | 86 | 6 / 0 | 3 | 3 | 0 |
+| Both | 192 | 57 | 11 / 29 | 3 | 0 | 0 |
+
+The first two banks vary both names and predicates. The follow-up removed only explicit name complements in 22 adverse histories and eight restorations. Eighteen unchanged controls retained identical answers, claim links and reader input hashes. Reviewed correctness on the 48 follow-up questions was 28, 24, 32 and 28 in table order. Supported answers were 8, 4, 8 and 4 out of 24. A stricter guard cost 29 supported answers across the main comparison. The next experiment should target affirmative fact assignment across independently segmented questions, keeping explicit contradiction checks separate from uncertain lexical matches.
+
+Linux npm run verify passed at f2c1a8c with 970 tests and a build. The full Python adapter suite passed at fbb462c with 471 tests and 158 subtests. No production code changed.

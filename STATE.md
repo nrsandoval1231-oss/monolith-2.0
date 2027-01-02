@@ -1,5 +1,11 @@
 # Monolith state
 
+### Phase III · Dated references and matched wording controls
+
+A dated reference reader improved reviewed correctness from 210 to 216 of 328 exposed development questions. All six gains were appropriate abstentions, with no losses against the discourse control. Supported answers stayed at 86/164. The reader still lost 27 of 40 against both earlier 40/40 readers and passed only 2/16 single controls. These banks differ from the previous citation study.
+
+All attempts on the adverse identity questions received every turn. Removing only phrases naming both projects made the guard issue four unsafe answers where it previously issued none. The standalone reader went from three to zero on that same control but still missed broader paraphrases. All candidates remain rejected. No new inference, rental, production change, merge or deployment. Independent acceptance remains unproven. See tests/mnemosyne/phase2/README.md for reproduction and scope.
+
 ### Phase III · Citation context and cross-sentence qualifications
 
 On 328 exposed development questions, expanding citations to fully delivered source turns increased complete claim links from 77 to 99 of 164 answerable questions for the discourse reader and from 75 to 95 for the edge reader. Correctness stayed at 231/328 and 228/328 respectively. Reviewed support stayed at 99/164 and 95/164. All gains were on already supported answers. Both readers scored 13/40 on the original questions and 2/16 on separate single controls.
