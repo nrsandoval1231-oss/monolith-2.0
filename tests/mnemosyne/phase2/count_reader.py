@@ -13,9 +13,22 @@ only JSON with count 1 or 2. Do not answer the question."""
 
 
 def _syntax_count(question):
-    # Restrict coordination to explicit fact heads before any shared scope.
-    match = re.match(r"\s*(?:what (?:are|is|were|was)|tell me|list|give me|provide)\s+"
-                     r"([^?.!;:\n]+)[?.!]?\s*$", question, re.I)
+    """Count explicit requests and coordinated heads under a shared scope."""
+    text = question.strip()
+    # Introductory scope applies to the following request.
+    text = re.sub(r"^(?:for|regarding|concerning|about|in|with respect to)\s+[^,?;]+,\s*",
+                  "", text, flags=re.I)
+    start = r"(?:what|who|when|where|which|why|how|tell me|list|give me|provide|identify|show me)\b"
+    clauses = [part.strip(" ?.! ") for part in re.split(r"\s*;\s*|(?<=\?)\s+", text)]
+    if len(clauses) == 2 and all(re.match(start, part, re.I) for part in clauses):
+        return 2
+    imperatives = r"(?:tell me|list|give me|provide|identify|show me|describe)"
+    commands = re.split(r"\s+and\s+(?=" + imperatives + r"\b)", text, flags=re.I)
+    if len(commands) == 2 and all(re.match(imperatives + r"\s+\S", part, re.I)
+                                  for part in commands):
+        return 2
+    match = re.match(r"\s*(?:what (?:are|is|were|was)|tell me|list|give me|provide|identify|show me)\s+"
+                     r"([^?.!;:\n]+)[?.!]?\s*$", text, re.I)
     if not match:
         return 1
     head = re.split(r"\s+(?:for|of|on|in|with|from|at|about|regarding)\s+",
@@ -25,7 +38,21 @@ def _syntax_count(question):
              "status", "priority", "name", "address", "reason", "quantity",
              "count", "duration", "version", "risk", "decision", "result"}
     words = [re.findall(r"[a-z]+", part.casefold()) for part in parts]
-    return 2 if len(words) == 2 and all(w and len(w) <= 4 and w[-1] in heads for w in words) and words[0][-1] != words[1][-1] else 1
+    if len(words) != 2 or not all(words):
+        return 1
+    if all(len(w) <= 4 and w[-1] in heads for w in words) and words[0][-1] != words[1][-1]:
+        return 2
+    # Repeated determiners mark parallel noun phrases even for unfamiliar
+    # property names. Exclude conjunctions inside a property complement.
+    determiner = r"^(?:the|its|their|a|an)\s+"
+    if (all(re.match(determiner, part.strip(), re.I) for part in parts)
+            and all(len(w) <= 4 for w in words)
+            and words[0][-1] != words[1][-1]):
+        return 2
+    bare = [re.sub(determiner, "", part.strip(), flags=re.I) for part in parts]
+    if all(re.fullmatch(r"[a-z]+", part) for part in bare) and bare[0] != bare[1]:
+        return 2
+    return 1
 
 
 def _post(request):

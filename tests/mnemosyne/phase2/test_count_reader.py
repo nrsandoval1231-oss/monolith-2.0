@@ -23,6 +23,29 @@ class CountReaderTests(unittest.TestCase):
             self.assertEqual(predict_count("countsyntax", q),
                              {"count": count, "tokens": 0, "invalid": False})
 
+    def test_scopes_parallel_requests_and_objects(self):
+        positive = (
+            "For the project, what are the owner and deadline?",
+            "Regarding the event, what are the coordinator and contingency?",
+            "List the coordinator and the contingency.",
+            "Identify the coordinator and describe the contingency.",
+            "Who owns it? When is it due?",
+            "What is its cost; where is it located?",
+        )
+        negative = (
+            "For the project, what is the cost of design and construction?",
+            "What is the name of the owner and the manager?",
+            "What is the budget for research and development?",
+            "What is the location with a desk and a chair?",
+            "What is the name of Smith and Jones?",
+        )
+        for q in positive:
+            with self.subTest(q=q):
+                self.assertEqual(predict_count("countsyntax", q)["count"], 2)
+        for q in negative:
+            with self.subTest(q=q):
+                self.assertEqual(predict_count("countsyntax", q)["count"], 1)
+
     def test_invalid_count_preserves_usage(self):
         for body in (response({"count": True}), response({"count": 3}),
                      response({"count": 1}, finish="length"), response({"count": 1}, tokens=0)):
