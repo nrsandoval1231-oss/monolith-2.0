@@ -149,3 +149,31 @@ done
 The joint reader uses the same schema and evidence. Deterministic segmentation parses question boundaries, modelsplit asks the local model to select a proposed boundary and blend consults it only when deterministic splitting fails. Isolated reranks the already delivered evidence lexically per question, runs each decision separately and remaps indices to the original passages. It does not perform separate database retrieval. All affirmative answers copy source lines with individual citations. Joined removes the introductory sentence but presents one request. Preserved splits without dropping the prefix. Both counterfactuals require exact suffix alignment.
 
 Masked review found 30/40 for the original control, 30 joined, 39 preserved and 40 for deterministic splitting. Full citation support improved from 23/32 to 32/32. On the 20 new cases, the hybrid reached 9/20. The generator confounds style and missingness. The 16 single-question controls did not reach model inference, so they test preliminary screening only. Preserve all errors. The original concurrent run timed out in the hosted budget migration test. Final isolated Linux verification passed 946 tests and the build with unchanged timeouts. No production activation.
+
+## Request planning and independent query probes
+
+Use the isolated setup and local model described above. The two generator versions differ. At 426c203 create the first crossed bank. Concatenate the distractors and transfer JSON arrays in that order to produce original.json. Keep all labels separate. Use the previous 20-case new.json unchanged.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/plan_cases.py --seed 935022 --labels "$OUT/first.labels" > "$OUT/first.json"
+for b in first new original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-planning" "$MODEL" stock-blend stock-partition stock-planner stock-cascade
+done
+python "$P/plan_controls.py" > "$OUT/single-plan.jsonl"
+~~~
+
+At d79afae regenerate with balanced speaker attribution. All four phrasings now share the same history for each scenario and answerability condition, as in the first bank. The two sets have different speaker assignments. Compare only within each run.
+
+~~~sh
+python tests/mnemosyne/plan_cases.py --seed 935022 --labels "$OUT/balanced.labels" > "$OUT/balanced.json"
+for b in balanced new; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-joint" "$MODEL" stock-blend stock-joint stock-probed
+done
+~~~
+
+Joint inference selects request count and source bindings from the full question. Probed makes independent application calls for recognized parts, intersects their returned lines with the full question’s delivery by exact text, date and speaker, skips ambiguous matches and remaps indices into the original citations. Probe-only passages cannot enter the final response. The historical projectedHashes precede filtering. Future finalInputHashes cover the actual payload. Neither stored output nor source evidence was rewritten.
+
+Masked review found 36/48 correct against 21/48 and 18/20 against 9/20. The two probe comparisons added 64 database subqueries and zero net correct answers versus joint inference. Six and one paired losses respectively block any promotion. The joint reader has not yet repeated the original 40. Python discovery passed 70 and 150 tests.
+
+Linux typecheck and the build passed. The full suite passed 952/953 twice after fixing Python command selection. The monthly hosted-budget migration exceeded its five-second timeout. All 24 tests in that file passed separately with unchanged limits. The aggregate gate remains open. Monolith Python passed 70 and 150 tests. The dashboard rendered at 390 and 1440 pixels.
