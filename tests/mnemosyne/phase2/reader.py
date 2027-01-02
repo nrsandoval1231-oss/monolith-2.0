@@ -19,7 +19,7 @@ FACT_MODES = ("fact", "repeat")
 CPU_MODES = ("linecpu", "repeatcpu", "factcpu")
 SOFT_MODES = ("softline", "softrepeat", "softfact")
 
-MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "refguard", "refread", "refboth", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
+MODES = ("parallel", "contrastive", "graphloose", "graphstrict", "nameguard", "entityfirst", "pathreader", "typedpath", "parsedpath", "parseonly", "idveto", "idstate", "idrelation", "idproof", "idedges", "edgeproof", "edgeclause", "discourse", "discproof", "turnedge", "turndisc", "slotmatch", "slotalign", "slotmerge", "prefnorm", "prefguard", "prefboth", "refguard", "refread", "refboth", "dateblind", "dateaware", "polarity", "relfixed", "relation", "openfixed", "openframe") + SEGMENT_MODES + PLAN_MODES + JOINT_MODES + GATED_MODES + INDEX_MODES + SCOPE_MODES + BOUND_MODES + ROLEBIND_MODES + CACHE_MODES + CONDITIONAL_MODES + COUNT_MODES + FACT_MODES + CPU_MODES + SOFT_MODES + ("slot","span","atomic","extractive","decompose","symbolic","statistical","neural","local","hybrid","grounded","minimal","router","compact","timegraph","proofreader","checker","compose","capture","replay")
 
 def writer_shape(result):
     """Use the existing single-answer envelope only for an identical singleton."""
@@ -48,6 +48,15 @@ def run(mode, question, lines):
         if mode != "idedges":
             result = validate_proof(question, lines, result)
         return writer_shape(result)
+    if mode in ("prefnorm", "prefguard", "prefboth"):
+        from slot_align import read_align
+        from request_context import normalize_requests
+        from assignment_guard import guard_assignment
+        query = question if mode == "prefguard" else normalize_requests(question)
+        proposal = read_align(query, lines)
+        if mode != "prefnorm":
+            proposal = guard_assignment(query, lines, proposal)
+        return writer_shape(proposal)
     if mode in ("slotmatch", "slotalign", "slotmerge"):
         from slot_match import read_match
         from slot_align import read_align

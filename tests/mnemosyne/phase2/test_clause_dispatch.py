@@ -12,6 +12,8 @@ from reader import run
     ("refboth", ["reference", "guard"]),
     ("slotmatch", ["match"]), ("slotalign", ["align"]),
     ("slotmerge", ["match", "align"]),
+    ("prefnorm", ["normalize", "align"]), ("prefguard", ["align", "validate"]),
+    ("prefboth", ["normalize", "align", "validate"]),
     ("discproof", ["discourse", "clauses"]),
 ])
 def test_clause_dispatch(monkeypatch, mode, expected):
@@ -29,6 +31,8 @@ def test_clause_dispatch(monkeypatch, mode, expected):
     monkeypatch.setattr("reference_guard.validate_reference", trace("guard"))
     monkeypatch.setattr("slot_match.read_match", trace("match"))
     monkeypatch.setattr("slot_align.read_align", trace("align"))
+    monkeypatch.setattr("request_context.normalize_requests", trace("normalize"))
+    monkeypatch.setattr("assignment_guard.guard_assignment", trace("validate"))
     run(mode, "Who?", [])
     assert calls == expected
 

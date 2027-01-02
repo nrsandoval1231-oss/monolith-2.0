@@ -40,5 +40,7 @@ if __name__ == "__main__":
         modes = ("discourse", "refguard", "refread", "refboth")
     if "--assignment" in sys.argv:
         modes = ("discourse", "slotmatch", "slotalign", "slotmerge")
+    if "--preface" in sys.argv:
+        modes = ("slotalign", "prefnorm", "prefguard", "prefboth")
     print(json.dumps(evaluate(map(json.loads, Path(sys.argv[1]).read_bytes().splitlines()), modes),
                      sort_keys=True))
