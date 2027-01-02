@@ -55,3 +55,24 @@ node --import tsx tests/mnemosyne/phase2/control-report.ts
 The last command deliberately returns 1 when any control fails. The rejected source-only rule missed an instruction and rejected three benign examples among 21 controls. The stock source filter flagged all overlapping sentences for 44/48 assistant turns and 0/48 user turns. The matched route study at e4eee9e kept content fixed and switched required roles. For each of three readers all 48 inputs delivered intact evidence, yet complete required citations occurred on 19/24 user cases and 0/24 assistant cases. Strict passes were 5/24 and 0/24. Other role-dependent stages could contribute. Keep this separate from the source diagnostic and from any independent acceptance claim.
 
 Linux npm run verify passed 928 tests and the build at efd8069. The two Python discovery commands passed 51 and 74 tests. The isolated development verdict is HOLD.
+
+## Two-claim development experiment
+
+Use a fresh OUT and the same verified 4B server and isolated database described above. Two exposed generators cover eight synthetic domains. The second uses different wording and a legitimate literal null value. Its question forms were inspected during parser development. Neither bank is sealed. The labels stay outside reader input. The claim tools run only after all route receipts have been written.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/claims.py --seed 9183 --labels "$OUT/set.labels" > "$OUT/set.json"
+python tests/mnemosyne/claim_transfer.py --seed 83019 --labels "$OUT/transfer.labels" > "$OUT/transfer.json"
+for b in set transfer; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b" "$MODEL" retain-arithmetic stock-decompose stock-extractive
+  for a in retain-arithmetic stock-decompose stock-extractive; do
+    python "$P/claim_audit.py" "$OUT/$b.json" "$OUT/$b.labels" "$OUT/$b/$a.jsonl"
+    python "$P/claim_review.py" "$OUT/$b.json" "$OUT/$b.labels" "$OUT/$b/$a.jsonl"
+  done
+done
+~~~
+
+At 916cd5c the 24-case comparison ran retain-arithmetic, stock-decompose, retain-grounded and retain-decompose. At ec89ca0 the commands above compare a repeated reference, separate subquestions and minimal extractive citations. The first study and the two later studies together measured 216 route outputs, including retries within each response's usage. The separate subquestions improved literal value recovery from 28 to 37 of 40 on the first bank and decreased it from 26 to 22 of 28 on transfer. A phrase appearing in a quoted source does not prove its role or meaning. The strict keys retain their original punctuation and full-sentence requirements, while the reader requests short answers. These format differences can fail correct paraphrases.
+
+The extractive reader passed 5/24 and 3/16, all from correct abstentions. Three invalid results on the first set and an additional false abstention on transfer block promotion. No gates changed. The transfer bank's full-sentence answers and the first bank's short answers are unsuitable for direct cross-bank ranking. Linux verification passed 928 tests and the build at ec89ca0. Python discovery passed 57 and 92 tests.

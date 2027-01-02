@@ -1,5 +1,7 @@
 # Monolith state
 
+**Mnemosyne Phase III · multi-claim follow-up.** At ec89ca0, three experiments have measured 216 synthetic routes, including a repeated baseline and an exposed 16-case transfer set. Answer decomposition helped literal value recovery on the first bank but lost ground on transfer. The phrase verifier's strict gains were all abstentions and it failed safeguards. Keep production unchanged. Next test evidence binding for individual claims and distinguish missing facts from literal values. [Commands and limitations](tests/mnemosyne/phase2/README.md).
+
 **Mnemosyne Phase III · HOLD.** The [development runbook](tests/mnemosyne/phase2/README.md) covers the e4eee9e paired study and efd8069 controls. All 48 matched inputs delivered intact evidence. Complete required citations dropped from 19/24 to 0/24 when the source role changed. The proposed metadata rule failed four controls. Next audit atomic claim support on new histories with the production instruction gate unchanged. No promotion or sealed result.
 
 **Mnemosyne Phase II, January 1, 2027.** HOLD on research/mnemosyne. [Application study](tests/mnemosyne/phase2/README.md) at 7d82d4f. The calculation-only challenger passed 61/102 and 21/51 on exposed development banks. One paired transfer regression blocks adoption. Linux verification passed 916 tests and the build. Next investigate incomplete and unrelated citations on fresh conversations. Independent acceptance requires a separate controller and representative evidence. Production stays unchanged.
