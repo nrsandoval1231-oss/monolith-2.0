@@ -177,3 +177,28 @@ Joint inference selects request count and source bindings from the full question
 Masked review found 36/48 correct against 21/48 and 18/20 against 9/20. The two probe comparisons added 64 database subqueries and zero net correct answers versus joint inference. Six and one paired losses respectively block any promotion. The joint reader has not yet repeated the original 40. Python discovery passed 70 and 150 tests.
 
 Linux typecheck and the build passed. The full suite passed 952/953 twice after fixing Python command selection. The monthly hosted-budget migration exceeded its five-second timeout. All 24 tests in that file passed separately with unchanged limits. The aggregate gate remains open. Monolith Python passed 70 and 150 tests. The dashboard rendered at 390 and 1440 pixels.
+
+## Selective retry and source selection
+
+Use the same isolated local model and disposable application database as above. At caffb18, keep balanced.json and original.json from the previous section. The new bank crosses six synthetic histories with four question forms and two answerability conditions. Store labels outside reader input.
+
+~~~sh
+P=tests/mnemosyne/phase2
+python tests/mnemosyne/gate_cases.py --seed 780311 --labels "$OUT/gate.labels" > "$OUT/gate.json"
+for b in gate balanced original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-routing" "$MODEL" stock-blend stock-joint stock-gated stock-repair
+done
+~~~
+
+At bc88908 reuse all three banks and write fresh output directories.
+
+~~~sh
+for b in gate balanced original; do
+  python "$P/sweep.py" "$OUT/$b.json" "$OUT/$b-index" "$MODEL" stock-joint stock-indexed stock-indexedgate
+done
+python "$P/index_controls.py" > "$OUT/index-single.jsonl"
+~~~
+
+On the earlier crossed questions, retrying malformed outputs reached 43/48 reviewed correct versus 37/48 for joint selection. On fresh scenarios both scored 39/48, with four gains and four losses. Fully supported answers fell from 18 to 17 of 24 there. Both preserved 40/40 on the original questions. Forcing source numbers eliminated invalid outputs but the gated variant fell to 13/40 with 25 false abstentions. All challengers rejected.
+
+These are exposed synthetic development results. Each 48-row bank has only six distinct scenarios. No independent certification, promotion, merge or deployment. The full Linux checks passed at both experiment revisions (955 and 957 tests plus typecheck and build). Monolith Python passed 73 and 161 tests.
